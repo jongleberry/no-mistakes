@@ -9,16 +9,16 @@ impl RecursionCollector {
         map
     }
 
-    fn enter_owner(
+    fn enter_owner<'a>(
         &mut self,
         id: CallableId,
         span: oxc_span::Span,
-        params: &FormalParameters<'_>,
-        stmts: &[Statement<'_>],
+        params: &FormalParameters<'a>,
+        stmts: &[Statement<'a>],
     ) {
         let param_map = Self::param_map(params);
 
-        let reassigned = collect_reassigned_in_stmts(stmts, &param_map);
+        let reassigned = collect_reassigned(params, stmts, &param_map);
         detect_recursive_capped_cursor(
             stmts,
             &param_map,
@@ -27,7 +27,7 @@ impl RecursionCollector {
         );
         let saved_owner = self.owner.replace(OwnerFrame {
             id,
-            span: (span.start, span.end),
+            span: (params.span.start, span.end),
             params: param_map,
             reassigned,
         });
@@ -45,6 +45,7 @@ impl RecursionCollector {
             }
         }
         let exits = self.exits;
+        self.visit_formal_parameters(params);
         self.visit_statements_with_guards(stmts);
         self.exits = exits;
         self.owner = saved_owner;

@@ -5,12 +5,23 @@ use no_mistakes_core::codebase::dependencies::extract::{
 use no_mistakes_core::fx::FxHashMap;
 use std::collections::BTreeMap;
 
+pub(super) struct SinkEvidence {
+    pub possible: bool,
+    pub proven: Option<Reach>,
+}
+
+impl PassCheck<'_> {
+    pub fn may_reach(&self, node: &NodeId) -> bool {
+        self.reachable.get(node).is_some_and(|e| e.possible)
+    }
+}
+
 pub(super) struct PassCheck<'a> {
     pub ctx: &'a EffectCheck<'a>,
     pub configured_sinks: &'a Sinks<'a>,
     pub sccs: &'a FxHashMap<NodeId, usize>,
     pub excluded: &'a [NodeId],
-    pub reachable: &'a BTreeMap<NodeId, Option<Reach>>,
+    pub reachable: &'a BTreeMap<NodeId, SinkEvidence>,
 }
 
 // A single graph node can still have an unresolved alternative.
@@ -37,25 +48,28 @@ pub(super) fn owns(site: &ResolvedCallSite, cf: &RecursiveCallFacts, node: &Node
         if file.as_ref() == site.file.as_ref() && Some(*id) == cf.enclosing_owner)
 }
 
-pub(super) fn proven_edge<'a>(
+pub(super) fn runs_unconditionally(
     site: &ResolvedCallSite,
-    target: Option<&'a NodeId>,
     caller: &NodeId,
     facts: Option<&RecursiveCallFacts>,
-) -> Option<&'a NodeId> {
-    let cf = facts?;
-    let target = target?;
-    if !owns(site, cf, caller) {
-        return None;
+) -> bool {
+    let Some(cf) = facts else { return false };
+    if site.line == 0
+        || site.has_unknown_target()
+        || site.targets().len() != 1
+        || !owns(site, cf, caller)
+    {
+        return false;
     }
     match cf.retry {
-        Retry::Unguarded => Some(target),
-        Retry::Enabled if target == caller => Some(target),
-        _ => None,
+        Retry::Unguarded => true,
+        // Only a self-call can establish the parameter value on the next pass.
+        Retry::Enabled => known_target(site) == Some(caller),
+        Retry::Disabled | Retry::Unknown => false,
     }
 }
 
-pub(super) fn sink_runs_on_pass(
+pub(super) fn sink_may_run_on_pass(
     pass: &PassCheck<'_>,
     site: &ResolvedCallSite,
     cf: &RecursiveCallFacts,
@@ -106,7 +120,7 @@ pub(super) fn sink_runs_on_pass(
             }
             pass.configured_sinks.match_site(other).is_some()
                 || other.target_nodes().any(|t| {
-                    if !pass.reachable.get(t).is_some_and(Option::is_some) {
+                    if !pass.may_reach(t) {
                         return false;
                     }
                     if pass.sccs.get(t) != pass.sccs.get(owner) {
@@ -148,8 +162,6 @@ pub(super) fn only_page_read(
                     && other.offset != read
                     && other.offset != site.offset
                     && (pass.configured_sinks.match_site(other).is_some()
-                        || other
-                            .target_nodes()
-                            .any(|t| pass.reachable.get(t).is_some_and(Option::is_some)))
+                        || other.target_nodes().any(|t| pass.may_reach(t)))
             })
 }

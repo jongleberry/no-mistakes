@@ -4,7 +4,7 @@ mod reach;
 
 use super::{
     exempt, source_node,
-    traces::{self, select_transitive_reach, Pending, Reach, SinkMap},
+    traces::{self, Pending, SinkMap},
     EffectCheck, NodeId, Sinks, TsFactLookup,
 };
 use no_mistakes_core::codebase::dependencies::extract::Retry;
@@ -32,7 +32,15 @@ pub(super) fn check_recursion(
         return;
     }
     let reach_roots = reach::collect_reach_roots(ctx, &cyclic_sites, &cycle_nodes, excluded);
-    let reachable = traces::reachable(ctx.graph, &reach_roots, sinks, excluded);
+    let reachable = traces::map_sink_paths(ctx.graph, &reach_roots, sinks, excluded, |paths| {
+        let proven = traces::best_reach(paths, sinks, |path, sink| {
+            reach::unconditional_path(ctx.graph, ctx.facts, path, sink)
+        });
+        classify::SinkEvidence {
+            possible: !paths.is_empty(),
+            proven,
+        }
+    });
     let pass = classify::PassCheck {
         ctx,
         configured_sinks,
@@ -53,16 +61,17 @@ pub(super) fn check_recursion(
         }
     }
 
-    // First pass: classify each cyclic site and discard edges that are provably once-only.
     let mut surviving = Vec::new();
     let mut proven_edges: BTreeMap<NodeId, Vec<NodeId>> = BTreeMap::new();
     let mut live_edges: BTreeMap<NodeId, Vec<NodeId>> = BTreeMap::new();
     for (site, caller, caller_scc) in cyclic_sites {
-        let Some(reach) =
-            reach::select_reach_for_site(site, &caller, caller_scc, &sccs, excluded, &reachable)
-        else {
+        if !pass.may_reach(&caller)
+            && !site
+                .target_nodes()
+                .any(|target| sccs.get(target) == Some(&caller_scc) && pass.may_reach(target))
+        {
             continue;
-        };
+        }
         let rec_facts = ctx
             .facts
             .get_ts_facts(&site.file)
@@ -75,7 +84,7 @@ pub(super) fn check_recursion(
             .zip(known)
             .filter(|(cf, owner)| groups[*owner] == 1 && classify::owns(site, cf, owner))
         {
-            if !classify::sink_runs_on_pass(&pass, site, cf, rec_facts, owner, sinks)
+            if !classify::sink_may_run_on_pass(&pass, site, cf, rec_facts, owner, sinks)
                 || cf.retry == Retry::Disabled
                 || (ctx.options.exempt_capped_cursor_page_reads
                     && capped_offset.is_some_and(|offset| {
@@ -87,7 +96,8 @@ pub(super) fn check_recursion(
         }
         // Keep uncertain edges in the possible cycle, but never use them to
         // prove that another site repeats. A parallel edge may have a different guard.
-        let proven_target = classify::proven_edge(site, known, &caller, call_facts);
+        let proven_target =
+            known.filter(|_| classify::runs_unconditionally(site, &caller, call_facts));
         if let Some(target) = proven_target {
             proven_edges
                 .entry(caller.clone())
@@ -102,10 +112,10 @@ pub(super) fn check_recursion(
                     .push(target.clone());
             }
         }
-        surviving.push((site, caller, caller_scc, reach, proven_target));
+        surviving.push((site, caller, caller_scc, proven_target));
     }
 
-    for (site, caller, caller_scc, reach, proven_target) in surviving {
+    for (site, caller, caller_scc, proven_target) in surviving {
         // Synthetic callback links connect the cycle but have no source line.
         if site.line == 0
             || !ctx.filter.is_match(&site.file)
@@ -121,21 +131,16 @@ pub(super) fn check_recursion(
         if !still_cyclic {
             continue;
         }
-        if proven_target.is_some_and(|target| reach::can_reach(&proven_edges, target, &caller)) {
-            emit::emit_repeating(
-                ctx,
-                site,
-                kind,
-                &message,
-                &reach,
-                reported_offsets,
-                findings,
-            );
+        if let Some(reach) = proven_target
+            .filter(|target| reach::can_reach(&proven_edges, target, &caller))
+            .and_then(|target| reachable.get(target)?.proven.as_ref())
+        {
+            emit::emit_repeating(ctx, site, kind, &message, reach, reported_offsets, findings);
         } else {
             emit::emit_unanalyzable(
                 ctx,
                 site,
-                "the cycle contains an uncertain guard, owner or target",
+                "the query or a call on its recursive path may be conditional",
                 findings,
             );
         }

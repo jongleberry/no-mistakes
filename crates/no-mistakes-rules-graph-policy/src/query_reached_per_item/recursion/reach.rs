@@ -1,10 +1,9 @@
 use super::super::{EffectCheck, NodeId, ResolvedCallSite, TsFactLookup};
-use super::{select_transitive_reach, Reach};
 use no_mistakes_core::fx::FxHashSet;
 use std::collections::BTreeMap;
 
 /// Collect cycle nodes plus targets of calls inside cyclic owners that have
-/// early returns or capped page reads, so `sink_runs_on_pass` can tell whether
+/// early returns or capped page reads, so `sink_may_run_on_pass` can tell whether
 /// non-cyclic helper calls reach a sink.
 pub(super) fn collect_reach_roots(
     ctx: &EffectCheck<'_>,
@@ -77,24 +76,6 @@ pub(super) fn can_reach(
     false
 }
 
-pub(super) fn select_reach_for_site(
-    site: &ResolvedCallSite,
-    caller: &NodeId,
-    caller_scc: usize,
-    sccs: &no_mistakes_core::fx::FxHashMap<NodeId, usize>,
-    excluded: &[NodeId],
-    reachable: &BTreeMap<NodeId, Option<Reach>>,
-) -> Option<Reach> {
-    let target_reach = select_transitive_reach(
-        &site.file,
-        site.target_nodes()
-            .filter(|t| sccs.get(*t) == Some(&caller_scc)),
-        excluded,
-        reachable,
-    );
-    target_reach.or_else(|| reachable.get(caller).cloned().flatten())
-}
-
 pub(super) fn cycle_sites<'a>(
     ctx: &'a EffectCheck<'_>,
     kind: &str,
@@ -135,4 +116,32 @@ pub(super) fn cycle_sites<'a>(
     cycle_nodes.sort();
     cycle_nodes.dedup();
     (cyclic_sites, cycle_nodes)
+}
+
+/// Verify both the final sink and every intermediate call in this particular
+/// trace. A conditional shortcut must not supply evidence for another path.
+pub(super) fn unconditional_path(
+    graph: &super::super::DepGraph,
+    facts: &super::super::CheckFactMap,
+    path: &[NodeId],
+    sink: &ResolvedCallSite,
+) -> bool {
+    let runs = |owner: &NodeId, site: &ResolvedCallSite| {
+        let cf = facts
+            .get_ts_facts(&site.file)
+            .and_then(|f| f.recursion_facts.call_facts.get(&site.offset));
+        super::classify::runs_unconditionally(site, owner, cf)
+    };
+    path.last().is_some_and(|owner| runs(owner, sink))
+        && path.windows(2).all(|pair| {
+            let (from, to) = (&pair[0], &pair[1]);
+            from.as_file().is_some_and(|file| {
+                graph.call_sites_in_file(file).iter().any(|site| {
+                    site.caller_id.is_some()
+                        && super::classify::known_target(site) == Some(to)
+                        && super::super::source_node(site) == *from
+                        && runs(from, site)
+                })
+            })
+        })
 }

@@ -299,9 +299,19 @@ For a single self-call it also recognizes these cases.
   tail call forwards that same member. The counter moves toward a numeric
   literal or an unchanged limit parameter by a positive literal step.
 
-An ordinary finding requires a complete cycle of calls with known owners and
-one resolved target each. Every edge must be unguarded with no preceding
-early exit, except that a direct self-call can re-enable its own plain test.
+An ordinary recursion finding requires proof that both the cycle and a query
+run on every pass. Each call in the cycle and each helper on the way to the
+query must have a known owner and one resolved target. The same test applies
+to the query itself. Each must run unconditionally, except that a direct
+self-call can re-enable its own plain parameter test.
+
+For example, `if (first) await read(); await visit(false)` is uncertain. The
+call to `visit` repeats, but the query is guarded. A conditional expression,
+short-circuit operator, optional call, loop, switch, try/catch, logical
+assignment or default in a parameter or destructuring pattern also prevents
+proof. A loop can still produce a separate per-item finding. Writes in
+parameter initializers and loop targets invalidate the literal retry proof.
+
 For example, if `a()` reads and calls `b(false)`, and `b(flag)` calls `a()`
 only when `flag` is true, both calls are uncertain. Removing the guard makes
 both calls reportable. A call with two possible cycle targets stays uncertain.
@@ -847,7 +857,7 @@ TypeScript-only. No shipped language is declined.
 
 ### Unanalyzable inputs
 
-Nothing is silently treated as clean (how analysis works). TypeScript and JavaScript findings judge parsed call shapes against configured declarations, so `options.unanalyzable` changes them only for a [table indexed at run time](#tables-indexed-at-run-time). Unproven calls in a language named by `options.languages` follow `options.unanalyzable`: `report` (the default) is a finding, `advise` is an advisory with cause kind `unresolved-dispatch`, and `ignore` drops the call. A language named in `options.languages` whose configured roots match no file with that language's extensions is reported the same way (file `<language> roots`), so a misspelled root cannot turn the policy off silently. Rust `map`, `filter`, and `inspect` closures count as per-item only when the receiver chain shows a collection (`iter()`, `into_iter()`, a range, `chars()`, and similar); `Option::map` stays once. Ruby, PHP and the other Tree-sitter frontends treat `where`/`select` arguments as callbacks only when they are closures or known function values, so `User.where(active: true)` is not a finding.
+In TypeScript and JavaScript, `options.unanalyzable` applies to a [table indexed at run time](#tables-indexed-at-run-time) and to uncertain recursive calls when `checkRecursion` is enabled. Setting it to `ignore` hides both kinds of uncertainty. Unproven calls in a language named by `options.languages` follow `options.unanalyzable`: `report` (the default) is a finding, `advise` is an advisory with cause kind `unresolved-dispatch`, and `ignore` drops the call. A language named in `options.languages` whose configured roots match no file with that language's extensions is reported the same way (file `<language> roots`), so a misspelled root cannot turn the policy off silently. Rust `map`, `filter`, and `inspect` closures count as per-item only when the receiver chain shows a collection (`iter()`, `into_iter()`, a range, `chars()`, and similar); `Option::map` stays once. Ruby, PHP and the other Tree-sitter frontends treat `where`/`select` arguments as callbacks only when they are closures or known function values, so `User.where(active: true)` is not a finding.
 
 A custom rule `message` is shown before the text of proven and unproven findings.
 

@@ -130,9 +130,19 @@ For a single self-call it also recognizes these cases.
   tail call forwards that same member. The counter moves toward a numeric
   literal or an unchanged limit parameter by a positive literal step.
 
-An ordinary finding requires a complete cycle of calls with known owners and
-one resolved target each. Every edge must be unguarded with no preceding
-early exit, except that a direct self-call can re-enable its own plain test.
+An ordinary recursion finding requires proof that both the cycle and a query
+run on every pass. Each call in the cycle and each helper on the way to the
+query must have a known owner and one resolved target. The same test applies
+to the query itself. Each must run unconditionally, except that a direct
+self-call can re-enable its own plain parameter test.
+
+For example, `if (first) await read(); await visit(false)` is uncertain. The
+call to `visit` repeats, but the query is guarded. A conditional expression,
+short-circuit operator, optional call, loop, switch, try/catch, logical
+assignment or default in a parameter or destructuring pattern also prevents
+proof. A loop can still produce a separate per-item finding. Writes in
+parameter initializers and loop targets invalidate the literal retry proof.
+
 For example, if `a()` reads and calls `b(false)`, and `b(flag)` calls `a()`
 only when `flag` is true, both calls are uncertain. Removing the guard makes
 both calls reportable. A call with two possible cycle targets stays uncertain.

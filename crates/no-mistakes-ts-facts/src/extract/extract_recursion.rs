@@ -78,11 +78,12 @@ impl<'a> Visit<'a> for RecursionCollector {
             let param_map = Self::param_map(&arrow.params);
             let saved_owner = self.owner.replace(OwnerFrame {
                 id: CallableId(arrow.span.start),
-                span: (arrow.body.span().start, arrow.body.span().end),
+                span: (arrow.params.span.start, arrow.body.span().end),
+                reassigned: collect_reassigned(&arrow.params, &[], &param_map),
                 params: param_map,
-                reassigned: fx_set(),
             });
             let saved_guards = std::mem::take(&mut self.guards);
+            self.visit_formal_parameters(&arrow.params);
             if let Some(expr) = arrow.body.as_expression() {
                 self.visit_expression(expr);
             }
@@ -97,49 +98,23 @@ impl<'a> Visit<'a> for RecursionCollector {
         self.guards.pop();
     }
 
-    fn visit_conditional_expression(&mut self, expr: &oxc_ast::ast::ConditionalExpression<'a>) {
-        self.guards.push(None);
-        walk::walk_conditional_expression(self, expr);
-        self.guards.pop();
-    }
-
-    fn visit_logical_expression(&mut self, expr: &oxc_ast::ast::LogicalExpression<'a>) {
-        self.guards.push(None);
-        walk::walk_logical_expression(self, expr);
-        self.guards.pop();
-    }
-
-    fn visit_statement(&mut self, stmt: &Statement<'a>) {
-        // Loops, switch and exception paths have no plain guard proof.
-        let conditional = matches!(
-            stmt,
-            Statement::ForStatement(_)
-                | Statement::ForOfStatement(_)
-                | Statement::ForInStatement(_)
-                | Statement::WhileStatement(_)
-                | Statement::DoWhileStatement(_)
-                | Statement::SwitchStatement(_)
-                | Statement::TryStatement(_)
-        );
-        if conditional {
+    fn enter_node(&mut self, kind: oxc_ast::AstKind<'a>) {
+        if conditional_context(kind) {
             self.guards.push(None);
         }
-        walk::walk_statement(self, stmt);
-        if conditional {
+    }
+
+    fn leave_node(&mut self, kind: oxc_ast::AstKind<'a>) {
+        use oxc_ast::AstKind;
+        if conditional_context(kind) {
             self.guards.pop();
         }
         if matches!(
-            stmt,
-            Statement::ReturnStatement(_) | Statement::ThrowStatement(_)
+            kind,
+            AstKind::ReturnStatement(_) | AstKind::ThrowStatement(_)
         ) {
             self.exits += 1;
         }
-    }
-
-    fn visit_chain_expression(&mut self, expr: &oxc_ast::ast::ChainExpression<'a>) {
-        self.guards.push(None);
-        walk::walk_chain_expression(self, expr);
-        self.guards.pop();
     }
 
     fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {
@@ -174,5 +149,29 @@ impl<'a> Visit<'a> for RecursionCollector {
             );
         }
         walk::walk_call_expression(self, call);
+    }
+}
+
+// A call inside one of these constructs needs more than syntactic reachability.
+// Plain if arms are handled separately to retain the literal retry proof.
+fn conditional_context(kind: oxc_ast::AstKind<'_>) -> bool {
+    use oxc_ast::AstKind;
+    match kind {
+        AstKind::AssignmentExpression(assign) => assign.operator.is_logical(),
+        AstKind::ConditionalExpression(_)
+        | AstKind::LogicalExpression(_)
+        | AstKind::ChainExpression(_)
+        | AstKind::ForStatement(_)
+        | AstKind::ForOfStatement(_)
+        | AstKind::ForInStatement(_)
+        | AstKind::WhileStatement(_)
+        | AstKind::DoWhileStatement(_)
+        | AstKind::SwitchStatement(_)
+        | AstKind::TryStatement(_)
+        | AstKind::FormalParameter(_)
+        | AstKind::AssignmentPattern(_)
+        | AstKind::AssignmentTargetWithDefault(_)
+        | AstKind::AssignmentTargetPropertyIdentifier(_) => true,
+        _ => false,
     }
 }

@@ -59,6 +59,20 @@ pub(super) fn reachable(
     excluded: &[NodeId],
 ) -> BTreeMap<NodeId, Option<Reach>> {
     legacy_reachable!(graph, roots, sinks, excluded);
+    map_sink_paths(graph, roots, sinks, excluded, |paths| {
+        best_reach(paths, sinks, |_, _| true)
+    })
+}
+
+// Retain the canonical node identities until the caller has checked each hop.
+// The possible and proven traces share one graph search per root.
+pub(super) fn map_sink_paths<T: Send>(
+    graph: &DepGraph,
+    roots: &[NodeId],
+    sinks: &SinkMap<'_>,
+    excluded: &[NodeId],
+    select: impl Fn(&[(NodeId, Vec<NodeId>)]) -> T + Sync,
+) -> BTreeMap<NodeId, T> {
     let sink_nodes = sinks.keys().collect::<no_mistakes_core::fx::FxHashSet<_>>();
     let excluded = excluded
         .iter()
@@ -76,33 +90,41 @@ pub(super) fn reachable(
                     .into_iter()
                     .map(|trace| (trace.target, trace.nodes)),
             );
-            let values = paths
-                .into_iter()
-                .flat_map(|(target, path)| {
-                    sinks
-                        .get(&target)
-                        .into_iter()
-                        .flatten()
-                        .map(move |(site, transaction)| {
-                            let mut labels = path.iter().map(node_label).collect::<Vec<_>>();
-                            labels.push(site.source_callee.to_string());
-                            Reach {
-                                path: labels,
-                                cross_file_hops: cross_file_hops(&path),
-                                transaction: *transaction,
-                            }
-                        })
-                })
-                .collect::<Vec<_>>();
-            // Only-transaction classification examines all reached sinks,
-            // not just whichever shortest trace happens to win a tie.
-            let only_transaction =
-                !values.is_empty() && values.iter().all(|value| value.transaction);
-            let best = shortest(values.into_iter()).map(|mut value| {
-                value.transaction = only_transaction;
-                value
-            });
-            (node.clone(), best)
+            (node.clone(), select(&paths))
         })
         .collect()
+}
+
+pub(super) fn best_reach(
+    paths: &[(NodeId, Vec<NodeId>)],
+    sinks: &SinkMap<'_>,
+    accept: impl Fn(&[NodeId], &ResolvedCallSite) -> bool,
+) -> Option<Reach> {
+    let accept = &accept;
+    let values = paths
+        .iter()
+        .flat_map(|(target, path)| {
+            sinks
+                .get(target)
+                .into_iter()
+                .flatten()
+                .filter(move |(site, _)| accept(path, site))
+                .map(move |(site, transaction)| {
+                    let mut labels = path.iter().map(node_label).collect::<Vec<_>>();
+                    labels.push(site.source_callee.to_string());
+                    Reach {
+                        path: labels,
+                        cross_file_hops: cross_file_hops(path),
+                        transaction: *transaction,
+                    }
+                })
+        })
+        .collect::<Vec<_>>();
+    // Only-transaction classification examines all reached sinks,
+    // not just whichever shortest trace happens to win a tie.
+    let only_transaction = !values.is_empty() && values.iter().all(|value| value.transaction);
+    shortest(values.into_iter()).map(|mut value| {
+        value.transaction = only_transaction;
+        value
+    })
 }

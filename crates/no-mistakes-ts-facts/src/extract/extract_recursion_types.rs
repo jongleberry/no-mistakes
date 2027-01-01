@@ -12,7 +12,7 @@ pub struct RecursiveCallFacts {
     /// Enclosing function whose parameters may guard this call (including when
     /// the call is inside an inline callback such as `withTx(tx => fn(id, tx))`).
     pub enclosing_owner: Option<CallableId>,
-    /// Span `(start, end)` of `enclosing_owner`'s body.
+    /// Span `(start, end)` covering the owner's parameters and body.
     pub owner_span: Option<(u32, u32)>,
     pub retry: Retry,
 }

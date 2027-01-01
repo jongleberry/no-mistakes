@@ -105,3 +105,65 @@ fn recursion_proofs_cover_every_site_and_sink() {
     assert_eq!(names("ignore", false), names("checked", false));
     assert!(names("ignore", true).is_empty());
 }
+
+#[test]
+fn recursion_requires_unconditional_calls_and_queries() {
+    let dir = "query-reached-per-item/recursion-conditions";
+    let result = assert_saved_fixture_report(
+        "query_reached_per_item_recursion_conditions",
+        &[
+            rule("checked", dir, "on.yml"),
+            rule("ignore", dir, "ignore.yml"),
+        ],
+        &[],
+        &[],
+    );
+    let calls = |label: &str, uncertain: bool| {
+        result[label]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|r| r["target"].is_null() == uncertain)
+            .map(|r| r["import"].as_str().unwrap())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        calls("checked", true),
+        [
+            "assignAnd",
+            "assignNullish",
+            "assignOr",
+            "destructured",
+            "forIn",
+            "forOf",
+            "initializer",
+            "parameter",
+            "conditionalHelper",
+            "insideHelper",
+            "mutualA",
+            "mutualB",
+            "next",
+            "caught",
+            "choice",
+            "coalesce",
+            "conditionalBeforeExit",
+            "conjunction",
+            "defaultArray",
+            "defaultAssignment",
+            "defaultBinding",
+            "defaultOnly",
+            "defaultParam",
+            "disjunction",
+            "loop",
+            "optional",
+            "ternary",
+            "tryBody",
+            "visit"
+        ]
+    );
+    // The loop's own per-item query is independent of the recursion option.
+    for label in ["checked", "ignore"] {
+        assert_eq!(calls(label, false), ["mixed", "plainHelper", "read"]);
+    }
+    assert!(calls("ignore", true).is_empty());
+}

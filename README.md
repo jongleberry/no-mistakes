@@ -195,7 +195,7 @@ contains both the executable and N-API addon. Installation has no downloader
 or lifecycle binary build; if optional dependencies are disabled, reinstall
 with optional dependencies enabled.
 
-On Alpine and other musl systems, switch to a glibc image such as `node:24-bookworm` for both the CLI and the Node API. To build only the CLI from source, install a Rust toolchain and run `cargo install no-mistakes`.
+On Alpine and other musl systems, switch to a glibc image such as `node:24-bookworm` for both the CLI and the Node API. To build only the CLI from source, install a Rust toolchain and run `cargo install --locked no-mistakes`.
 
 `dependents`, `tests plan vitest`, and `playwright check` work without a
 custom config block on a conventional Next.js app with root `app/` and

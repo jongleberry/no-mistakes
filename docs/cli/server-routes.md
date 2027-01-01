@@ -5,6 +5,17 @@
 The inventory lists routes the analyzer can identify from server registrations.
 It makes the exposed endpoint surface available for review.
 
+A registration inside a fixed loop contributes one route per readable path.
+For example, iterating over the keys of `{ "/a.txt": 1, "/b.txt": 2 }` exposes
+both paths at the same registration line. When the list is unknown, a warning
+identifies the registration file and line.
+
+Inside a configured Next.js App Router root, a `route.ts`, `route.tsx`,
+`route.js`, or `route.jsx` module contributes its explicit runtime HTTP
+exports. A module exporting GET and HEAD lists both, even when a separate
+backend project restricts its own route files. Files outside the app root
+and private folders do not become handlers.
+
 Next.js App Router metadata files found by the existing Next.js app discovery
 also contribute GET routes that match `HEAD` requests implicitly without
 listing `HEAD` as a separate route. Root `robots` and `manifest` modules map to

@@ -6,6 +6,16 @@ forms, Symfony, Rust, ASP.NET, Spring Java/Kotlin, Phoenix verb literals and
 `resources` macros) and Remix file-based route modules under `type: remix` project roots
 (`app/routes/users.$id.tsx` → `/users/:id`). Remix is not a Playwright
 frontend app: this index does not change Next.js coverage or fetches.
+
+For loop registrations, use a literal string array, a module constant, or
+`Object.keys` / `Object.entries` over a fixed object. Both `for...of` and
+`.forEach` accept a path binding or a template with one substitution.
+Check stderr for unresolved iterations at the registration line.
+
+Configure the Next.js project root to include explicit HTTP exports in
+App Router `route.{js,jsx,ts,tsx}` modules. GET and HEAD appear separately
+when both are exported. A backend route glob does not select Next.js files.
+
 Next.js App Router metadata files found by the existing app discovery
 contribute GET routes under framework `nextjs`. Generated `robots`,
 `manifest`, `sitemap`, icon, and image modules use Next.js public output

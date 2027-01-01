@@ -175,6 +175,7 @@ pub struct TsFileFacts {
     pub(crate) pending_shells: Vec<PendingShell>,
     pub process_spawns: Vec<SpawnEdge>,
     pub(crate) process_spawn_gaps: Vec<LaunchGap>,
+    pub(crate) route_lists: no_mistakes_ts_analysis::server_routes_extract::lists::Exports,
     pub(crate) server_routes: Option<Box<react_analysis::server::FileFacts>>,
     pub react_components: Arc<Vec<react_analysis::component::ComponentFacts>>,
     pub effect_calls: Vec<EffectCallFact>,

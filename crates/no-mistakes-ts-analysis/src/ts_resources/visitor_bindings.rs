@@ -11,6 +11,7 @@ use std::collections::HashMap;
 impl ResourceVisitor<'_> {
     pub(super) fn register_import(&mut self, import: &ImportDeclaration<'_>) {
         let module = no_mistakes_ts_facts::ast::js_literal(&import.source);
+        self.note_file_module(&module);
         let Some(specifiers) = &import.specifiers else {
             return;
         };
@@ -77,7 +78,10 @@ impl ResourceVisitor<'_> {
                 matches!(
                     binding,
                     None | Some(
-                        Binding::FileBase(_) | Binding::FileHelper(_) | Binding::FileParameter(_)
+                        Binding::FileBase(_)
+                            | Binding::FileHelper(_)
+                            | Binding::FileParameter(..)
+                            | Binding::FileLiteral(_)
                     )
                 )
             })

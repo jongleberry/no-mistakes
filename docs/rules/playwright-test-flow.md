@@ -42,6 +42,41 @@ Two opt-in options tighten programmatic navigation discipline per test:
 
 When neither option is configured, the rule keeps its default behavior.
 
+## Declared navigation helpers
+
+The rule follows readable helper implementations first, even when listed in
+`tests.playwright.navigationHelpers`. For example, if `visit(page, path)`
+awaits `page.goto(path)` and then `page.waitForURL(path)`, a caller that
+awaits `visit(page, "/lake")` and clicks a link passes. A helper that only
+navigates still needs a destination assertion and an interaction in the test.
+
+Native `page.goto()` and `page.reload()` calls and page-object methods keep
+their ordinary behavior. A readable helper can take extra fixtures or locators.
+If analysis stops partway through, the check keeps earlier navigations,
+unchecked destinations and disallowed targets. It adds sequential blocks
+and takes the largest count across alternatives. If the completed part
+already exceeds the limit, the check reports it. If the remaining code
+could change the answer, the count stays incomplete.
+
+When the implementation cannot be followed, a declaration such as
+`navigationHelpers: ['visit[1]']` establishes one programmatic navigation
+per awaited call, including retries. Navigation limits and disallowed target
+patterns still apply. An unreadable target stays incomplete when a pattern
+needs it.
+
+An unavailable package, an unsupported statement or an unknown call that
+receives the page can hide assertions and actions. The caller can settle
+both by awaiting a same-page destination assertion and performing a user
+action. Otherwise the check names the helper and reports the uncertain
+effect as incomplete. Calling `click()` on an unknown return value cannot
+prove a user action. Smoke tests still need destination confirmation.
+
+A local function or parameter shadowing an imported name keeps its ordinary
+meaning. Only the fallback needs exactly one tracked page.
+An ambiguous page, a page captured in options or callbacks, or a helper
+call without an await leaves analysis incomplete. Without a declaration
+the rule follows helper implementations as before.
+
 ## What it requires
 
 The check follows named imports and re-exports of a shared registrar derived

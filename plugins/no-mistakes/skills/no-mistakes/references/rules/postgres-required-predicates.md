@@ -97,6 +97,31 @@ and uncertain key ownership follow `unanalyzableSql`.
 Qualify both columns to resolve ambiguous ownership. Use the same suppression
 directives as for other predicate findings at the reported read.
 
+## Filtering the winning row
+
+A required `retired_at IS NULL` can apply **after** `LIMIT 1`. This query keeps
+a player only when the highest scoring badge is live.
+
+```sql
+SELECT p.id FROM players p
+WHERE (SELECT b.retired_at IS NULL FROM badges b
+       WHERE b.player = p.id ORDER BY b.points DESC LIMIT 1);
+```
+
+Moving the test into the inner WHERE can let a lower scoring live badge
+replace a retired winner. Keep the test on the chosen row. A scalar result
+must be a required filter. A LATERAL query can expose the boolean as
+`live` for `WHERE best.live`, or expose the column for
+`WHERE best.retired_at IS NULL` on an inner or cross join. Selecting the
+value, testing it under OR or NOT, or checking EXISTS does not prove the
+predicate. A LEFT JOIN's ON clause alone cannot reject the player.
+
+For an intentional exception, put
+`-- no-mistakes-disable-next-line postgres-required-predicates: reason`
+above the JOIN naming the table. Existing directives on the first FROM
+relation still cover the same SELECT. Remove stale directives when a
+ranked filter now satisfies the rule.
+
 ## Correlated subqueries on physical tables
 
 The rule can now report an unproven predicate on a physical table as well as

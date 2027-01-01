@@ -74,6 +74,11 @@ when the caller uses `Promise.all`.
 
 ## What it catches/requires
 
+A local function can return a callback that only updates a private number
+and computes a numeric result. Repeating that arithmetic cannot reach a
+query. An unknown factory or a callback that reads another object still
+needs analysis.
+
 Calls inside open-ended `for`, `for...of`, `for...in`, `while`, and `do` bodies are per-item.
 Callbacks to `map`, `flatMap`, `forEach`, `filter`, `some`, `every`, `reduce`, and
 `find` are also per-item. Promise combiners (`all`, `allSettled`, `any`, `race`)

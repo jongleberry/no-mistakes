@@ -10,6 +10,11 @@ when the caller uses `Promise.all`.
 
 ## What it catches
 
+A local function can return a callback that only updates a private number
+and computes a numeric result. Repeating that arithmetic cannot reach a
+query. An unknown factory or a callback that reads another object still
+needs analysis.
+
 The report follows calls from loops and collection callbacks through helpers
 to a query or other configured effect. A batch operation can serve the whole
 collection in one round trip. Mapping a single-item helper across that same

@@ -1,4 +1,4 @@
-use super::job_helpers::{record_exact_label_jobs, report_missing_runs_on};
+use super::job_helpers::{record_exact_label_jobs, report_missing_runs_on, requires_membership};
 use super::{
     finding, CompiledOptions, SuppressFn, Unanalyzable, WorkflowJob, WorkflowLocations,
     WorkflowScan,
@@ -98,8 +98,15 @@ pub(super) fn check_job(
         report_missing_runs_on(&input, wj, policy, out);
         return;
     };
+    let mut dynamic_matrix = false;
     let resolved = match workflow_yaml::runner_values(doc, job, runner) {
-        Ok(RunnerValues::Projected(job, runs_on)) => resolve_runs_on(&job, &runs_on),
+        Ok(RunnerValues::Projected(job, runs_on)) => {
+            let resolved = resolve_runs_on(&job, &runs_on);
+            if matches!(resolved, RunsOn::LiteralWithUncertainty { .. }) {
+                dynamic_matrix = super::job_helpers::dynamic_matrix(&job);
+            }
+            resolved
+        }
         Ok(RunnerValues::LiteralWithUnknownMembership(label)) => RunsOn::LiteralWithUncertainty {
             label: label.trim().to_owned(),
             reason: MATRIX_PROJECTION_LIMIT.into(),
@@ -135,16 +142,11 @@ pub(super) fn check_job(
             reason,
             membership_known,
         } => {
-            // An allowlist can judge a fixed label without proving a row survives.
-            let allowlist_only = opts.allowed_labels.is_some()
-                && opts.required_jobs.is_empty()
-                && opts.exact_label_jobs.is_empty()
-                && opts.restricted_labels.is_empty();
             out.fixed_unresolved_labels
                 .insert(wj.clone(), super::super::options::label_identity(&label));
             (
                 Some(BTreeSet::from([label])),
-                (!allowlist_only).then_some(reason),
+                (requires_membership(opts, &wj, dynamic_matrix)).then_some(reason),
                 membership_known,
             )
         }

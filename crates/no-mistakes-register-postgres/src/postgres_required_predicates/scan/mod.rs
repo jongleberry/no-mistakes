@@ -4,7 +4,7 @@ use no_mistakes_postgres_rules::required_predicates as evaluator;
 mod verdicts;
 
 use super::{CompiledOptions, RULE_ID};
-use no_mistakes_core::codebase::ts_source::relative_slash_path;
+use no_mistakes_core::codebase::ts_source::{relative_slash_path, written_disable_directive};
 use std::path::{Path, PathBuf};
 
 pub(super) fn scan(
@@ -99,13 +99,26 @@ pub(super) fn scan(
                 );
             }
         }
+        let disabled = |site, line| {
+            let owner = dedup.attributed_advice_source(file, site, RULE_ID);
+            let (source, line) = owner
+                .as_ref()
+                .map_or((source.as_deref(), line), |(_, line, text)| {
+                    (Some(text.as_ref()), *line)
+                });
+            source.is_some_and(|source| {
+                source.contains("no-mistakes-disable")
+                    && written_disable_directive(source, u32::try_from(line).ok(), RULE_ID)
+                        .is_some()
+            })
+        };
         for (
             site,
             evaluator::Finding {
                 mut finding,
                 uncertain_subcheck,
             },
-        ) in evaluator::statement_findings(&rel, file, opts, catalog)
+        ) in evaluator::statement_findings(&rel, file, opts, catalog, disabled)
         {
             if uncertain_subcheck.as_deref().is_some_and(|subcheck| {
                 !apply_uncertainty(

@@ -1,8 +1,11 @@
 use super::super::predicates::Projection;
 
+use sqlparser::ast::{Expr, Select};
+
 pub struct Policy<'a, P> {
     pub(super) positions: super::super::value::PlaceholderPositions<'a>,
     pub(super) projection: &'a P,
+    pub(super) ranked: &'a [(&'a Select, &'a Expr)],
     pub(super) narrowed: bool,
 }
 
@@ -20,6 +23,7 @@ pub fn policy<'a, P: Projection>(
     Policy {
         positions,
         projection,
+        ranked: &[],
         narrowed: false,
     }
 }

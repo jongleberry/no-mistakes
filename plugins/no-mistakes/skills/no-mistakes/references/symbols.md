@@ -7,6 +7,10 @@ request. If all fail, read stderr instead.
 
 Find every named export and (optionally) named import of one or more TS/JS files.
 
+For `reExport.namesNotListed: true`, inspect the file at `reExport.resolved`
+when available. The wildcard row does not enumerate its exports. Named and
+namespace re-exports omit this marker.
+
 ## When to use a different tool
 
 - Need files that import this file or symbol → `no-mistakes dependents`, not `no-mistakes symbols`.

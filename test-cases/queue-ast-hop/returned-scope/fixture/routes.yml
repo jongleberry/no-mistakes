@@ -1,0 +1,16 @@
+version: 2
+projects:
+  studio:
+    type: server
+    root: .
+    routes: ["factory.ts"]
+    queues:
+      enqueues: ["*.ts"]
+      workers: ["*.ts"]
+tests:
+  playwright:
+    configs: playwright.config.ts
+queues:
+  factories:
+    queue:
+      - { callee: openLane, name: 0 }

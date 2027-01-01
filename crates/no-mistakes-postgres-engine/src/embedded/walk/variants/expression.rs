@@ -47,18 +47,9 @@ pub(super) fn recover(
             {
                 return None;
             }
-            binding.variants.map(|values| {
-                values
-                    .into_iter()
-                    .filter(|value| {
-                        !value.choices.iter().any(|(id, arm)| {
-                            constraints
-                                .iter()
-                                .any(|(other, choice)| id == other && arm != choice)
-                        })
-                    })
-                    .collect()
-            })
+            binding
+                .variants
+                .map(|values| super::state::on_path(values, constraints))
         }
         Expression::ConditionalExpression(branch) => {
             super::conditional::recover(visitor, branch, depth, constraints)

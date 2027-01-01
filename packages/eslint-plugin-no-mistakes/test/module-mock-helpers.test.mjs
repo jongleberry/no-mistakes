@@ -3,7 +3,7 @@ import { require } from "./helpers.mjs";
 
 const { pathAllowed } = require("../src/rules/module-mock-helpers");
 
-it("reuses patterns without retaining file decisions or mixing options", () => {
+it("applies include and exclude path patterns independently per options object and ignores invalid regexes", () => {
   const options = {
     includePathPatterns: ["src/**/*.js"],
     excludePathPatterns: ["/[/", "/test[.]js$/"],

@@ -497,7 +497,11 @@ barrel, a file that does nothing but re-export. This includes components: a
 page that renders `Button` from `@/ui` is not selected when only `Modal`
 changes. When a sibling's tests are selected, look for one of these:
 
-- A namespace import, `import()` or `require()` of the barrel.
+- A namespace import or `require()` of the barrel.
+- An `import()` of the barrel. Vitest plans always count it. Playwright plans
+  count it only when a name it reads is unknown or not re-exported, a name is
+  called as a method of the module, the importing file has a computed load, or a
+  changed module can act while it loads.
 - Code of its own in the barrel.
 - An `export * as Name` in the barrel: a page that imports `Name` is selected for
   every component behind it.

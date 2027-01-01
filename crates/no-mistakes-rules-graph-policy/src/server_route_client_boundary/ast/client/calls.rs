@@ -36,6 +36,8 @@ impl ClientHttpVisitor<'_> {
             } else {
                 self.lines.push(line());
             }
+        } else if self.global_http_fetch(call) {
+            self.lines.push(line());
         } else if let Some((source, name, kind)) = self.required_client(&call.callee) {
             self.required.push((line(), source, name, kind));
         } else if let Some(origins) = self.pending_client(&call.callee) {
@@ -82,5 +84,27 @@ impl ClientHttpVisitor<'_> {
                 super::ClientKind::Uncertain
             },
         ))
+    }
+}
+
+impl ClientHttpVisitor<'_> {
+    pub(super) fn index_fetch_urls(&mut self, program: &oxc_ast::ast::Program<'_>) {
+        let Some(boundary) = self.boundary else {
+            return;
+        };
+        let globals = boundary.scope.root_unresolved_references();
+        if globals.contains_key("fetch") || globals.contains_key("globalThis") {
+            self.fetch_urls = Some(super::global_fetch::GlobalFetchUrls::collect(
+                program,
+                boundary.scope,
+            ));
+        }
+    }
+
+    fn global_http_fetch(&self, call: &oxc_ast::ast::CallExpression<'_>) -> bool {
+        self.fetch_urls
+            .as_ref()
+            .zip(self.boundary)
+            .is_some_and(|(urls, facts)| urls.is_global_http_fetch(call, facts.scope))
     }
 }

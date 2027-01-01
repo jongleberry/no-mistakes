@@ -17,6 +17,7 @@ mod visitor_bun;
 mod visitor_calls;
 mod visitor_file_helpers;
 mod visitor_file_paths;
+mod visitor_file_reads;
 mod visitor_node;
 mod visitor_paths;
 mod visitor_proto;

@@ -76,10 +76,13 @@ pub(super) fn parse_swift_file_with_sources(
     if test_target || source.contains("typealias") {
         file.is_support = test_declarations::collect(&tree, &source, &mut file, test_target);
     }
-    // Only production-exports-only-used-by-tests needs the export visibility walk.
+    // Export visibility and dead-export hints share the same walk.
     if demand.exports {
         let is_main_file = path.file_name().and_then(|n| n.to_str()) == Some("main.swift");
         file.exports = extract_export_facts(&tree, &source, is_main_file);
+        file.exports
+            .local_uses
+            .retain(|name| file.declarations.binary_search(name).is_ok());
     }
     Some(file)
 }

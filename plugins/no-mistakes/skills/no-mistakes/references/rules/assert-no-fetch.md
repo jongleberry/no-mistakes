@@ -2,6 +2,19 @@
 
 Reports a React component whose render path fetches, including a fetch inherited from a rendered child.
 
+Built-in element event handlers, effects, timers and promise continuations are deferred.
+The second argument of `useEffect`, `useLayoutEffect`, `useInsertionEffect`,
+`useCallback` and `useMemo` compares dependencies. Keep the dependencies
+React requires. A callback reference in the array is safe, but a call in
+the array still runs. Built-in element refs and submit callbacks
+(`form.action`, `button.formAction`, `input.formAction`) run later.
+Custom components can invoke props with those names during render.
+Array iteration, memo calculations and lazy state initializers run during render.
+Promise executors run immediately. A render prop, function child or callback
+inside options for an unknown API can run during render. Inspect the incomplete
+analysis message for these uses. Make the
+invocation explicit or put the request inside the event handler that needs it.
+
 ## Why and when
 
 Use this check when a frontend tree must keep `fetch` out of components so data loading stays in a route or loader. The check stays off until `reactTraits.assertNoFetch` is true or `react check` is passed `--assert-no-fetch`.
@@ -17,7 +30,17 @@ Not followed, so check these by hand or rewrite them as an imported element:
 - another loader for `lazy` or `dynamic`, such as a computed `import()` path or `dynamic({ loader })`
 - a helper imported from another file or called indirectly
 - elements rendered by a called helper function
-- helper calls inside a nested function such as an effect or `.map(...)`
+
+The trace follows nested JSX components, class constructors and callbacks
+captured by returned functions or object methods. A function returned by
+a `useMemo` calculation or lazy `useState` initializer, or stored in
+`useRef(...).current`, counts when render calls it or uses it as a JSX
+component. Using it only in an effect or built-in click handler keeps it
+deferred. Ambiguous return values leave timing incomplete.
+
+A same-file helper can also run inside an eager callback. Array methods such as `map` and `find`
+need a known array receiver. An unknown receiver or an `onRenderItem` prop
+on a custom component leaves callback timing incomplete.
 
 Named re-exports such as `export { Leaf as Tea } from "./Leaf"` preserve the
 child's fetch facts. A direct call to a module-level function in the same

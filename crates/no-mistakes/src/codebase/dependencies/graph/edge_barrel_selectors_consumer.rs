@@ -101,11 +101,7 @@ fn collect_pure_barrel_consumer(
         ));
     };
     for import in &inputs.symbols.imports {
-        let Some(target) = selector_target(
-            &inputs,
-            &import.source,
-            import.import_kind(),
-        ) else {
+        let Some(target) = selector_target(&inputs, &import.source, import.import_kind()) else {
             continue;
         };
         if pure_barrel_set.contains(target.as_path()) {
@@ -114,11 +110,7 @@ fn collect_pure_barrel_consumer(
     }
     for export in &inputs.symbols.exports {
         if let ExportKind::ReExport { source, imported } = &export.kind {
-            let Some(target) = selector_target(
-                &inputs,
-                source,
-                export.import_kind(),
-            ) else {
+            let Some(target) = selector_target(&inputs, source, export.import_kind()) else {
                 continue;
             };
             if pure_barrel_set.contains(target.as_path()) {
@@ -143,9 +135,7 @@ fn collect_pure_barrel_consumer(
         if !imp.side_effect_only {
             continue;
         }
-        let Some(target) =
-            selector_target(&inputs, &imp.specifier, imp.kind)
-        else {
+        let Some(target) = selector_target(&inputs, &imp.specifier, imp.kind) else {
             continue;
         };
         if pure_barrel_set.contains(target.as_path()) {
@@ -155,12 +145,25 @@ fn collect_pure_barrel_consumer(
             ));
         }
     }
-    for (_, specifier, kind) in &file_facts.namespaces.literal_import_spans {
-        let Some(target) = selector_target(&inputs, specifier, *kind)
-        else {
+    for (start, specifier, kind) in &file_facts.namespaces.literal_import_spans {
+        let Some(target) = selector_target(&inputs, specifier, *kind) else {
             continue;
         };
         if !pure_barrel_set.contains(target.as_path()) {
+            continue;
+        }
+        if !name_type_references
+            && *kind == ImportKind::Dynamic
+            && collect_lazy_barrel(
+                &inputs,
+                file_facts,
+                *start,
+                &target,
+                barrel_exports,
+                &mut edges,
+                &mut sites,
+            )
+        {
             continue;
         }
         if name_type_references && *kind == ImportKind::Type {
@@ -183,3 +186,5 @@ fn collect_pure_barrel_consumer(
     edges.extend(relay_edges);
     (edges, sites)
 }
+
+include!("edge_lazy_barrel.rs");

@@ -23,6 +23,8 @@ pub struct PlaywrightFactPlan {
     source_plans: Vec<PlaywrightSourceFactPlan>,
     test_files_by_project: super::PlaywrightTestFilesByProject,
     #[doc(hidden)]
+    pub flow_navigation_helpers: Vec<String>,
+    #[doc(hidden)]
     pub flow_packages: BTreeMap<PathBuf, std::collections::BTreeSet<String>>,
     #[doc(hidden)]
     pub flow_policies: BTreeMap<PathBuf, no_mistakes_playwright::test_flow::evaluate::FlowPolicy>,

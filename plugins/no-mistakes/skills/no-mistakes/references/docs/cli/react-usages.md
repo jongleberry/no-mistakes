@@ -19,6 +19,16 @@ The first argument is the component to look up:
 
 The path is resolved relative to `--root`.
 
+## Helper parameters
+
+For `function preview(View = Lamp) { return <View lit /> }`, both
+`preview()` and `preview(Lamp)` point to the same JSX site. A call with
+`preview(Shade)` contributes that site to `Shade`. Only direct same-file
+calls to function declarations or constant functions are followed. Use a
+component identifier that resolves to an import or a local export. An omitted
+argument or global `undefined` selects the default. An unknown argument or
+a spread that could change its position gives no evidence for a default.
+
 ## Which imports count
 
 Imports resolve as they do for `dependencies` and `dependents`: relative paths,
@@ -92,8 +102,12 @@ a missing or invalid file rejects the call. The CLI has no flag for it.
   may be incomplete.
 - `stories` / `tests` list files that import the target, classified by filename
   (`*.stories.*`, `*.test.*` / `*.spec.*`).
-- `incompleteFiles` is present only when a file could not be read or parsed. Each
-  entry has `file`, `reason` (`parse-error` or `operational-error`) and `message`.
+- `target.fetches` lists direct render requests when the target identifies one
+  component. This field accompanies `props` and is included by default.
+  Use `path#Symbol` to select one export from several.
+- `incompleteFiles` names unread files and callbacks whose timing is unknown.
+  Each entry has `file`, `reason` (`parse-error`, `operational-error` or
+  `missing-facts`) and `message`.
 - Each section is omitted when not requested via `--include`.
 
 Node API: `reactUsages({ target, ... })`.

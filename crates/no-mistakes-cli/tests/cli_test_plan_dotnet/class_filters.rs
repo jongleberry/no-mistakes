@@ -62,6 +62,45 @@ fn native_class_filters() {
 }
 
 #[test]
+fn final_xctest_subclasses_use_the_local_base() {
+    let root = saved_fixture::materialize("test-plan", "native-class-filters");
+    for (name, expected) in [
+        ("Pen", r"^OrbitChecks\.(PenChecks)/"),
+        ("Brush", r"^OrbitChecks\.(BrushChecks)/"),
+        ("Nib", r"^OrbitChecks\.(NibChecks)/"),
+        ("Open", "OrbitChecks"),
+        ("Uncertain", "OrbitChecks"),
+        ("Other", "OrbitChecks"),
+        ("SharedMember", "OrbitChecks"),
+        ("InkBase", "OrbitChecks"),
+    ] {
+        let file = format!("suite/Tests/OrbitChecks/{name}.swift");
+        let output = run(&[
+            "tests",
+            "plan",
+            "swift",
+            "--root",
+            root.path().to_str().unwrap(),
+            "--changed-file",
+            &file,
+            "--json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let selected = plan["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|test| test["test_file"] == file)
+            .unwrap();
+        let args = json!(["--package-path", "suite", "--filter", expected]);
+        assert_eq!(selected["targets"][0]["runner_args"], args, "{name}");
+        assert_eq!(plan["execution_targets"][0]["runner_args"], args, "{name}");
+        assert_eq!(selected["full_suite"], expected == "OrbitChecks");
+    }
+}
+
+#[test]
 fn oversized_group_retains_project_command() {
     let root = saved_fixture::materialize("test-plan", "native-class-filters");
     let output = run(&[

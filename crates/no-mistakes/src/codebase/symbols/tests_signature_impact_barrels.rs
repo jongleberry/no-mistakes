@@ -68,3 +68,21 @@ fn signature_impact_pipeline_run_handles_signature_impact_mode() {
     timed.timings = true;
     run(timed).unwrap();
 }
+
+#[test]
+fn signature_impact_names_each_intermediate_star_export_once() {
+    let out = run_capture(impact_file_args("star-chain/inner.mts", "read", Format::Json));
+    let report: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let exports: Vec<_> = report["exports"].as_array().unwrap().iter()
+        .map(|entry| entry["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(exports, [
+        "star-chain/inner.mts",
+        "star-chain/middle.mts",
+        "star-chain/namespace.mts",
+        "star-chain/outer.mts",
+        "star-chain/public.mts",
+        "star-chain/renamed.mts",
+    ], "{out}");
+    assert_eq!(report["testCallers"].as_array().unwrap().len(), 5, "{out}");
+}

@@ -1,0 +1,155 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "imported": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "view.tsx",
+          "line": 28,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tab {...computed(\"key\")} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "view.tsx",
+          "line": 29,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tab {...merged({})} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "view.tsx",
+          "line": 30,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tab {...changed()} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "view.tsx",
+          "line": 31,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tab {...missing()} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "view.tsx",
+          "line": 32,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tab {...both(flag)} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "view.tsx",
+          "line": 33,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tab {...(flag ? legacy() : {})} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "view.tsx",
+          "line": 38,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tab {...shadowed(legacy)} />",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "view.tsx",
+          "line": 20,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at view.tsx:9.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tab {...legacy()} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "view.tsx",
+          "line": 21,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at view.tsx:9.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tab {...tagged()} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "view.tsx",
+          "line": 22,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at view.tsx:9.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tab {...previous()} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "view.tsx",
+          "line": 23,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at view.tsx:9.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tab {...viaOldBarrel()} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "view.tsx",
+          "line": 24,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at view.tsx:9.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tab {...viaOldPath()} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "view.tsx",
+          "line": 25,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at view.tsx:9.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tab {...viaOldPackage()} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "view.tsx",
+          "line": 26,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at view.tsx:9.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tab {...conditional(flag)} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "view.tsx",
+          "line": 27,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at view.tsx:9.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tab {...(flag ? legacy() : tagged())} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "view.tsx",
+          "line": 37,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at view.tsx:9.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Tab {...marked()} />",
+          "target": "data-testid"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-consistent-component-attribute"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

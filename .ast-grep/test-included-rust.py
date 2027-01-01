@@ -16,6 +16,7 @@ class IncludedRust(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         shutil.copytree(FIXTURE, self.root, dirs_exist_ok=True)
+        shutil.copytree(FIXTURE / "fixtures", self.root / "test-cases")
         self.baseline = self.root / ".ast-grep/included-rust-baseline.txt"
         self.baseline.parent.mkdir()
         self.baseline.touch()

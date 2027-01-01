@@ -632,6 +632,3 @@ crates/no-mistakes/src/server_routes/graph_prepare.rs
 crates/no-mistakes/src/server_routes/graph_report.rs
 crates/no-mistakes/src/server_routes/tests/mounts.rs
 crates/no-mistakes/src/tests/impact_reason_label.rs
-test-cases/test-plan/cargo-workspace-plan/production-include/src/shared.rs
-test-cases/test-plan/cargo-workspace-plan/uncertain-filter/tests/suite/redirected.rs
-test-cases/test-plan/cargo-workspace-plan/unresolved-include/src/shared.inc

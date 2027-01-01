@@ -8,13 +8,14 @@ import re
 import subprocess
 import sys
 
+EXCLUDED = ("fixtures", "test-cases")
 BASELINE = Path(".ast-grep/included-rust-baseline.txt")
 
 
 def targets():
     result = subprocess.run(
         ["ast-grep", "run", "-l", "rust", "-p", "include!($PATH)",
-         "--json=stream", "--globs", "!**/fixtures/**", "."],
+         "--json=stream", *(arg for name in EXCLUDED for arg in ("--globs", f"!**/{name}/**")), "."],
         capture_output=True, text=True,
     )
     if result.returncode == 1 and not result.stderr and not result.stdout:
@@ -34,7 +35,7 @@ def targets():
             continue
         path = Path(match["file"]).parent / literal
         relative = Path(os.path.relpath(path))
-        if "fixtures" in relative.parts:
+        if any(name in relative.parts for name in EXCLUDED):
             continue
         if ".." in relative.parts or not path.resolve().is_relative_to(Path.cwd()):
             sys.exit(f"Include outside repository: {path}")

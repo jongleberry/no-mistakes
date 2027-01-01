@@ -14,6 +14,7 @@ const LOCK_FREE_METHODS = new Set([
   "acquirePlanningArtifactLock",
   "releasePlanningArtifactLock",
   "parsePostgresSqlJson",
+  "postgresTableInventoryJson",
   "extractExecutedPostgresSqlJson",
   "postgresIdempotentInsertJson",
 ]);

@@ -36,12 +36,13 @@ impl Timing<'_> {
     }
 
     pub(in super::super) fn missing_instance_call(&self, component: Span) -> bool {
-        !self.instances.sites.is_empty() && self.trace(component, None) == When::Unknown
+        (!self.instances.sites.is_empty() || !self.instances.classes.is_empty())
+            && self.trace(component, None) == When::Unknown
     }
 
     fn trace(&self, component: Span, target: Option<Span>) -> When {
         use When::{Deferred, Render, Unknown};
-        let root = if self.renders.contains_key(&component) {
+        let root = if self.instances.classes.contains_key(&component) {
             component
         } else if let Some(root) = self
             .functions
@@ -63,8 +64,8 @@ impl Timing<'_> {
             if !visited.insert((owner, args.clone(), when)) {
                 continue;
             }
-            if let Some(methods) = self.renders.get(&owner) {
-                pending.extend(methods.iter().map(|method| (*method, args.clone(), when)));
+            if self.instances.classes.contains_key(&owner) {
+                self.expand(owner, args, when, true, &mut pending);
                 continue;
             }
             if Some(owner) == target {

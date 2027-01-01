@@ -12,6 +12,7 @@ use std::collections::{HashMap, HashSet};
 
 mod evidence;
 mod fields;
+mod hierarchy;
 mod hooks;
 mod instance;
 mod reach;

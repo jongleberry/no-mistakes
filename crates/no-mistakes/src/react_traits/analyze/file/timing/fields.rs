@@ -21,7 +21,11 @@ impl<'a> Timing<'a> {
                 .static_name()
                 .and_then(|key| key.as_str().map(str::to_owned))
             {
-                self.instances.fields.insert((class.span, name), value);
+                self.instances
+                    .fields
+                    .entry(class.span)
+                    .or_default()
+                    .insert(name, value);
             }
             let inner = value.get_inner_expression();
             match inner {

@@ -164,3 +164,59 @@ fn instance_render_calls_report_unresolved_dispatch() {
         );
     }
 }
+
+#[test]
+fn class_paths_inherit_entries_and_keep_lexical_scope() {
+    let rows = report(&["analyze", "Inheritance.tsx", "--profile", "ci", "--json"]);
+    let rows = rows.as_array().unwrap();
+    assert_eq!(rows.len(), 13, "{rows:?}");
+    for row in rows {
+        let expected = match row["name"].as_str().unwrap() {
+            "Inherited" => vec!["GET /inherited"],
+            "Constructed" => vec!["GET /accessor", "GET /base", "GET /child", "GET /field"],
+            "Implicit" => vec!["GET /implicit"],
+            "Delegated" => vec!["GET /load", "GET /super"],
+            "Override" => vec!["GET /override"],
+            "Inline" => vec!["GET /inline"],
+            "Shadow" => vec!["GET /lexical"],
+            "Factory" => vec!["GET /parameter"],
+            "Block" => vec!["GET /outer"],
+            "ModuleScope" => vec!["GET /module"],
+            "ObjectScope" => vec!["GET /object"],
+            "Arrow" => vec!["GET /arrow"],
+            "SharedChild" => vec!["GET /shared"],
+            _ => panic!("unexpected component {row}"),
+        };
+        let mut shapes: Vec<_> = row["fetches"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| f["shape"].as_str().unwrap())
+            .collect();
+        shapes.sort_unstable();
+        assert_eq!(shapes, expected, "{row}");
+        assert!(
+            row["inheritedFromChildren"]["incompleteFiles"].is_null(),
+            "{row}"
+        );
+    }
+}
+
+#[test]
+fn class_paths_preserve_uncertainty() {
+    let rows = report(&["analyze", "Selections.tsx", "--profile", "ci", "--json"]);
+    let rows = rows.as_array().unwrap();
+    assert_eq!(rows.len(), 16);
+    for row in rows {
+        assert_eq!(
+            row["inheritedFromChildren"]["incompleteFiles"][0]["reason"], "missing-facts",
+            "{row}"
+        );
+    }
+    let rows = report(&["analyze", "NoRequests.tsx", "--profile", "ci", "--json"]);
+    assert_eq!(rows[0]["name"], "Plain");
+    assert!(
+        rows[0]["inheritedFromChildren"]["incompleteFiles"].is_null(),
+        "{rows}"
+    );
+}

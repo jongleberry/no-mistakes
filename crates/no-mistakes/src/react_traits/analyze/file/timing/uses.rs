@@ -72,6 +72,7 @@ impl<'a> Timing<'a> {
     }
 
     pub(super) fn object(&mut self, object: &'a ObjectExpression<'a>) {
+        self.parents.insert(object.span, self.owner);
         for property in &object.properties {
             if let ObjectPropertyKind::ObjectProperty(property) = property {
                 if let Some(key) = property.key.static_name() {
@@ -144,7 +145,11 @@ impl<'a> Timing<'a> {
         self.parents.insert(class.span, self.owner);
         if !class.is_expression() {
             if let Some(id) = &class.id {
-                if let Some(&block) = self.blocks.last() {
+                if let Some(&block) = self
+                    .blocks
+                    .last()
+                    .filter(|block| self.owner.is_some_and(|o| o.contains_inclusive(**block)))
+                {
                     self.locals.push((block, id.name.as_str(), class.span));
                 } else {
                     self.bindings

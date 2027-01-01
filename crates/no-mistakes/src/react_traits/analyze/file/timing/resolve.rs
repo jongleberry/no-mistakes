@@ -52,7 +52,15 @@ impl Timing<'_> {
         depth: usize,
     ) -> Option<Span> {
         let value = self.binding(name, site, owner, args)?;
-        self.initial(value, owner, args, depth)
+        let resolved = self.initial(value, owner, args, depth)?;
+        // A later assignment need not run. Do not dispatch on just its value.
+        if self.ambiguous.contains_key(&value)
+            && (self.instances.classes.contains_key(&resolved)
+                || self.instances.sites.contains_key(&resolved))
+        {
+            return None;
+        }
+        Some(resolved)
     }
 
     pub(super) fn binding(
@@ -62,7 +70,7 @@ impl Timing<'_> {
         owner: Span,
         args: &Arguments,
     ) -> Option<Span> {
-        let mut scope = Some(owner);
+        let mut scope = self.parents.contains_key(&owner).then_some(owner);
         if let Some((_, _, value)) = self
             .locals
             .iter()
@@ -75,8 +83,9 @@ impl Timing<'_> {
             if let Some(span) = scope {
                 if let Some(i) = self
                     .params
-                    .get(&span)?
-                    .iter()
+                    .get(&span)
+                    .into_iter()
+                    .flatten()
                     .position(|p| *p == Some(name))
                 {
                     return args

@@ -1,24 +1,24 @@
 //! Track each constructed value by its construction site. A helper can take the
 //! instance as an argument without invoking any of its methods.
 use super::{resolve::Arguments, Timing};
+use crate::fx::FxHashMap;
 use oxc_ast::ast::{Class, Expression, NewExpression};
 use oxc_span::Span;
-use std::collections::HashMap;
 
 #[derive(Default)]
 pub(super) struct Instances<'a> {
-    pub(super) sites: HashMap<Span, (Span, &'a Expression<'a>)>,
-    pub(super) classes: HashMap<Span, &'a Class<'a>>,
-    pub(super) fields: HashMap<(Span, String), &'a Expression<'a>>,
+    pub(super) sites: FxHashMap<Span, (Span, &'a Expression<'a>)>,
+    pub(super) classes: FxHashMap<Span, &'a Class<'a>>,
+    pub(super) fields: FxHashMap<Span, FxHashMap<String, &'a Expression<'a>>>,
 }
 
 impl<'a> Timing<'a> {
     pub(super) fn record_new(&mut self, expr: &'a NewExpression<'a>) {
+        self.instances
+            .sites
+            .insert(expr.span, (self.owner.unwrap_or(expr.span), &expr.callee));
         if let Some(owner) = self.owner {
             self.handled(&expr.callee);
-            self.instances
-                .sites
-                .insert(expr.span, (owner, &expr.callee));
             self.constructions
                 .entry(owner)
                 .or_default()
@@ -53,26 +53,51 @@ impl<'a> Timing<'a> {
         args: &mut Arguments,
         depth: usize,
     ) -> Option<Span> {
-        let mut class = if matches!(
-            receiver.get_inner_expression(),
-            Expression::ThisExpression(_)
-        ) {
-            self.enclosing_class(owner)?
-        } else {
-            let object = self.value(receiver, owner, args, depth + 1)?;
-            if let Some(value) = self
-                .members
-                .get(&object)
-                .and_then(|members| members.get(name))
-            {
-                return self.value(value, owner, args, depth + 1);
+        let class = match receiver.get_inner_expression() {
+            Expression::ThisExpression(_) => self.enclosing_class(owner)?,
+            Expression::Super(_) => self.base(self.enclosing_class(owner)?, args, depth + 1)?,
+            _ => {
+                let object = self.value(receiver, owner, args, depth + 1)?;
+                if let Some(value) = self
+                    .members
+                    .get(&object)
+                    .and_then(|members| members.get(name))
+                {
+                    return self.value(value, object, args, depth + 1);
+                }
+                self.instance_class(object, args, depth)?
             }
-            self.instance_class(object, args, depth)?
         };
+        self.class_member(class, name, args, depth)
+    }
+
+    pub(super) fn base(&self, class: Span, args: &mut Arguments, depth: usize) -> Option<Span> {
+        let base = &self
+            .instances
+            .classes
+            .get(&class)?
+            .heritage
+            .as_ref()?
+            .expression;
+        self.value(base, class, args, depth)
+    }
+
+    pub(super) fn class_member(
+        &self,
+        mut class: Span,
+        name: &str,
+        args: &mut Arguments,
+        depth: usize,
+    ) -> Option<Span> {
         // Cyclic or deeply indirect bases fall back to an incomplete result.
         for level in depth + 1..32 {
-            if let Some(value) = self.instances.fields.get(&(class, name.to_owned())) {
-                return self.value(value, owner, args, level);
+            if let Some(value) = self
+                .instances
+                .fields
+                .get(&class)
+                .and_then(|fields| fields.get(name))
+            {
+                return self.value(value, class, args, level);
             }
             if let Some((_, _, method)) = self
                 .methods
@@ -81,14 +106,7 @@ impl<'a> Timing<'a> {
             {
                 return Some(*method);
             }
-            let base = &self
-                .instances
-                .classes
-                .get(&class)?
-                .heritage
-                .as_ref()?
-                .expression;
-            class = self.value(base, self.parents[&class].unwrap_or(owner), args, level)?;
+            class = self.base(class, args, level)?;
         }
         None
     }
@@ -106,14 +124,33 @@ impl<'a> Timing<'a> {
         };
         let receiver = member.object().get_inner_expression();
         let name = member.static_property_name();
-        if matches!(receiver, Expression::ThisExpression(_)) {
-            return name.is_some_and(|key| key == "render");
+        if matches!(
+            name.and_then(|key| key.as_str()),
+            Some("call" | "apply" | "bind")
+        ) && receiver
+            .as_member_expression()
+            .is_some_and(|m| m.static_property_name().is_some_and(|key| key == "render"))
+        {
+            return self.resolve(receiver, owner, args).is_some();
+        }
+        if name.is_some_and(|key| key != "render") {
+            return false;
+        }
+        if matches!(
+            receiver,
+            Expression::ThisExpression(_) | Expression::Super(_)
+        ) {
+            return self.enclosing_class(owner).is_some();
         }
         let Some(site) = self.resolve(receiver, owner, args) else {
-            return false;
+            // Callback parameters and joins can hide the construction site.
+            return self.instances.sites.values().any(|(scope, callee)| {
+                self.resolve(callee, *scope, &mut args.clone())
+                    .is_some_and(|class| self.instances.classes.contains_key(&class))
+            });
         };
         self.instances.sites.contains_key(&site)
-            && (name.is_none_or(|key| key == "render")
+            && (name.is_some()
                 || self
                     .instance_class(site, args, 0)
                     .is_some_and(|class| self.instances.classes.contains_key(&class)))

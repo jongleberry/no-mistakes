@@ -27,6 +27,7 @@ impl<'a> Timing<'a> {
     pub(super) fn ref_member(&mut self, call: &'a CallExpression<'a>) {
         if react_callee_name(&call.callee) == Some("useRef") {
             if let Some(value) = call.arguments.first().and_then(|arg| arg.as_expression()) {
+                self.parents.insert(call.span, self.owner);
                 self.members
                     .entry(call.span)
                     .or_default()

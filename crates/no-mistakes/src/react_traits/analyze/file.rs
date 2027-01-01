@@ -94,7 +94,7 @@ pub(crate) fn analyze_program(
         );
         let fetches = traits::fetch::collect_fetch_calls_in_file(program, source, &rel_path);
 
-        let timing = if fetches.is_empty() && !source.contains("new") {
+        let timing = if fetches.is_empty() {
             Timing::default()
         } else {
             Timing::collect(program)

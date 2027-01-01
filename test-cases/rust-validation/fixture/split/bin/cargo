@@ -8,6 +8,8 @@ printf 'cargo:%s\n' "$@"
 case " $* " in
   *' --test suite_cli_postgres '*) snapshot=postgres.snap ;;
   *' --test suite_cli_rules '*) snapshot=rules.snap ;;
+  *' -- --skip cli_test_plan_ '*) snapshot=other.snap ;;
+  *' -- cli_test_plan_ '*) snapshot=plans.snap ;;
   *' --test '*) snapshot=rest.snap ;;
   *' --tests '*) snapshot=all.snap ;;
   *) snapshot=unit.snap ;;

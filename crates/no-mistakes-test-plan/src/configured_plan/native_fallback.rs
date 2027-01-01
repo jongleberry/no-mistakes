@@ -3,6 +3,7 @@ use crate::configured_plan_candidates::{
     group_candidates, merge_selected, selected_from_paths, CandidateContext,
 };
 use no_mistakes_core::codebase::dependencies::graph::DepGraph;
+use no_mistakes_core::codebase::lang_frontends::GoModuleBoundaries;
 use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
 use no_mistakes_core::config::v2::schema::{NoMistakesConfig, TestPlanGroupType};
 use no_mistakes_core::tests::plan_config::framework_name;
@@ -26,6 +27,7 @@ pub struct NativeFallbackScope<'a> {
     pub unknown_users: Option<UnknownUsers<'a>>,
     pub graph: Option<&'a DepGraph>,
     pub sources: &'a no_mistakes_core::codebase::ts_source::SourceStore,
+    pub go_module_boundaries: Option<&'a GoModuleBoundaries>,
     pub revisions: Option<&'a crate::prepared_plan::revisions::RevisionSources>,
     pub diff_files: &'a [crate::diff_parser::DiffFile],
     pub links: Option<&'a no_mistakes_core::codebase::dependencies::graph::LinkedInputs>,

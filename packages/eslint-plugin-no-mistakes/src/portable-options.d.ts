@@ -27,3 +27,7 @@ export interface NoLocaleLessDateFormatOptions {
   allowUndefinedLocale?: boolean;
   unknownValues?: "ignore" | "finding";
 }
+export interface NoLocalhostEnvFallbackOptions {
+  names?: string[];
+  message?: string;
+}

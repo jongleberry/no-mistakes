@@ -1,0 +1,270 @@
+use super::*;
+use std::collections::BTreeSet;
+
+fn selected(file: &str) -> BTreeSet<String> {
+    let fixture = saved_fixture::materialize("test-plan", "dotnet-visibility");
+    plan_files(fixture.path(), file)
+}
+
+fn plan_files(root: &Path, file: &str) -> BTreeSet<String> {
+    let output = run(&[
+        "tests",
+        "plan",
+        "dotnet",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        file,
+        "--full-suite-threshold=off",
+        "--json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(plan["fallback_triggered"], false);
+    plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[test]
+fn private_types_stay_local_but_partial_parts_share_members() {
+    assert_eq!(
+        selected("Specs/Hidden.cs"),
+        ["Specs/Hidden.cs".to_owned()].into()
+    );
+    assert!(selected("Specs/First.cs").contains("Specs/Second.cs"));
+    assert!(selected("Specs/Second.cs").contains("Specs/First.cs"));
+}
+
+#[test]
+fn only_the_namespace_declaration_name_is_masked() {
+    let tests = selected("Specs/App.cs");
+    assert!(!tests.contains("Specs/Header.cs"));
+    assert!(!tests.contains("Specs/Block.cs"));
+    assert!(tests.contains("Specs/Qualified.cs"));
+    assert!(tests.contains("Specs/Alias.cs"));
+}
+
+#[test]
+fn a_linked_source_cannot_bridge_unrelated_compilations() {
+    let tests = selected("Specs/Hook.cs");
+    assert!(tests.contains("Specs/Local.cs"));
+    assert!(!tests.contains("Other/Consumer.cs"));
+    let shared = selected("Lib/Shared.cs");
+    assert!(shared.contains("Specs/Local.cs"));
+    assert!(shared.contains("Other/Consumer.cs"));
+    assert!(selected("Lib/Hook.cs").contains("Other/Consumer.cs"));
+}
+
+#[test]
+fn unresolved_project_reference_keeps_the_wider_plan() {
+    let fixture = saved_fixture::materialize("test-plan", "dotnet-visibility");
+    let root = fixture.path();
+    std::fs::copy(
+        root.join("Uncertain.csproj.sample"),
+        root.join("Other/Other.csproj"),
+    )
+    .unwrap();
+    assert!(plan_files(root, "Specs/Hook.cs").contains("Other/Consumer.cs"));
+}
+
+#[test]
+fn nested_partial_without_access_inherits_the_other_parts_public_visibility() {
+    let fixture = saved_fixture::materialize("test-plan", "dotnet-visibility");
+    let root = fixture.path();
+    // Outer alone can connect the files. Check the actual member index too.
+    let output = run(&[
+        "symbols",
+        "--root",
+        root.to_str().unwrap(),
+        "Specs/More.cs",
+        "--json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let exports = report["files"][0]["exports"].as_array().unwrap();
+    for name in ["Inner", "Limit", "ReadLimit"] {
+        assert!(
+            exports.iter().any(|entry| entry["name"] == name),
+            "{report}"
+        );
+    }
+    assert!(plan_files(root, "Specs/More.cs").contains("Specs/UsesInner.cs"));
+}
+
+#[test]
+fn later_route_path_through_the_same_linked_source_keeps_the_consumer() {
+    let fixture = saved_fixture::materialize("test-plan", "dotnet-visibility");
+    let root = fixture.path();
+    std::fs::copy(root.join("Relay.cs.sample"), root.join("Specs/Relay.cs")).unwrap();
+    std::fs::copy(root.join("Shared.cs.sample"), root.join("Lib/Shared.cs")).unwrap();
+    // Hook -> Shared is native. Hook -> Relay -> Shared crosses a route edge.
+    for changed in ["Specs/Relay.cs", "Specs/Hook.cs"] {
+        assert!(
+            plan_files(root, changed).contains("Other/Consumer.cs"),
+            "{changed}"
+        );
+    }
+}
+
+fn private_symbols(root: &Path, extra: &[&str]) -> serde_json::Value {
+    let mut args = vec![
+        "symbols",
+        "--root",
+        root.to_str().unwrap(),
+        "Specs/PrivatePart.cs",
+        "--json",
+    ];
+    args.extend_from_slice(extra);
+    let output = run(&args);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_str(&stdout(&output)).unwrap()
+}
+
+#[test]
+fn private_nested_symbols_retain_their_kinds_and_lines() {
+    let fixture = saved_fixture::materialize("test-plan", "dotnet-visibility");
+    let report = private_symbols(fixture.path(), &[]);
+    let expected = [
+        ("Calculate", "function", 4),
+        ("Choice", "enum", 10),
+        ("Container", "class", 2),
+        ("Current", "property", 5),
+        ("DefinesHelpers", "function", 13),
+        ("Helper", "class", 3),
+        ("IWorker", "interface", 9),
+        ("Limit", "const", 6),
+        ("Notify", "delegate", 12),
+        ("Payload", "class", 11),
+        ("State", "struct", 8),
+    ]
+    .map(|(name, kind, line)| serde_json::json!({"name":name, "kind":kind, "line":line}));
+    assert_eq!(report["files"][0]["exports"], serde_json::json!(expected));
+    let tests = plan_files(fixture.path(), "Specs/PrivatePart.cs");
+    assert!(tests.contains("Specs/CallerPart.cs"));
+    assert!(!tests.contains("Specs/Unrelated.cs"));
+}
+
+#[test]
+fn private_signature_impact_only_reaches_sibling_parts() {
+    let fixture = saved_fixture::materialize("test-plan", "dotnet-visibility");
+    let root = fixture.path();
+    std::fs::copy(
+        root.join("OtherPart.cs.sample"),
+        root.join("Specs/OtherPart.cs"),
+    )
+    .unwrap();
+    for name in ["Helper", "Calculate", "Current", "Limit"] {
+        let report = private_symbols(root, &["--mode", "signature-impact", "--symbol", name]);
+        assert_eq!(report["definition"]["symbol"], name);
+        assert_eq!(report["productionCallers"], serde_json::json!([]));
+        assert_eq!(
+            report["testCallers"],
+            serde_json::json!([
+                {"file":"Specs/CallerPart.cs","depth":1,"via":["dotnet-ref"]}
+            ]),
+            "{report}"
+        );
+    }
+}
+
+fn assert_visible_names(names: &[&str]) {
+    let fixture = saved_fixture::materialize("test-plan", "dotnet-collisions");
+    for name in names {
+        let output = run(&[
+            "symbols",
+            "--root",
+            fixture.path().to_str().unwrap(),
+            "Specs/Names.cs",
+            "--mode",
+            "signature-impact",
+            "--symbol",
+            name,
+            "--json",
+        ]);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert!(
+            report["testCallers"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|caller| caller["file"] == "Specs/UsesNames.cs"),
+            "{name}: {report}"
+        );
+    }
+}
+
+#[test]
+fn visible_names_win_across_kinds_in_either_order() {
+    assert_visible_names(&["Item", "Earlier", "Value", "EarlierValue"]);
+}
+
+#[test]
+fn visible_names_win_across_member_and_type_categories() {
+    assert_visible_names(&["Product", "Fetch"]);
+}
+
+#[test]
+fn linked_compilation_keeps_call_site_and_global_extension_import() {
+    let fixture = saved_fixture::materialize("test-plan", "dotnet-collisions");
+    let output = run(&[
+        "call-sites",
+        "Lib/Shared.cs",
+        "LinkedRead",
+        "--root",
+        fixture.path().to_str().unwrap(),
+        "--json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(report["callSites"][0]["file"], "Specs/LinkedCaller.cs");
+    let output = run(&[
+        "symbols",
+        "Lib/Shared.cs",
+        "--mode",
+        "signature-impact",
+        "--symbol",
+        "LinkedLength",
+        "--root",
+        fixture.path().to_str().unwrap(),
+        "--json",
+    ]);
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert!(
+        report["testCallers"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|caller| caller["file"] == "Specs/ExtensionCaller.cs"),
+        "{report}"
+    );
+}

@@ -58,7 +58,9 @@ form above is the supported Bun-native configuration.
 
 ## Editor suggestions
 
-Only two rules expose editor suggestions. `async-call-disposition` offers a
+`no-localhost-env-fallback` offers to remove the loopback default. Validate the remaining value before using it.
+
+`async-call-disposition` offers a
 `void` prefix for a bare configured promise; `async-try-catch-return-await`
 offers `await` before a returned promise expression inside `try` when that
 `catch` calls a configured handler. Neither suggestion
@@ -824,6 +826,11 @@ Set `checkStandaloneArrays: true` to check array literals starting with
 `factory`, `method`, `argumentPosition`, and `includesApi` on an immediate
 `factory(...).method([...])` receiver; `endpointMessage` and `methodMessage`
 customize diagnostics. See [the rule reference](eslint-rules/gh-api-argument-safety.md).
+
+### `no-localhost-env-fallback`
+
+This opt-in rule checks public origins selected by `names`. A custom `message`
+can point to deployment guidance. See [why loopback defaults are risky](eslint-rules/no-localhost-env-fallback.md).
 
 ### `no-argv-main-guard`
 

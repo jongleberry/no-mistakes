@@ -62,9 +62,6 @@ fn publish(
     binding: ProducerBinding,
     job: Option<String>,
 ) {
-    let self_dedup = job.as_ref().is_some_and(|job| {
-        wrapper.dedup && wrapper.current_case.as_ref().is_none_or(|case| case == job)
-    });
     file.producers.push(ProducerSite {
         glide_only: false,
         file: path.to_path_buf(),
@@ -77,7 +74,9 @@ fn publish(
         ordering_key: None,
         possible: false,
         job_possible: false,
-        self_dedup,
+        scheduler_start: None,
+        dedup_case: wrapper.current_case,
+        self_dedup: wrapper.dedup,
         priority: wrapper.priority,
     });
     wrapper.options.binding = Some(binding.clone());

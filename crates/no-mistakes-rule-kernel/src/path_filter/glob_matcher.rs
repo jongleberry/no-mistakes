@@ -68,6 +68,12 @@ impl GlobMatcher {
             .as_ref()
             .is_some_and(|globset| globset.is_match(rel))
     }
+
+    pub(super) fn is_match_candidate(&self, candidate: &globset::Candidate<'_>) -> bool {
+        self.globset
+            .as_ref()
+            .is_some_and(|globset| globset.is_match_candidate(candidate))
+    }
 }
 
 #[derive(Debug, Default)]

@@ -140,3 +140,13 @@ fn csharp_extension_receivers_require_applicable_instance() {
         .iter()
         .all(|c| c["possible"] == true));
 }
+
+#[test]
+fn linked_compilation_extension_survives_instance_in_other_project() {
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/symbols/linked-compilations",
+    );
+    let report = impact_val(&root, "A/Receiver.cs", "Read");
+    assert_eq!(caller_files(&report["productionCallers"]), ["Caller.cs"]);
+}

@@ -19,6 +19,7 @@ pub(super) struct ResolvedCheckout {
     pub(super) hold_start: u32,
     pub(super) hold_end: u32,
     pub(super) pools: Vec<PoolId>,
+    pub(super) opaque_factory: Option<super::factory_holds::FactoryCall>,
     pub(super) is_factory: bool,
 }
 
@@ -126,6 +127,7 @@ pub(super) fn collect_held_checkouts(
                 hold_start: checkout.hold_start,
                 hold_end: checkout.hold_end,
                 pools: held,
+                opaque_factory: None,
                 is_factory: false,
             })
         })

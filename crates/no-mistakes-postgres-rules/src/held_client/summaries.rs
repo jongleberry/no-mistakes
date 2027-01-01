@@ -22,6 +22,22 @@ mod continuation;
 use continuation::Window;
 
 impl SummaryIndex<'_> {
+    // A deeper call can be a fallback that a forwarded transaction bypasses.
+    // Only the immediate helper's calls have a known argument boundary here.
+    pub(super) fn immediate_calls(&self, key: CallableKey) -> impl Iterator<Item = &CallSite> {
+        let generator = self
+            .project
+            .file(key.file)
+            .generator_callables
+            .contains(&key.callable_id);
+        self.calls_by_callable
+            .get(&key)
+            .into_iter()
+            .flatten()
+            .copied()
+            .filter(move |_| !generator)
+    }
+
     pub(super) fn summarize_inner(
         &mut self,
         key: CallableKey,

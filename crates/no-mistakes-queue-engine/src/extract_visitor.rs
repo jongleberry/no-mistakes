@@ -62,7 +62,7 @@ pub(super) struct QueueVisitor<'a> {
     pub record_waits: bool,
     pub scoping: Option<&'a oxc_semantic::Scoping>,
     pub wait_aliases: FxHashMap<SymbolId, u32>,
-    pub current_case: Option<String>,
+    pub current_case: Option<crate::dedup_case::DedupCase>,
     pub entry_guard: Option<u32>,
     pub sweep_labels: Vec<String>,
     pub single_flight: super::single_flight::State,

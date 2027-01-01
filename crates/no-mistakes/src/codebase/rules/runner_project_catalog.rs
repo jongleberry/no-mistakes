@@ -1,4 +1,4 @@
-use crate::codebase::ts_source::relative_slash_path;
+use crate::codebase::ts_source::relative_slash_path_cow;
 use crate::config::v2::schema::{StringOrList, TestProjectPolicy};
 use crate::integration_tests::types::ConfigProject;
 use anyhow::Result;
@@ -48,8 +48,10 @@ pub(crate) fn matching_catalog_files(
     let mut matched = files
         .iter()
         .filter(|file| {
-            let relative = relative_slash_path(root, file);
-            filters.iter().any(|filter| filter.is_match(&relative))
+            let relative = relative_slash_path_cow(root, file);
+            filters
+                .iter()
+                .any(|filter| filter.is_match(relative.as_ref()))
         })
         .cloned()
         .collect::<Vec<_>>();

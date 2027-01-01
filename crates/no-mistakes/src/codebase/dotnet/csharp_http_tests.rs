@@ -17,6 +17,17 @@ fn extract_dotnet(source: &str) -> Vec<String> {
 }
 
 #[test]
+fn route_lexical_gate_covers_supported_route_forms() {
+    assert!(super::may_have_route_facts(
+        "app.MapGet(\"/users\", ListUsers);"
+    ));
+    assert!(super::may_have_route_facts("[HttpPost(\"/orders\")]"));
+    assert!(!super::may_have_route_facts(
+        "class Users { public void List() {} }"
+    ));
+}
+
+#[test]
 fn map_get_and_http_get_literals_extract_handlers() {
     let routes = extract_http_routes(
         r#"

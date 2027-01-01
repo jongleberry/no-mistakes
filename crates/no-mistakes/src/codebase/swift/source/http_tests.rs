@@ -10,6 +10,24 @@ fn collect(source: &str, file: &mut SwiftFileFacts) {
 }
 
 #[test]
+fn swift_http_lexical_gate_covers_supported_route_and_client_forms() {
+    assert!(super::may_have_facts(
+        "app.on(.DELETE, \"orders\", use: deleteOrder)"
+    ));
+    assert!(super::may_have_facts(
+        "let url = URL(string: \"/api/ping\")!"
+    ));
+    assert!(super::may_have_facts("client.delete(\"/api/orders\")"));
+    assert!(super::may_have_facts("client.get?(\"/api/orders\")"));
+    assert!(super::may_have_facts("Endpoint(path: \"/api/ping\")"));
+    assert!(super::may_have_facts("client\n  .post (\"/api/orders\")"));
+    assert!(!super::may_have_facts("struct Plain { let value = 1 }"));
+    assert!(!super::may_have_facts(
+        &crate::codebase::rules::swift_code_mask("let text = \"client.post('/hidden')\"")
+    ));
+}
+
+#[test]
 fn swift_routes_extract_grouped_closures_and_helpers() {
     let source = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -57,6 +75,7 @@ func call(_ client: Client) {
     req.httpMethod = "PUT"
     URLSession.shared.dataTask(with: req).resume()
     client.delete("/api/orders")
+    client.get?("/api/optional")
     client.patch("/api/orders")
     _ = URL(string: "/api/direct")
     _ = URLRequest(url: URL(string: "/api/inline")!)
@@ -96,6 +115,13 @@ func call(_ client: Client) {
         file.http_call_facts
             .iter()
             .any(|c| c.method == "PATCH" && c.path == "/api/orders"),
+        "{:?}",
+        file.http_call_facts
+    );
+    assert!(
+        file.http_call_facts
+            .iter()
+            .any(|c| c.method == "GET" && c.path == "/api/optional"),
         "{:?}",
         file.http_call_facts
     );

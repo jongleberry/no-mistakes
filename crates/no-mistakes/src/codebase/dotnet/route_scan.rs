@@ -49,6 +49,7 @@ pub(super) fn evaluate_configured_projects(
             facts.failed_projects.insert(path);
         }
     }
+    let project_by_file = project_index(&facts.projects);
     let mut uncertain_resolution_projects: FxHashMap<PathBuf, BTreeSet<PathBuf>> = fx_map();
     for project in facts.projects.values() {
         facts
@@ -65,6 +66,12 @@ pub(super) fn evaluate_configured_projects(
             .uncertain_removed_files
             .iter()
             .chain(conditional.into_iter().flatten())
+            // Every confirmed link supplies a resolution scope, even when
+            // another compilation is the representative for this path.
+            .chain(project.compile_files.iter().filter(|file| {
+                !project.speculative_files.contains(*file)
+                    && project_by_file.get(*file) != Some(&project.project_path)
+            }))
         {
             uncertain_resolution_projects
                 .entry(file.clone())
@@ -73,7 +80,6 @@ pub(super) fn evaluate_configured_projects(
         }
     }
 
-    let project_by_file = project_index(&facts.projects);
     let cs_files: Vec<PathBuf> = all_files
         .iter()
         .filter(|path| path.extension().and_then(|ext| ext.to_str()) == Some("cs"))

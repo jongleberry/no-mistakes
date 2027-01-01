@@ -254,3 +254,39 @@ fn recursion_missing_edges_and_numeric_entries() {
         .unwrap()
         .contains("unanalyzable"));
 }
+
+#[test]
+fn recursion_missing_edges_and_numeric_entries_with_escaped_functions() {
+    let dir = "query-reached-per-item/recursion-gaps";
+    let result = assert_saved_fixture_report(
+        "query_reached_per_item_recursion_values",
+        &[rule("values", dir, "values.yml")],
+        &[],
+        &[],
+    );
+    let findings = result["values"]["report"]["rules"].as_array().unwrap();
+    let mut names: Vec<_> = findings
+        .iter()
+        .map(|finding| finding["import"].as_str().unwrap())
+        .collect();
+    names.sort_unstable();
+    assert_eq!(
+        names,
+        [
+            "argument",
+            "arrayValue",
+            "assigned",
+            "failedCaller",
+            "forwarded",
+            "jsxProp",
+            "lostCaller",
+            "objectValue",
+            "qualified",
+            "timer"
+        ]
+    );
+    assert!(findings.iter().all(|finding| finding["message"]
+        .as_str()
+        .unwrap()
+        .contains("unanalyzable")));
+}

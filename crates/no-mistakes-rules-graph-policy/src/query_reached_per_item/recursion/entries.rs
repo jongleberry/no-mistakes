@@ -12,6 +12,9 @@ pub(super) fn counter_retry(
     facts: &RecursionFacts,
 ) -> Option<Retry> {
     let counter = facts.counters.get(&site.offset)?;
+    if ctx.graph.callable_used_as_imported_value(owner) || used_as_value(ctx, owner) {
+        return Some(Retry::Unknown);
+    }
     let mut result = None;
     let files = ctx
         .graph
@@ -28,6 +31,9 @@ pub(super) fn counter_retry(
             || !entry.target_nodes().any(|node| node == owner)
         {
             continue;
+        }
+        if ctx.graph.parse_error(&entry.file).is_some() {
+            return Some(Retry::Unknown);
         }
         let value = ctx.facts.get_ts_facts(&entry.file).and_then(|file| {
             let args = &file.recursion_facts;
@@ -48,11 +54,11 @@ pub(super) fn counter_retry(
             }
         });
         match value.map(|n| counter.classify(n)) {
-            Some(Retry::Enabled) => return Some(Retry::Enabled),
+            Some(Retry::Enabled) => result = Some(Retry::Enabled),
             Some(Retry::Disabled) => {
                 result.get_or_insert(Retry::Disabled);
             }
-            _ => result = Some(Retry::Unknown),
+            _ => return Some(Retry::Unknown),
         }
     }
     result.or_else(|| {
@@ -61,4 +67,26 @@ pub(super) fn counter_retry(
             .map(|n| counter.classify(n))
             .filter(|r| *r == Retry::Disabled)
     })
+}
+
+fn used_as_value(ctx: &EffectCheck<'_>, owner: &NodeId) -> bool {
+    let NodeId::Symbol {
+        file,
+        callable_id: Some(id),
+        ..
+    } = owner
+    else {
+        return false;
+    };
+    let Some(ts) = ctx.facts.get_ts_facts(file) else {
+        return true;
+    };
+    ts.value_flow
+        .callable_value_uses
+        .as_ref()
+        .is_some_and(|uses| {
+            ts.callable_bindings.iter().any(|(scope, name, binding)| {
+                binding == id && uses.get(scope).is_some_and(|names| names.contains(name))
+            })
+        })
 }

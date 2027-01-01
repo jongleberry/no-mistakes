@@ -142,6 +142,13 @@ query must have a known owner and one resolved target. The same test applies
 to the query itself. Each must run unconditionally, except that a direct
 self-call can re-enable its own plain parameter test.
 
+Only resolved direct calls inside the repository can prove a starting value.
+Passing the function to another call or a JSX prop, storing it in an object
+or array, assigning it to another binding, or calling it from a file that
+failed to parse leaves the starting value unknown. These cases follow
+`options.unanalyzable` even if a direct call passes a literal. A re-export
+alone does not count as a use.
+
 For a direct tail call that steps an unchanged counter by a positive integer
 literal, the rule checks the guard at entry and after one step. For example,
 after an unconditional query, `if (depth === 0) return` followed by

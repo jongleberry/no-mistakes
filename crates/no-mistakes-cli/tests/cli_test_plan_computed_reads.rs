@@ -457,3 +457,35 @@ fn unmatched_trigger_tests_errors_for_its_runner_and_not_other_runners() {
         String::from_utf8_lossy(&other_runner.stderr)
     );
 }
+
+#[test]
+fn category_fallback_with_include_glob_excluding_trigger_tests_does_not_widen() {
+    let fixture = gitignore_fixture::materialize_saved("../test-plan/changes-fallback-tests");
+    let cases: &[(&str, &str, &[&str], &str)] = &[
+        (
+            "reports/tests-only-unmatched.json",
+            "tests/other.test.ts",
+            &[],
+            "Selected configured trigger tests.",
+        ),
+        (
+            "reports/mixed-unmatched.json",
+            "tests/{unit,other}.test.ts",
+            &["tests/unit.test.ts"],
+            "Selected configured runner targets and trigger tests.",
+        ),
+    ];
+    for &(changes, include_glob, expected, expected_msg) in cases {
+        let args = [
+            "tests", "plan", "vitest", "--full-suite-threshold=off",
+            "--changes", changes, "--include-glob", include_glob, "--json",
+        ];
+        let output = run(fixture.path(), &args);
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        let report: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(selected(&report), expected, "{changes}: {report}");
+        assert_eq!(report["fallback_triggered"], true);
+        let msg = report["warnings"][0]["message"].as_str().unwrap_or("");
+        assert!(msg.contains(expected_msg), "{changes}: {msg}");
+    }
+}

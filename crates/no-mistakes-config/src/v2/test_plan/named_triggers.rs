@@ -8,9 +8,9 @@ use std::collections::BTreeMap;
 
 /// A full-suite trigger that is not keyed by a dummy top-level project.
 ///
-/// Empty `targets` is a framework-wide fallback for the listed paths (the
-/// legacy path-list form). Non-empty `targets` selects only those runner
-/// projects.
+/// With both `targets` and `tests` empty, a trigger is a framework-wide
+/// fallback for the listed paths (the legacy path-list form). Otherwise it
+/// selects only those runner projects and test files.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct NamedFullSuiteTrigger {

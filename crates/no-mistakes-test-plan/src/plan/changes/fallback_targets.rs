@@ -84,20 +84,14 @@ pub(super) fn resolve(
             let compiled = compile_ordered_patterns(&trigger.tests).map_err(|error| {
                 format!("Invalid `tests` glob in fallback trigger `{name}`: {error}")
             })?;
-            let runner_tests: Vec<(PathBuf, String)> = discovered
+            let unfiltered = prepared
+                .discover_tests(framework)
+                .map_err(|error| error.to_string())?;
+            let unfiltered_rel: Vec<String> = unfiltered
                 .tests
                 .iter()
-                .filter(|path| {
-                    frameworks.len() == 1
-                        || discovered
-                            .targets_by_path
-                            .get(*path)
-                            .is_some_and(|targets| targets.iter().any(|t| t.runner == runner_key))
-                })
-                .map(|path| (path.clone(), relative_path(&prepared.root, path)))
+                .map(|path| relative_path(&prepared.root, path))
                 .collect();
-            let discovered_rel: Vec<String> =
-                runner_tests.iter().map(|(_, rel)| rel.clone()).collect();
             let config_label = prepared.config_path().map_or_else(
                 || "<in-memory config>".to_string(),
                 |path| path.display().to_string(),
@@ -108,13 +102,21 @@ pub(super) fn resolve(
                 trigger_index,
                 &trigger.tests,
                 &compiled,
-                &discovered_rel,
+                &unfiltered_rel,
             )
             .map_err(|error| error.to_string())?;
-            let matched: BTreeSet<PathBuf> = runner_tests
-                .into_iter()
-                .filter(|(_, rel)| matches_ordered(&compiled, rel))
-                .map(|(path, _)| path)
+            let matched: BTreeSet<PathBuf> = discovered
+                .tests
+                .iter()
+                .filter(|path| {
+                    frameworks.len() == 1
+                        || discovered
+                            .targets_by_path
+                            .get(*path)
+                            .is_some_and(|targets| targets.iter().any(|t| t.runner == runner_key))
+                })
+                .filter(|path| matches_ordered(&compiled, &relative_path(&prepared.root, path)))
+                .cloned()
                 .collect();
             scope.tests.insert(runner_key, matched);
         }

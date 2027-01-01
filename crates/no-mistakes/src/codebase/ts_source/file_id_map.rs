@@ -29,10 +29,9 @@ impl<T> Default for FileIdMap<T> {
 impl<T> FileIdMap<T> {
     #[doc(hidden)]
     pub fn with_inventory(inventory: Arc<FileInventory>) -> Self {
-        let slots = (0..inventory.len()).map(|_| None).collect();
         Self {
             inventory,
-            slots,
+            slots: Vec::new(),
             overflow: fx_map(),
         }
     }
@@ -77,7 +76,7 @@ impl<T> FileIdMap<T> {
     #[doc(hidden)]
     pub fn get_mut(&mut self, path: &Path) -> Option<&mut T> {
         if let Some(index) = self.slot_index(path) {
-            if let Some(value) = self.slots[index].as_mut() {
+            if let Some(value) = self.slots.get_mut(index).and_then(Option::as_mut) {
                 return Some(value);
             }
         }
@@ -98,8 +97,12 @@ impl<T> FileIdMap<T> {
 
     fn insert_inner(&mut self, path: PathBuf, value: T) -> Option<T> {
         if let Some(index) = self.slot_index(&path) {
-            let previous = self.slots.get_mut(index).and_then(Option::take);
-            self.slots[index] = Some(value);
+            // A scoped check can leave entire fact maps empty. Avoid initializing
+            // a wide slot for every repository file until we store a fact.
+            if self.slots.is_empty() {
+                self.slots.resize_with(self.inventory.len(), || None);
+            }
+            let previous = self.slots[index].replace(value);
             return previous.or_else(|| self.overflow.remove(&path));
         }
         self.overflow.insert(path, value)

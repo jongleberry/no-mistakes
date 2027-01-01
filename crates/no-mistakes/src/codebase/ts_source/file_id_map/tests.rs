@@ -168,3 +168,23 @@ fn map_values_releases_wide_slots_when_sharing_facts() {
     assert_eq!(shared.get(&overflow).unwrap()[0], 2);
     assert!(shared.get(&empty).is_none());
 }
+
+#[test]
+fn inventory_slots_wait_for_the_first_inventoried_value() {
+    let source = path("source.ts");
+    let overflow = path("late.ts");
+    let inventory = Arc::new(FileInventory::from_lookup_paths([source.clone()]));
+    let mut map = FileIdMap::with_inventory(inventory);
+    map.insert(overflow.clone(), 1u32);
+
+    assert_eq!(map.get_mut(&source), None);
+    assert_eq!(map.remove(&source), None);
+    assert_eq!(map.slots.capacity(), 0);
+
+    let mut mapped = map.map_values(u64::from);
+    assert_eq!(mapped.slots.capacity(), 0);
+    assert_eq!(mapped.insert(source.clone(), 2), None);
+    assert_eq!(mapped.insert(source.clone(), 3), Some(2));
+    assert_eq!(mapped.get(&source), Some(&3));
+    assert_eq!(mapped.get(&overflow), Some(&1));
+}

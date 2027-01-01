@@ -26,6 +26,7 @@ The [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/do
 | Rule                                                                                  | Purpose                                                      |
 | ------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | [`nextjs-metadata-exports-location`](nextjs-metadata-exports-location.md)             | Keep Next.js metadata exports in route segment modules.      |
+| [`nextjs-no-static-title-on-not-found-page`](nextjs-no-static-title-on-not-found-page.md) | Keep gated titles off 404 pages. |
 | [`nextjs-no-manual-script-tags`](nextjs-no-manual-script-tags.md)                     | Prefer `next/script` to raw JSX script tags.                 |
 | [`nextjs-static-fetch-method`](nextjs-static-fetch-method.md)                         | Require statically visible fetch methods.                    |
 | [`nextjs-static-fetch-url`](nextjs-static-fetch-url.md)                               | Require statically visible fetch URLs.                       |
@@ -85,6 +86,7 @@ The [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/do
 | [`react-no-iife-in-jsx`](react-no-iife-in-jsx.md)                     | Reject IIFEs in JSX.                                            |
 | [`react-no-nullish-react-node`](react-no-nullish-react-node.md)       | Preserve nullish ReactNode semantics.                           |
 | [`react-no-use-promise-resolve`](react-no-use-promise-resolve.md)     | Reject `React.use(Promise.resolve(...))`.                       |
+| [`react-no-stale-row-close`](react-no-stale-row-close.md) | Keep a late save from closing a different row. |
 | [`react-result-message-needs-live-region`](react-result-message-needs-live-region.md) | Flag result messages that screen readers may miss. |
 | [`test-no-config-mirror-assertion`](test-no-config-mirror-assertion.md) | Flag tests that read a tracked non-fixture file only to assert literals. |
 | [`test-no-error-message-matching`](test-no-error-message-matching.md) | Prefer stable error contracts over message text.                |

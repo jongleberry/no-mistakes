@@ -1,4 +1,4 @@
-use super::{field, referenced_symbol, Factory, QueueVisitor, Selected};
+use super::{field::field, referenced_symbol, Factory, QueueVisitor, Selected};
 use oxc_ast::ast::{
     ArrowFunctionBody, ArrowFunctionExpression, BindingIdentifier, BindingPattern, Declaration,
     Expression, FormalParameters, Function, FunctionBody, Program, Statement,
@@ -7,9 +7,11 @@ use oxc_ast::ast::{
 use oxc_semantic::Scoping;
 
 pub(crate) fn index<'a>(visitor: &mut QueueVisitor<'a>, program: &'a Program<'a>) {
-    if visitor.scoping.is_none() || !visitor.source.contains("add") {
+    visitor.facts.returned.enabled = super::candidate(visitor.source);
+    if visitor.scoping.is_none() || !super::demand::body(visitor.source) {
         return;
     }
+    visitor.facts.returned.enabled = true;
     for statement in &program.body {
         let vars = match statement {
             Statement::ExportDeclaration(export) => match &export.declaration {
@@ -128,6 +130,10 @@ fn record<'a>(
     else {
         return;
     };
+    let Some(symbol) = id.symbol_id.get() else {
+        return;
+    };
+    let references = scope.get_resolved_reference_ids(symbol).len();
     let returned = &mut v.facts.returned;
     returned.definitions.insert(
         id.span.start,
@@ -135,10 +141,11 @@ fn record<'a>(
             queue,
             job,
             options: call.arguments.len() > 2,
+            coverage: super::coverage::Coverage::new(references),
         },
     );
     returned.exports.insert(id.name.to_string(), id.span.start);
-    returned.bodies.insert(call.span.start);
+    returned.bodies.insert(call.span.start, id.span.start);
 }
 
 fn block<'a>(

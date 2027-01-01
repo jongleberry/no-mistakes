@@ -1,13 +1,19 @@
 use super::selection::{const_value, local_value, Selected};
 use super::{referenced_symbol, Name, ProducerBinding, QueueVisitor};
 use crate::extract_helpers::static_string;
-use crate::extract_job_id::is_imported_callee;
+pub(crate) mod demand;
+pub(crate) use demand::candidate;
 use no_mistakes_ts_facts::ast::property_key_name;
-use oxc_ast::ast::{BindingPattern, CallExpression, Expression, ObjectPropertyKind};
+use oxc_ast::ast::{CallExpression, Expression, ObjectPropertyKind};
 use std::collections::HashMap;
 
 mod body;
+mod coverage;
+mod field;
+pub(crate) use coverage::hold;
+pub(crate) mod senders;
 pub(crate) use body::index;
+pub(crate) use senders::finish;
 mod link;
 pub(super) use link::target;
 
@@ -16,8 +22,11 @@ pub(crate) struct Returned {
     pub(crate) resolved: std::collections::HashSet<(usize, ProducerBinding, String)>,
     definitions: HashMap<u32, Factory>,
     exports: HashMap<String, u32>,
-    pub(crate) bodies: std::collections::HashSet<u32>,
-    pub(super) calls: HashMap<usize, Invocation>,
+    bodies: HashMap<u32, u32>,
+    pub(crate) type_only: std::collections::HashSet<String>,
+    pub(super) enabled: bool,
+    pub(super) senders: senders::Senders,
+    pub(crate) calls: Vec<Invocation>,
 }
 
 #[derive(Clone, Debug)]
@@ -25,6 +34,7 @@ struct Factory {
     queue: Field,
     job: Field,
     options: bool,
+    coverage: coverage::Coverage,
 }
 
 #[derive(Clone, Debug)]
@@ -40,8 +50,12 @@ struct Value {
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct Invocation {
+pub(crate) struct Invocation {
     factory: Reference,
+    pub(super) export: Option<String>,
+    line: usize,
+    pub(crate) worker_index: Option<usize>,
+    current_case: Option<crate::dedup_case::DedupCase>,
     properties: HashMap<String, Value>,
     closed: bool,
 }
@@ -58,7 +72,7 @@ fn value<'a>(visitor: &QueueVisitor<'a>, expr: &'a Expression<'a>) -> Value {
     // distinguishes a value import from a shadowing parameter or type import.
     let imported = match expr {
         Expression::Identifier(id)
-            if is_imported_callee(visitor, expr)
+            if demand::imported(visitor, expr)
                 && visitor.wrapper_mutations.stable_import(id.name.as_str()) =>
         {
             Some(id.name.to_string())
@@ -89,21 +103,38 @@ fn value<'a>(visitor: &QueueVisitor<'a>, expr: &'a Expression<'a>) -> Value {
 pub(super) fn capture<'a>(
     visitor: &mut QueueVisitor<'a>,
     factory: &'a CallExpression<'a>,
+    call: Option<&CallExpression<'_>>,
+    export: Option<&str>,
 ) -> Option<()> {
     let Expression::Identifier(id) = factory.callee.get_inner_expression() else {
         return None;
     };
-    let symbol = referenced_symbol(visitor, id)?;
-    let scope = visitor.scoping?;
-    let reference = if is_imported_callee(visitor, &factory.callee) {
+
+    let reference = if demand::imported(visitor, &factory.callee) {
+        if !matches!(
+            Selected::argument(factory, 0).value(),
+            Some(Expression::ObjectExpression(_) | Expression::Identifier(_))
+        ) {
+            return None;
+        }
         Reference::Imported(id.name.to_string())
     } else {
-        let at = scope.symbol_span(symbol).start;
+        let at = visitor
+            .scoping?
+            .symbol_span(referenced_symbol(visitor, id)?)
+            .start;
         visitor.facts.returned.definitions.get(&at)?;
+        if let Some(call) = call {
+            coverage::account(visitor, at, factory, call);
+        }
         Reference::Local(at)
     };
     let mut invocation = Invocation {
         factory: reference,
+        export: export.map(str::to_owned),
+        line: crate::source::line_number(visitor.source, call.unwrap_or(factory).span.start),
+        worker_index: None,
+        current_case: visitor.current_case.clone(),
         properties: HashMap::new(),
         closed: false,
     };
@@ -129,62 +160,15 @@ pub(super) fn capture<'a>(
             invocation.closed = false;
         }
     }
-    let index = visitor.facts.enqueue_wrappers.len();
-    visitor.facts.returned.calls.insert(index, invocation);
+    visitor
+        .workers
+        .own_sender(visitor.facts.returned.calls.len());
+    visitor.facts.returned.calls.push(invocation);
     Some(())
 }
 
-pub(crate) fn candidate(source: &str) -> bool {
-    source.contains("const")
-        && source.contains("import")
-        && source.contains('{')
-        && source.matches('(').nth(1).is_some()
-}
-
-fn field<'a>(
-    v: &QueueVisitor<'a>,
-    param: &'a BindingPattern<'a>,
-    expr: &'a Expression<'a>,
-) -> Option<Field> {
-    let scope = v.scoping?;
-    match (param, expr.get_inner_expression()) {
-        (BindingPattern::ObjectPattern(pattern), Expression::Identifier(id)) => {
-            let symbol = referenced_symbol(v, id)?;
-            for prop in &pattern.properties {
-                let Some(binding) = prop.value.get_binding_identifier() else {
-                    continue;
-                };
-                if binding.symbol_id.get() != Some(symbol)
-                    || prop.key.is_computed()
-                    || !body::stable(scope, binding)
-                {
-                    continue;
-                }
-                let fallback = match &prop.value {
-                    BindingPattern::AssignmentPattern(a) => Some(value(v, &a.right)),
-                    _ => None,
-                };
-                return Some(Field {
-                    key: property_key_name(&prop.key)?.to_string(),
-                    fallback,
-                });
-            }
-            None
-        }
-        (
-            BindingPattern::BindingIdentifier(binding),
-            Expression::StaticMemberExpression(member),
-        ) => {
-            let Expression::Identifier(id) = member.object.get_inner_expression() else {
-                return None;
-            };
-            (binding.symbol_id.get() == Some(referenced_symbol(v, id)?)
-                && body::stable(scope, binding))
-            .then(|| Field {
-                key: member.property.name.to_string(),
-                fallback: None,
-            })
-        }
-        _ => None,
+impl Returned {
+    pub(crate) fn has_definitions(&self) -> bool {
+        !self.definitions.is_empty()
     }
 }

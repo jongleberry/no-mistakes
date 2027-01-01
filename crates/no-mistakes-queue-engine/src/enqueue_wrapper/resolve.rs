@@ -10,34 +10,39 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
     resolver: &R,
     remapper: &dyn crate::PathRemapper,
 ) {
-    let extracted = facts
-        .iter_mut()
-        .filter(|(_, file)| !file.enqueue_wrappers.is_empty())
-        .map(|(path, file)| (path.clone(), std::mem::take(&mut file.enqueue_wrappers)))
-        .collect::<Vec<_>>();
-    for (path, wrappers) in extracted {
-        for (index, mut wrapper) in wrappers.into_iter().enumerate() {
-            if super::returned::target(facts, resolver, remapper, &path, index, &mut wrapper)
-                .is_none()
-            {
+    // A const initialized by an imported call is only a candidate. Avoid
+    // copying a file's shared facts until a definition actually matches.
+    let mut templates = super::returned::senders::Templates::new();
+    let mut pending = Vec::new();
+    let has_factories = facts.values().any(|file| file.returned.has_definitions());
+    for (path, file) in facts.iter() {
+        for wrapper in &file.enqueue_wrappers {
+            let (binding, job) = target(facts, resolver, remapper, path, &wrapper.target);
+            pending.push((path.clone(), wrapper.clone(), binding, job, false));
+        }
+        if !has_factories {
+            continue;
+        }
+        for call in &file.returned.calls {
+            let Some(wrapper) = super::returned::target(facts, resolver, remapper, path, call)
+            else {
                 continue;
+            };
+            let (binding, job) = target(facts, resolver, remapper, path, &wrapper.target);
+            if let Some(export) = &call.export {
+                templates.insert((path.clone(), export.clone()), (wrapper, binding, job));
+            } else {
+                pending.push((path.clone(), wrapper, binding, job, true));
             }
-            let (binding, job) = target(facts, resolver, remapper, &path, &wrapper.target);
-            let file = facts
-                .get_mut(&path)
-                .expect("wrapper source has queue facts");
-            if file.returned.calls.contains_key(&index) {
-                if let Some(name) = &job {
-                    file.returned.resolved.insert((
-                        wrapper.options.line,
-                        binding.clone(),
-                        name.clone(),
-                    ));
-                }
-            }
-            publish(file, &path, wrapper, binding, job);
         }
     }
+    for (path, wrapper, binding, job, inferred) in pending {
+        let file = facts
+            .get_mut(&path)
+            .expect("wrapper source has queue facts");
+        publish(file, &path, wrapper, binding, job, inferred);
+    }
+    super::returned::senders::publish(facts, resolver, remapper, templates);
 }
 
 fn target<R: ImportResolverFacade>(
@@ -69,13 +74,21 @@ fn target<R: ImportResolverFacade>(
     )
 }
 
-fn publish(
+pub(super) fn publish(
     file: &mut FileFacts,
     path: &Path,
     mut wrapper: WrapperSite,
     binding: ProducerBinding,
     job: Option<String>,
+    inferred: bool,
 ) {
+    if inferred {
+        if let Some(name) = &job {
+            file.returned
+                .resolved
+                .insert((wrapper.options.line, binding.clone(), name.clone()));
+        }
+    }
     file.producers.push(ProducerSite {
         glide_only: false,
         file: path.to_path_buf(),

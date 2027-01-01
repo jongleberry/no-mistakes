@@ -22,7 +22,7 @@ impl<'a> QueueVisitor<'a> {
                 self.note_namespace_source(source);
             }
         }
-        if self.facts.returned.bodies.contains(&call.span.start) {
+        if crate::enqueue_wrapper::returned::hold(self, call) {
             return;
         }
         crate::single_flight::note(self, call);
@@ -49,10 +49,12 @@ impl<'a> QueueVisitor<'a> {
             match specifier {
                 ImportDeclarationSpecifier::ImportSpecifier(spec) => {
                     let imported = export_name(&spec.imported);
+                    let local = spec.local.name.to_string();
                     if !import.import_kind.is_type() && !spec.import_kind.is_type() {
                         self.note_wait_import(&spec.local, &imported, import.span.end);
+                    } else if self.scoping.is_none() {
+                        self.facts.returned.type_only.insert(local.clone());
                     }
-                    let local = spec.local.name.as_str().to_string();
                     if queue_pkg {
                         if let Some(target) = match imported.as_str() {
                             name if crate::extract_helpers::is_queue_class(&source, name) => {

@@ -22,33 +22,30 @@ pub(crate) use resolve::resolve;
 use selection::{const_value, Selected};
 
 pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &'a CallExpression<'a>) {
+    let imported = returned::senders::note(visitor, call);
+    if visitor.wrapper_factories.is_empty() && (imported || !visitor.facts.returned.enabled) {
+        return;
+    }
     let (factory, role) = if let Some(role) = role_for(visitor, call) {
         if role.options_on_returned_call.is_some() {
             return;
         }
         (call, role)
     } else {
-        if !matches!(
-            call.callee.get_inner_expression(),
-            Expression::Identifier(_)
-        ) {
-            return;
-        }
-        let Some(Expression::CallExpression(factory)) = const_value(visitor, &call.callee) else {
-            return;
+        let factory = match call.callee.get_inner_expression() {
+            Expression::CallExpression(factory) => factory,
+            Expression::Identifier(_) => {
+                let Some(Expression::CallExpression(factory)) = const_value(visitor, &call.callee)
+                else {
+                    return;
+                };
+                factory
+            }
+            _ => return,
         };
         let Some(role) = role_for(visitor, factory) else {
-            if returned::capture(visitor, factory).is_some() {
-                record(
-                    visitor,
-                    call,
-                    Target {
-                        queue: Queue::Unknown,
-                        job: None,
-                    },
-                    String::new(),
-                    &[],
-                );
+            if visitor.facts.returned.enabled {
+                returned::capture(visitor, factory, Some(call), None);
             }
             return;
         };

@@ -267,7 +267,10 @@ For a local or imported factory such as
 use `const send = make({ channel: printer })` and call `send(data)`. No selector
 is needed. The factory must directly return the enqueue function. Put known
 properties after any spread. A missing property can use a destructuring
-default only when the object is closed. Inspect uncertain calls with
+default only when the object is closed. You can also invoke the result
+immediately or import the exported sender through a named re-export. Only
+private factories with all references accounted for lose their body warning.
+Inspect uncertain calls with
 `queues check --include-diagnostics`.
 
 For `makeObjectEnqueue({ queueName: "background", jobName: "send", defaults })`,

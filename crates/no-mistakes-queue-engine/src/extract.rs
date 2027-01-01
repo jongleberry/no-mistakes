@@ -6,19 +6,8 @@ use oxc_semantic::Scoping;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-pub fn needs_wait_scoping(
-    source: &str,
-    roles: &no_mistakes_rule_kernel::config::queues::QueueFactoryRoles,
-) -> bool {
-    !roles.enqueue_and_wait.is_empty()
-        || !roles.enqueue_and_wait_patterns.is_empty()
-        || source.contains("const")
-            && (source.contains("addAndWait")
-                || source.contains("waitUntilFinished")
-                || source.contains('\\'))
-}
-
 pub use super::enqueue_wrapper::needs_scoping as needs_enqueue_scoping;
+
 pub fn needs_dispatch_scoping(source: &str) -> bool {
     no_mistakes_ts_facts::commonjs::may_need_scoping(source)
         || (source.contains("name") || source.contains('\\'))
@@ -96,8 +85,7 @@ fn extract_queue_facts<'a>(
     let wrapper_mutations = super::enqueue_wrapper::Mutations::collect(
         program,
         &index.object_bindings,
-        scoping.is_some()
-            || !index.processor_consts.enums.is_empty()
+        !index.processor_consts.enums.is_empty()
             || roles.enqueue.iter().any(|role| role.positional().is_none()),
     );
     let mut visitor = QueueVisitor {
@@ -131,7 +119,7 @@ fn extract_queue_facts<'a>(
         object_bindings: index.object_bindings,
         fields,
         job_frames: Vec::new(),
-        record_waits,
+        record_waits: record_waits && wait_scope::may_have_waits(source, roles),
         scoping,
         wait_aliases: Default::default(),
         claimed_processors: Vec::new(),
@@ -157,6 +145,7 @@ fn extract_queue_facts<'a>(
     super::enqueue_wrapper::returned::index(&mut visitor, program);
     visitor.visit_program(program);
     visitor.publish_commonjs(program);
+    super::enqueue_wrapper::returned::finish(&mut visitor, program);
     super::extract_factory::resolve_default_function(&mut visitor.facts, program);
     visitor.workers.settle(
         &mut visitor.facts,
@@ -197,4 +186,4 @@ fn extract_queue_facts<'a>(
 mod tests;
 #[path = "wait_scope.rs"]
 mod wait_scope;
-pub use wait_scope::{waits_in_scope, WaitScopes};
+pub use wait_scope::{needs_wait_scoping, waits_in_scope, WaitScopes};

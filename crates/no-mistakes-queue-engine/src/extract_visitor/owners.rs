@@ -29,6 +29,7 @@ pub(crate) struct WorkerOwners {
     pub(crate) work: crate::extract_processor::work::Work,
     pub(crate) observations: FxHashSet<u32>,
     producers: Vec<(usize, u32)>,
+    senders: Vec<(usize, u32)>,
     wrappers: Vec<(usize, u32)>,
     sweeps: Vec<(u32, SweepCall)>,
 }
@@ -107,6 +108,12 @@ impl WorkerOwners {
         }
     }
 
+    pub(crate) fn own_sender(&mut self, index: usize) {
+        if let Some(worker) = self.unique_owner() {
+            self.senders.push((index, worker));
+        }
+    }
+
     pub(crate) fn own_wrapper(&mut self, wrapper: usize) {
         if let Some(worker) = self.unique_owner() {
             self.wrappers.push((wrapper, worker));
@@ -123,6 +130,9 @@ impl WorkerOwners {
     pub(crate) fn settle(&mut self, facts: &mut FileData, recorded: &FxHashMap<u32, usize>) {
         for (at, worker) in self.producers.drain(..) {
             facts.producers[at].worker_index = recorded.get(&worker).copied();
+        }
+        for (at, worker) in self.senders.drain(..) {
+            facts.returned.calls[at].worker_index = recorded.get(&worker).copied();
         }
         for (at, worker) in self.wrappers.drain(..) {
             facts.enqueue_wrappers[at].worker_index = recorded.get(&worker).copied();

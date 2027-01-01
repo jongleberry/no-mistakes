@@ -541,6 +541,10 @@ For example, `const make = ({ queue, name }) => data => queue.add(name, data)`
 and `const send = make({ queue: q, name: "poster" })` attach the producer to
 `send(payload)`. Creating the function alone submits no job. A test that calls
 the sender can therefore be selected when its GlideMQ worker changes.
+An immediate invocation or a call through a named import or re-export has its
+edge in the caller. A factory that could have other callers still contributes
+unresolved evidence. This prevents checks from declaring a worker dead when a
+sender escapes through a callback, a mutable binding or an object property.
 
 Dynamic queue or job names are not guessed:
 

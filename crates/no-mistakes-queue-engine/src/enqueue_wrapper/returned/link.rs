@@ -1,9 +1,9 @@
 use super::{Field, HashMap, Name, ProducerBinding, Reference};
 use crate::extract_model::{
     wrapper::{Queue, WrapperSite},
-    FileFacts, JobOptionEvidence, LocalQueue,
+    FileFacts, JobOptionEvidence,
 };
-use crate::factory_resolve::follow::{lookup, lookup_export, Want};
+use crate::factory_resolve::follow::{lookup_export, Want};
 use crate::{follow_export, ExportEnd, FollowKind, PathRemapper};
 use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
 use std::path::{Path, PathBuf};
@@ -15,17 +15,16 @@ pub(in crate::enqueue_wrapper) fn target<R: ImportResolverFacade>(
     resolver: &R,
     remapper: &dyn PathRemapper,
     path: &Path,
-    index: usize,
-    wrapper: &mut WrapperSite,
-) -> Option<()> {
-    let file = files.get(path)?;
-    let Some(call) = file.returned.calls.get(&index) else {
-        return Some(());
-    };
+    call: &super::Invocation,
+) -> Option<WrapperSite> {
     let (owner, key) = match &call.factory {
         Reference::Local(at) => (path.to_owned(), *at),
         Reference::Imported(local) => {
-            let import = file.imports.iter().find(|item| item.local == *local)?;
+            let import = files
+                .get(path)?
+                .imports
+                .iter()
+                .find(|item| item.local == *local)?;
             let (source, imported) = (&import.source, &import.imported);
             let module = remapper.remap(&resolver.resolve(source, path)?)?;
             let ExportEnd::Origin(origin) = follow_export(
@@ -50,6 +49,7 @@ pub(in crate::enqueue_wrapper) fn target<R: ImportResolverFacade>(
     };
     let definition = files.get(&owner)?;
     let factory = definition.returned.definitions.get(&key)?;
+
     let fallback = |field: &Field| call.closed && !call.properties.contains_key(&field.key);
     let queue = if fallback(&factory.queue) {
         factory
@@ -61,19 +61,7 @@ pub(in crate::enqueue_wrapper) fn target<R: ImportResolverFacade>(
                 if owner == path {
                     return Some(binding);
                 }
-                let name = match binding {
-                    ProducerBinding::Named(local) => {
-                        lookup(files, resolver, remapper, &owner, &local, Want::Queue)
-                    }
-                    ProducerBinding::Local(at) => match definition.queue_declarations.get(&at)? {
-                        LocalQueue::Known(name) => Some(name.clone()),
-                        LocalQueue::ImportedQueue(local) => {
-                            lookup(files, resolver, remapper, &owner, local, Want::Queue)
-                        }
-                        LocalQueue::ImportedName(_) => None,
-                    },
-                    _ => None,
-                };
+                let name = super::senders::queue_name(files, resolver, remapper, &owner, &binding);
                 name.map(ProducerBinding::QueueName)
             })
     } else {
@@ -81,13 +69,13 @@ pub(in crate::enqueue_wrapper) fn target<R: ImportResolverFacade>(
             .get(&factory.queue.key)
             .and_then(|v| v.queue.clone())
     };
-    wrapper.target.queue = queue.map_or(Queue::Unknown, Queue::Binding);
+    let mut queue = queue.map_or(Queue::Unknown, Queue::Binding);
     let (job, source) = if fallback(&factory.job) {
         (factory.job.fallback.as_ref(), owner.as_path())
     } else {
         (call.properties.get(&factory.job.key), path)
     };
-    wrapper.target.job = job.and_then(|value| match value.job.as_ref()? {
+    let job = job.and_then(|value| match value.job.as_ref()? {
         Name::Import { local, .. } => {
             let import = files
                 .get(source)?
@@ -109,13 +97,36 @@ pub(in crate::enqueue_wrapper) fn target<R: ImportResolverFacade>(
     });
     // An unknown captured name must not turn into a synthetic dynamic job
     // matching every worker on the queue during test selection.
-    if wrapper.target.job.is_none() {
-        wrapper.target.queue = Queue::Unknown;
+    if job.is_none() {
+        queue = Queue::Unknown;
     }
-    wrapper.raw_job.clone_from(&factory.job.key);
-    if factory.options {
-        wrapper.options.evidence = JobOptionEvidence::open();
-        wrapper.priority = crate::extract_model::EnqueuePriority::Dynamic;
-    }
-    Some(())
+    let wrapper = WrapperSite {
+        target: crate::extract_model::wrapper::Target { queue, job },
+        options: crate::extract_model::JobOptionSite {
+            line: call.line,
+            binding: None,
+            queue_name: None,
+            queue_file: None,
+            declaration: None,
+            ambiguous_defaults: false,
+            unnamed_queue: None,
+            job: None,
+            evidence: if factory.options {
+                JobOptionEvidence::open()
+            } else {
+                JobOptionEvidence::default()
+            },
+        },
+        checks: Vec::new(),
+        worker_index: call.worker_index,
+        raw_job: factory.job.key.clone(),
+        priority: if factory.options {
+            crate::extract_model::EnqueuePriority::Dynamic
+        } else {
+            crate::extract_model::EnqueuePriority::Unprioritized
+        },
+        dedup: false,
+        current_case: call.current_case.clone(),
+    };
+    Some(wrapper)
 }

@@ -80,3 +80,12 @@ fn reassigned_let_and_non_vite_bindings_keep_resource_edges() {
         &["src/Button.stories.tsx", "src/Panel.stories.tsx"],
     );
 }
+
+#[test]
+fn declared_exported_vite_final_tracks_config_param_and_narrows() {
+    assert_stories(
+        "vitest-storybook-alias-declared-fn",
+        "mocks/card-stub.tsx",
+        &["src/Card.stories.tsx"],
+    );
+}

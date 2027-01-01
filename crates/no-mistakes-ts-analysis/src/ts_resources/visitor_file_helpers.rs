@@ -1,17 +1,17 @@
 use super::bindings::Binding;
 use super::paths::static_string;
 use super::visitor_file_paths::valid_segment;
-use super::{ResourceCall, ResourceDiagnostic, ResourceDiagnosticKind, ResourceVisitor};
+use super::{ResourceCall, ResourceVisitor};
 use oxc_ast::ast::{
-    BindingPattern, CallExpression, Expression, FormalParameters, Statement,
+    Argument, BindingPattern, CallExpression, Declaration, Expression, FormalParameters, Statement,
     VariableDeclarationKind, VariableDeclarator,
 };
 
 #[derive(Default)]
 pub(super) struct FileHelper {
-    pub(super) reads: Vec<ResourceCall>,
-    arguments: Vec<String>,
-    unknown: bool,
+    pub(super) reads: Vec<(usize, ResourceCall)>,
+    pub(super) arguments: Vec<Vec<Option<String>>>,
+    pub(super) unknown: bool,
     direct_callee: Option<u32>,
 }
 
@@ -32,21 +32,26 @@ impl ResourceVisitor<'_> {
             return;
         }
         for statement in statements {
-            match statement {
-                Statement::FunctionDeclaration(function) => {
+            let (declaration, exported) = match statement {
+                Statement::ExportDeclaration(export) => (Some(&export.declaration), true),
+                _ => (statement.as_declaration(), false),
+            };
+            match declaration {
+                Some(Declaration::FunctionDeclaration(function)) => {
                     if let Some(id) = &function.id {
                         self.declare_file_helper(
                             id.name.as_str(),
                             function.span.start,
                             &function.params,
+                            exported,
                         );
                     }
                 }
-                Statement::VariableDeclaration(decl)
+                Some(Declaration::VariableDeclaration(decl))
                     if decl.kind == VariableDeclarationKind::Const =>
                 {
                     for var in &decl.declarations {
-                        self.bind_file_helper(var);
+                        self.bind_file_helper(var, exported);
                     }
                 }
                 _ => {}
@@ -54,23 +59,37 @@ impl ResourceVisitor<'_> {
         }
     }
 
-    pub(super) fn bind_file_helper(&mut self, var: &VariableDeclarator<'_>) {
+    pub(super) fn bind_file_helper(&mut self, var: &VariableDeclarator<'_>, exported: bool) {
         let BindingPattern::BindingIdentifier(id) = &var.id else {
             return;
         };
         let (start, params) = match &var.init {
+            Some(Expression::StringLiteral(literal)) => {
+                let index = self.file_literals.len();
+                self.file_literals
+                    .push(no_mistakes_ts_facts::ast::js_literal(literal).into_owned());
+                self.declare_binding(id.name.as_str(), Some(Binding::FileLiteral(index)));
+                return;
+            }
             Some(Expression::ArrowFunctionExpression(arrow)) => (arrow.span.start, &arrow.params),
             Some(Expression::FunctionExpression(function)) => {
                 (function.span.start, &function.params)
             }
             _ => return,
         };
-        self.declare_file_helper(id.name.as_str(), start, params);
+        self.declare_file_helper(id.name.as_str(), start, params, exported);
     }
 
-    fn declare_file_helper(&mut self, name: &str, start: u32, params: &FormalParameters<'_>) {
-        if params.items.len() == 1 && params.rest.is_none() {
-            self.file_helpers.entry(start).or_default();
+    fn declare_file_helper(
+        &mut self,
+        name: &str,
+        start: u32,
+        params: &FormalParameters<'_>,
+        exported: bool,
+    ) {
+        if !params.items.is_empty() {
+            // Local arguments are still useful when other files can call the export.
+            self.file_helpers.entry(start).or_default().unknown |= exported;
             self.declare_binding(name, Some(Binding::FileHelper(start)));
         }
     }
@@ -79,17 +98,18 @@ impl ResourceVisitor<'_> {
         if self.file_helpers.is_empty() {
             return;
         }
-        let [param] = params.items.as_slice() else {
-            return;
-        };
-        let BindingPattern::BindingIdentifier(id) = &param.pattern else {
-            return;
-        };
         let Some(scope) = self.current_scope_id() else {
             return;
         };
         if self.file_helpers.contains_key(&scope.0) {
-            self.declare_binding(id.name.as_str(), Some(Binding::FileParameter(scope.0)));
+            for (position, param) in params.items.iter().enumerate() {
+                if let BindingPattern::BindingIdentifier(id) = &param.pattern {
+                    self.declare_binding(
+                        id.name.as_str(),
+                        Some(Binding::FileParameter(scope.0, position)),
+                    );
+                }
+            }
         }
     }
 
@@ -103,17 +123,27 @@ impl ResourceVisitor<'_> {
         let Some(Binding::FileHelper(index)) = self.binding(id.name.as_str()) else {
             return;
         };
+        // A spread can shift every subsequent position.
+        let arguments = call
+            .arguments
+            .iter()
+            .take_while(|arg| !matches!(arg, Argument::SpreadElement(_)))
+            .map(|arg| {
+                let value = match arg {
+                    Argument::Identifier(id) => {
+                        let Binding::FileLiteral(index) = self.binding(id.name.as_str())? else {
+                            return None;
+                        };
+                        self.file_literals[index].clone()
+                    }
+                    _ => static_string(arg)?,
+                };
+                valid_segment(&value).then_some(value)
+            })
+            .collect();
         let helper = self.file_helpers.entry(index).or_default();
-        // The AST walk visits this callee before any arguments. Exempt only
-        // this identifier, including when the same helper is also an argument.
         helper.direct_callee = Some(id.span.start);
-        match call.arguments.as_slice() {
-            [arg] => match static_string(arg).filter(|value| valid_segment(value)) {
-                Some(value) => helper.arguments.push(value),
-                None => helper.unknown = true,
-            },
-            _ => helper.unknown = true,
-        }
+        helper.arguments.push(arguments);
     }
 
     pub(super) fn record_reader_reference(&mut self, name: &str, offset: u32) {
@@ -123,33 +153,6 @@ impl ResourceVisitor<'_> {
         if let Some(Binding::FileHelper(index)) = self.binding(name) {
             let helper = self.file_helpers.entry(index).or_default();
             helper.unknown |= helper.direct_callee != Some(offset);
-        }
-    }
-
-    pub(super) fn finish_file_helpers(&mut self) {
-        for helper in self.file_helpers.values_mut() {
-            helper.arguments.sort_unstable();
-            helper.arguments.dedup();
-            for read in &helper.reads {
-                for argument in &helper.arguments {
-                    let mut call = read.clone();
-                    if call.path.base == super::ResourcePathBase::AnalysisRoot {
-                        call.path.value.clone_from(argument);
-                    } else {
-                        call.path.value =
-                            format!("{}/{}", read.path.value.trim_end_matches('/'), argument);
-                    }
-                    self.facts.calls.push(call);
-                }
-                if helper.unknown || helper.arguments.is_empty() {
-                    self.facts.diagnostics.push(ResourceDiagnostic {
-                        kind: ResourceDiagnosticKind::DynamicPath,
-                        line: read.line,
-                        function_scope: read.function_scope.clone(),
-                        function_scope_id: read.function_scope_id,
-                    });
-                }
-            }
         }
     }
 }

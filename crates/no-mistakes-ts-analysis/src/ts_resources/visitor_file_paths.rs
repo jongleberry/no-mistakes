@@ -6,7 +6,7 @@ use oxc_ast::ast::{Argument, BindingPattern, Expression, VariableDeclarator};
 
 pub(super) enum FilePath {
     Known(ResourcePath),
-    Parameter(u32, ResourcePath),
+    Parameter(u32, usize, ResourcePath),
 }
 
 impl ResourceVisitor<'_> {
@@ -55,11 +55,13 @@ impl ResourceVisitor<'_> {
         }
         match arg {
             Argument::Identifier(id) => {
-                let Binding::FileParameter(index) = self.binding(id.name.as_str())? else {
+                let Binding::FileParameter(index, position) = self.binding(id.name.as_str())?
+                else {
                     return None;
                 };
                 Some(FilePath::Parameter(
                     index,
+                    position,
                     ResourcePath {
                         value: String::new(),
                         base: ResourcePathBase::AnalysisRoot,
@@ -93,10 +95,11 @@ impl ResourceVisitor<'_> {
         match parameter {
             None => Some(FilePath::Known(path)),
             Some(Expression::Identifier(id)) => {
-                let Binding::FileParameter(index) = self.binding(id.name.as_str())? else {
+                let Binding::FileParameter(index, position) = self.binding(id.name.as_str())?
+                else {
                     return None;
                 };
-                Some(FilePath::Parameter(index, path))
+                Some(FilePath::Parameter(index, position, path))
             }
             _ => None,
         }

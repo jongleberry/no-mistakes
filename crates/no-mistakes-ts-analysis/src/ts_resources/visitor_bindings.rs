@@ -78,7 +78,10 @@ impl ResourceVisitor<'_> {
                 matches!(
                     binding,
                     None | Some(
-                        Binding::FileBase(_) | Binding::FileHelper(_) | Binding::FileParameter(_)
+                        Binding::FileBase(_)
+                            | Binding::FileHelper(_)
+                            | Binding::FileParameter(..)
+                            | Binding::FileLiteral(_)
                     )
                 )
             })

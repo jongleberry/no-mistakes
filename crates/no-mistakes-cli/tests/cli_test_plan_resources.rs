@@ -494,3 +494,6 @@ fn plain_output_names_the_gap_on_stderr() {
     assert!(stderr.contains("guessed for this test plan"), "{stderr}");
     assert!(stdout.contains("direct.test.ts"), "{stdout}");
 }
+
+#[path = "cli_test_plan_reader_arguments.rs"]
+mod reader_arguments;

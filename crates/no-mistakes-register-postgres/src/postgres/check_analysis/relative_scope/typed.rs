@@ -76,7 +76,7 @@ pub(super) fn project(
             }
             let entry = resolve(&profile.import_specifier, path);
             for (seq, request) in &typed.requests {
-                let result = request.prove(path, &typed.module, &resolve_type, &|target| {
+                let proofs = request.prove_each(path, &typed.module, &resolve_type, &|target| {
                     let mut module = if let Some(file) = files.get(target) {
                         let (_, facts) = file
                             .postgres()
@@ -102,17 +102,23 @@ pub(super) fn project(
                     }
                     Some(module)
                 });
-                decisions.push((path.clone(), index, *seq, result));
+                let error = proofs
+                    .iter()
+                    .find_map(|proof| proof.as_ref().err().cloned());
+                let result = error.map_or(Ok(()), Err);
+                let flags = proofs.iter().map(|proof| proof.is_ok()).collect();
+                decisions.push((path.clone(), index, *seq, result, flags));
             }
         }
     }
-    for (path, index, seq, result) in decisions {
+    for (path, index, seq, result, flags) in decisions {
         let postgres = files
             .get_mut(&path)
             .unwrap()
             .postgres_if_present_mut()
             .unwrap();
         let pending = &mut postgres.embedded_mut(index).pending_relative;
+        pending.typed.read_proofs.insert(seq, flags);
         match result {
             Ok(()) => {
                 pending.typed.proven.insert(seq);

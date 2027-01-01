@@ -203,3 +203,11 @@ fn importer_gaps_check_json_snapshot() {
     .collect();
     crate::check_json_snapshot::assert_saved_fixture("production_exports_importer_gaps", &cases);
 }
+
+#[test]
+fn proof_cases_test_loads() {
+    let root = root("test-loads");
+    let cases = [".no-mistakes.yml", "generated.yml", "invalid.yml"]
+        .map(|config| (config, root.clone(), root.join(config)));
+    crate::check_json_snapshot::assert_saved_fixture("test_loads", &cases);
+}

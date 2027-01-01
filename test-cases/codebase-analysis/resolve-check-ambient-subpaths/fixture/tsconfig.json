@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "moduleResolution": "bundler",
+    "module": "esnext"
+  },
+  "include": [
+    "app/**/*.ts",
+    "missing-env.d.ts",
+    "types",
+    ".generated/types/**/*.ts",
+    ".generated/**/*.d.ts",
+    ".missing-dir/**/*.ts"
+  ]
+}

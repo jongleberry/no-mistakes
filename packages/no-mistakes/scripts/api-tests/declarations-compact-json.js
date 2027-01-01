@@ -22,6 +22,7 @@ test("compact JSON v1 types are exported", () => {
     "export interface CompactFlowReport",
     "export interface CompactResolveCheckImport",
     "export interface CompactResolveCheckRow",
+    "export interface CompactResolveCheckWarning",
     "export interface CompactResolveCheckResult",
     "export interface CompactResolveCheckBatchResult",
     "export interface CompactTestPlanWarning",

@@ -4,7 +4,7 @@ use std::path::PathBuf;
 impl DotnetFileFacts {
     // Keep the representative fallback for uncertain projects. Only confirmed
     // additional compilations can grant internal access or supply global imports.
-    pub(super) fn compilations<'a>(
+    pub(crate) fn compilations<'a>(
         &'a self,
         facts: &'a DotnetFactMap,
     ) -> impl Iterator<Item = &'a PathBuf> {

@@ -3,6 +3,30 @@ use crate::test_flow::evaluate::helpers::{self, ExpandedArgs};
 use crate::test_flow::{BindingTarget, Value};
 
 impl<'a> NavPass<'a, '_, '_> {
+    pub(super) fn eval_args(
+        &mut self,
+        frame: &NavFrame<'a>,
+        args: &[Value],
+        line: u32,
+    ) -> Result<(Vec<NavValue<'a>>, NavCount), &'static str> {
+        let mut out = Vec::with_capacity(args.len());
+        let mut total = NavCount::Exact(0);
+        for arg in args {
+            if let Value::Callback(refs, usage) = arg {
+                let (value, _) = self.eval_callback(frame, refs, *usage).unwrap_or((
+                    NavValue::Callback(crate::test_flow::CallbackKind::ImmediateOp),
+                    NavCount::Exact(0),
+                ));
+                out.push(value);
+                continue;
+            }
+            let (val, nav) = self.eval_value(frame, arg, line)?;
+            out.push(val);
+            total = total.add(nav);
+        }
+        Ok((out, total))
+    }
+
     pub(super) fn expand_args<'v>(
         &mut self,
         frame: &NavFrame<'a>,

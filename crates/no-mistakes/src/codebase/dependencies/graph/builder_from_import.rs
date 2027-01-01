@@ -57,6 +57,7 @@ impl DepGraph {
             parse_errors: HashMap::new(),
             component_scripts: HashMap::new(),
             component_resource_gaps: HashMap::new(),
+            config_input_gaps: std::collections::BTreeMap::new(),
             resource_edge_details: fx_map(),
             selector_import_sites: SelectorImportSites::default(),
             unresolved_playwright_projects: Vec::new(),

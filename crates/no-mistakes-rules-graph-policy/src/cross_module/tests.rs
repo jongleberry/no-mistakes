@@ -165,7 +165,12 @@ fn never_reexports_cover_nested_star_cycles_and_ambiguity() {
         None,
     )
     .unwrap();
-    assert_eq!(findings.len(), 14, "{findings:#?}");
+    assert_eq!(findings.len(), 15, "{findings:#?}");
+    assert!(findings.iter().any(|finding| {
+        finding.file == "component-boundaries.tsx"
+            && finding.line == 47
+            && finding.target.as_deref() == Some("data-testid")
+    }));
     assert!(
         findings.iter().any(|finding| {
             finding.file == "type-edge.ts"

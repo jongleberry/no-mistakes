@@ -65,6 +65,13 @@ impl<'a> no_mistakes_playwright::test_flow::evaluate::Modules<'a> for Modules<'a
     fn export(&self, importer: &'a Path, import: &ImportRef) -> Option<(&'a Path, &'a str)> {
         self.local_export(importer, import)
     }
+    fn dynamic(
+        &self,
+        file: &'a Path,
+        import: &ImportRef,
+    ) -> Result<(&'a Path, &'a str), &'static str> {
+        self.dynamic_export(file, import)
+    }
     fn const_strings(
         &self,
         file: &'a Path,

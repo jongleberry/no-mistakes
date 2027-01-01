@@ -237,7 +237,7 @@ fn missing_prepared_importer_facts_are_not_an_empty_importer_set() {
     let mut facts = CheckFactMap::default();
     facts.files = vec![file.clone()];
     let graph = from_raw_maps(root, Default::default(), Default::default());
-    let found = super::traversal::incomplete_sources(&graph, &facts);
+    let found = super::traversal::incomplete_sources(&graph, &facts).rows;
     assert_eq!(
         found,
         vec![(file, 1, "missing prepared importer facts".to_owned())]

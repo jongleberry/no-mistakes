@@ -1,5 +1,16 @@
 # Node/N-API Guide
 
+`check()` accepts `generatedModules` in `ProductionExportsOnlyUsedByTestsOptions`.
+An unresolved declared specifier gets generation advice under the same
+uncertainty policy as the CLI.
+
+A C# receiver inferred from a factory or alternative values and a Swift
+extension's bare property read can point to more than one declaration.
+Native call sites return one row per file. A definite reference takes
+precedence over a possible match in that file. Only a possible match on
+its own carries `possible: true`. If all uses are possible, the dead-exports
+report marks the member with `uncertain: true`.
+
 For Cargo, `testsPlan()` keeps one `selectedTests` entry per file. When a
 library root has both library tests and doctests, that entry carries both
 reasons and both targets. The doctest execution target is a separate
@@ -418,7 +429,10 @@ The asynchronous `serverRouteList()`, `serverRouteEdges()` and
 the list returns `ServerRouteListReport` and the two graph queries return
 `ServerRouteEdgesReport`. Each pairs the selected rows with the same warnings
 the CLI prints, so callers can distinguish an empty result from missing
-routes caused by an unresolved mount.
+routes caused by an unresolved mount or an unreadable HTTP helper URL.
+Configured client edges expose optional `calls` entries of type
+`ServerHttpCallSite` with `line`, `method` and `path`. The same information
+is available in `serverRoutes()` and batched `analyzeProject()` reports.
 
 `serverRoutes()`, `serverRouteList()` and `serverRouteEdges()` follow mounted
 Hono constructor chains. `serverContracts()` includes query keys read by named

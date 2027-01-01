@@ -13,31 +13,33 @@ pub(super) fn collect_suggested_tests(
     unread: &mut UnreadUses<'_>,
 ) -> Vec<TestSuggestion> {
     let reverse = view.reverse_adjacency();
-    let mut seen: BTreeSet<PathBuf> = BTreeSet::new();
-    let mut queue: VecDeque<(PathBuf, usize)> = VecDeque::new();
+    // Import and namespace edges revisit the same files many times.
+    // Borrow their paths and order only the output, not every lookup.
+    let mut seen = crate::fx::fx_set();
+    let mut queue: VecDeque<(&PathBuf, usize)> = VecDeque::new();
     let mut tests: BTreeMap<PathBuf, usize> = BTreeMap::new();
     for (path, depth) in direct_callers {
-        if seen.insert(path.clone()) {
-            queue.push_back((path.clone(), *depth));
+        if seen.insert(path) {
+            queue.push_back((path, *depth));
         }
     }
     while let Some((current, depth)) = queue.pop_front() {
-        if view.is_test_file(&current, true) {
+        if view.is_test_file(current, true) {
             tests
                 .entry(current.clone())
                 .and_modify(|prev| *prev = (*prev).min(depth))
                 .or_insert(depth);
         }
-        if let Some(neighbors) = reverse.get(&current) {
+        if let Some(neighbors) = reverse.get(current) {
             for next in neighbors {
-                if next != &view.abs_file && seen.insert(next.clone()) {
-                    queue.push_back((next.clone(), depth + 1));
+                if next != &view.abs_file && seen.insert(next) {
+                    queue.push_back((next, depth + 1));
                 }
             }
         }
     }
     let nobody = BTreeSet::new();
-    for file in &seen {
+    for file in seen {
         let known = reverse.get(file).unwrap_or(&nobody);
         let declared = view_meta::declarations(&view.facts, file);
         let names = declared.into_iter().flatten().map(|(name, _, _)| name);

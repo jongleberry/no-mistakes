@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "moduleResolution": "bundler",
+    "module": "esnext",
+    "noEmit": true,
+    "types": []
+  },
+  "include": ["src/exclude-check.ts", "src/literal-excluded.d.ts"],
+  "exclude": ["src/literal-excluded.d.ts"]
+}

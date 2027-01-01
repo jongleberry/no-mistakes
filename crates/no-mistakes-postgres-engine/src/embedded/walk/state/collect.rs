@@ -85,6 +85,7 @@ pub(crate) fn collect_calls<'a>(
         exited_functions: Default::default(),
         stable_primitives: Default::default(),
         stable_tests: Default::default(),
+        choice_truthy_guards: Vec::new(),
         with_depth: 0,
         const_bind_origins: Default::default(),
         stable_parameter_fields: Default::default(),

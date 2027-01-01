@@ -237,3 +237,48 @@ test(
     }
   },
 );
+
+test(
+  "compiled async resolve-check honors ambient module declarations in CJS, ESM, and analyzeProject",
+  { skip: !compiled },
+  async () => {
+    const cjs = require("../index.js");
+    const esm = await import("../index.mjs");
+    const ambientRoot = resolve(
+      __dirname,
+      "../../../test-cases/codebase-analysis/resolve-check-ambient-subpaths/fixture",
+    );
+    const expected = [
+      "canvas-kit/missing",
+      "canvas-kit/augmented",
+      "canvas-kit/aXbYc",
+      "ledger-sdk/missing",
+    ];
+    const single = await cjs.resolveCheck({ root: ambientRoot, file: "app/index.ts" });
+    assert.equal(single.allResolve, false);
+    assert.deepEqual(single.unresolved, expected);
+    assert.deepEqual(await esm.resolveCheck({ root: ambientRoot, file: "app/index.ts" }), single);
+    const aggregate = await cjs.analyzeProject({
+      root: ambientRoot,
+      reports: [
+        {
+          type: "dependencies",
+          id: "closure",
+          files: ["app/index.ts"],
+          relationships: ["import-static"],
+          projection: "paths",
+        },
+        { type: "resolveCheckDependencies", dependencyReportIds: ["closure"] },
+      ],
+    });
+    assert.deepEqual(aggregate.reports[1].result.results[0], single);
+    const unreadable = await cjs.resolveCheck({
+      root: ambientRoot,
+      file: "app/index.ts",
+      tsconfig: "tsconfig.unreadable.json",
+    });
+    assert.equal(unreadable.allResolve, true);
+    assert.equal(unreadable.warnings?.[0]?.type, "ambient-declaration-incomplete");
+    assert.equal(unreadable.warnings?.[0]?.file, "broken-types/invalid.d.ts");
+  },
+);

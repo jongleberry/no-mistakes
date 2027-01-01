@@ -1,0 +1,7 @@
+tests:
+  dotnet:
+    projects:
+      east:
+        project: East/East.csproj
+      west:
+        project: West/West.csproj

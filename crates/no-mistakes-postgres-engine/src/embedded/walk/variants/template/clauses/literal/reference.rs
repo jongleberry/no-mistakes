@@ -5,6 +5,7 @@ use crate::embedded::{source_positions, EmbeddedSqlKind};
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use oxc_ast::ast::Expression;
 use oxc_span::GetSpan;
+use oxc_syntax::number::ToJsString;
 
 pub(super) fn constant(
     visitor: &ScopeVisitor<'_>,
@@ -18,6 +19,17 @@ pub(super) fn constant(
     let binding = visitor.lookup(name)?;
     if binding.builder_identity.is_some() {
         return None;
+    }
+    // Only template interpolation converts a numeric constant to SQL text.
+    // Keep its numeric kind so addition and truthiness retain JS semantics.
+    if let Some(number) = binding
+        .value_identity
+        .and_then(|id| visitor.literal_objects.numbers.get(&id))
+    {
+        let mut value = Recovered::empty(binding.line);
+        value.sql = number.to_js_string();
+        value.value = super::ValueKind::Number(*number != 0.0);
+        return Some(at_reference(visitor, expr, vec![value]));
     }
     let variants = binding.variants?;
     let values = if binding.kind == EmbeddedSqlKind::ImmutableLocal {

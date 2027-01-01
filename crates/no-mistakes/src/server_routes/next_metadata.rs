@@ -1,5 +1,6 @@
 mod generators;
-pub(crate) use generators::generator_lookup;
+mod handlers;
+use generators::generator_lookup;
 use std::path::{Path, PathBuf};
 
 use crate::codebase::config::NEXT_CONFIG_NAMES;
@@ -62,10 +63,13 @@ fn package_root_for_app(root: &Path, route_root: &Path) -> PathBuf {
 
 pub(crate) fn metadata_scan(apps: &[MetadataApp], visible_paths: &[PathBuf]) -> bool {
     apps.iter().any(|app| {
-        !collect_metadata_routes(&app.route_root, visible_paths, |_, _| {
-            MetadataExportCheck::Absent
-        })
-        .is_empty()
+        visible_paths
+            .iter()
+            .any(|path| handlers::relative(app, path).is_some())
+            || !collect_metadata_routes(&app.route_root, visible_paths, |_, _| {
+                MetadataExportCheck::Absent
+            })
+            .is_empty()
     })
 }
 
@@ -86,7 +90,7 @@ pub(crate) fn merge_prepared_next_metadata_facts(
         &apps,
         &visible_paths,
         facts,
-        generator_lookup(&prepared.facts, &visible_paths),
+        &prepared.facts,
         |path| {
             prepared.facts.get(path).map(|facts| {
                 if facts.parse_error.is_some() {
@@ -108,13 +112,15 @@ pub(crate) fn merge_next_metadata_facts(
     apps: &[MetadataApp],
     visible_paths: &[PathBuf],
     facts: &mut FileFactsMap,
-    mut check_export: impl FnMut(&Path, &str) -> MetadataExportCheck,
+    prepared: &dyn crate::codebase::dependencies::graph::TsFactLookup,
     mount_for: impl Fn(&Path) -> Option<AppMount>,
     cli_filter: Option<&GlobSet>,
 ) {
+    let mut check_export = generator_lookup(prepared, visible_paths);
     for app in apps {
         let mount = metadata_mount(app, visible_paths, &mount_for);
         let mount = mount.as_deref().map_err(|_| ());
+        handlers::merge(root, app, visible_paths, facts, prepared, mount, cli_filter);
         for metadata in collect_metadata_routes(&app.route_root, visible_paths, &mut check_export) {
             let relative = metadata.file.strip_prefix(root).unwrap_or(&metadata.file);
             if cli_filter.is_some_and(|filter| !filter.is_match(relative)) {
@@ -151,7 +157,7 @@ pub(crate) fn merge_next_metadata_facts(
     }
 }
 
-fn metadata_mount(
+pub(crate) fn metadata_mount(
     app: &MetadataApp,
     visible_paths: &[PathBuf],
     mount_for: &impl Fn(&Path) -> Option<AppMount>,

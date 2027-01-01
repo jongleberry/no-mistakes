@@ -8,6 +8,7 @@ impl<'a> ScopeVisitor<'a> {
         &mut self,
         member: &ast::MemberExpression<'a>,
         path: Option<(u32, Vec<String>)>,
+        value: Option<&ast::Expression<'a>>,
     ) {
         self.poison_stable_member_write(member);
         closed_values::imported_record::poison_member_write(self, member);
@@ -29,7 +30,7 @@ impl<'a> ScopeVisitor<'a> {
             self.literal_objects.poison_holder(&self.scopes, root);
         }
         if let Some(path) = path {
-            self.revoke_parameter_property(path, member);
+            self.revoke_parameter_property(path, member, value);
         }
         match member {
             ast::MemberExpression::StaticMemberExpression(value)

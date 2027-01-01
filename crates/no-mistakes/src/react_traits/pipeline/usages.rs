@@ -37,7 +37,18 @@ pub fn collect_usage_file_facts(
 ) -> UsageFileFacts {
     let import_table = build_import_table(program);
     let locals = crate::react_traits::analyze::jsx_resolve::collect_local_components(program);
-    let loaders = dynamic::bindings(program, &import_table, source, file, &locals);
+    let needs_loaders = dynamic::may_have_loaders(&import_table, source);
+    let built_semantic = (semantic.is_none() && needs_loaders).then(|| {
+        no_mistakes_ts_facts::hooks::record_work("react_usages.semantic_builds", 1);
+        oxc_semantic::SemanticBuilder::new()
+            .with_build_nodes(true)
+            .build(program)
+    });
+    let active_semantic = semantic.or_else(|| built_semantic.as_ref().map(|b| &b.semantic));
+    let loaders = active_semantic
+        .filter(|_| needs_loaders)
+        .map(|s| dynamic::bindings(s, &import_table, source, file, &locals))
+        .unwrap_or_default();
     let imports = import_table
         .values()
         .chain(loaders.bindings.values())
@@ -45,6 +56,13 @@ pub fn collect_usage_file_facts(
             let specifier = entry.module.to_str()?;
             Some((specifier.to_string(), entry.exported_name.clone()))
         })
+        .chain(
+            loaders
+                .forwards
+                .iter()
+                .filter(|f| f.local == "default")
+                .map(|f| (f.source.clone(), f.imported.clone())),
+        )
         .collect();
     let callsites = collect_jsx_callsites(
         program,
@@ -53,7 +71,7 @@ pub fn collect_usage_file_facts(
         &locals,
         &file.to_path_buf(),
         source,
-        semantic,
+        active_semantic,
     );
     UsageFileFacts {
         imports,
@@ -108,3 +126,6 @@ mod tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod lazy_tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod default_lazy_tests;

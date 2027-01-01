@@ -145,6 +145,34 @@ pub fn expand_rewrites_as_tuples(
         .collect()
 }
 
+pub(crate) fn expand_rewrites_with_sources(
+    rewrites: &[RewriteRule],
+    real_routes: &[(PathBuf, String)],
+) -> Vec<(PathBuf, String, String)> {
+    let route_segments: Vec<Vec<String>> = real_routes
+        .iter()
+        .map(|(_, pattern)| segments(pattern).into_iter().map(str::to_string).collect())
+        .collect();
+    let mut out = Vec::new();
+    for rewrite in rewrites {
+        let norm_source = normalize_nextjs_pattern(&rewrite.source);
+        let norm_dest = normalize_nextjs_pattern(&rewrite.destination);
+        if norm_source == norm_dest {
+            continue;
+        }
+        let dest_segs = segments(&norm_dest);
+        for (i, (file, pattern)) in real_routes.iter().enumerate() {
+            let route_segs: Vec<&str> = route_segments[i].iter().map(String::as_str).collect();
+            if destination_contained_by_route(&dest_segs, &route_segs) {
+                out.push((file.clone(), norm_source.clone(), pattern.clone()));
+            }
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
 pub(crate) use no_mistakes_playwright::matcher::segments;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

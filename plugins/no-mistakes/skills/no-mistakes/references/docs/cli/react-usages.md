@@ -59,7 +59,8 @@ Fixed candidate modules use normal import and barrel resolution. A computed
 import can reach any target. An opaque loader without identifiable sources
 is reported for its wrapper or defining file. A loader imported from another
 file stays uncertain for that source and its re-exports. A trailing `.catch()`
-keeps the known success use and reports the fallback separately when relevant.
+or rejection handler in `.then(onLoad, onError)` keeps the known success use and
+reports the fallback separately when relevant.
 
 A scanned file, or a barrel that an import reaches, can fail to be read or
 parsed. The report then lists it in `incompleteFiles` and the CLI adds a warning

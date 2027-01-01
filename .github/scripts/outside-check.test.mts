@@ -160,18 +160,20 @@ test("retries a release asset checksum mismatch up to the download retry limit",
   rmSync(join(outputDir, "release.json"), { force: true });
   metadataCalls = 0;
   assetCalls = 0;
+  const corrupt = [read(join(fixtures, "before.json")), read(join(fixtures, "after.json"))];
   const fetchCorrupt = (url, path) => {
     if (url.includes("api.github.com")) {
       metadataCalls++;
       writeFileSync(path, metadata);
     } else {
       assetCalls++;
-      writeFileSync(path, "corrupt");
+      writeFileSync(path, corrupt[assetCalls - 1]);
     }
   };
+  const hashes = corrupt.map((data) => "sha256:" + createHash("sha256").update(data).digest("hex"));
   assert.throws(() => release(downloadDir, fetchCorrupt, outputDir), {
     name: "Error",
-    message: "release checksum mismatch",
+    message: `release checksum mismatch: expected ${asset.digest}, received ${hashes.join(" then ")}`,
   });
   assert.equal(metadataCalls, 1);
   assert.equal(assetCalls, 2);

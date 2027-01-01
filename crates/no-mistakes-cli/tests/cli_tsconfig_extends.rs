@@ -73,9 +73,10 @@ fn json_type_edge_respects_forced_config_and_inherited_override() {
     }
 }
 
-fn config_graph(command: &str, path: &str, depth: &str) -> serde_json::Value {
+fn config_graph_in(fixture: &str, command: &str, path: &str, depth: &str) -> serde_json::Value {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../no-mistakes/fixtures/ts-resolver/config-links");
+        .join("../no-mistakes/fixtures/ts-resolver")
+        .join(fixture);
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args([
             command,
@@ -97,6 +98,10 @@ fn config_graph(command: &str, path: &str, depth: &str) -> serde_json::Value {
         String::from_utf8_lossy(&output.stderr)
     );
     serde_json::from_slice(&output.stdout).unwrap()
+}
+
+fn config_graph(command: &str, path: &str, depth: &str) -> serde_json::Value {
+    config_graph_in("config-links", command, path, depth)
 }
 
 #[test]
@@ -124,8 +129,121 @@ fn config_graph_follows_direct_bases_without_program_sources() {
 fn config_graph_reports_missing_base() {
     let report = config_graph("dependencies", "missing/tsconfig.json", "1");
     assert_eq!(report["files"], serde_json::json!([]));
-    assert!(
-        report["diagnostics"].to_string().contains("./absent"),
+    let diagnostics = report["diagnostics"].as_array().unwrap();
+    assert_eq!(diagnostics.len(), 1, "{report}");
+    assert_eq!(diagnostics[0]["kind"], "invalid-extends", "{report}");
+    assert_eq!(
+        diagnostics[0]["config"], "missing/tsconfig.json",
         "{report}"
     );
+    assert!(
+        diagnostics[0]["detail"]
+            .as_str()
+            .unwrap()
+            .contains("./absent"),
+        "{report}"
+    );
+}
+
+#[test]
+fn config_graph_deduplicates_catalog_owned_missing_base() {
+    let report = config_graph_in(
+        "load-tsconfig-extends-missing-target-errors",
+        "dependencies",
+        "tsconfig.json",
+        "1",
+    );
+    assert_eq!(report["files"], serde_json::json!([]));
+    let matching = report["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|d| d["config"] == "tsconfig.json" && d["kind"] == "invalid-extends")
+        .count();
+    assert_eq!(matching, 1, "{report}");
+}
+
+#[test]
+fn config_graph_reports_invalid_config_missing_node_modules_and_workspace_fields() {
+    let unreadable = config_graph_in(
+        "config-links-gaps",
+        "dependencies",
+        "unreadable/tsconfig.build.json",
+        "1",
+    );
+    assert_eq!(unreadable["files"], serde_json::json!([]));
+    let diagnostics = unreadable["diagnostics"].as_array().unwrap();
+    assert_eq!(diagnostics.len(), 1, "{unreadable}");
+    assert_eq!(diagnostics[0]["kind"], "invalid-config", "{unreadable}");
+    assert_eq!(
+        diagnostics[0]["config"], "unreadable/tsconfig.build.json",
+        "{unreadable}"
+    );
+
+    for (config, expected_detail) in [
+        ("missing-nm/tsconfig.build.json", "missing-preset"),
+        ("missing-nm-pkg/tsconfig.build.json", "empty-preset"),
+    ] {
+        let report = config_graph_in("config-links-gaps", "dependencies", config, "1");
+        assert_eq!(report["files"], serde_json::json!([]));
+        let diagnostics = report["diagnostics"].as_array().unwrap();
+        assert_eq!(diagnostics.len(), 1, "{report}");
+        assert_eq!(diagnostics[0]["kind"], "invalid-extends", "{report}");
+        assert_eq!(diagnostics[0]["config"], config, "{report}");
+        assert!(
+            diagnostics[0]["detail"]
+                .as_str()
+                .unwrap()
+                .contains(expected_detail),
+            "{report}"
+        );
+    }
+
+    let app = config_graph_in(
+        "config-links-gaps",
+        "dependencies",
+        "app/tsconfig.build.json",
+        "1",
+    );
+    assert_eq!(
+        app["files"],
+        serde_json::json!([
+            {"path": "packages/exports-pkg/configs/base.json", "depth": 1, "via": ["asset"]},
+            {"path": "packages/exports-pkg/configs/strict.json", "depth": 1, "via": ["asset"]},
+            {"path": "packages/tsconfig-field/configs/preset.json", "depth": 1, "via": ["asset"]}
+        ])
+    );
+    assert!(
+        !app["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["config"] == "app/tsconfig.build.json"),
+        "{app}"
+    );
+}
+
+#[test]
+fn config_graph_dependents_reports_config_gaps_for_configs_only() {
+    let report = config_graph_in("config-links-gaps", "dependents", "base/tsconfig.json", "1");
+    let pairs: Vec<(&str, &str)> = report["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| (d["kind"].as_str().unwrap(), d["config"].as_str().unwrap()))
+        .collect();
+    for expected in [
+        ("invalid-config", "unreadable/tsconfig.build.json"),
+        ("invalid-extends", "missing-base/tsconfig.build.json"),
+        ("invalid-extends", "missing-nm/tsconfig.build.json"),
+        ("invalid-extends", "missing-nm-pkg/tsconfig.build.json"),
+    ] {
+        assert!(
+            pairs.contains(&expected),
+            "missing {expected:?} in {report}"
+        );
+    }
+
+    let source_report = config_graph_in("config-links-gaps", "dependents", "app/main.ts", "1");
+    assert_eq!(source_report["diagnostics"], serde_json::json!([]));
 }

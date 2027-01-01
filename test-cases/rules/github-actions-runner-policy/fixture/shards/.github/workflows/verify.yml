@@ -1,0 +1,21 @@
+on: push
+jobs:
+  package:
+    runs-on: large
+    steps: [{ run: echo package }]
+  verify:
+    runs-on: small
+    strategy:
+      matrix: &shards
+        shard: ${{ fromJSON(inputs.parts) }}
+    steps: [{ run: echo verify }]
+  variable:
+    runs-on: ${{ matrix.shard }}
+    strategy:
+      matrix: *shards
+    steps: [{ run: echo variable }]
+  pinned:
+    runs-on: fixed
+    strategy:
+      matrix: *shards
+    steps: [{ run: echo pinned }]

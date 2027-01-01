@@ -2,10 +2,9 @@
 
 mod args;
 mod checks;
+use super::{Entry, Expr, Program, Stmt};
 pub use args::CallArg;
 use args::{ArgMode, ArgRole};
-
-use super::{Entry, Expr, Program, Stmt};
 
 impl Program {
     pub fn is_silent(&self) -> bool {
@@ -82,7 +81,7 @@ impl<'a> Reader<'a> {
             }
             // Neither appends SQL. A throw ends the run and a guard only bounds a length.
             Stmt::LengthGuard(..) | Stmt::Throw => true,
-            Stmt::Opaque => false,
+            Stmt::Opaque | Stmt::BoundFilter(_) => false,
         }
     }
 
@@ -94,7 +93,8 @@ impl<'a> Reader<'a> {
             | Expr::Undefined
             | Expr::Num
             | Expr::Number(_)
-            | Expr::Ident(_) => true,
+            | Expr::Ident(_)
+            | Expr::HasKey(..) => true,
             Expr::Template(_, holes) => holes.iter().all(|(hole, _)| self.harmless(hole)),
             Expr::Member(object, _) | Expr::Not(object) | Expr::Typeof(object) => {
                 self.harmless(object)

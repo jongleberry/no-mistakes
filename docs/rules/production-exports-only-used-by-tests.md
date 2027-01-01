@@ -14,6 +14,17 @@ Removing those exports would prevent Next.js from discovering them.
 Next.js skips subtrees under `_`-prefixed folders in `app/` or `src/app/`.
 Exports in `app/_tools/sitemap.ts`, for example, receive no route exemption.
 
+A literal `import("./format")` in a configured test can only add a test
+consumer. When tests also import `format` by name, an unknown selection
+from that test load cannot hide a production use. The load alone does
+not prove which sibling exports the test reads. A production loader with
+an unknown selection still prevents a verdict.
+
+A missing module leaves its consumers unknown. Declaring a generated module
+gives the importer a specific generation diagnostic and preserves the
+configured uncertainty policy. A resolved module still undergoes normal
+export checks.
+
 ## What it catches
 
 Covers TypeScript/JavaScript module exports and, when configured `productionRoots`

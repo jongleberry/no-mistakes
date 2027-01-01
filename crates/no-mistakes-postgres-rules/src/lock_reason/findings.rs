@@ -22,6 +22,11 @@ pub struct FileOutcome {
     /// its place there. Equal findings here are one only when both are equal.
     pub placed: Vec<((usize, usize), RuleFinding)>,
     pub unanalyzable: Vec<RuleFinding>,
+    pub query_gaps: Vec<(
+        (u32, u32),
+        RuleFinding,
+        no_mistakes_postgres_engine::SqlResidualReason,
+    )>,
     pub rule_local_gaps: Vec<RuleFinding>,
 }
 
@@ -49,6 +54,16 @@ pub fn statement_has_lock_work(options: &Policy, statement: &SqlStatementFileFac
 }
 
 impl FileOutcome {
+    pub(super) fn query_gap(
+        &mut self,
+        span: (u32, u32),
+        reason: no_mistakes_postgres_engine::SqlResidualReason,
+        finding: RuleFinding,
+    ) {
+        self.query_gaps.push((span, finding.clone(), reason));
+        self.unanalyzable.push(finding);
+    }
+
     pub fn report(&mut self, site: SiteIdentity, finding: RuleFinding) {
         self.reported.push((site, finding));
     }
@@ -118,6 +133,7 @@ impl FileOutcome {
         self.unmarked.extend(other.unmarked);
         self.reported.extend(other.reported);
         self.placed.extend(other.placed);
+        self.query_gaps.extend(other.query_gaps);
         self.unanalyzable.extend(other.unanalyzable);
         self.rule_local_gaps.extend(other.rule_local_gaps);
     }

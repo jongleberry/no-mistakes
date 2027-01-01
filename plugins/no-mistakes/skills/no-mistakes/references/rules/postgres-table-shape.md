@@ -126,6 +126,11 @@ rules:
   foreign keys, comments and partition checks are rejected. Unreadable
   statements follow `unanalyzable`. Inspect the declarations with the
   [Node inventory](../postgres-source.md).
+- `LIKE`, `INHERITS`, typed tables (`CREATE TABLE … OF`) and
+  `ALTER TABLE … INHERIT` report a gap at the statement, even on rollback.
+  The default is advisory. Set `options.unanalyzable: error` to block on gaps.
+  Declare columns explicitly to check the full list in source mode.
+  `PARTITION OF` leaves the checks on the parent.
 - Correct the original definition or place
   `-- no-mistakes-disable-next-line postgres-table-shape` before the column,
   `-- no-mistakes-disable-line postgres-table-shape` on it, or

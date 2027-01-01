@@ -6,7 +6,7 @@ use super::scan::{report, shape_text};
 use crate::column_naming::canonical_base_type;
 use no_mistakes_postgres_engine::CatalogObjectRef;
 use no_mistakes_postgres_sql::schema_state::{
-    SchemaRelationKind, SqlSchemaColumnDef as Column, SqlSchemaConstraintDef as Constraint,
+    SqlSchemaColumnDef as Column, SqlSchemaConstraintDef as Constraint,
     SqlSchemaCreateTable as Table, SqlSchemaEventKind,
 };
 use no_mistakes_postgres_sql::SqlSchemaFileFacts;
@@ -20,15 +20,11 @@ pub fn evaluate_source(
     file: &SqlSchemaFileFacts,
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
-    let file = file.ddl_facts();
-    for event in file.schema_events.iter().chain(&file.rolled_back_creates) {
+    for event in super::source_declarations(file) {
         let SqlSchemaEventKind::CreateTable(table) = &event.kind else {
             continue;
         };
-        if event.source_order.len() != 1
-            || table.kind == SchemaRelationKind::ForeignTable
-            || table.opaque_column_reason.is_some()
-        {
+        if table.of_type {
             continue;
         }
         for shape in &compiled.shapes {

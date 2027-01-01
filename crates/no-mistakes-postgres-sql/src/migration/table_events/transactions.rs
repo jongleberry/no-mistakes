@@ -66,9 +66,17 @@ pub(super) fn retain_schema_events(
             return true;
         };
         use crate::schema_state::{SqlSchemaEventKind, SqlSchemaTableMutation};
-        if event.source_order.len() == 1 && matches!(event.kind, SqlSchemaEventKind::CreateTable(_))
+        if event.source_order.len() == 1
+            && matches!(
+                event.kind,
+                SqlSchemaEventKind::CreateTable(_)
+                    | SqlSchemaEventKind::AlterTable {
+                        mutation: SqlSchemaTableMutation::Inherit { .. },
+                        ..
+                    }
+            )
         {
-            facts.rolled_back_creates.push(event.clone());
+            facts.rolled_back_declarations.push(event.clone());
         }
         if matches!(
             event.kind,

@@ -48,6 +48,13 @@ or require a generated expression when a specific primary key member has a
 particular default function. Findings point to the original declaration.
 Later additions, renames and drops only affect the default catalog mode.
 
+A declaration such as `CREATE TABLE child (paused boolean) INHERITS (base)`
+cannot prove whether `resumed_on` is missing. Source mode reports that gap
+even if the transaction rolls back. The same applies to copied columns
+(`LIKE`), typed tables (`OF`) and a later `ALTER TABLE … INHERIT`. A known
+violation on an explicit column still appears. A `PARTITION OF` child
+introduces no independent columns, so the parent declaration covers it.
+
 With `reportWriteOnlyColumns` enabled, an unavailable migration view definition
 produces a finding at the catalog path naming the view, including views outside
 the rule's file scope. Write-only analysis needs those definitions to rule out

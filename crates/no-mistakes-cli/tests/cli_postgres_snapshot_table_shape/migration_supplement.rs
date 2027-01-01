@@ -67,3 +67,25 @@ fn postgres_table_shape_column_origin_snapshot() {
         &["--skip", "requires:schemaCatalogPath"],
     );
 }
+
+#[test]
+fn postgres_table_shape_partial_columns_snapshot() {
+    let root = rules_path("postgres-table-shape", "fixture", "partial-columns");
+    let report = assert_saved_fixture_report(
+        "postgres_table_shape_partial_columns",
+        &[
+            ("source", root.clone(), root.join(".no-mistakes.yml")),
+            ("strict", root.clone(), root.join("error.yml")),
+            ("catalog", root.clone(), root.join("catalog.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let source = &report["source"]["report"];
+    assert_eq!(source["advisories"].as_array().unwrap().len(), 12);
+    assert_eq!(source["rules"].as_array().unwrap().len(), 2);
+    let strict = &report["strict"]["report"];
+    assert_eq!(strict["rules"].as_array().unwrap().len(), 2);
+    assert_eq!(strict["advisories"], serde_json::json!([]));
+    assert_eq!(report["catalog"]["report"]["advisories"], serde_json::json!([]));
+}

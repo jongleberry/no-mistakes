@@ -7,7 +7,34 @@ mod expr;
 mod name;
 mod scan;
 mod source;
+use no_mistakes_postgres_sql::schema_state::{
+    SchemaRelationKind, SqlSchemaEvent, SqlSchemaEventKind, SqlSchemaTableMutation,
+};
 pub use source::evaluate_source;
+
+/// Source checks and their diagnostics must see the same declarations before replay.
+pub(crate) fn source_declarations(
+    file: &no_mistakes_postgres_sql::SqlSchemaFileFacts,
+) -> impl Iterator<Item = &SqlSchemaEvent> {
+    let file = file.ddl_facts();
+    file.schema_events
+        .iter()
+        .chain(&file.rolled_back_declarations)
+        .filter(|event| {
+            event.source_order.len() == 1
+                && match &event.kind {
+                    SqlSchemaEventKind::CreateTable(table) => {
+                        table.kind != SchemaRelationKind::ForeignTable
+                            && table.opaque_column_reason.is_none()
+                    }
+                    SqlSchemaEventKind::AlterTable {
+                        mutation: SqlSchemaTableMutation::Inherit { .. },
+                        ..
+                    } => true,
+                    _ => false,
+                }
+        })
+}
 
 #[derive(Default, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]

@@ -38,7 +38,12 @@ impl NavigationCall {
                 );
             }
         }
-        page.ok_or(PAGE)
+        let page = page.ok_or(PAGE)?;
+        // The declaration covers navigation only. The helper can mutate options.
+        for record in args.evaluated.iter().filter_map(HelperValue::as_record) {
+            record.escape();
+        }
+        Ok(page)
     }
 }
 

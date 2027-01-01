@@ -7,4 +7,4 @@ rules:
     tests: { playwright: [atlas] }
     options:
       maxNavigationsPerTest: 1
-      disallowedNavigationTargetPatterns: ['private']
+      disallowedNavigationTargetPatterns: ['^/private']

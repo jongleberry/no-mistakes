@@ -37,15 +37,22 @@ fn target<'v, 'a>(args: &'v [NavValue<'a>], index: Option<usize>) -> Option<&'v 
         Destination::Slot(i) => args.get(i),
         Destination::Missing => None,
         Destination::Search(start) => {
-            let mut first = None;
+            // An unreadable earlier candidate may be a label or the URL.
+            // Only apply target patterns when the selected slot is certain.
+            let mut target = None;
+            let mut ambiguous = false;
             search_targets(
                 args[start..].iter().map(std::iter::once),
                 candidate,
                 |arg| {
-                    first.get_or_insert(arg);
+                    ambiguous |= target.replace(arg).is_some() || candidate(arg).is_none();
                 },
             );
-            first
+            if ambiguous {
+                None
+            } else {
+                target
+            }
         }
     }
 }

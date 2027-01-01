@@ -55,6 +55,16 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "consumer": "playwright-test-flow",
+          "file": "cases/prefix.spec.ts",
+          "message": "test on line 4: could not read the Playwright navigation target at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/reused.spec.ts",
+          "message": "test on line 10: could not resolve the Playwright trial option at the statement on line 11, in the call to `tour`"
+        },
+        {
+          "consumer": "playwright-test-flow",
           "file": "cases/spread.spec.ts",
           "message": "test on line 4: could not resolve spread arguments at the statement on line 5, in the call to `visit`"
         },
@@ -118,7 +128,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "cases/indexed.spec.ts",
           "line": 5,
-          "message": "Navigation target `/private` matches disallowed pattern `private`. Navigated by helper `desk.visit`.",
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `desk.visit`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await desk.visit(page, \"/public\", \"/private\");"
         },
@@ -160,7 +170,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "cases/page-last.spec.ts",
           "line": 5,
-          "message": "Navigation target `/private` matches disallowed pattern `private`. Navigated by helper `visit`.",
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `visit`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await visit(\"/private\", page);"
         },
@@ -195,7 +205,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "cases/receiver.spec.ts",
           "line": 4,
-          "message": "Navigation target `/private` matches disallowed pattern `private`. Navigated by helper `sail`.",
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `sail`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.sail(\"/private\");"
         },
@@ -216,7 +226,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "cases/second.spec.ts",
           "line": 6,
-          "message": "Navigation target `/private` matches disallowed pattern `private`. Navigated by helper `visit`.",
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `visit`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await visit(page, \"caption\", \"/private\");"
         },
@@ -237,7 +247,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "cases/template.spec.ts",
           "line": 5,
-          "message": "Navigation target `/private/${...}` matches disallowed pattern `private`. Navigated by helper `visit`.",
+          "message": "Navigation target `/private/${...}` matches disallowed pattern `^/private`. Navigated by helper `visit`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await visit(page, 7, `/private/${id}`);"
         },
@@ -258,7 +268,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "cases/wrapped.spec.ts",
           "line": 5,
-          "message": "Navigation target `/private` matches disallowed pattern `private`. Navigated by helper `visit`.",
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `visit`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await cruise(page);"
         }
@@ -344,6 +354,16 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "cases/partial.spec.ts",
           "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/prefix.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/reused.spec.ts",
+          "message": "test on line 10: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 11, in the call to `visit`"
         },
         {
           "consumer": "playwright-test-flow",

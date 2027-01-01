@@ -75,9 +75,6 @@ pub fn settings_for_test_flow(
     let configs = helpers::playwright_configs_from_v2(root, &view, &[], snapshot)?;
     let mut settings = default_settings(configs, project);
     settings
-        .navigation_helpers
-        .clone_from(&config.tests.playwright.navigation_helpers);
-    settings
         .test_include
         .clone_from(&config.tests.playwright.test_include);
     settings

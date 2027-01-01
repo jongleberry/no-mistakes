@@ -85,6 +85,7 @@ pub(super) fn path_filters(root: &Path, config: &NoMistakesConfig) -> Result<Sco
 
 pub(super) fn scope_tests(
     scopes: &Scopes,
+    config: &NoMistakesConfig,
     settings: &no_mistakes_core::playwright::config::Settings,
     files: &[no_mistakes_core::playwright::analysis::context::DiscoveredTestFile],
     plan: &mut no_mistakes_core::codebase::check_facts::PlaywrightFactPlan,
@@ -92,7 +93,7 @@ pub(super) fn scope_tests(
     if let Some(filters) = scopes.get(&settings.project) {
         // All projects use the same tests.playwright declaration, including imported modules.
         plan.flow_navigation_helpers
-            .clone_from(&settings.navigation_helpers);
+            .clone_from(&config.tests.playwright.navigation_helpers);
         for scope in filters {
             for file in files
                 .iter()

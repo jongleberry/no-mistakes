@@ -25,37 +25,49 @@ impl ParsedAmbientFile {
     }
 }
 
+pub(super) enum AmbientLoadResult {
+    Parsed(ParsedAmbientFile),
+    Skipped,
+    ParseError,
+}
+
 #[derive(Default)]
 pub(in super::super) struct AmbientFileCache {
     files: DashMap<PathBuf, Arc<OnceLock<Option<ParsedAmbientFile>>>>,
-    #[cfg(test)]
-    parse_count: std::sync::atomic::AtomicUsize,
 }
 
 impl AmbientFileCache {
-    #[cfg(test)]
-    pub(in super::super) fn parse_count(&self) -> usize {
-        self.parse_count.load(std::sync::atomic::Ordering::SeqCst)
-    }
-
-    pub(super) fn parse_once(&self, path: &Path, source: &str) -> Option<ParsedAmbientFile> {
+    pub(super) fn load_or_parse(
+        &self,
+        path: &Path,
+        sources: &dyn crate::codebase::ts_source::SourceAccess,
+    ) -> Result<AmbientLoadResult, Arc<std::io::Error>> {
         let key = std::fs::canonicalize(path).unwrap_or_else(|_| normalize_path(path));
+        if let Some(cached) = self.files.get(&key).and_then(|slot| slot.get().cloned()) {
+            return Ok(cached.map_or(AmbientLoadResult::ParseError, AmbientLoadResult::Parsed));
+        }
+        let source = sources.read_source_path(path)?;
+        if !is_declaration_path(path)
+            && !source.contains("declare")
+            && !source.contains("<reference")
+        {
+            return Ok(AmbientLoadResult::Skipped);
+        }
         let slot = Arc::clone(
             self.files
                 .entry(key)
                 .or_insert_with(|| Arc::new(OnceLock::new()))
                 .value(),
         );
-        slot.get_or_init(|| {
-            #[cfg(test)]
-            self.parse_count
-                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-            no_mistakes_ts_facts::ast::with_program(path, source, |program, _| {
-                collect_file_ambient_info(program)
+        let parsed = slot
+            .get_or_init(|| {
+                no_mistakes_ts_facts::ast::with_program(path, &source, |program, _| {
+                    collect_file_ambient_info(program)
+                })
+                .ok()
             })
-            .ok()
-        })
-        .clone()
+            .clone();
+        Ok(parsed.map_or(AmbientLoadResult::ParseError, AmbientLoadResult::Parsed))
     }
 }
 

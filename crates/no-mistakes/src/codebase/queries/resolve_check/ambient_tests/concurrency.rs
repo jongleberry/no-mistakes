@@ -43,7 +43,7 @@ impl<S: SourceAccess> SourceAccess for CountingSources<S> {
     }
 
     fn read_source_path(&self, path: &Path) -> SourceReadOutcome {
-        if path.ends_with("src/ambient-script.ts") {
+        if path.ends_with("src/ambient-script.ts") || path.ends_with("root-params.d.ts") {
             self.ambient_script_reads.fetch_add(1, Ordering::SeqCst);
         }
         self.inner.read_source_path(path)
@@ -158,6 +158,7 @@ fn shared_ambient_files_are_parsed_once_across_tsconfigs() {
     )
     .unwrap();
     let workspace = target.session.workspace(&root);
+    let counting = CountingSources::new(Arc::clone(&target.sources));
     let cache = AmbientModulesCache::default();
     let files_only = RepoPath::resolve_os_path(&root, "tsconfig.files-only.json");
     let full = RepoPath::resolve_os_path(&root, "tsconfig.json");
@@ -167,24 +168,22 @@ fn shared_ambient_files_are_parsed_once_across_tsconfigs() {
             &target.abs_file,
             &root,
             Some(&files_only),
-            &target.sources,
+            &counting,
             &workspace,
         ),
         AmbientCheck::Declared
     ));
-    let after_first = cache.file_cache.parse_count();
-    assert_eq!(after_first, 1);
+    assert_eq!(counting.ambient_script_reads(), 1);
     assert!(matches!(
         cache.check(
             "canvas-kit/doc.gql",
             &target.abs_file,
             &root,
             Some(&full),
-            &target.sources,
+            &counting,
             &workspace,
         ),
         AmbientCheck::Declared
     ));
-    // Full config adds 3 declaration files in `types/` while reusing root-params.d.ts.
-    assert_eq!(cache.file_cache.parse_count() - after_first, 3);
+    assert_eq!(counting.ambient_script_reads(), 1);
 }

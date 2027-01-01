@@ -4,7 +4,7 @@ use super::refs::{
 };
 use super::{make_warning, push_walk_warning, AmbientScope, AmbientWarning, SolutionRef};
 use crate::codebase::ts_resolver::{
-    is_declaration_path, load_tsconfig_declaration_scope, normalize_path, TsConfigDeclarationScope,
+    load_tsconfig_declaration_scope, normalize_path, TsConfigDeclarationScope,
 };
 use crate::codebase::ts_source::SourceAccess;
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
@@ -18,6 +18,7 @@ use std::sync::Arc;
 #[path = "ambient_ast.rs"]
 mod ast;
 pub(super) use ast::AmbientFileCache;
+use ast::AmbientLoadResult;
 
 pub(super) fn load_ambient_scope(
     root: &Path,
@@ -64,27 +65,22 @@ pub(super) fn load_ambient_scope(
     let mut exact = FxHashSet::default();
     let mut patterns = Vec::new();
     while let Some(path) = queue.pop_front() {
-        let source = match sources.read_source_path(&path) {
-            Ok(text) => text,
+        let info = match file_cache.load_or_parse(&path, sources) {
+            Ok(AmbientLoadResult::Parsed(info)) => info,
+            Ok(AmbientLoadResult::Skipped) => continue,
+            Ok(AmbientLoadResult::ParseError) => {
+                warnings.push(make_warning(
+                    root,
+                    &path,
+                    "could not parse ambient declaration file",
+                ));
+                continue;
+            }
             Err(error) if error.kind() == ErrorKind::NotFound => continue,
             Err(error) => {
                 warnings.push(make_warning(root, &path, &format!("cannot read ({error})")));
                 continue;
             }
-        };
-        if !is_declaration_path(&path)
-            && !source.contains("declare")
-            && !source.contains("<reference")
-        {
-            continue;
-        }
-        let Some(info) = file_cache.parse_once(&path, &source) else {
-            warnings.push(make_warning(
-                root,
-                &path,
-                "could not parse ambient declaration file",
-            ));
-            continue;
         };
         record_names(
             info.ambient_names(&path, scope.module_detection_force()),

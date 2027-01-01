@@ -90,7 +90,29 @@ fn collect_top_level_imported_edges(
     if exports.is_empty() {
         return;
     }
-    for imported in fallback_imported_symbols(false, calls, &[], imported_symbols, interner) {
+    // Initializers are visited both under their binding (for symbol references)
+    // and at file scope (for runtime calls). The binding walk already follows
+    // private values and aliases. Only genuinely unowned calls need fan-out.
+    use crate::codebase::dependencies::extract::CallTargetIdentity;
+    let imported_calls = calls
+        .iter()
+        .filter(|call| call.target_identity == CallTargetIdentity::ModuleExport);
+    let owned: FxHashSet<_> = imported_calls
+        .clone()
+        .filter(|call| call.caller.is_some())
+        .map(|call| (call.offset, &call.callee))
+        .collect();
+    let mut seen = FxHashSet::default();
+    for call in imported_calls {
+        if call.caller.is_some()
+            || owned.contains(&(call.offset, &call.callee))
+            || !seen.insert(&call.callee)
+        {
+            continue;
+        }
+        let Some(imported) = imported_symbols.get(&call.callee) else {
+            continue;
+        };
         let (target, kind) = target_node(imported, interner);
         for export in &exports {
             edges.push((

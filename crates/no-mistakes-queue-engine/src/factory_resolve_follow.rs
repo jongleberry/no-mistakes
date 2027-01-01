@@ -25,12 +25,8 @@ pub(crate) fn lookup<R: ImportResolverFacade>(
     want: Want<'_>,
 ) -> Option<String> {
     let file = facts.get(path)?;
-    let (specifier, imported) = file
-        .string_imports
-        .get(local)
-        .or_else(|| file.export_from.get(local))?
-        .clone();
-    lookup_export(facts, resolver, remapper, path, &specifier, &imported, want)
+    let (specifier, imported) = file.named_import_or_reexport(local)?;
+    lookup_export(facts, resolver, remapper, path, specifier, imported, want)
 }
 
 pub(super) fn reexport_queue<R: ImportResolverFacade>(
@@ -91,18 +87,14 @@ pub(crate) fn lookup_queue_origin<R: ImportResolverFacade>(
     local: &str,
 ) -> Option<QueueOrigin> {
     let file = facts.get(path)?;
-    let (specifier, imported) = file
-        .string_imports
-        .get(local)
-        .or_else(|| file.export_from.get(local))?
-        .clone();
+    let (specifier, imported) = file.named_import_or_reexport(local)?;
     let (origin, _, _) = origin_of(
         facts,
         resolver,
         remapper,
         path,
-        &specifier,
-        &imported,
+        specifier,
+        imported,
         Want::Definition,
     )?;
     let queue_name = facts

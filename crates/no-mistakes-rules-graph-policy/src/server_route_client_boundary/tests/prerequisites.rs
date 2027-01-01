@@ -54,3 +54,41 @@ fn incomplete_boundary_sources_follow_actual_configured_route_selection() {
     .unwrap();
     assert!(session.check_failures().is_empty());
 }
+
+#[test]
+fn standalone_boundary_resolves_global_fetch_bindings() {
+    crate::tests::ensure_installed();
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(&fixture("global-fetch"));
+    let config =
+        no_mistakes_core::config::v2::load_v2_config(&root, Some(&root.join(".no-mistakes.yml")))
+            .unwrap();
+    let findings = check(&root, &config).unwrap();
+    let mut locations: Vec<_> = findings.iter().map(|f| (f.file.as_str(), f.line)).collect();
+    locations.sort_unstable();
+    assert_eq!(
+        locations,
+        [
+            ("api/users/client.ts", 5),
+            ("api/users/client.ts", 6),
+            ("api/users/client.ts", 7),
+            ("api/users/client.ts", 8),
+            ("api/users/client.ts", 9),
+            ("api/users/client.ts", 10),
+            ("api/users/client.ts", 11),
+            ("api/users/client.ts", 14),
+            ("api/users/client.ts", 16),
+            ("api/users/client.ts", 17),
+            ("api/users/client.ts", 20),
+            ("api/users/client.ts", 22),
+            ("api/users/client.ts", 23),
+            ("api/users/client.ts", 24),
+            ("api/users/clients.ts", 4),
+            ("api/users/clients.ts", 5),
+            ("api/users/imported.ts", 3),
+            ("api/users/node-fetch.ts", 3),
+            ("api/users/node-fetch.ts", 4),
+            ("api/users/required.cjs", 3),
+            ("api/users/route.ts", 5),
+        ]
+    );
+}

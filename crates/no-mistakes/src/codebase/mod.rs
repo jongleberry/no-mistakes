@@ -25,6 +25,7 @@ pub mod markdown_sections;
 pub mod md_links;
 #[doc(hidden)]
 pub mod missing_paths;
+pub(crate) mod native_contracts;
 #[doc(hidden)]
 pub mod package_analysis;
 pub mod package_deps;

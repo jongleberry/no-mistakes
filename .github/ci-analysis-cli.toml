@@ -4,3 +4,33 @@ opt-level = 2
 
 [profile.dev.package.proc-macro2]
 opt-level = 2
+
+# Keep the CI check faster on two workers. Optimizing oxc_parser itself
+# pushed clean builds past the 3% budget in the measurements for #9755.
+[profile.dev.package]
+bstr = { opt-level = 2 }
+foldhash = { opt-level = 2 }
+globset = { opt-level = 2 }
+"hashbrown@0.14" = { opt-level = 2 }
+"hashbrown@0.17" = { opt-level = 2 }
+ignore = { opt-level = 2 }
+indexmap = { opt-level = 2 }
+memchr = { opt-level = 2 }
+oxc_allocator = { opt-level = 2 }
+oxc_ast = { opt-level = 2 }
+oxc_ast_visit = { opt-level = 2 }
+oxc_data_structures = { opt-level = 2 }
+oxc_diagnostics = { opt-level = 2 }
+oxc_ecmascript = { opt-level = 2 }
+oxc_estree = { opt-level = 2 }
+oxc_index = { opt-level = 2 }
+oxc_jsdoc = { opt-level = 2 }
+oxc_regular_expression = { opt-level = 2 }
+oxc_semantic = { opt-level = 2 }
+oxc_span = { opt-level = 2 }
+oxc_str = { opt-level = 2 }
+oxc_syntax = { opt-level = 2 }
+rustc-hash = { opt-level = 2 }
+walkdir = { opt-level = 2 }
+wax = { opt-level = 2 }
+xxhash-rust = { opt-level = 2 }

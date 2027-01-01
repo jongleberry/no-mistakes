@@ -16,7 +16,7 @@ impl LocalFunctions {
         let builder = self.parameter_builders.get(name)?;
         let argument = builder.checked_argument(call)?;
         let (mut sql, mut positions, origin) = self.argument_base(argument, call, visitor)?;
-        for fragment in &builder.fragments {
+        for fragment in builder.fragments_for(call, visitor)?.iter() {
             let offset = crate::embedded::placeholders::count_placeholders(&sql);
             let mut fragment_positions = fragment.positions.clone();
             super::super::append::positions::renumber(

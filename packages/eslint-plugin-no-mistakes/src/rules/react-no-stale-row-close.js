@@ -1,9 +1,11 @@
 "use strict";
 
 const { ruleSuppression } = require("../rule-suppression");
-const { unwrapExpression, isTransparentExpression } = require("./async-ast");
+const { isFunction, unwrapExpression } = require("./async-ast");
 const { resolveRuntimeVariable, isReassigned } = require("./async-target-bindings");
 const { directImport } = require("./direct-import");
+
+const { markContinuation } = require("./react-row-continuation");
 
 function stateSetter(id, context) {
   const def = resolveRuntimeVariable(id, context)?.defs[0];
@@ -21,103 +23,15 @@ function stateSetter(id, context) {
   );
 }
 
-// Optional chains can skip even non-optional suffixes like obj?.fn(arg).
-function shortCircuits(node) {
-  for (let part = node; part;) {
-    if (part.optional) return true;
-    if (part.type === "MemberExpression") part = part.object;
-    else if (part.type === "CallExpression") part = part.callee;
-    else if (part.type === "TSNonNullExpression") part = part.expression;
-    else return false;
-  }
-  return false;
-}
-
-// Only a truthy && result or a falsy || result requires the right operand.
-function markRequiredArm(expression, suspended) {
-  const operator = expression.operator;
-  if (operator === "??") return;
-  let child = expression;
-  let parent = child.parent;
-  while (
-    isTransparentExpression(parent) ||
-    (parent.type === "LogicalExpression" && parent.operator === operator)
-  ) {
-    child = parent;
-    parent = parent.parent;
-  }
-  if (parent.test !== child) return;
-  const arm = operator === "&&" ? parent.consequent : parent.alternate;
-  if (arm) suspended.add(arm);
-}
-
-// Mark only regions reached after the await completes. A conditional arm
-// cannot establish that the surrounding block suspended.
-function markContinuation(node, suspended) {
-  let child = node;
-  for (let parent = node.parent; parent; child = parent, parent = parent.parent) {
-    switch (parent.type) {
-      case "BlockStatement":
-        suspended.add(parent);
-        break;
-      case "TryStatement":
-        // Wait until the handler has been visited before marking the outer block.
-        if (child === parent.block && parent.finalizer) suspended.add(parent.finalizer);
-        return;
-      case "SwitchStatement":
-        if (child !== parent.discriminant) return;
-        for (const branch of parent.cases) suspended.add(branch);
-        break;
-      case "ConditionalExpression":
-      case "IfStatement":
-        if (parent.test !== child) return;
-        suspended.add(parent.consequent);
-        if (parent.alternate) suspended.add(parent.alternate);
-        break;
-      case "CallExpression":
-        if (child !== parent.callee && shortCircuits(parent)) return;
-        break;
-      case "MemberExpression":
-        if (child !== parent.object && shortCircuits(parent)) return;
-        break;
-      case "AssignmentExpression":
-        if (child !== parent.left && ["&&=", "||=", "??="].includes(parent.operator)) return;
-        break;
-      case "LogicalExpression":
-        if (parent.left !== child) return markRequiredArm(parent, suspended);
-        break;
-      case "UnaryExpression":
-      case "BinaryExpression":
-      case "VariableDeclarator":
-      case "VariableDeclaration":
-      case "ExpressionStatement":
-      case "AwaitExpression":
-      case "ObjectExpression":
-      case "Property":
-      case "ArrayExpression":
-      case "TemplateLiteral":
-      case "TaggedTemplateExpression":
-      case "NewExpression":
-      case "SpreadElement":
-      case "SequenceExpression":
-      case "ImportExpression":
-      case "UpdateExpression":
-        break;
-      default:
-        if (!isTransparentExpression(parent)) return;
-    }
-  }
-}
-
 function afterAwait(node, suspended) {
   for (let current = node; current; current = current.parent) {
+    if (isFunction(current)) return false;
+    // Computed keys and static fields execute now. Instance initializers run later.
+    const parent = current.parent;
     if (
-      [
-        "FunctionDeclaration",
-        "ArrowFunctionExpression",
-        "FunctionExpression",
-        "PropertyDefinition",
-      ].includes(current.type)
+      ["PropertyDefinition", "AccessorProperty"].includes(parent?.type) &&
+      parent.value === current &&
+      !parent.static
     )
       return false;
     if (suspended.has(current)) return true;
@@ -142,24 +56,75 @@ module.exports = {
     },
   },
   create(context) {
-    const patterns = (context.options[0]?.setters ?? []).map((pattern) => new RegExp(pattern));
-    if (!patterns.length) return {};
+    const setters = (context.options[0]?.setters ?? []).map((pattern) => new RegExp(pattern));
+    if (!setters.length) return {};
     const suspended = new WeakSet();
+    const skipped = new WeakSet();
+    const patterns = new WeakSet();
+    const state = { suspended, skipped, patterns };
+    function resumePattern(node) {
+      if (patterns.has(node)) markContinuation(node, state);
+    }
     const suppressed = ruleSuppression(context, "react-no-stale-row-close");
     return {
+      "VariableDeclarator:exit": resumePattern,
+      "AssignmentExpression:exit": resumePattern,
+      ":matches(ReturnStatement, ThrowStatement):exit"(node) {
+        // An earlier exit can enter finally without reaching a later await.
+        for (let p = node.parent; p; p = p.parent) {
+          if (isFunction(p)) return;
+          if (p.type === "TryStatement" && !suspended.has(p.block)) skipped.add(p.block);
+        }
+      },
+      "BreakStatement, ContinueStatement"(node) {
+        // An earlier jump can bypass a later await in a mandatory body.
+        for (let p = node.parent; p; p = p.parent) {
+          if (p.type === "TryStatement" && !suspended.has(p.block)) skipped.add(p.block);
+          if (node.label && p.type === "LabeledStatement" && p.label.name === node.label.name) {
+            skipped.add(p);
+            return;
+          }
+          if (p.type === "DoWhileStatement") {
+            skipped.add(p.body);
+            if (node.type === "BreakStatement" || node.label) skipped.add(p);
+            if (!node.label) return;
+          }
+          if (
+            !node.label &&
+            (["WhileStatement", "ForStatement", "ForInStatement", "ForOfStatement"].includes(
+              p.type,
+            ) ||
+              (node.type === "BreakStatement" && p.type === "SwitchStatement"))
+          )
+            return;
+        }
+      },
+      ForOfStatement(node) {
+        if (node.await) {
+          suspended.add(node.left);
+          suspended.add(node.body);
+        }
+      },
+      "ForOfStatement:exit"(node) {
+        // Even an empty async iterator awaits its first next() result.
+        if (node.await) markContinuation(node, state);
+      },
       "AwaitExpression:exit"(node) {
-        markContinuation(node, suspended);
+        markContinuation(node, state);
       },
       "TryStatement:exit"(node) {
-        if (suspended.has(node.block) || suspended.has(node.finalizer))
-          markContinuation(node, suspended);
+        if (
+          (suspended.has(node.block) && !skipped.has(node.block)) ||
+          suspended.has(node.finalizer)
+        )
+          markContinuation(node, state);
       },
       CallExpression(node) {
         const id = unwrapExpression(node.callee);
         if (
           id.type !== "Identifier" ||
           node.arguments.length !== 1 ||
-          !patterns.some((pattern) => pattern.test(id.name))
+          !setters.some((pattern) => pattern.test(id.name))
         )
           return;
         const value = unwrapExpression(node.arguments[0]);

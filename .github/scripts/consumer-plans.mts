@@ -66,7 +66,7 @@ function compare(row: Case, baseline: ReturnType<typeof plan>, candidate: Return
   );
   if (lost.length) {
     failures.push(
-      `lost ${lost.length}: ${lost.slice(0, 5).join(", ")}. Restore selection or record each intentional loss with a reason in consumer-plans.json under acceptedLosses.`,
+      `lost ${lost.length}: ${lost.join(", ")}. Restore selection or record each intentional loss with a reason in consumer-plans.json under acceptedLosses.`,
     );
   }
   return failures;

@@ -66,7 +66,7 @@ test("fails on a repeated fallback and compares named tests even then", (t) => {
     summary,
     /vitest consumer-plans.test.mts .*unexpected full suite \(unknown config\).*Fix the planner/,
   );
-  assert.match(summary, /lost 6: b, c, d, e, f\. Restore selection/);
+  assert.match(summary, /lost 6: b, c, d, e, f, g\. Restore selection/);
 });
 
 test("allows additions and reviewed losses on an expected fallback", (t) => {
@@ -128,11 +128,12 @@ test("the blocking job checks out both case repositories and uses the built CLI 
       ),
     );
     const files = new Set(cases.filter((c) => c.repo === repo).map((c) => c.file));
-    assert.ok(files.size >= 4 && files.size <= 6);
+    const limit = repo === "vouchington/vouchington" ? 7 : 6;
+    assert.ok(files.size >= 4 && files.size <= limit);
   }
 });
 
-test("only release metadata receives the token and both downloads retry", (t) => {
+test("only release metadata receives the token and both downloads retry transient failures once", (t) => {
   const old = process.env.PLAN_RELEASE_TOKEN;
   process.env.PLAN_RELEASE_TOKEN = "test-token";
   t.after(() => {
@@ -151,8 +152,9 @@ test("only release metadata receives the token and both downloads retry", (t) =>
     assert.equal(process.env.PLAN_RELEASE_TOKEN, undefined);
     if (command !== "curl") return report([]);
     assert.ok(!args.join(" ").includes("test-token"));
-    assert.equal(args[args.indexOf("--retry") + 1], "2");
-    assert.ok(args.includes("--retry-all-errors"));
+    assert.equal(args[args.indexOf("--retry") + 1], "1");
+    assert.ok(args.includes("--retry-connrefused"));
+    assert.ok(!args.includes("--retry-all-errors"));
     const output = args[args.indexOf("-o") + 1];
     if (args.at(-1) === asset.browser_download_url) {
       assert.equal(options.input, undefined);

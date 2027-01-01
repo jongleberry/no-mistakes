@@ -29,7 +29,13 @@ impl Effects {
         }
     }
 
-    pub(super) fn declared_navigation(&mut self, page: u32, line: u32, name: &std::sync::Arc<str>) {
+    pub(super) fn declared_navigation(
+        &mut self,
+        page: u32,
+        line: u32,
+        name: &std::sync::Arc<str>,
+        needs_navigation: bool,
+    ) {
         // The declaration proves one navigation, but the helper may assert
         // before or after it and may interact. Caller evidence settles each.
         self.opaque_helpers.insert(line, name.clone());
@@ -44,8 +50,10 @@ impl Effects {
         if self.pending.contains_key(&page) {
             self.maybe_confirmed.entry(page).or_insert(failure);
         }
-        self.note_navigation(page, line, Some(name));
-        self.maybe_confirmed.insert(page, failure);
+        if needs_navigation {
+            self.note_navigation(page, line, Some(name));
+            self.maybe_confirmed.insert(page, failure);
+        }
     }
 
     pub(super) fn note_navigation(

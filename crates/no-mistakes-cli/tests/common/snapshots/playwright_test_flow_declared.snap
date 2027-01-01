@@ -76,12 +76,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "cases/namespace-shadow.spec.ts",
-          "message": "test on line 4: could not establish one page for the configured navigation helper at the statement on line 6, in the call to `desk.visit`"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "cases/no-page.spec.ts",
-          "message": "test on line 4: could not establish one page for the configured navigation helper at the statement on line 5, in the call to `visit`"
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 6, in the call to `visit`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -117,11 +112,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "cases/prefix.spec.ts",
           "message": "test on line 4: could not read the Playwright navigation target at the statement on line 5, in the call to `visit`"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "cases/receiver.spec.ts",
-          "message": "test on line 3: could not establish whether the navigation helper confirms the destination or performs a user action at the statement on line 4, in the call to `sail`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -220,6 +210,27 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "sourceLine": "await visitTwice(page, \"/private\");"
         },
         {
+          "file": "cases/native.spec.ts",
+          "line": 10,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `visit`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"unchecked native navigation\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/native.spec.ts",
+          "line": 12,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/private\");"
+        },
+        {
+          "file": "cases/native.spec.ts",
+          "line": 12,
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/private\");"
+        },
+        {
           "file": "cases/page-last.spec.ts",
           "line": 5,
           "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `visit`.",
@@ -227,11 +238,25 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "sourceLine": "await visit(\"/private\", page);"
         },
         {
-          "file": "cases/receiver.spec.ts",
-          "line": 4,
-          "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `sail`.",
+          "file": "cases/partial-proof.spec.ts",
+          "line": 10,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `twiceThenUnknown`.",
           "rule": "playwright-test-flow",
-          "sourceLine": "await page.sail(\"/private\");"
+          "sourceLine": "test(\"earlier unchecked navigation\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/partial-proof.spec.ts",
+          "line": 11,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `twiceThenUnknown`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await twiceThenUnknown(page, \"/bay\");"
+        },
+        {
+          "file": "cases/partial-proof.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `prefix`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await prefix(page, \"/bay\");"
         },
         {
           "file": "cases/second.spec.ts",
@@ -371,6 +396,16 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "consumer": "playwright-test-flow",
+          "file": "cases/partial-proof.spec.ts",
+          "message": "test on line 10: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 11, in the call to `delegate`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/partial-proof.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `delegate`"
+        },
+        {
+          "consumer": "playwright-test-flow",
           "file": "cases/partial.spec.ts",
           "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `visit`"
         },
@@ -453,6 +488,41 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `visit`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await visitTwice(page, \"/private\");"
+        },
+        {
+          "file": "cases/native.spec.ts",
+          "line": 10,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `visit`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"unchecked native navigation\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/native.spec.ts",
+          "line": 12,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/private\");"
+        },
+        {
+          "file": "cases/native.spec.ts",
+          "line": 12,
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/private\");"
+        },
+        {
+          "file": "cases/partial-proof.spec.ts",
+          "line": 11,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `twiceThenUnknown`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await twiceThenUnknown(page, \"/bay\");"
+        },
+        {
+          "file": "cases/partial-proof.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `prefix`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await prefix(page, \"/bay\");"
         }
       ],
       "skills": [

@@ -1,0 +1,32 @@
+use super::{BlockOutcome, NavFrame, NavPass, PathCounts, Statement};
+
+impl<'a> NavPass<'a, '_, '_> {
+    pub(super) fn eval_try(
+        &mut self,
+        frame: &NavFrame<'a>,
+        block: &[Statement],
+        handler: Option<&[Statement]>,
+        finalizer: Option<&[Statement]>,
+    ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
+        let try_o = self.run_block(&mut frame.clone(), block)?;
+        let tc = if let Some(handler) = handler {
+            let try_max = try_o.counts.max_any();
+            let catch_o = self.run_block(&mut frame.clone(), handler)?;
+            let shifted = BlockOutcome {
+                counts: PathCounts {
+                    continuing: catch_o.counts.continuing.map(|c| try_max.add(c)),
+                    returned: catch_o.counts.returned.map(|r| try_max.add(r)),
+                },
+                returned_value: catch_o.returned_value,
+            };
+            try_o.join(shifted)
+        } else {
+            try_o
+        };
+        let Some(finalizer) = finalizer else {
+            return Ok(tc);
+        };
+        let fin_o = self.run_block(&mut frame.clone(), finalizer)?;
+        Ok(tc.with_finally(fin_o))
+    }
+}

@@ -1,4 +1,4 @@
-use super::{NavCount, NavFrame, NavPass, NavValue};
+use super::{NavCount, NavPass, NavValue};
 use crate::playwright_urls::callee::{
     destination_slot, is_candidate_url, search_targets, Destination,
 };
@@ -6,40 +6,38 @@ use crate::test_flow::evaluate::policy::TemplateSegment;
 use crate::test_flow::NavigationCall;
 
 impl<'a> NavPass<'a, '_, '_> {
-    pub(super) fn navigation(
+    pub(super) fn try_navigation(
         &mut self,
-        frame: &NavFrame<'a>,
         call: &NavigationCall,
+        receiver: &NavValue<'a>,
+        args: &crate::test_flow::evaluate::helpers::ExpandedArgs<'_, NavValue<'a>>,
         line: u32,
+        dispatch: impl FnOnce(&mut Self) -> Result<(NavValue<'a>, NavCount), &'static str>,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
-        let (receiver, before) = self.eval_value(frame, call.receiver(), line)?;
-        let (args, during) = self.expand_args(frame, &call.args, call.awaited, line)?;
-        call.page(&receiver, &args, |value| match value {
+        let outer = self.call.take();
+        let prefix = self.prefix;
+        self.prefix = NavCount::Exact(0);
+        let result = dispatch(self);
+        let count = std::mem::replace(&mut self.prefix, prefix);
+        self.call = outer;
+        if let Ok(answer) = result {
+            return Ok(answer);
+        }
+        call.page(receiver, args, |value| match value {
             NavValue::Page(id) => Some(*id),
             _ => None,
         })
         .inspect_err(|_| self.note_call(Some(&call.name)))?;
-        let inputs = before.add(during);
-        if matches!(call.callee, crate::test_flow::Value::Import(_)) {
-            // Discard partial counts and pattern findings on a failed follow.
-            let mut trial = self.clone();
-            let result = trial.call_function(frame, &call.callee, args.clone(), line);
-            self.object_expansions = trial.object_expansions;
-            if let Ok((value, count)) = result {
-                *self = trial;
-                return Ok((value, inputs.add(count)));
-            }
-        }
         args.escape_records();
         self.helpers.insert(call.name.clone());
-        if !self.policy.disallowed_navigation_targets.is_empty() {
+        if count == NavCount::Exact(0) && !self.policy.disallowed_navigation_targets.is_empty() {
             self.check_goto_target(
                 target(&args.evaluated, call.destination),
                 line,
                 Some(&call.name),
             );
         }
-        Ok((NavValue::OpaqueFixture, inputs.add(NavCount::Exact(1))))
+        Ok((NavValue::OpaqueFixture, count.max(NavCount::Exact(1))))
     }
 }
 

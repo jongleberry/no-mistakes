@@ -188,7 +188,6 @@ pub enum Value {
 pub struct NavigationCall {
     name: Arc<str>,
     pub callee: Value,
-    page_receiver: bool,
     pub args: Vec<Value>,
     destination: Option<usize>,
     awaited: bool,

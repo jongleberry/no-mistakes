@@ -34,3 +34,27 @@ export async function visitTwice(page, path) {
   await visit(page, path);
   await page.getByRole("button").click();
 }
+
+export async function prefix(page, path) {
+  await page.goto("/private");
+  await delegate(page);
+}
+
+export async function twiceThenUnknown(page, path) {
+  await page.goto("/one");
+  await page.goto(path);
+  await delegate(page);
+}
+
+export class Lobby {
+  constructor(readonly page) {}
+
+  async visit() {
+    await this.page.goto("/bay");
+    await this.page.waitForURL("/bay");
+  }
+
+  async enter() {
+    await this.visit();
+  }
+}

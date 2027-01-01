@@ -74,9 +74,18 @@ impl<'a> Frame<'a> {
             Value::ConsoleLog(method, args) => {
                 self.console_log(method, args, line, modules, effects)?
             }
-            Value::Navigation(call) => return self.navigation(call, line, modules, effects),
+            Value::Navigation(call) => {
+                return self.call(
+                    &call.callee,
+                    &call.args,
+                    (call.awaited, Some(call)),
+                    line,
+                    modules,
+                    effects,
+                )
+            }
             Value::Call(callee, args, awaited) => {
-                self.call(callee, args, *awaited, line, modules, effects)?
+                self.call(callee, args, (*awaited, None), line, modules, effects)?
             }
             Value::Await(inner) => self.eval_await(inner, line, modules, effects)?,
             Value::New(callee, args) => self.construct(callee, args, line, modules, effects)?,
@@ -93,20 +102,6 @@ impl<'a> Frame<'a> {
             return Err("could not analyze Playwright operations inside a template substitution");
         }
         Ok(Runtime::Other)
-    }
-
-    fn import_value(
-        &self,
-        import: &crate::schema::ImportRef,
-        modules: &dyn Modules<'a>,
-    ) -> Runtime<'a> {
-        if modules.expect(self.file, import) {
-            Runtime::Expect
-        } else if modules.registrar(self.file, import) == Ok(true) {
-            Runtime::Registrar
-        } else {
-            Runtime::Other
-        }
     }
 
     fn eval_container(

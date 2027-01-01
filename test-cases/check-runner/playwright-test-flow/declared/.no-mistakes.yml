@@ -1,7 +1,7 @@
 tests:
   playwright:
     configs: playwright.config.ts
-    navigationHelpers: [visit, 'desk.visit[2]', sail, visitOpaque, visitClick, visitBare, visitForward, visitTwice]
+    navigationHelpers: [page.goto, 'goto[1]', reload, prefix, twiceThenUnknown, visit, 'desk.visit[2]', sail, visitOpaque, visitClick, visitBare, visitForward, visitTwice]
 rules:
   - rule: playwright-test-flow
     tests: { playwright: [atlas] }

@@ -17,6 +17,12 @@ awaits `page.goto(path)` and then `page.waitForURL(path)`, a caller that
 awaits `visit(page, "/lake")` and clicks a link passes. A helper that only
 navigates still needs a destination assertion and an interaction in the test.
 
+Native `page.goto()` and `page.reload()` calls and page-object methods keep
+their ordinary behavior. A readable helper can take extra fixtures or locators.
+If analysis stops partway through, the check keeps earlier navigations,
+unchecked destinations and disallowed targets. It treats the remaining
+confirmation and interaction as uncertain.
+
 When the implementation cannot be followed, a declaration such as
 `navigationHelpers: ['visit[1]']` establishes one programmatic navigation
 per awaited call, including retries. Navigation limits and disallowed target
@@ -31,7 +37,7 @@ effect as incomplete. Calling `click()` on an unknown return value cannot
 prove a user action. Smoke tests still need destination confirmation.
 
 A local function or parameter shadowing an imported name keeps its ordinary
-meaning. The receiver or exactly one argument must identify the page.
+meaning. Only the fallback needs exactly one tracked page.
 An ambiguous page, a page captured in options or callbacks, or a helper
 call without an await leaves analysis incomplete. Without a declaration
 the rule follows helper implementations as before.

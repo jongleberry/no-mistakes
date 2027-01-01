@@ -62,6 +62,9 @@ struct NavObject<'a> {
 struct NavPass<'a, 'm, 'p> {
     policy: &'p FlowPolicy,
     modules: &'m dyn Modules<'a>,
+    // Completed statements on the current path. Successful blocks return
+    // their counts normally. A failed follow leaves its prefix for fallback.
+    prefix: NavCount,
     next_page: u32,
     object_expansions: usize,
     disallowed_targets: Vec<(u32, String, String, Option<Arc<str>>)>,
@@ -123,6 +126,7 @@ pub(super) fn run_nav_pass<'a>(
     let mut pass = NavPass {
         policy,
         modules,
+        prefix: NavCount::Exact(0),
         next_page: 1,
         object_expansions: 0,
         disallowed_targets: Vec::new(),

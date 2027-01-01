@@ -10,12 +10,17 @@ fn fixture(name: &str) -> PathBuf {
 
 #[test]
 fn queue_class_fields_check_json_snapshot() {
-    crate::check_json_snapshot::assert_saved_fixture_report(
+    let result = crate::check_json_snapshot::assert_saved_fixture_report(
         "queue_class_fields",
         &[("forms", fixture("class-fields"), PathBuf::new())],
         &[],
         &[],
     );
+    assert!(result["forms"]["report"]["queues"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|row| row["job"] == "static-job" && row["kind"] == "unbounded-job-retention"));
 }
 
 #[test]

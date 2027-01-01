@@ -60,3 +60,24 @@ fn signature_impact_keeps_dynamic_import_file_callers() {
         entry["file"] == "dynamic-import-test-unused.test.mts"
     }));
 }
+
+#[test]
+fn signature_impact_keeps_real_calls_beside_side_effect_imports() {
+    let out = run_capture(impact_file_args("side-effects/source.mts", "measure", Format::Json));
+    let report: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let callers: Vec<_> = report["productionCallers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| (entry["file"].as_str().unwrap(), entry["symbol"].as_str()))
+        .collect();
+    assert_eq!(
+        callers,
+        [
+            ("side-effects/middle.mts", Some("wrapper")),
+            ("side-effects/mixed.mts", Some("real")),
+        ],
+        "{out}"
+    );
+    assert_eq!(report["testCallers"], serde_json::json!([]), "{out}");
+}

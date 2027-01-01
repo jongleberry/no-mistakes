@@ -1,5 +1,6 @@
 fn collect_symbol_edges_for_file(
     input: SymbolFileEdgeInputs<'_>,
+    bare: &mut Vec<Edge>,
 ) -> (Vec<Edge>, NamespaceMembers) {
     let SymbolFileEdgeInputs {
         path,
@@ -146,6 +147,7 @@ fn collect_symbol_edges_for_file(
         },
         &mut edges,
         &mut members,
+        bare,
     );
     (edges, members)
 }

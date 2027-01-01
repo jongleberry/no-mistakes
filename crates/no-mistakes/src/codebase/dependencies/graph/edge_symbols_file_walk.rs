@@ -27,6 +27,7 @@ fn collect_exported_value_edges(
     input: ExportedValueEdgeInputs<'_>,
     edges: &mut Vec<Edge>,
     members: &mut NamespaceMembers,
+    bare: &mut Vec<Edge>,
 ) {
     let ExportedValueEdgeInputs {
         path,
@@ -68,7 +69,7 @@ fn collect_exported_value_edges(
                 &caller_exports,
                 value_exports,
                 imports,
-                edges,
+                bare,
                 interner,
             );
         }

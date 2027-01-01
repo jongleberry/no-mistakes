@@ -92,7 +92,7 @@ pub(crate) fn collect_program(
             caller_alias: super::super::caller_alias::collect(program, !embedded_sql.is_empty()),
             ratchet_profiles,
             ratchet_calls,
-            embedded_sql: super::share_profiles(embedded_sql),
+            embedded_sql: super::share_profiles(plan, embedded_sql),
             query_annotation,
             query_annotation_heads,
             lock_reason_syntax,
@@ -134,7 +134,7 @@ pub(crate) fn recover_program(input: FileInput<'_, '_>, recovery: RecoveryPath) 
         lock_reason_syntax: super::lock_syntax(&embedded_sql, source, program),
         ratchet_profiles,
         ratchet_calls,
-        embedded_sql: super::share_profiles(embedded_sql),
+        embedded_sql: super::share_profiles(plan, embedded_sql),
         sql_identifier_syntax,
         ..Default::default()
     }
@@ -150,7 +150,7 @@ fn ratchet_facts(
     embedded_sql: &[(super::EmbeddedSqlOptions, super::EmbeddedSqlFileFacts)],
     sql_identifier_syntax: Option<&crate::postgres::sql_identifier_syntax::FileFacts>,
 ) -> (
-    std::collections::BTreeMap<super::EmbeddedSqlOptions, (bool, bool)>,
+    std::collections::BTreeMap<Arc<super::EmbeddedSqlOptions>, (bool, bool)>,
     super::super::super::ratchet::CallFingerprints,
 ) {
     if !plan.baseline_ratchet {
@@ -164,7 +164,7 @@ fn ratchet_facts(
             no_mistakes_core::codebase::postgres_analysis::scans::ratchet_profile_scoped(
                 scans, profile, path, &relative,
             )
-            .map(|independent| (profile.clone(), independent))
+            .map(|independent| (Arc::clone(profile), independent))
         })
         .collect();
     let calls = super::super::super::ratchet::fingerprints(

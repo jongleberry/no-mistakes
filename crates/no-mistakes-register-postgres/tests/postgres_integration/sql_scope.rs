@@ -205,7 +205,7 @@ fn direct_annotation_low_and_ambiguous_requests_keep_broad_demand() {
         unsupported.embedded_sql_rule_ids.clear();
         unsupported
             .embedded_sql_rule_ids
-            .insert(profile.clone(), scans);
+            .insert(profile.clone().into(), scans);
         assert!(!eligible(&unsupported, None));
     }
     let mut head_only = original.clone();

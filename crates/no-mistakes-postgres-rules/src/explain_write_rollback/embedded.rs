@@ -61,10 +61,10 @@ impl EmitSink<'_> {
                     let finding = unanalyzable_finding(self.file, self.line, reason);
                     match reason {
                         "SQL query could not be parsed completely" => {
-                            (self.record_gap)(&finding, SqlResidualReason::InvalidSql)
+                            (self.record_gap)(&finding, SqlResidualReason::InvalidSql);
                         }
                         "EXPLAIN SQL text could not be statically resolved" => {
-                            (self.record_gap)(&finding, SqlResidualReason::OpaqueSqlTail)
+                            (self.record_gap)(&finding, SqlResidualReason::OpaqueSqlTail);
                         }
                         _ => {} // Uncertain EXPLAIN options are a separate question.
                     }

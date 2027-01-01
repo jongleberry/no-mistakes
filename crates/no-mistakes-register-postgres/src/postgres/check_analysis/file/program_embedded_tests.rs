@@ -196,3 +196,29 @@ fn using_declaration_prevents_tx_inert_reuse() {
     tx.track_transaction_helpers = true;
     run_and_verify("using-decl.ts", vec![tx, base], false, Some(2), Some(1));
 }
+
+#[test]
+fn non_ascii_executor_and_factory_names_do_not_panic() {
+    let base = base_profile();
+    let with_exec = base
+        .clone()
+        .with_extra_executor_names(Some(&["éexec".into()]));
+    run_and_verify(
+        "non-ascii-token.ts",
+        vec![base.clone(), with_exec],
+        false,
+        Some(1),
+        Some(1),
+    );
+    let mut with_factory = base.clone();
+    with_factory.executor_factory_names.push("öfactory".into());
+    with_factory.executor_factory_names.sort();
+    with_factory.executor_factory_names.dedup();
+    run_and_verify(
+        "non-ascii-token.ts",
+        vec![base, with_factory],
+        false,
+        Some(1),
+        Some(1),
+    );
+}

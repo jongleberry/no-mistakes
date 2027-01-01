@@ -67,9 +67,10 @@ impl PreWalkKey {
 }
 
 fn contains_exact_token(source: &str, needle: &str) -> bool {
-    if needle.is_empty() {
+    let Some(first) = needle.chars().next() else {
         return false;
-    }
+    };
+    let step = first.len_utf8();
     let bytes = source.as_bytes();
     let mut offset = 0;
     while let Some(rel) = source[offset..].find(needle) {
@@ -80,7 +81,7 @@ fn contains_exact_token(source: &str, needle: &str) -> bool {
         if left_ok && right_ok {
             return true;
         }
-        offset = start + 1;
+        offset = start + step;
     }
     false
 }

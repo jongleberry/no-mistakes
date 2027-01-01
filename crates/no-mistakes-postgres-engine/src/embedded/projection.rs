@@ -44,7 +44,7 @@ pub fn extract_with_scopes(
 #[doc(hidden)]
 #[derive(Clone, Copy, Default)]
 pub struct SqlProjectionDemand<'a> {
-    /// Shared only between passes of the same executor walk.
+    /// Shared across passes and profile walks of one file with the same tags and `head_calls_only`.
     pub functions: Option<&'a std::cell::OnceCell<walk::resolve::functions::LocalFunctions>>,
     pub shared: Option<&'a walk::SharedWalkInputs>,
     pub reuse_signals: Option<&'a walk::WalkReuseSignals>,

@@ -246,3 +246,29 @@ fn impacted_checks_reflects_readable_and_unreadable_vitest_aliases() {
         "{call}"
     );
 }
+
+#[test]
+fn resolve_object_spread_method_and_non_object_forms_warn_accurately() {
+    for (form, expected_fields) in [
+        ("resolve-nested", vec!["resolve", "resolve.alias"]),
+        ("resolve-value-forms", vec!["resolve"]),
+        ("resolve-object-entries", vec!["resolve.alias"]),
+    ] {
+        let report = plan(form, &["src/math.ts"]);
+        assert_eq!(selected(&report), vec!["unit/math.test.ts"], "{form}: {report}");
+        assert_eq!(report["fallback_triggered"], false, "{form}: {report}");
+        let warnings = report["warnings"].as_array().unwrap();
+        assert!(!warnings.is_empty(), "{form}: {report}");
+        for field in expected_fields {
+            assert!(
+                warnings.iter().any(|w| {
+                    w["type"] == "test-config-fallback"
+                        && w["message"]
+                            .as_str()
+                            .is_some_and(|msg| msg.contains(&format!("`{field}`")))
+                }),
+                "{form} missing warning for `{field}`: {report}"
+            );
+        }
+    }
+}

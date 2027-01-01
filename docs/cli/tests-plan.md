@@ -84,7 +84,11 @@ stories listed by its Storybook main file within the configured `test.dir`.
 Literal exclusions still apply when another entry is computed, and the plan
 warns about the unread entry. A component edit can select both
 its jsdom test and a browser story, each in its own project. Changing main or
-preview selects the stories for that configuration. When story patterns or
+preview selects the stories for that configuration. Static Vite `resolve.alias`
+entries returned by `.storybook/main`'s `viteFinal` (and array-form
+`resolve.alias` entries in Vitest configs) are followed per importing story
+rather than treating alias replacement paths as `resource` edges on the config
+module. When story patterns or
 test tags are uncertain, the plan warns and retains known candidates.
 A repository with `testPlan.unresolvedConfig: error` can now fail on an
 unreadable Storybook pattern or tag filter. Only tags on the default meta,

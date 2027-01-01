@@ -14,7 +14,7 @@ use oxc_span::GetSpan;
 use std::collections::BTreeSet;
 mod concurrent;
 mod config_extends;
-pub(super) mod config_root;
+pub(in crate::integration_tests::test_config::vitest) mod config_root;
 mod dynamic_triggers;
 mod exports;
 use crate::integration_tests::test_config::shared_project_arrays::object_members::{

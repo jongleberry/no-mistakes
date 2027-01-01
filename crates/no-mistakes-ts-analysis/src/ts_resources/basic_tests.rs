@@ -173,3 +173,40 @@ fn module_file_reads_reject_unknown_bases_and_replaced_parameters() {
         [9, 10, 11, 12, 13, 14, 15, 16, 20, 25]
     );
 }
+
+#[test]
+fn vite_alias_replacements_suppress_module_url_without_affecting_reads_or_workers() {
+    let result = facts(
+        r#"
+        import { readFileSync } from 'node:fs';
+        import { fileURLToPath } from 'node:url';
+        export const entry = {
+            find: '@/card',
+            replacement: fileURLToPath(new URL('../mocks/card.tsx', import.meta.url)),
+        };
+        export const config = {
+            resolve: {
+                alias: {
+                    '@/banner': fileURLToPath(new URL('../mocks/banner.tsx', import.meta.url)),
+                },
+            },
+        };
+        export const standalone = fileURLToPath(new URL('./data.json', import.meta.url));
+        export const read = readFileSync(fileURLToPath(new URL('./theme.json', import.meta.url)));
+        export const worker = new Worker(new URL('./worker.ts', import.meta.url));
+        "#,
+    );
+    let actual: Vec<_> = result
+        .calls
+        .iter()
+        .map(|call| (call.kind, call.path.value.as_str()))
+        .collect();
+    assert_eq!(
+        actual,
+        [
+            (ResourceCallKind::ModuleUrl, "./data.json"),
+            (ResourceCallKind::ReadFileSync, "./theme.json"),
+            (ResourceCallKind::WorkerUrl, "./worker.ts"),
+        ]
+    );
+}

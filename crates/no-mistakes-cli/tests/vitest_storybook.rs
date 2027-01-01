@@ -374,6 +374,8 @@ fn storybook_plan_unreadable_keeps_explicit_candidates_and_warns() {
     }
 }
 
+#[path = "vitest_storybook/aliases.rs"]
+mod aliases;
 #[path = "vitest_storybook/shared.rs"]
 mod shared;
 

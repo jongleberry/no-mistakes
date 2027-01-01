@@ -12,6 +12,7 @@ mod utf8;
 pub use utf8::module_text_reads;
 mod visitor;
 mod visitor_aggregates;
+mod visitor_aliases;
 mod visitor_bindings;
 mod visitor_bun;
 mod visitor_calls;

@@ -33,6 +33,9 @@ pub(super) fn read_map(
 ) -> Result<Vec<(String, String)>, ()> {
     let mut aliases: Vec<(String, String)> = Vec::new();
     let value = tracked(value, ctx, sources);
+    if let Expression::ArrayExpression(list) = unwrap_ts_wrappers(value) {
+        return read_array(list, ctx, sources);
+    }
     let Expression::ObjectExpression(map) = unwrap_ts_wrappers(value) else {
         return Err(());
     };
@@ -54,6 +57,47 @@ pub(super) fn read_map(
         } else {
             aliases.push((key.to_owned(), target));
         }
+    }
+    Ok(aliases)
+}
+
+fn read_array(
+    list: &oxc_ast::ast::ArrayExpression<'_>,
+    ctx: &Ctx<'_, '_>,
+    sources: &mut Vec<ListSource>,
+) -> Result<Vec<(String, String)>, ()> {
+    let mut aliases = Vec::new();
+    for element in &list.elements {
+        let expr = element.as_expression().ok_or(())?;
+        let Expression::ObjectExpression(entry) = unwrap_ts_wrappers(tracked(expr, ctx, sources))
+        else {
+            return Err(());
+        };
+        let mut find = None;
+        let mut replacement = None;
+        for property in &entry.properties {
+            let ObjectPropertyKind::ObjectProperty(property) = property else {
+                return Err(());
+            };
+            match property.key.static_name().ok_or(())?.as_str().ok_or(())? {
+                "find" => {
+                    let Expression::StringLiteral(key) =
+                        unwrap_ts_wrappers(tracked(&property.value, ctx, sources))
+                    else {
+                        return Err(());
+                    };
+                    find = Some(crate::ast::js_literal(key).into_owned());
+                }
+                "replacement" => {
+                    let value = tracked(&property.value, ctx, sources);
+                    let target = super::super::config_root::config_root(value, ctx)?.ok_or(())?;
+                    replacement = Some(no_mistakes_invocation::RepoPath::slash_os_display(&target));
+                }
+                "customResolver" => {}
+                _ => return Err(()),
+            }
+        }
+        aliases.push((find.ok_or(())?, replacement.ok_or(())?));
     }
     Ok(aliases)
 }

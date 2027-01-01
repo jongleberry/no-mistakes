@@ -50,10 +50,12 @@ impl<'a> Visit<'a> for ResourceVisitor<'a> {
         self.visit_method_definition_impl(method);
     }
 
+    fn visit_object_expression(&mut self, object: &oxc_ast::ast::ObjectExpression<'a>) {
+        self.visit_object_expression_impl(object);
+    }
     fn visit_object_property(&mut self, property: &ObjectProperty<'a>) {
         self.visit_object_property_impl(property);
     }
-
     fn visit_object_method_property(&mut self, property: &ObjectMethodProperty<'a>) {
         self.visit_object_method_property_impl(property);
     }

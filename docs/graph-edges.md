@@ -707,6 +707,11 @@ file and to the TypeScript source that emits it, or to the one of them that exis
 A build can leave `resize.worker.js` beside `resize.worker.ts`, and a change to the
 source still has to select the tests. A directory, another URL scheme, a root path, a
 computed path, and a base other than a direct `import.meta.url` give no edge.
+`fileURLToPath(new URL("./stub.tsx", import.meta.url))` used as a Vite or Rollup
+alias replacement (inside `{ find, replacement }` or a `resolve.alias` /
+`test.alias` map) also adds no `resource` edge from the config module to the
+replacement file, so changing one stub or its dependencies does not connect
+through the config to unrelated tests.
 
 ```ts
 const worker = new Worker(new URL("./resize.worker.ts", import.meta.url));

@@ -38,6 +38,7 @@ fn to_project(
     }
     let mut exclude_mdx = options.storybook.is_some();
     let mut include_base = discovery;
+    let mut storybook_aliases = Vec::new();
     if let Some(plugins) = options.storybook.take() {
         // Storybook never collects MDX. When ordinary Vitest globs can also
         // apply, filter the story matches before unioning the two lists so a
@@ -53,10 +54,11 @@ fn to_project(
         let mut stories = Vec::new();
         let mut incomplete = options.unread_storybook.is_some();
         for plugin in plugins.calls {
-            let (patterns, gap) =
+            let (patterns, gap, aliases) =
                 plugin.apply(&mut options, config_dir, cwd, root, scoped, resolver);
             record_storybook_project(runner_config, options.name.as_deref(), gap);
             stories.extend(patterns);
+            storybook_aliases.extend(aliases);
             incomplete |= gap;
         }
         // A branch without the addon uses Vitest discovery, relative to test.dir.
@@ -161,7 +163,10 @@ fn to_project(
         },
         any_folder,
         matcher_warnings: Vec::new(),
-        module_name_mapper: mappings::for_project(&runtime_aliases, &project_root),
+        module_name_mapper: storybook_aliases
+            .into_iter()
+            .chain(mappings::for_project(&runtime_aliases, &project_root))
+            .collect(),
         vitest_conditions: options.conditions,
         runtime_aliases,
         additional_suites,

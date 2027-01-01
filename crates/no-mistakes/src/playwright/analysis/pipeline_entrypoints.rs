@@ -9,7 +9,8 @@ use crate::playwright::{config, playwright_tests};
 use anyhow::Result;
 use std::path::Path;
 
-pub(crate) fn analyze_with_policy_from_snapshot(
+#[doc(hidden)]
+pub fn analyze_with_policy_from_snapshot(
     root: &Path,
     settings: &config::Settings,
     test_policy: playwright_tests::TestPolicy,

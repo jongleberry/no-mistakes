@@ -1,11 +1,16 @@
-use super::{Arc, BTreeMap, CommonOccurrences, PlaywrightTestFacts, TestFileOccurrences};
+use super::{Arc, PlaywrightTestFacts, TestFileOccurrences};
 
 impl PlaywrightTestFacts {
+    #[cfg(test)]
     pub(crate) fn empty() -> Self {
-        Self::new(Arc::new(CommonOccurrences::default()), BTreeMap::new())
+        Self::new(
+            Arc::new(super::CommonOccurrences::default()),
+            super::BTreeMap::new(),
+        )
     }
 
-    pub(crate) fn all(&self) -> Vec<TestFileOccurrences> {
+    #[doc(hidden)]
+    pub fn all(&self) -> Vec<TestFileOccurrences> {
         self.variants
             .values()
             .map(|variant| TestFileOccurrences {

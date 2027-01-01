@@ -14,7 +14,8 @@ pub struct PlaywrightTestFacts {
     pub(crate) pending_ids:
         BTreeMap<PlaywrightOccurrenceKey, Vec<TestOccurrence<PlaywrightSelector>>>,
     pub(crate) suite_uses: Vec<no_mistakes_playwright::playwright_urls::SuiteUse>,
-    pub(crate) uncertain_visits: Vec<(u32, String)>,
+    #[doc(hidden)]
+    pub uncertain_visits: Vec<(u32, String)>,
     factory_overrides: Vec<Vec<u32>>,
     suite_bases: Vec<suites::Base>,
     common: Arc<CommonOccurrences>,
@@ -193,5 +194,5 @@ impl PlaywrightTestFacts {
     }
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 mod tests;

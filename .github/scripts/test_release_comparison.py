@@ -15,7 +15,9 @@ class Comparison(unittest.TestCase):
         self.assertIn('- rules {"file": "old.ts", "rule": "unique-exports"}', check)
         self.assertIn('+ rules {"file": "new.ts", "rule": "unique-exports"}', check)
         plan = compare("plan", SAMPLE["plan"], SAMPLE["times"])
-        self.assertEqual(plan, "- a.test.ts\n+ b.test.ts\nMedian 100 ms -> 120 ms (+20.0%)")
+        self.assertEqual(plan, "- a.test.ts\n+ b.test.ts\nMedian 100 ms -> 120 ms (+20.0%)\n"
+                         "Ranges 100..105 ms -> 120..125 ms\n"
+                         "Paired delta median +20 ms, range +15..+25 ms")
 
     def test_reordering_and_duplicate_targets_do_not_change_selected_files(self):
         first, second = SAMPLE["plan"]
@@ -43,6 +45,12 @@ class Comparison(unittest.TestCase):
         self.assertEqual(run("cli", "core-analysis", "check")[0], SAMPLE["check"][0])
         with self.assertRaises(CalledProcessError):
             run("cli", "core-analysis", "tests plan vitest")
+        advisory = {"rules": [], "advisories": SAMPLE["check"][0]["rules"]}
+        execute.return_value = CompletedProcess([], 1, json.dumps(advisory))
+        with self.assertRaisesRegex(ValueError, "without findings"):
+            run("cli", "core-analysis", "check")
+        execute.return_value = CompletedProcess([], 0, json.dumps(advisory))
+        self.assertEqual(run("cli", "core-analysis", "check")[0], advisory)
         execute.return_value = CompletedProcess([], 1, "")
         with self.assertRaises(json.JSONDecodeError):
             run("cli", "core-analysis", "check")

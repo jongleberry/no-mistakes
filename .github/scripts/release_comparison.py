@@ -19,11 +19,12 @@ CASES = (
 )
 ADDON = Path("candidate/target/x86_64-unknown-linux-gnu/release/libno_mistakes_napi.so")
 CLI = Path("bin/no-mistakes.js")
+BLOCKING = ("rules", "queues", "react", "codebase", "integration")
 
 
 def findings(report):
     # Require a check report even when exit 1 indicates ordinary findings.
-    categories = ("rules", "queues", "react", "codebase", "integration", "advisories")
+    categories = (*BLOCKING, "advisories")
     if not isinstance(report, dict) or "rules" not in report or any(
         not isinstance(report.get(key, []), list)
         or any(not isinstance(item, dict) for item in report.get(key, []))
@@ -59,6 +60,12 @@ def compare(command, reports, times):
     delta = candidate - baseline
     if abs(delta) * 10 > baseline:
         lines.append(f"Median {baseline:g} ms -> {candidate:g} ms ({delta / baseline:+.1%})")
+        old_times, new_times = times
+        paired = [new - old for old, new in zip(old_times, new_times, strict=True)]
+        lines.append(f"Ranges {min(old_times):g}..{max(old_times):g} ms -> "
+                     f"{min(new_times):g}..{max(new_times):g} ms")
+        lines.append(f"Paired delta median {median(paired):+g} ms, "
+                     f"range {min(paired):+g}..{max(paired):+g} ms")
     return "\n".join(lines) or "No output changes or median shifts over 10%"
 
 
@@ -74,9 +81,12 @@ def run(binary, fixture, command):
         result.check_returncode()
     report = json.loads(result.stdout)
     # Validate measured runs as well as warmups, outside the timed interval.
-    projected = findings(report) if command == "check" else selected(report)
-    if result.returncode and not projected:
-        raise ValueError(f"check failed without findings on {fixture}")
+    if command == "check":
+        findings(report)
+        if result.returncode and not any(report.get(key) for key in BLOCKING):
+            raise ValueError(f"check failed without findings on {fixture}")
+    else:
+        selected(report)
     return report, elapsed
 
 
@@ -100,7 +110,7 @@ def main():
     with TemporaryDirectory() as directory:
         # Keep the published package isolated from workspace resolution.
         subprocess.run(
-            ["pnpm", "add", "--ignore-scripts", "no-mistakes@latest"],
+            ["pnpm", "add", "--ignore-scripts", "--config.minimumReleaseAge=0", "no-mistakes@latest"],
             cwd=directory, check=True,
         )
         package = (Path(directory) / "node_modules/no-mistakes").resolve()

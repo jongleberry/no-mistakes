@@ -362,7 +362,7 @@ fn review_imports_ambiguous_and_unreadable_workers() {
         .filter(|w| w.file == "src/unknown.ts" && w.jobs == ["handled"])
         .map(|w| w.line)
         .collect::<Vec<_>>();
-    lines.sort();
+    lines.sort_unstable();
     assert_eq!(lines, [7, 8, 9]);
     for line in lines {
         assert!(report.diagnostics.iter().any(|d| d.file == "src/unknown.ts"

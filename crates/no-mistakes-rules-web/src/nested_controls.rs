@@ -5,7 +5,7 @@ mod report;
 #[cfg(test)]
 mod tests;
 
-use crate::react_rule_driver::{finish_runs, prepare_runs};
+use crate::react_rule_driver::{finish_runs, prepare_runs, RunContext};
 use anyhow::Result;
 use link::Link;
 use no_mistakes_core::codebase::analysis_session::AnalysisSession;
@@ -40,14 +40,15 @@ pub fn diagnostics_with_graph(
     let (runs, all_selected) =
         prepare_runs(RULE_ID, &["jsx", "tsx"], root, config, files, sources)?;
     let link = facts.map(|facts| Link::new(facts, graph, Some((root, session, all_selected))));
-    finish_runs(
-        RULE_ID,
+    let ctx = RunContext {
+        rule_id: RULE_ID,
         root,
         sources,
         session,
         defer_suppression,
-        false,
-        runs,
-        |path, msg, policy| check_file(root, path, link.as_ref(), sources, msg, policy),
-    )
+        dedup: false,
+    };
+    finish_runs(&ctx, runs, |path, msg, policy| {
+        check_file(root, path, link.as_ref(), sources, msg, policy)
+    })
 }

@@ -16,6 +16,15 @@ use std::path::{Path, PathBuf};
 
 const MAX_CHILD_DEPTH: usize = 3;
 
+struct ChildCtx<'a, 'b> {
+    link: &'b Link<'a>,
+    caller_path: &'b Path,
+    caller_unit: &'a UnitFacts,
+    caller_env: &'b [(String, ResolvedProp<'a>)],
+    caller_in_list: bool,
+    depth: usize,
+}
+
 pub(super) fn analyze_child_use<'a>(
     link: &Link<'a>,
     parent_path: &Path,
@@ -23,39 +32,38 @@ pub(super) fn analyze_child_use<'a>(
     child: &ChildUse,
     issues: &mut Vec<Issue>,
 ) {
-    analyze_child_env(link, parent_path, parent_unit, &[], child, false, 0, issues);
+    let ctx = ChildCtx {
+        link,
+        caller_path: parent_path,
+        caller_unit: parent_unit,
+        caller_env: &[],
+        caller_in_list: false,
+        depth: 0,
+    };
+    analyze_child_env(&ctx, child, issues);
 }
 
-#[allow(clippy::too_many_arguments)]
-fn analyze_child_env<'a>(
-    link: &Link<'a>,
-    caller_path: &Path,
-    caller_unit: &'a UnitFacts,
-    caller_env: &[(String, ResolvedProp<'a>)],
-    child: &ChildUse,
-    caller_in_list: bool,
-    depth: usize,
-    issues: &mut Vec<Issue>,
-) {
-    if depth >= MAX_CHILD_DEPTH {
+fn analyze_child_env(ctx: &ChildCtx<'_, '_>, child: &ChildUse, issues: &mut Vec<Issue>) {
+    if ctx.depth >= MAX_CHILD_DEPTH {
         return;
     }
-    let Some(((child_path, _), child_unit)) = link.resolve_unit(caller_path, &child.target) else {
+    let Some(((child_path, _), child_unit)) = ctx.link.resolve_unit(ctx.caller_path, &child.target)
+    else {
         return;
     };
-    let in_list = caller_in_list || child.in_list;
-    let env = build_env(caller_path, caller_unit, caller_env, child);
+    let in_list = ctx.caller_in_list || child.in_list;
+    let env = build_env(ctx.caller_path, ctx.caller_unit, ctx.caller_env, child);
 
     for cguard in &child_unit.guards {
-        let hit = check_child_guard(link, &child_path, child_unit, &env, in_list, cguard);
+        let hit = check_child_guard(ctx.link, &child_path, child_unit, &env, in_list, cguard);
         if let Some((handler_owner, release_line)) = hit {
-            let (report_file, report_line) = if link.is_selected(&child_path) {
+            let (report_file, report_line) = if ctx.link.is_selected(&child_path) {
                 (child_path.clone(), cguard.line)
             } else {
-                (caller_path.to_path_buf(), child.line)
+                (ctx.caller_path.to_path_buf(), child.line)
             };
             let same_file = handler_owner == report_file;
-            let release_file = relative_slash_path(link.root(), &handler_owner);
+            let release_file = relative_slash_path(ctx.link.root(), &handler_owner);
             issues.push(Issue {
                 file: report_file,
                 line: report_line,
@@ -68,17 +76,16 @@ fn analyze_child_env<'a>(
         }
     }
 
+    let next_ctx = ChildCtx {
+        link: ctx.link,
+        caller_path: &child_path,
+        caller_unit: child_unit,
+        caller_env: &env,
+        caller_in_list: in_list,
+        depth: ctx.depth + 1,
+    };
     for nested in &child_unit.child_uses {
-        analyze_child_env(
-            link,
-            &child_path,
-            child_unit,
-            &env,
-            nested,
-            in_list,
-            depth + 1,
-            issues,
-        );
+        analyze_child_env(&next_ctx, nested, issues);
     }
 }
 

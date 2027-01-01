@@ -53,13 +53,17 @@ pub(crate) fn prepare_runs<'a>(
     Ok((runs, all_selected))
 }
 
+pub(crate) struct RunContext<'a> {
+    pub(crate) rule_id: &'static str,
+    pub(crate) root: &'a Path,
+    pub(crate) sources: &'a SourceStore,
+    pub(crate) session: Option<&'a AnalysisSession>,
+    pub(crate) defer_suppression: bool,
+    pub(crate) dedup: bool,
+}
+
 pub(crate) fn finish_runs(
-    rule_id: &str,
-    root: &Path,
-    sources: &SourceStore,
-    session: Option<&AnalysisSession>,
-    defer_suppression: bool,
-    dedup: bool,
+    ctx: &RunContext<'_>,
     runs: Vec<PreparedRuleRun<'_>>,
     check_one: impl Fn(&Path, Option<&str>, Unanalyzable) -> Result<AnalysisDiagnostics>,
 ) -> Result<AnalysisDiagnostics> {
@@ -67,8 +71,8 @@ pub(crate) fn finish_runs(
     for run in runs {
         for path in run.selected {
             let result = check_one(&path, run.message, run.policy);
-            if let Some(session) = session {
-                if let Some(chunk) = session.capture_check_result(rule_id, result)? {
+            if let Some(session) = ctx.session {
+                if let Some(chunk) = session.capture_check_result(ctx.rule_id, result)? {
                     diagnostics.append(chunk);
                 }
             } else {
@@ -76,13 +80,13 @@ pub(crate) fn finish_runs(
             }
         }
     }
-    if !defer_suppression {
-        suppress_rule_findings_with_sources(root, &mut diagnostics.findings, sources);
-        suppress_rule_findings_with_sources(root, &mut diagnostics.advisories, sources);
+    if !ctx.defer_suppression {
+        suppress_rule_findings_with_sources(ctx.root, &mut diagnostics.findings, ctx.sources);
+        suppress_rule_findings_with_sources(ctx.root, &mut diagnostics.advisories, ctx.sources);
     }
     sort_findings(&mut diagnostics.findings);
     sort_findings(&mut diagnostics.advisories);
-    if dedup {
+    if ctx.dedup {
         diagnostics.findings.dedup();
         diagnostics.advisories.dedup();
     }

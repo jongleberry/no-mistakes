@@ -16,10 +16,10 @@ pub(super) fn contract(
         "route.tsx" | "route.jsx" | "route.js" | "route.ts" => "next-route",
         _ => return None,
     };
-    let applies = if reason == "next-route" {
-        is_route_method(export)
-    } else {
-        is_default_value(export)
+    let applies = match reason {
+        "next-route" => is_route_method(export),
+        "next-page" => is_default_value(export) || is_page_export(export),
+        _ => is_default_value(export),
     };
     if !applies {
         return None;
@@ -73,6 +73,26 @@ pub(super) fn contract(
         .iter()
         .any(|dep| dep.name == "next")
         .then_some(reason)
+}
+
+// Next reads these values from the page module without an import in user code.
+fn is_page_export(export: &Export) -> bool {
+    !export.is_type_only
+        && matches!(
+            export.name.as_str(),
+            "metadata"
+                | "generateMetadata"
+                | "viewport"
+                | "generateViewport"
+                | "generateStaticParams"
+                | "dynamic"
+                | "dynamicParams"
+                | "revalidate"
+                | "fetchCache"
+                | "runtime"
+                | "preferredRegion"
+                | "maxDuration"
+        )
 }
 
 pub(super) fn manifest(target: &Target) -> Option<std::path::PathBuf> {

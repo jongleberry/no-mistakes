@@ -141,7 +141,13 @@ pub(super) fn prepare_with_settings(
         warnings.extend(project_warnings.iter().cloned());
         fact_plan.add_test_selection(&settings, Arc::clone(&test_files), project_warnings);
         if selection.test_flow {
-            super::test_flow::scope_tests(&flow_scopes, &settings, &test_files, &mut fact_plan);
+            super::test_flow::scope_tests(
+                &flow_scopes,
+                config,
+                &settings,
+                &test_files,
+                &mut fact_plan,
+            );
         }
         test_files_by_project.insert(settings.project.clone(), test_files);
         prepared_selections.push(PreparedRuleSelection {

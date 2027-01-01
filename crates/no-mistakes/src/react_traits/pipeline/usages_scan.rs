@@ -95,7 +95,7 @@ fn run_usages_from_visible(
         .and_then(|selected| reads.get(&selected.file))
         .and_then(|r| r.value().as_ref().ok().map(|v| Arc::clone(&v.2)))
         .unwrap_or_default();
-    let mut incomplete_files = read::incomplete_files(&root, &reads);
+    let mut incomplete_files = read::report_gaps(&root, &reads, &linker);
     Ok(UsagesReport {
         target: read::target(
             relative_string(&root, &candidate),

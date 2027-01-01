@@ -45,6 +45,22 @@ of the same name. A barrel can also be the target. When a barrel
 exports a namespace by name (`export * as ui from`), `<ui.Button>` counts for
 `Button` and `<ui.Card>` does not.
 
+Query the wrapper export or the export it loads to see its render sites.
+The query recognizes imports of `next/dynamic` and React's `lazy`, including
+aliases and `React.lazy`. It follows direct imports, async member selections,
+`.then` selections (including destructuring and default objects) and Next.js
+`{ loader }` options. The loader can be an inline function or an unmodified
+function binding in the same file. Exporting or calling that function to
+preload the module does not change which JSX sites count. A local
+`Promise.resolve(Panel)` renders `Panel`.
+
+Inspect `incompleteFiles` for `missing-facts` before relying on the list.
+Fixed candidate modules use normal import and barrel resolution. A computed
+import can reach any target. An opaque loader without identifiable sources
+is reported for its wrapper or defining file. A loader imported from another
+file stays uncertain for that source and its re-exports. A trailing `.catch()`
+keeps the known success use and reports the fallback separately when relevant.
+
 A scanned file, or a barrel that an import reaches, can fail to be read or
 parsed. The report then lists it in `incompleteFiles` and the CLI adds a warning
 on stderr, because callsites behind that file are missing. A target that the scan

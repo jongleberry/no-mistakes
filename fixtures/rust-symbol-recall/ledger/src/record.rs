@@ -26,3 +26,11 @@ impl Validate for Record {
         !self.0.is_empty()
     }
 }
+
+pub trait Approval {
+    fn approved(&self) -> bool;
+}
+
+pub fn pending() -> Option<&'static dyn Approval> {
+    None
+}

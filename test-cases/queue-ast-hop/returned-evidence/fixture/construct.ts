@@ -1,0 +1,12 @@
+import { Queue } from 'bullmq'
+const q = new Queue('copies')
+const invalid = ({ queue, name }) => data => queue.add(name, data, { jobId: 'bad:id' })
+const repeat = ({ queue, name }) => data => queue.add(name, data, { jobId: data })
+const retry = ({ queue, name }) => data => queue.add(name, data, { jobId: 'stable', deduplication: { id: data.id } })
+export const start = invalid({ queue: q, name: 'copy' })
+export const again = repeat({ queue: q, name: 'copy' })
+export const resume = retry({ queue: q, name: 'copy' })
+const first = ({ queue, name }) => data => queue.add(name, data, { ordering: { key: 'a' } })
+const second = ({ queue, name }) => data => queue.add(name, data, { ordering: { key: 'b' } })
+export const begin = first({ queue: q, name: 'begin' })
+export const end = second({ queue: q, name: 'end' })

@@ -4,6 +4,10 @@ use no_mistakes_ts_facts::unread::IncompleteFile;
 /// report misses because of one of them.
 pub fn warn_incomplete_files(files: &[IncompleteFile], consequence: &str) {
     for unread in files {
+        if unread.reason == "missing-facts" {
+            crate::diagnostics::print_stderr(format_args!("warning: {}", unread.line()));
+            continue;
+        }
         let (place, reason) = unread.place();
         if unread.reason == "missing-facts" {
             crate::diagnostics::print_stderr(format_args!("warning: {place}: {reason}"));

@@ -41,26 +41,16 @@ pub fn classify_cargo_trigger(
     } = *ctx;
     let rel = relative_path(root, real_path);
     let match_rel = relative_path(root, path);
-    let name = path.file_name().and_then(|n| n.to_str());
     let owner = owner_pkg_dir(facts, view, path);
-    if ctx.nested_workspace(path, owner.as_deref()) {
-        return false;
-    }
-    if name == Some("Cargo.lock")
-        || (view.workspace_config_fallback
-            && facts.workspace_deps.workspace_manifests.contains(path))
-        || (name == Some("Cargo.toml") && owner.is_none())
-    {
-        if view.workspace_config_fallback {
-            full_suite_reasons.push(format!("`{rel}` affects Cargo workspace dependencies"));
-        }
-        return view.workspace_config_fallback;
-    }
-    if name == Some("Cargo.toml") {
-        let Some(pkg) = owner else { return false };
-        let deps = facts.workspace_deps.transitive_dependents(&pkg);
-        record_pkg_trigger(pkg_triggers, pkg, format!("`{rel}` manifest changed"), deps);
-        return true;
+    if let Some(done) = helpers::classify_metadata(
+        ctx,
+        path,
+        &rel,
+        owner.as_deref(),
+        full_suite_reasons,
+        pkg_triggers,
+    ) {
+        return done;
     }
 
     let is_rs = path.extension().is_some_and(|ext| ext == "rs");
@@ -68,6 +58,13 @@ pub fn classify_cargo_trigger(
         classify_deleted_include(ctx, path, &rel, full_suite_reasons, pkg_triggers);
     }
     let reason = if requires_crate_rebuild(facts, owner.as_deref(), path) {
+        if !deleted && ctx.changed_unlisted_source(path, owner.as_deref()) {
+            let before = full_suite_reasons.len();
+            full_suite_reasons.extend(ctx.unlisted_trigger(path, &rel, None));
+            if full_suite_reasons.len() != before {
+                return true;
+            }
+        }
         Some((
             format!("`{rel}` requires dependent crate rebuild"),
             format!("`{rel}` requires workspace fallback"),

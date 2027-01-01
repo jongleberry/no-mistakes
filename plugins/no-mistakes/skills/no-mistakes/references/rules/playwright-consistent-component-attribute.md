@@ -33,6 +33,13 @@ For a conditional spread, both branches must agree about the test ID.
 For example, `flag && { title }` cannot add a legacy key, while
 `flag && { "data-testid": id }` remains uncertain.
 
+For `<Button {...labels()} />`, the rule also follows imported functions
+and constant arrows through re-exports, path aliases and workspace packages.
+A return of `{ title }` rules out a legacy key. A return of
+`{ "data-testid": id }` supplies one. Both arms of a conditional return or
+spread must agree. Computed keys, parameter spreads in imported helpers,
+reassigned functions and unresolved imports leave the result uncertain.
+
 ## Counterexample
 
 ```tsx

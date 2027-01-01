@@ -10,7 +10,8 @@ pub(super) struct CallSitesAnalysis {
 }
 
 pub(super) fn prepare(target: &Target) -> anyhow::Result<CallSitesAnalysis> {
-    let mut prepared = target.prepare_reverse()?;
+    let mut prepared = target.prepare_call_sites_base()?;
+    prepared.graph_files.add_explicit_root(&target.abs_file);
     let (facts, omitted_build_output_imports) =
         super::super::reverse::collect_prepared_reverse_facts(target, &mut prepared, fact_plan())?;
     let graph = build_graph(

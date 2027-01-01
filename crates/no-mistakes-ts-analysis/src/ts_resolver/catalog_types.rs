@@ -56,7 +56,6 @@ impl TsConfigDiagnostic {
         }
     }
 }
-
 /// The configuration selected for an importing source file.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct TsConfigProvenance {
@@ -68,6 +67,7 @@ pub struct TsConfigProvenance {
 /// Request-scoped, deterministic TypeScript configuration ownership.
 #[doc(hidden)]
 pub struct TsConfigCatalog {
+    direct_inputs: ConfigInputMap,
     configs: Vec<CatalogConfig>,
     ownership_by_dir: crate::fx::FxHashMap<PathBuf, Vec<usize>>,
     fallback_by_dir: crate::fx::FxHashMap<PathBuf, Vec<usize>>,

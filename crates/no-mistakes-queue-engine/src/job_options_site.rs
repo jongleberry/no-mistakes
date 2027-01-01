@@ -32,7 +32,15 @@ pub(super) fn push_site(
     job: Option<String>,
     evidence: JobOptionEvidence,
 ) {
+    use crate::facts::wrapper::OptionSource;
+    let source = if visitor.facts.returned.is_body(start) {
+        visitor.facts.returned.record_options(start, &evidence);
+        OptionSource::Body
+    } else {
+        OptionSource::Direct
+    };
     visitor.facts.job_option_sites.push(JobOptionSite {
+        source,
         line: line_number(visitor.source, start),
         binding,
         queue_name,
@@ -70,4 +78,14 @@ pub(super) fn member_expr<'a>(
 
 pub(super) fn member_string(object: &ObjectExpression<'_>, key: &str) -> Option<String> {
     member_expr(object, key).and_then(super::super::extract_helpers::static_string)
+}
+
+pub(super) fn note_add(
+    visitor: &mut QueueVisitor<'_>,
+    call: &CallExpression<'_>,
+    binding: Option<ProducerBinding>,
+) {
+    let evidence = evidence_at(call, 2, &visitor.object_bindings);
+    let job = binding.as_ref().and_then(|_| job_at(visitor, call, 0));
+    push_site(visitor, call.span.start, binding, None, job, evidence);
 }

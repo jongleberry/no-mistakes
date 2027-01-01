@@ -51,6 +51,13 @@ export const Save = () => <Button {...props} />;
 A component can consume a prop itself or omit it from the rest object it
 spreads. The rule follows the keys forwarded to an intrinsic element.
 
+For `<Button {...labels()} />`, the rule also follows imported functions
+and constant arrows through re-exports, path aliases and workspace packages.
+A return of `{ title }` rules out a legacy key. A return of
+`{ "data-testid": id }` supplies one. Both arms of a conditional return or
+spread must agree. Computed keys, parameter spreads in imported helpers,
+reassigned functions and unresolved imports leave the result uncertain.
+
 ## Related rules
 
 The ESLint companion checks explicit attribute names and inline spreads

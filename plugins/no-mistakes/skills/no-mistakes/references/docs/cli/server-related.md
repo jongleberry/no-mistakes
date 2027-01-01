@@ -16,3 +16,8 @@ exit code 2. See [paths that do not exist](README.md#paths-that-do-not-exist).
 Key option: `--direction deps|dependents|both`.
 
 Node API: `serverRouteRelated(options)`.
+
+Check `client-call` edges for `calls`. Each configured helper site has a
+line, method and resolved path. Check diagnostics for unreadable URLs.
+If wrappers are missing, verify the exact import specifier and export in
+[HTTP client helpers](../configuration/tests.md#http-client-helpers).

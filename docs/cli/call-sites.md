@@ -18,7 +18,8 @@ show the arguments passed to the exported class. A local parameter named
 `Paint` shadows the import, so constructing that parameter does not count.
 
 A TypeScript caller can reach an exported function through a nested project's
-`paths` mapping even when the target lies outside its `baseUrl`. A root alias
+`paths` mapping even when the caller has no `baseUrl` or the target lies
+outside it. This includes named and namespace imports through barrels. A root alias
 that does not apply to the caller cannot establish a call site.
 
 TypeScript assertions and `satisfies` preserve the identity of an exported

@@ -53,6 +53,7 @@ enum Visit {
 pub(super) struct Flow<'a, 'n> {
     modules: &'n Modules<'a>,
     name: &'n str,
+    pub(super) through_component: bool,
     visits: FxHashMap<(&'a Path, usize), Visit>,
 }
 
@@ -61,6 +62,7 @@ impl<'a, 'n> Flow<'a, 'n> {
         Self {
             modules,
             name,
+            through_component: false,
             visits: fx_map(),
         }
     }
@@ -140,7 +142,11 @@ impl<'a, 'n> Flow<'a, 'n> {
             Field::Unknown => Sink::Unknown,
             Field::Present => match &site.tag {
                 Tag::Intrinsic(tag) => Sink::Intrinsic(path, tag, site.line),
-                tag => self.target(path, tag),
+                tag => {
+                    let sink = self.target(path, tag);
+                    self.through_component |= matches!(sink, Sink::Intrinsic(..));
+                    sink
+                }
             },
         }
     }

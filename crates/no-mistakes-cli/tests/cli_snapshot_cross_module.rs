@@ -105,3 +105,10 @@ fn imported_component_factories_check_json_snapshot() {
         &[("imported", root, config)],
     );
 }
+
+#[test]
+fn component_spread_sources_check_json_snapshot() {
+    let root = rules_path("cross-module", "spreads", "");
+    let config = root.join("cases.yml");
+    assert_saved_fixture("component_spread_sources", &[("sources", root, config)]);
+}

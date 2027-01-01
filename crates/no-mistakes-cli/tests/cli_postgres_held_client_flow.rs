@@ -382,12 +382,20 @@ fn postgres_held_client_pool_argument_default_json_matches_snapshot() {
         &[],
     );
     let rules = reports["defaults"]["report"]["rules"].as_array().unwrap();
-    assert_eq!(rules.len(), 17);
+    assert_eq!(rules.len(), 19);
     assert_eq!(
         rules
             .iter()
             .filter(|r| r["target"] == "unanalyzable")
             .count(),
-        7
+        9
     );
+}
+
+#[test]
+fn postgres_held_client_forwarded_pool_json_matches_snapshot() {
+    let reports = single_case("forwarded_pool");
+    let report = &reports["forwarded_pool"]["report"];
+    assert_eq!(report["rules"].as_array().unwrap().len(), 6);
+    assert_eq!(report["advisories"].as_array().unwrap().len(), 12);
 }

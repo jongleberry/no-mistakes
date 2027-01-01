@@ -66,11 +66,20 @@ impl Selection {
                     return Self::Unknown;
                 }
                 return match outer.arguments.get(i) {
-                    Some(ArgExpr::Undefined) => Self::Default,
+                    None | Some(ArgExpr::Undefined) => {
+                        let default = site.caller_id.and_then(|owner| {
+                            pools.project.file(file).parameter_defaults.get(&(owner, i))
+                        });
+                        match default {
+                            None | Some(ArgExpr::Undefined) => Self::Default,
+                            Some(value) => {
+                                Self::explicit(pools.held_pool(file, site.caller_id, value))
+                            }
+                        }
+                    }
                     Some(value) => {
                         Self::explicit(pools.held_pool(outer_file, outer.caller_id, value))
                     }
-                    None => Self::Unknown,
                 };
             }
         }

@@ -1,0 +1,189 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "forwarded_pool": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/cases.mts",
+          "import": "begin",
+          "line": 59,
+          "message": "The explicit pool may be the configured default. Pass the same pool explicitly to both factories or finish the first transaction before this call.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await begin()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/cases.mts",
+          "import": "bounded",
+          "line": 49,
+          "message": "The explicit pool may be the configured default. Pass the same pool explicitly to both factories or finish the first transaction before this call.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await bounded(5, shared)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/cases.mts",
+          "import": "coalesced",
+          "line": 52,
+          "message": "Transaction factory arguments may select another pool. Pass the existing transaction handle or configure poolArgument for an explicit pool parameter.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await coalesced(shared)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/cases.mts",
+          "import": "conditional",
+          "line": 53,
+          "message": "Transaction factory arguments may select another pool. Pass the existing transaction handle or configure poolArgument for an explicit pool parameter.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await conditional(flag)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/cases.mts",
+          "import": "fallback",
+          "line": 46,
+          "message": "The explicit pool may be the configured default. Pass the same pool explicitly to both factories or finish the first transaction before this call.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await fallback()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/cases.mts",
+          "import": "fallback",
+          "line": 47,
+          "message": "The explicit pool may be the configured default. Pass the same pool explicitly to both factories or finish the first transaction before this call.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await fallback(undefined)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/cases.mts",
+          "import": "localFallback",
+          "line": 44,
+          "message": "The explicit pool may be the configured default. Pass the same pool explicitly to both factories or finish the first transaction before this call.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await localFallback()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/cases.mts",
+          "import": "localFallback",
+          "line": 45,
+          "message": "The explicit pool may be the configured default. Pass the same pool explicitly to both factories or finish the first transaction before this call.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await localFallback(undefined)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/cases.mts",
+          "import": "nested",
+          "line": 51,
+          "message": "Transaction factory arguments may select another pool. Pass the existing transaction handle or configure poolArgument for an explicit pool parameter.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await nested(shared)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/cases.mts",
+          "import": "options",
+          "line": 50,
+          "message": "Transaction factory arguments may select another pool. Pass the existing transaction handle or configure poolArgument for an explicit pool parameter.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await options({ pool: shared })",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/cases.mts",
+          "import": "rest",
+          "line": 54,
+          "message": "Transaction factory arguments may select another pool. Pass the existing transaction handle or configure poolArgument for an explicit pool parameter.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await rest(shared)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/cases.mts",
+          "import": "unresolved",
+          "line": 48,
+          "message": "Transaction factory arguments may select another pool. Pass the existing transaction handle or configure poolArgument for an explicit pool parameter.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await unresolved()",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/cases.mts",
+          "import": "fallback",
+          "line": 65,
+          "message": "This call opens a second transaction on the same configured pool while the first is held. Pass the existing transaction handle or finish the first transaction before this call.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await fallback(undefined)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/cases.mts",
+          "import": "forwarded",
+          "line": 42,
+          "message": "This call opens a second transaction on the same configured pool while the first is held. Pass the existing transaction handle or finish the first transaction before this call.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await forwarded()",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/cases.mts",
+          "import": "forwarded",
+          "line": 43,
+          "message": "This call opens a second transaction on the same configured pool while the first is held. Pass the existing transaction handle or finish the first transaction before this call.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await forwarded(undefined)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/cases.mts",
+          "import": "local",
+          "line": 40,
+          "message": "This call opens a second transaction on the same configured pool while the first is held. Pass the existing transaction handle or finish the first transaction before this call.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await local()",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/cases.mts",
+          "import": "local",
+          "line": 41,
+          "message": "This call opens a second transaction on the same configured pool while the first is held. Pass the existing transaction handle or finish the first transaction before this call.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await local(undefined)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/cases.mts",
+          "import": "localFallback",
+          "line": 64,
+          "message": "This call opens a second transaction on the same configured pool while the first is held. Pass the existing transaction handle or finish the first transaction before this call.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await localFallback()",
+          "target": "held-pool-query"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

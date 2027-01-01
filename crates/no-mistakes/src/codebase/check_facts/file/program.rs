@@ -133,17 +133,20 @@ pub fn collect_with_postgres(
         })
         .filter(|facts| !facts.is_empty());
     let postgres_file = finish_sql(&ts);
+    let hooks = react_analysis::hooks();
+    let nested = plan.nested_control_paths.contains(path);
+    let shared = plan.shared_pending_id_paths.contains(path);
     let symbols = ts.symbols.clone();
+    let csp = crate::codebase::rule_analysis_hooks::collect_csp_allowed_origins;
+    let cx = crate::codebase::rules::complexity::collect_for_plan;
+    let dups = super::duplicate_body_directives;
     CheckFileFacts {
-        nested_controls: plan
-            .nested_control_paths
-            .contains(path)
-            .then(|| (react_analysis::hooks().extract_nested_controls)(source, program, semantic)),
+        nested_controls: nested.then(|| (hooks.extract_nested_controls)(source, program, semantic)),
+        shared_pending_id: shared
+            .then(|| (hooks.extract_shared_pending_id)(source, program, semantic)),
         fact_extraction_panicked: false,
         test_reliability: prepared.test_reliability,
-        duplicate_body_directives: super::duplicate_body_directives(
-            plan, path, source, program, false,
-        ),
+        duplicate_body_directives: dups(plan, path, source, program, false),
         test_bodies: prepared.semantic.as_ref().and_then(|s| {
             let need = plan.test_body_paths.contains(path);
             let collect = |tokens: &_| {
@@ -160,13 +163,9 @@ pub fn collect_with_postgres(
         exported_project_lists: prepared.exported_project_lists,
         lint_suppressions: plan.collect_lint_suppressions(path, program, source),
         vitest_default_excludes: prepared.vitest_default_excludes,
-        csp_allowed_origins: crate::codebase::rule_analysis_hooks::collect_csp_allowed_origins(
-            path, source, program, plan,
-        ),
+        csp_allowed_origins: csp(path, source, program, plan),
         dynamodb_access_safety: prepared.dynamodb_access_safety,
-        complexity: crate::codebase::rules::complexity::collect_for_plan(
-            root, path, source, program, plan,
-        ),
+        complexity: cx(root, path, source, program, plan),
         ts: ts.into(),
         production_imports: None,
         source: stored_source,

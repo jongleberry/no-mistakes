@@ -78,13 +78,10 @@ impl ParameterBuilder {
     }
 }
 
-pub(super) fn summarize(
-    params: &FormalParameters<'_>,
-    body: &FunctionBody<'_>,
+fn builder_parameter<'a>(
+    params: &'a FormalParameters<'_>,
     types: &HashSet<String>,
-    shadows: &TagShadows,
-    source: &str,
-) -> Option<ParameterBuilder> {
+) -> Option<(usize, &'a str)> {
     if params.rest.is_some() {
         return None;
     }
@@ -109,7 +106,17 @@ pub(super) fn summarize(
             return None;
         }
     }
-    let (parameter_index, parameter_name) = builder?;
+    builder
+}
+
+pub(super) fn summarize(
+    params: &FormalParameters<'_>,
+    body: &FunctionBody<'_>,
+    types: &HashSet<String>,
+    shadows: &TagShadows,
+    source: &str,
+) -> Option<ParameterBuilder> {
+    let (parameter_index, parameter_name) = builder_parameter(params, types)?;
     let mut aliases = HashSet::from([parameter_name]);
     let mut fragments = Vec::new();
     let mut guards = Vec::new();

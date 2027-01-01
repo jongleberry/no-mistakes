@@ -145,6 +145,46 @@ fn transaction_active_file_keeps_tx_profiles_separate_and_shares_summaries() {
 }
 
 #[test]
+fn deferred_names_share_one_walk_without_promoting_calls_or_leaking_lock_metadata() {
+    let base = EmbeddedSqlOptions::configured("@sample/db", &["query".into()]);
+    let mut locks = base.clone();
+    locks.track_transaction_helpers = true;
+    locks.follow_callable_transactions = true;
+    locks.track_share_lock_writes = true;
+    locks.track_redundant_prelocks = true;
+    let profiles = vec![base.clone(), locks.clone()];
+    run_and_verify("deferred-helper.ts", profiles.clone(), true, (2, 1));
+    let results = run_and_verify("deferred-names.ts", profiles, true, (1, 1));
+    for (options, facts) in results {
+        assert!(facts.calls.is_empty());
+        let calls = &facts.pending_relative.typed.named_calls;
+        assert_eq!(calls.len(), 3);
+        assert!(facts
+            .pending_relative
+            .typed
+            .named_text
+            .values()
+            .any(|text| text.has_object()));
+        for (_, call) in calls.values() {
+            assert_eq!(call.lock_scope_analysis, options.track_transaction_helpers);
+        }
+    }
+    let mut other_locks = locks.clone();
+    other_locks.track_share_lock_writes = false;
+    let mut routed = vec![base.clone(), locks.clone()];
+    for options in &mut routed {
+        options.executor_option_properties = names(&["client"]);
+    }
+    run_and_verify("deferred-names.ts", routed, true, (2, 1));
+    run_and_verify(
+        "deferred-names.ts",
+        vec![base, locks, other_locks],
+        true,
+        (3, 1),
+    );
+}
+
+#[test]
 fn using_declaration_prevents_tx_inert_reuse() {
     let base = base_profile();
     let mut tx = base.clone();

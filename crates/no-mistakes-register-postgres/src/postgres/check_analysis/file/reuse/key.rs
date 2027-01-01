@@ -96,7 +96,6 @@ pub(super) fn is_tx_inert(
         && !signals.saw_member_call_or_capture.get()
         && facts.calls.is_empty()
         && facts.pending_relative.calls.is_empty()
-        && facts.pending_relative.typed.named_calls.is_empty()
         && facts.object_queries.is_empty()
         && facts.imported_lock_helpers.is_empty()
         && facts.inventory_helper_invocations.is_empty()
@@ -112,10 +111,47 @@ pub(super) fn is_tx_inert(
         && facts.transaction_callbacks == Default::default()
 }
 
+pub(super) fn can_project_named(
+    facts: &EmbeddedSqlFileFacts,
+    options: &EmbeddedSqlOptions,
+) -> bool {
+    !options.preserve_sql_receiver_identity
+        && !options.track_lookup_key_bindings
+        && options.executor_option_properties.is_empty()
+        && facts
+            .pending_relative
+            .typed
+            .named_calls
+            .values()
+            .all(|(_, call)| {
+                // Imported helper holes refer to the walk's own site numbering.
+                call.transaction_id.is_none()
+                    && call.caller_transaction_id.is_none()
+                    && !call.sql_text.as_deref().is_some_and(
+                        no_mistakes_postgres_engine::embedded::helpers::sentinel::contains,
+                    )
+            })
+}
+
 pub(super) fn derive_non_tx(tx_facts: &EmbeddedSqlFileFacts) -> EmbeddedSqlFileFacts {
     let mut facts = tx_facts.clone();
     facts.inventory_helpers = Default::default();
     facts.lock_helper_summaries = Default::default();
+    // With no transaction, option routing or lookup tracking, these are
+    // the only extra fields transaction::annotate writes on a named import.
+    // Keep its sequence, SQL and bindings pending until export resolution.
+    for (_, call) in facts.pending_relative.typed.named_calls.values_mut() {
+        call.lock_scope_analysis = false;
+        call.track_share_lock_writes = false;
+        call.track_redundant_prelocks = false;
+        call.next_discarded_query = None;
+        call.stable_prelock_parameters.clear();
+        call.execution_awaited = false;
+        call.execution_scope = 0;
+        call.execution_range = (0, 0);
+        call.result_type_range = None;
+        call.execution_try = None;
+    }
     facts
 }
 

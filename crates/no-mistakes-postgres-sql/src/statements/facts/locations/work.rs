@@ -10,6 +10,7 @@ pub struct Counts {
     pub full_walks: usize,
     pub general_fact_collections: usize,
     pub statement_extractions: usize,
+    pub policy_tokenizations: usize,
     pub full_projections: usize,
     pub conflict_projections: usize,
 }
@@ -40,6 +41,10 @@ pub(crate) fn conflict_projection() {
 
 pub(crate) fn statement_extraction() {
     record(|counts| counts.statement_extractions += 1);
+}
+
+pub(crate) fn policy_tokenization() {
+    record(|counts| counts.policy_tokenizations += 1);
 }
 
 pub(crate) fn general_fact_collection() {

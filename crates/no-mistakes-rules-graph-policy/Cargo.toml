@@ -58,9 +58,9 @@ serde_yaml.workspace = true
 spdx = "0.13.8"
 syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
 toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
-tree-sitter = "=0.27.3"
-tree-sitter-c-sharp = "=0.24.0"
-tree-sitter-swift = "=0.7.4"
+tree-sitter = "0.27.3"
+tree-sitter-c-sharp = "0.24.0"
+tree-sitter-swift = "0.7.4"
 url = "2.5"
 
 [dev-dependencies]

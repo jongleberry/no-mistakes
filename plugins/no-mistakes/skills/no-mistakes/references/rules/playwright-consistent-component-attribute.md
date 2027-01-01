@@ -25,8 +25,13 @@ names the intrinsic element that receives the attribute.
 A direct call such as `<Button {...styles({ "data-testid": "save" })} />`
 can carry the same key. The rule follows a local function declaration that
 returns a single object literal, including a parameter spread supplied by
-an object literal or its default. Runtime overrides and helpers that reuse
-the parameter remain uncertain.
+an object literal or its default. It also recognizes fixed keys in a local
+constant arrow or after constant declarations. A parameter used as a
+property value cannot change the key. A runtime spread can.
+
+For a conditional spread, both branches must agree about the test ID.
+For example, `flag && { title }` cannot add a legacy key, while
+`flag && { "data-testid": id }` remains uncertain.
 
 ## Counterexample
 

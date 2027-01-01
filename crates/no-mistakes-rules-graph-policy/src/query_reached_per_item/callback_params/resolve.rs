@@ -120,6 +120,9 @@ pub(super) fn resolve_arg(
             }
         }
         ValueExpression::Call(start, end) => {
+            if arithmetic_factory(ctx, *start, *end) {
+                return CallbackValue::FRESH_FUNCTION;
+            }
             out.unresolved = true;
             if ctx.await_result && is_native_promise_resolve(ctx, *start, *end) {
                 CallbackValue::OBJECT
@@ -154,4 +157,31 @@ fn resolve_named_sites(
         }
     }
     matched
+}
+
+fn arithmetic_factory(ctx: &ResolveContext<'_>, start: u32, end: u32) -> bool {
+    let flow = &ctx.ts.value_flow;
+    if flow.callbacks.arithmetic_factories.is_empty() {
+        return false;
+    }
+    let Some(call) = flow
+        .calls
+        .iter()
+        .find(|call| call.offset == start && call.end == end)
+    else {
+        return false;
+    };
+    let ValueExpression::Named {
+        name,
+        scope: Some(scope),
+        ..
+    } = &call.callee
+    else {
+        return false;
+    };
+    !call.bound
+        && call.arguments.is_empty()
+        && !is_reassigned_local(ctx.ts, name, *scope)
+        && exact_local_callable(ctx.ts, name, *scope)
+            .is_some_and(|id| flow.callbacks.arithmetic_factories.contains(&id))
 }

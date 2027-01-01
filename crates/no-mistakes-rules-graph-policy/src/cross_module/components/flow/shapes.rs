@@ -76,6 +76,14 @@ impl<'a> Shapes<'a> {
             Shape::Binding(symbol) if self.excluded == Some(*symbol) => Field::Absent,
             Shape::Binding(symbol) => self.binding(*symbol),
             Shape::Object(attrs) => self.object_field(attrs),
+            Shape::Alternatives(arms) => {
+                let first = self.field(&arms[0]);
+                if first == self.field(&arms[1]) {
+                    first
+                } else {
+                    Field::Unknown
+                }
+            }
             Shape::Unknown => Field::Unknown,
         }
     }

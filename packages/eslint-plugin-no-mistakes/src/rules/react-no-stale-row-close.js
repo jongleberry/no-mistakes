@@ -29,13 +29,15 @@ function markContinuation(node, suspended) {
     switch (parent.type) {
       case "BlockStatement":
         suspended.add(parent);
-        return;
+        break;
       case "IfStatement":
-        if (parent.test === child) {
-          suspended.add(parent.consequent);
-          if (parent.alternate) suspended.add(parent.alternate);
-        }
-        return;
+        if (parent.test !== child) return;
+        suspended.add(parent.consequent);
+        if (parent.alternate) suspended.add(parent.alternate);
+        break;
+      case "CallExpression":
+        if (parent.optional || parent.callee.type === "ChainExpression") return;
+        break;
       case "AssignmentExpression":
         if (parent.operator !== "=") return;
         break;
@@ -59,9 +61,12 @@ function markContinuation(node, suspended) {
 function afterAwait(node, suspended) {
   for (let current = node; current; current = current.parent) {
     if (
-      ["FunctionDeclaration", "ArrowFunctionExpression", "FunctionExpression"].includes(
-        current.type,
-      )
+      [
+        "FunctionDeclaration",
+        "ArrowFunctionExpression",
+        "FunctionExpression",
+        "PropertyDefinition",
+      ].includes(current.type)
     )
       return false;
     if (suspended.has(current)) return true;

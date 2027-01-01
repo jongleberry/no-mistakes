@@ -1,4 +1,45 @@
 {
+  "optional": [],
+  "after-test": [
+    {
+      "column": 5,
+      "endColumn": 20,
+      "endLine": 6,
+      "file": "grid.js",
+      "line": 6,
+      "message": "Another row may have opened during the await. Use a state updater that clears only the saved row.",
+      "messageId": "stale",
+      "ruleId": "no-mistakes/react-no-stale-row-close",
+      "severity": 2
+    }
+  ],
+  "plain-block": [
+    {
+      "column": 5,
+      "endColumn": 20,
+      "endLine": 8,
+      "file": "grid.js",
+      "line": 8,
+      "message": "Another row may have opened during the await. Use a state updater that clears only the saved row.",
+      "messageId": "stale",
+      "ruleId": "no-mistakes/react-no-stale-row-close",
+      "severity": 2
+    }
+  ],
+  "wrapped": [
+    {
+      "column": 5,
+      "endColumn": 20,
+      "endLine": 6,
+      "file": "grid.js",
+      "line": 6,
+      "message": "Another row may have opened during the await. Use a state updater that clears only the saved row.",
+      "messageId": "stale",
+      "ruleId": "no-mistakes/react-no-stale-row-close",
+      "severity": 2
+    }
+  ],
+  "deferred": [],
   "callback": [],
   "inner": [],
   "maybe": [],

@@ -27,30 +27,50 @@ function staticTitle(value, context, helpers) {
   return null;
 }
 
-function inPage(node, context) {
-  const owner = context.sourceCode
-    .getAncestors(node)
-    .reverse()
-    .find((parent) =>
-      ["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"].includes(
-        parent.type,
-      ),
-    );
-  if (!owner) return false;
-  if (owner.parent.type === "ExportDefaultDeclaration") return true;
-  const id =
-    owner.type === "FunctionDeclaration"
-      ? owner.id
-      : owner.parent.type === "VariableDeclarator" && owner.parent.id;
-  return (
-    id?.type === "Identifier" &&
-    context.sourceCode.ast.body.some(
-      (statement) =>
-        statement.type === "ExportDefaultDeclaration" &&
-        statement.declaration.type === "Identifier" &&
-        resolveRuntimeVariable(statement.declaration, context)?.defs[0]?.name === id,
+function localDefinition(id, context) {
+  return resolveRuntimeVariable(id, context)?.defs[0]?.node;
+}
+
+function pageFunction(value, context) {
+  const target = unwrapExpression(value);
+  if (target.type !== "Identifier") return target;
+  const def = localDefinition(target, context);
+  return def?.type === "VariableDeclarator" && def.id.type === "Identifier"
+    ? unwrapExpression(def.init)
+    : def;
+}
+
+function routeExports(program, context) {
+  let metadata;
+  let page;
+  for (const statement of program.body) {
+    if (statement.type === "ExportDefaultDeclaration")
+      page = pageFunction(statement.declaration, context);
+    if (
+      statement.type !== "ExportNamedDeclaration" ||
+      statement.source ||
+      statement.exportKind === "type"
     )
-  );
+      continue;
+    if (statement.declaration?.kind === "const")
+      metadata =
+        statement.declaration.declarations.find((item) => item.id.name === "metadata") ?? metadata;
+    for (const spec of statement.specifiers) {
+      if (spec.exportKind === "type") continue;
+      const name = propertyName(spec.exported);
+      if (name === "default") page = pageFunction(spec.local, context);
+      if (name === "metadata") {
+        const def = localDefinition(spec.local, context);
+        if (
+          def?.type === "VariableDeclarator" &&
+          def.parent.kind === "const" &&
+          def.id.type === "Identifier"
+        )
+          metadata = def;
+      }
+    }
+  }
+  return { page, metadata };
 }
 
 module.exports = {
@@ -79,24 +99,36 @@ module.exports = {
     if (!/(?:^|[/\\])app[/\\](?:.*[/\\])?page\.[jt]sx?$/.test(context.filename)) return {};
     const { helpers = [], publicTitle } = context.options[0] ?? {};
     const suppressed = ruleSuppression(context, "nextjs-no-static-title-on-not-found-page");
+    let page;
     let metadata;
     let gated = false;
     return {
-      ExportNamedDeclaration(node) {
-        const declaration = node.declaration;
-        if (declaration?.kind !== "const") return;
-        for (const item of declaration.declarations) {
-          if (item.id.name !== "metadata") continue;
-          const title = staticTitle(item.init, context, helpers);
-          if (title && title !== publicTitle) metadata = item.id;
-        }
+      Program(node) {
+        const route = routeExports(node, context);
+        page = route.page;
+        if (!page || !route.metadata) return;
+        const title = staticTitle(route.metadata.init, context, helpers);
+        if (title && title !== publicTitle) metadata = route.metadata.id;
       },
       CallExpression(node) {
         if (
-          directImport(node.callee, context, "next/navigation") === "notFound" &&
-          inPage(node, context)
+          !metadata ||
+          gated ||
+          directImport(node.callee, context, "next/navigation") !== "notFound"
         )
-          gated = true;
+          return;
+        const owner = context.sourceCode
+          .getAncestors(node)
+          .reverse()
+          .find((parent) =>
+            [
+              "FunctionDeclaration",
+              "FunctionExpression",
+              "ArrowFunctionExpression",
+              "PropertyDefinition",
+            ].includes(parent.type),
+          );
+        if (owner === page) gated = true;
       },
       "Program:exit"() {
         if (gated && metadata && !suppressed(metadata))

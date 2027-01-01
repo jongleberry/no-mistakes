@@ -11,7 +11,12 @@ function directImport(callee, context, source, allowDefault = false) {
   const root = member ? unwrapExpression(target.object) : target;
   if (root.type !== "Identifier") return null;
   const def = resolveRuntimeVariable(root, context)?.defs[0];
-  if (def?.type !== "ImportBinding" || def.parent.source.value !== source) return null;
+  if (
+    def?.type !== "ImportBinding" ||
+    def.parent?.type !== "ImportDeclaration" ||
+    def.parent.source.value !== source
+  )
+    return null;
   const spec = def.node;
   if (!member) return spec.type === "ImportSpecifier" ? propertyName(spec.imported) : null;
   if (

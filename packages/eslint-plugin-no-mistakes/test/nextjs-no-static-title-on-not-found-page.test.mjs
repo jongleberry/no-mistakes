@@ -6,6 +6,12 @@ import { pluginFindings } from "./diagnostic-snapshot.mjs";
 const id = "nextjs-no-static-title-on-not-found-page";
 
 const cases = [
+  ["mutable", 0, "app/lab/page.js"],
+  ["type-export", 1, "app/lab/page.ts"],
+  ["import-equals", 0, "app/lab/page.ts"],
+  ["field", 0, "app/lab/page.js"],
+  ["specifiers", 1, "app/lab/page.js"],
+  ["satisfies", 1, "app/lab/page.ts"],
   ["mixed", 0, "app/lab/page.js"],
   ["named", 1, "app/lab/page.js"],
   ["computed-title", 1, "app/lab/page.js"],
@@ -43,7 +49,7 @@ it("checks saved examples", async () => {
       resolve(
         __dirname,
         "../../../test-cases/eslint-snippets/fixture/nextjs-no-static-title-on-not-found-page",
-        name + ".js",
+        name + (filename.endsWith(".ts") ? ".ts" : ".js"),
       ),
       "utf8",
     );

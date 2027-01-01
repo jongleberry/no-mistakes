@@ -6,6 +6,11 @@ import { pluginFindings } from "./diagnostic-snapshot.mjs";
 const id = "react-no-stale-row-close";
 
 const cases = [
+  ["optional", 0],
+  ["after-test", 1],
+  ["plain-block", 1],
+  ["wrapped", 1],
+  ["deferred", 0],
   ["callback", 0],
   ["inner", 0],
   ["maybe", 0],

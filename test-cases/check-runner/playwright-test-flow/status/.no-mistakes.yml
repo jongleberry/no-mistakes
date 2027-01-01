@@ -1,5 +1,6 @@
 tests:
   playwright:
+    navigationHelpers: [verify]
     configs: playwright.config.mts
 rules:
   - rule: playwright-test-flow

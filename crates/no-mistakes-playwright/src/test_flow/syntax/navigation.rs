@@ -62,11 +62,14 @@ impl Syntax<'_, '_> {
         let Value::Member(owner, method) = callee else {
             return None;
         };
-        let Value::Call(expect, args, false) = owner.as_ref() else {
-            return None;
+        // A configured navigation helper can share the assertion import's
+        // local name. Both representations still require a resolved expect.
+        let (expect, args) = match owner.as_ref() {
+            Value::Call(callee, args, false) => (callee.as_ref(), args),
+            Value::Navigation(call) if !call.awaited => (&call.callee, &call.args),
+            _ => return None,
         };
-        let (Value::Import(import), [Value::Binding(page)]) = (expect.as_ref(), args.as_slice())
-        else {
+        let (Value::Import(import), [Value::Binding(page)]) = (expect, args.as_slice()) else {
             return None;
         };
         let [Argument::ArrowFunctionExpression(arrow)] = call.arguments.as_slice() else {

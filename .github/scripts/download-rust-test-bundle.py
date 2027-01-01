@@ -16,11 +16,12 @@ from native_runtime_archive import (
 # Leave time for verification and failure diagnostics within the five-minute step.
 OVERALL_SECONDS = 285
 FIRST_ATTEMPT_SECONDS = 120
-SPEED_RETRIES = 2
+SPEED_RETRIES = 3
 MAX_RETRY_DELAY_SECONDS = 15
 RETRY_DELAY_SECONDS = 1
 STALL_SECONDS = 15
-MIN_BYTES_PER_SECOND = 512 * 1024
+# An 852 MB queue bundle needs about 3 MB/s to finish in 285 seconds.
+MIN_BYTES_PER_SECOND = 3_000_000
 TRANSIENT_CURL_EXITS = {6, 7, 18, 28, 35, 52, 55, 56}
 
 
@@ -40,7 +41,7 @@ def transfer_attempt(url, config, archive, deadline, attempt, resume=True):
         archive.unlink(missing_ok=True)
     offset = partial_bytes(archive)
     resuming = resume and offset > 0
-    # Reconnects can share the same slow route. After two tries, keep a
+    # Reconnects can share the same slow route. After three tries, keep a
     # moving stream and let curl interrupt only a complete stall.
     limit = ["--max-time", str(FIRST_ATTEMPT_SECONDS)] if attempt <= SPEED_RETRIES else []
     minimum = MIN_BYTES_PER_SECOND if attempt <= SPEED_RETRIES else 1

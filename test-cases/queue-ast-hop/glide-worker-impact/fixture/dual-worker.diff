@@ -1,0 +1,8 @@
+diff --git a/src/dual-worker.ts b/src/dual-worker.ts
+--- a/src/dual-worker.ts
++++ b/src/dual-worker.ts
+@@ -5,3 +5,3 @@
+ export async function runShared(job) {
+-  if (job.name === "dual-shared-legacy") return job.data;
++  if (job.name === "dual-shared-live") return job.data;
+ }

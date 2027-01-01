@@ -1,10 +1,12 @@
-use super::factory_holds::FactoryCall;
+use super::factory_selection::{FactoryCall, Selection};
+use super::helpers::HelperResolver;
 use super::holds::ResolvedCheckout;
 use super::model::{ArgExpr, CallSite, CallableKey, FileId};
 use super::pools::PoolResolver;
 use super::summaries::SummaryIndex;
 
 const SECOND_CHECKOUT: &str = "This call opens a second transaction through the same factory while the first is held. Pass the existing transaction handle or finish the first transaction before this call.";
+const SHARED_CHECKOUT: &str = "This call opens a second transaction on the same configured pool while the first is held. Pass the existing transaction handle or finish the first transaction before this call.";
 const UNKNOWN_POOL: &str = "Transaction factory arguments may select another pool. Pass the existing transaction handle or configure poolArgument for an explicit pool parameter.";
 
 impl super::mappers::Holder<'_> {
@@ -14,6 +16,7 @@ impl super::mappers::Holder<'_> {
         site: &CallSite,
         callee: CallableKey,
         summaries: &SummaryIndex<'_>,
+        helpers: &HelperResolver,
     ) -> Option<(&'static str, &'static str)> {
         let held = self
             .checkouts
@@ -23,10 +26,11 @@ impl super::mappers::Holder<'_> {
                     && (checkout.hold_start..checkout.hold_end).contains(&site.offset)
             })
             .filter_map(|checkout| {
-                let first = checkout.opaque_factory?;
+                let first = checkout.factory_call?;
                 // A helper receiving this handle can join instead of taking its
                 // fallback checkout. Arguments to the factory itself select a pool.
                 if first.declaration != callee
+                    && !helpers.shared_pool(first.declaration, callee)
                     && site
                         .arguments
                         .iter()
@@ -38,18 +42,32 @@ impl super::mappers::Holder<'_> {
             });
         let mut uncertain = None;
         for first in held {
-            for next in FactoryCall::from_site(site).into_iter().chain(
+            let calls = std::iter::once((self.file, site, None)).chain(
                 summaries
                     .immediate_calls(callee)
-                    .filter_map(FactoryCall::from_site),
-            ) {
-                if first.declaration != next.declaration {
+                    .map(|inner| (callee.file, inner, Some((self.file, site)))),
+            );
+            for (file, call, caller) in calls {
+                let Some(factory) = helpers.resolve_factory(pools.project, file, call) else {
                     continue;
+                };
+                let Some(next) = FactoryCall::from_site(call, factory.pool_argument, |arg| {
+                    Selection::argument(pools, file, call, arg, caller)
+                }) else {
+                    continue;
+                };
+                let message = if first.declaration == next.declaration {
+                    SECOND_CHECKOUT
+                } else if helpers.shared_pool(first.declaration, next.declaration) {
+                    SHARED_CHECKOUT
+                } else {
+                    continue;
+                };
+                if first.selection == Selection::Unknown || next.selection == Selection::Unknown {
+                    uncertain = Some(("unanalyzable", UNKNOWN_POOL));
+                } else if first.selection == next.selection {
+                    return Some((super::TARGET_HELD_POOL_QUERY, message));
                 }
-                if !first.has_arguments && !next.has_arguments {
-                    return Some((super::TARGET_HELD_POOL_QUERY, SECOND_CHECKOUT));
-                }
-                uncertain = Some(("unanalyzable", UNKNOWN_POOL));
             }
         }
         uncertain

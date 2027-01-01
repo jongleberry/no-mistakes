@@ -21,6 +21,7 @@ pub struct PoolId {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ArgExpr {
+    Undefined,
     Array,
     Object(FxHashMap<String, ArgExpr>),
     Local {

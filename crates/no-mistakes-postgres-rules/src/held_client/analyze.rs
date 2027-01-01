@@ -98,7 +98,7 @@ pub(super) fn collect_findings(
                 }
                 continue;
             };
-            let overlap = holder.factory_overlap(pools, site, *callee, summaries);
+            let overlap = holder.factory_overlap(pools, site, *callee, summaries, &helpers);
             let same_file = callee.file == file_id;
             let reach = Reach::call(file_id, *callee, site);
 

@@ -113,7 +113,11 @@ impl PoolResolver<'_> {
                     _ => None,
                 }
             }
-            ArgExpr::Array | ArgExpr::Object(_) | ArgExpr::Callable(_) | ArgExpr::Unknown => None,
+            ArgExpr::Array
+            | ArgExpr::Object(_)
+            | ArgExpr::Callable(_)
+            | ArgExpr::Undefined
+            | ArgExpr::Unknown => None,
         }
     }
 }

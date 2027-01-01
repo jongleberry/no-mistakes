@@ -27,15 +27,6 @@ pub(super) fn selection_changes<'a>(
     use no_mistakes_core::codebase::dependencies::graph::{EdgeKind, NodeId};
     let mut files = prepared.selection_roots(graph, changed);
     if crate::prepared_plan::javascript_dependency_framework(Some(framework)) {
-        let files = files.to_mut();
-        for path in &prepared.collected.deleted {
-            if prepared.prepared_graph_config().has_queue_diff_facts(path) && !files.contains(path)
-            {
-                files.push(path.clone());
-            }
-        }
-    }
-    if crate::prepared_plan::javascript_dependency_framework(Some(framework)) {
         for path in &prepared.changed_files {
             if prepared.package_manifest_analysis.handles(path)
                 && graph

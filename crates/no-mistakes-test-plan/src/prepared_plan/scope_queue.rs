@@ -1,4 +1,6 @@
 use super::scope::SeedScopeRequest;
+use no_mistakes_core::codebase::dependencies::extract::is_indexable;
+use no_mistakes_core::fx::PathSet;
 use no_mistakes_core::tests::TestFramework;
 use std::path::PathBuf;
 
@@ -13,8 +15,15 @@ pub(super) fn seed_explicit_queue_route_inputs(
     }
     let roles = request.config.queue_factory_roles();
     let factory_names = request.config.queues.factories.queue_names();
-    for path in &request.collected.authoritative_files {
-        if explicit_inputs.contains(path)
+    let candidates = request
+        .collected
+        .authoritative_files
+        .iter()
+        .chain(request.discovery_files.iter());
+    let mut seen: PathSet = explicit_inputs.iter().cloned().collect();
+    for path in candidates {
+        if !seen.insert(path.clone())
+            || !is_indexable(path)
             || !server_route_projects.contains_project_path(request.root, path)
             || server_route_projects.matches_seed_path(
                 request.root,

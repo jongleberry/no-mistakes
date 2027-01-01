@@ -133,7 +133,9 @@ impl<'a> QueueVisitor<'a> {
         if let Some((source, _)) = self.requires.resolve(callee) {
             return QueueLibrary::source(&source);
         }
-        if let Some(source) = self.namespace_queue_source(callee) {
+        if let Some(source) =
+            crate::extract_worker_rate_limit::namespace_worker_constructor_source(self, callee)
+        {
             return QueueLibrary::source(source);
         }
         let Expression::Identifier(id) = callee.get_inner_expression() else {

@@ -23,10 +23,19 @@ impl PreparedGraphConfig {
     pub fn set_queue_diff_facts(
         &mut self,
         facts: HashMap<PathBuf, no_mistakes_queue_engine::extract::FileFacts>,
+        failures: Vec<PathBuf>,
     ) {
         if let Some(options) = self.options.as_mut() {
             options.queue_diff_facts = facts;
+            options.queue_diff_failures = failures;
         }
+    }
+
+    #[doc(hidden)]
+    pub fn queue_diff_failures(&self) -> &[PathBuf] {
+        self.options
+            .as_ref()
+            .map_or(&[], |options| options.queue_diff_failures.as_slice())
     }
 
     #[doc(hidden)]

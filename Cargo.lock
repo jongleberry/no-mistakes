@@ -2493,6 +2493,7 @@ dependencies = [
  "no-mistakes-rule-kernel",
  "no-mistakes-testing-engine",
  "no-mistakes-ts-facts",
+ "oxc_semantic",
  "rayon",
  "regex",
  "regress",

@@ -1,16 +1,23 @@
+struct ProjectedPlanningEdges {
+    edges: Vec<Edge>,
+}
+
 fn project_queue_edges(
     inputs: &GraphEdgeBuildInputs<'_>,
     facts: Option<&dyn TsFactLookup>,
     resolver: &dyn ImportResolution,
-) -> Vec<Edge> {
+) -> ProjectedPlanningEdges {
+    let empty = ProjectedPlanningEdges {
+        edges: Vec::new(),
+    };
     let (Some(options), Some(facts)) = (inputs.config_options, facts) else {
-        return Vec::new();
+        return empty;
     };
     if !options.plan_project_queues {
-        return Vec::new();
+        return empty;
     }
     let (Some(workspace), Some(visible)) = (inputs.workspace, resolver.visible_files()) else {
-        return Vec::new();
+        return empty;
     };
     let resolver =
         crate::codebase::ts_resolver::WorkspaceFallbackResolver::new(resolver, workspace, visible);
@@ -24,13 +31,15 @@ fn project_queue_edges(
         })
         .collect();
     for (path, preimage) in &options.queue_diff_facts {
-        match files.entry(path.clone()) {
-            std::collections::hash_map::Entry::Occupied(mut entry) => {
-                merge_removed_workers(entry.get_mut(), preimage);
-            }
-            std::collections::hash_map::Entry::Vacant(entry) => {
-                entry.insert(preimage.clone());
-            }
+        if let Some(current) = files.get(path) {
+            files.insert(path.clone(), preimage_with_live_producers(preimage, current));
+        } else {
+            files.insert(path.clone(), preimage.clone());
+        }
+    }
+    for path in &options.queue_diff_failures {
+        if let Some(current) = files.get_mut(path) {
+            make_dispatch_uncertain(current);
         }
     }
     let files = files;
@@ -65,48 +74,29 @@ fn project_queue_edges(
             }
         },
     );
-    edges
+    ProjectedPlanningEdges { edges }
 }
 
-fn merge_removed_workers(
-    facts: &mut no_mistakes_queue_engine::extract::FileFacts,
-    preimage: &no_mistakes_queue_engine::extract::FileFacts,
-) {
-    for removed in &preimage.workers {
-        let Some(current) = facts
-            .workers
-            .iter_mut()
-            .find(|worker| same_worker_registration(worker, removed))
-        else {
-            facts.workers.push(removed.clone());
-            continue;
-        };
-        for job in &removed.jobs {
-            if !current.jobs.contains(job) {
-                current.jobs.push(job.clone());
-            }
-        }
-        for job in &removed.job_imports {
-            if !current.job_imports.contains(job) {
-                current.job_imports.push(job.clone());
-            }
-        }
-        current.dynamic_dispatch |= removed.dynamic_dispatch;
-        current.wildcard |= removed.wildcard;
+fn without_queue_label(node: &NodeId) -> NodeId {
+    let mut node = node.clone();
+    if let NodeId::QueueJob { queue, .. } = &mut node {
+        *queue = None;
     }
-    facts.workers.sort_by_key(|worker| worker.line);
+    node
 }
 
-fn same_worker_registration(
-    left: &no_mistakes_queue_engine::extract_model::WorkerSite,
-    right: &no_mistakes_queue_engine::extract_model::WorkerSite,
-) -> bool {
-    left.line == right.line
-        && match (&left.queue_name, &right.queue_name) {
-            (Some(left), Some(right)) => left == right,
-            (None, None) => left.queue_name_import == right.queue_name_import,
-            _ => false,
-        }
+fn edge_without_queue_labels((from, to, kind): &Edge) -> Edge {
+    (
+        without_queue_label(from),
+        without_queue_label(to),
+        kind.clone(),
+    )
+}
+
+fn has_unlabelled_queue_node(edge: &Edge) -> bool {
+    [&edge.0, &edge.1].into_iter().any(|node| {
+        matches!(node, NodeId::QueueJob { queue: None, .. })
+    })
 }
 
 fn collect_queue_edges_for_plan(
@@ -129,15 +119,25 @@ fn collect_queue_edges_for_plan(
     );
     let planning = project_queue_edges(edge_inputs, facts, resolver);
     let mut test_plan = crate::fx::FxHashSet::default();
-    if !planning.is_empty() {
+    if !planning.edges.is_empty() {
         let existing: crate::fx::FxHashSet<_> = edges.iter().cloned().collect();
-        test_plan.extend(
-            planning
-                .iter()
-                .filter(|edge| !existing.contains(*edge))
-                .cloned(),
-        );
-        edges.extend(planning);
+        // Dashboard queue nodes omit the queue label only when that job is
+        // globally unambiguous, so an unlabelled configured edge is the same
+        // edge as its labelled planning form. Labelled edges stay queue-specific.
+        let unlabelled_existing: crate::fx::FxHashSet<_> = existing
+            .iter()
+            .filter(|edge| has_unlabelled_queue_node(edge))
+            .map(edge_without_queue_labels)
+            .collect();
+        for edge in planning.edges {
+            if existing.contains(&edge)
+                || unlabelled_existing.contains(&edge_without_queue_labels(&edge))
+            {
+                continue;
+            }
+            test_plan.insert(edge.clone());
+            edges.push(edge);
+        }
     }
     (edges, test_plan)
 }

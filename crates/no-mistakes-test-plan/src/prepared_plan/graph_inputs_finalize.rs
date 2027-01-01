@@ -141,7 +141,7 @@ pub(super) fn finalize_resolver_and_config(
             test_filter.clone(),
         )?
         .with_test_plan_queue_edges(automatic_queue_evidence);
-    super::queue_diff_facts::apply(collected, sources, config, &mut prepared_graph_config);
+    super::queue_diff_facts::apply(root, collected, sources, config, &mut prepared_graph_config);
     prepared_test_projects.reresolve_vitest_setups(
         root,
         &tsconfig_catalog,

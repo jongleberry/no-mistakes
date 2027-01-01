@@ -40,6 +40,7 @@ no-mistakes-playwright.workspace = true
 no-mistakes-rule-kernel.workspace = true
 no-mistakes-testing-engine.workspace = true
 no-mistakes-ts-facts.workspace = true
+oxc_semantic = "0.164.0"
 rayon = "1.10"
 regex = "1"
 regress = "0.12"

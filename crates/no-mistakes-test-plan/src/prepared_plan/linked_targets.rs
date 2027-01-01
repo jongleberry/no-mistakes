@@ -79,14 +79,24 @@ impl PreparedTestPlanRequest {
         graph: &DepGraph,
         changed: &'a [PathBuf],
     ) -> Cow<'a, [PathBuf]> {
-        if self.linked_targets.aliases.is_empty() {
+        let queue_preimage_roots = self
+            .collected
+            .deleted
+            .iter()
+            .filter(|path| {
+                self.prepared_graph_config().has_queue_diff_facts(path) && !changed.contains(path)
+            })
+            .cloned()
+            .collect::<Vec<_>>();
+        if self.linked_targets.aliases.is_empty() && queue_preimage_roots.is_empty() {
             return Cow::Borrowed(changed);
         }
-        let roots = changed
+        let mut roots: Vec<_> = changed
             .iter()
             .filter(|path| !self.only_python_reads(graph, path))
             .cloned()
             .collect();
+        roots.extend(queue_preimage_roots);
         Cow::Owned(roots)
     }
 

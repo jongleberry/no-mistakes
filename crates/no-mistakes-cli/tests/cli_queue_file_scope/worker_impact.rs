@@ -22,8 +22,16 @@ fn plan(root: &Path, runner: &str, changed: &str) -> Value {
 }
 
 fn diff_plan(root: &Path, diff: &str) -> Value {
-    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-        .args(["--lock-timeout", "0", "tests", "plan", "vitest"])
+    diff_plan_runner(root, diff, Some("vitest"))
+}
+
+fn diff_plan_runner(root: &Path, diff: &str, runner: Option<&str>) -> Value {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
+    command.args(["--lock-timeout", "0", "tests", "plan"]);
+    if let Some(runner) = runner {
+        command.arg(runner);
+    }
+    let output = command
         .args(["--full-suite-threshold=off", "--root"])
         .arg(root)
         .args(["--diff-stdin", "--format", "json"])
@@ -59,6 +67,7 @@ fn glide_worker_impact_selects_enqueue_tests_precisely() {
         ],
     );
     assert_vitest_plan("src/beta-worker.ts", &["src/beta.test.ts"]);
+    assert_vitest_plan("src/namespace-worker.ts", &["src/flow.test.ts"]);
 
     let report = plan(&fixture(), "vitest", "src/own-worker.ts");
     let reason = report["selected_tests"]
@@ -133,6 +142,12 @@ fn glide_worker_impact_enters_impacted_checks_test_selection() {
 }
 
 #[test]
+fn glide_processor_dependency_reaches_a_playwright_test_through_an_unchanged_worker() {
+    let report = plan(&fixture(), "playwright", "src/http-helper.ts");
+    assert_eq!(planned_tests(&report), ["e2e/enqueue.spec.ts"], "{report}");
+}
+
+#[test]
 fn bullmq_worker_impact_remains_unselected_without_queue_configuration() {
     let report = plan(&fixture(), "vitest", "src/bullmq-worker.ts");
     assert_eq!(planned_tests(&report), Vec::<&str>::new(), "{report}");
@@ -145,11 +160,69 @@ fn removed_dispatch_in_a_diff_keeps_the_removed_jobs_tests() {
 }
 
 #[test]
+fn stale_diff_context_still_keeps_visible_removed_dispatch() {
+    let copy = crate::saved_fixture::materialize_path(&fixture());
+    let worker = copy.path().join("src/dispatch-worker.ts");
+    let source = std::fs::read_to_string(&worker).unwrap();
+    std::fs::write(
+        &worker,
+        source.replacen(
+            "import { Worker } from \"glide-mq\";",
+            "import { Worker } from \"glide-mq\"; // checkout edit",
+            1,
+        ),
+    )
+    .unwrap();
+    let report = diff_plan(copy.path(), "dispatch-worker.diff");
+    assert_eq!(planned_tests(&report), ["src/legacy.test.ts"], "{report}");
+}
+
+#[test]
+fn processor_only_diff_preimage_keeps_the_removed_jobs_tests() {
+    let report = diff_plan(&fixture(), "legacy-imported-processor.diff");
+    assert_eq!(
+        planned_tests(&report),
+        ["src/processor-legacy.test.ts"],
+        "{report}"
+    );
+}
+
+#[test]
 fn deleted_worker_diff_keeps_its_enqueue_tests() {
     let copy = crate::saved_fixture::materialize_path(&fixture());
     std::fs::remove_file(copy.path().join("src/deleted-worker.ts")).unwrap();
     let report = diff_plan(copy.path(), "deleted-worker.diff");
     assert_eq!(planned_tests(&report), ["src/deleted.test.ts"], "{report}");
+}
+
+#[test]
+fn deleted_worker_diff_keeps_its_enqueue_tests_without_a_runner() {
+    let copy = crate::saved_fixture::materialize_path(&fixture());
+    std::fs::remove_file(copy.path().join("src/deleted-worker.ts")).unwrap();
+    let report = diff_plan_runner(copy.path(), "deleted-worker.diff", None);
+    assert_eq!(planned_tests(&report), ["src/deleted.test.ts"], "{report}");
+}
+
+#[test]
+fn deleted_commonjs_worker_diff_keeps_its_enqueue_tests() {
+    let copy = crate::saved_fixture::materialize_path(&fixture());
+    std::fs::remove_file(copy.path().join("src/commonjs-deleted-worker.js")).unwrap();
+    let report = diff_plan(copy.path(), "commonjs-deleted-worker.diff");
+    assert_eq!(
+        planned_tests(&report),
+        ["src/commonjs-deleted.test.ts"],
+        "{report}"
+    );
+}
+
+#[test]
+fn imported_queue_name_preimage_keeps_its_enqueue_tests() {
+    let report = diff_plan(&fixture(), "imported-queue-worker.diff");
+    assert_eq!(
+        planned_tests(&report),
+        ["src/imported-queue.test.ts"],
+        "{report}"
+    );
 }
 
 #[test]

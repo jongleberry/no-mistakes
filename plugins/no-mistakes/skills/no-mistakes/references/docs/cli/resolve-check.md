@@ -143,15 +143,22 @@ specifier:
 | A package that is not installed, but is a dependency in a `package.json` above the file and inside `--root` | `external` |
 | Anything else | `unresolved` |
 
-In `bundler`, `node16` and `nodenext` modes, a runtime subpath hidden by the nearest
-installed package’s `exports` is `unresolved`, even if the file exists on disk.
-For a mapped subpath the check looks for the target named by `exports`.
-Without an export map the file at the path itself can satisfy the check. A wildcard key such as `"./*": "./src/*.ts"` is filled in
-first. An `exports` target that cannot be read, such as an array, is not judged, and
-neither is a package with `typesVersions` or with a `package.json` that cannot be read:
-these paths are `external`. The default `--root` is the current folder, so a
-`package.json` above it is not read. A deleted `src/events.ts` behind `"*": ["./src/*"]`
-is not reported, because the import loads the builtin `events`.
+In `bundler`, `node16` and `nodenext` modes, a subpath hidden by the nearest
+installed package’s `exports`, mapped to missing files (including wildcard
+entries), or absent on disk in an installed package without `exports` is
+`unresolved`, even if an unexported file exists on disk. For erased and
+type-only imports, matching `@types` packages are checked before reporting
+the subpath `unresolved`. For a mapped subpath the check looks for the target
+named by `exports`. Without an export map the file at the path itself can
+satisfy the check, walking outer `node_modules` copies if the nearer one lacks
+it. A wildcard key such as `"./*": "./src/*.ts"` is filled in first. An
+`exports` target that cannot be read, such as an array, is not judged, and
+neither is a package with `typesVersions` (without `exports`) or with a
+`package.json` that cannot be read: these paths are `external`. Node and Bun
+builtins stay `external` even when a package of the same name is installed.
+The default `--root` is the current folder, so a `package.json` above it is not
+read. A deleted `src/events.ts` behind `"*": ["./src/*"]` is not reported,
+because the import loads the builtin `events`.
 
 A module that only `declare module` or a bundler plugin provides is still `unresolved`
 under a catch-all mapping. Without a matching alias, the modern modes still check

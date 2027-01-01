@@ -11,6 +11,8 @@ mod context;
 mod exports;
 #[path = "package_installed.rs"]
 mod installed_package;
+#[path = "package_installed_subpath.rs"]
+mod installed_package_subpath;
 #[path = "package_mode.rs"]
 mod mode;
 #[path = "package_name.rs"]

@@ -87,8 +87,7 @@ pub(super) fn classify(
         } else {
             Status::Unresolved
         }
-    } else if (!erased
-        && resolver.rejects_runtime_subpath(specifier, importer.file, importer.sources))
+    } else if resolver.rejects_installed_subpath(specifier, erased, importer.file, importer.sources)
         || (resolver.matches_alias(specifier)
             && !is_provided_without_alias(specifier, importer.file, workspace, importer.sources))
     {

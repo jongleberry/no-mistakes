@@ -49,10 +49,15 @@ It follows TypeScript, so that a reported import is one to fix. A path alias tha
 matches every name does not make packages and builtins missing, and an import that
 TypeScript removes from the output needs no runtime file.
 
-A runtime import of `widget/internal` fails when the nearest installed package
-hides that subpath with `exports` in `bundler`, `node16` or `nodenext` mode. A
-file on disk cannot override the package boundary. Legacy `node` mode keeps
-treating the bare import as external when no alias matches.
+An import of `widget/internal` fails when the nearest installed package hides
+that subpath with `exports`, maps it to missing target files (including wildcard
+entries), or lacks both `exports` and matching files on disk in `bundler`,
+`node16` or `nodenext` mode. Erased and type-only imports also check matching
+`@types` packages before failing. A file on disk cannot override a package's
+`exports` boundary. Node and Bun builtins stay `external`, and packages with
+`typesVersions` (without `exports`) or unreadable manifests stay `external`.
+Legacy `node` mode keeps treating the bare import as external when no alias
+matches.
 
 When a missing TypeScript base config could decide the resolution mode, the
 check leaves the mode unknown. For example, it cannot assume that an import

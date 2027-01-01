@@ -224,3 +224,51 @@ fn nested_entries_must_exist_and_export_stars_can_match_empty_text() {
         ]
     );
 }
+
+#[test]
+fn installed_package_subpaths_cover_erased_wildcards_and_missing_exports() {
+    let root = fixture("resolve-check-installed-subpaths");
+    let run_check = |file: &str, tsconfig: Option<&str>| {
+        let mut args = vec![
+            "resolve-check",
+            file,
+            "--root",
+            root.to_str().expect("utf8 root"),
+            "--format",
+            "json",
+        ];
+        if let Some(cfg) = tsconfig {
+            args.extend(["--tsconfig", cfg]);
+        }
+        let output = run(&args);
+        let report: Value = serde_json::from_slice(&output.stdout).expect("resolve-check JSON");
+        (output.status.code(), report)
+    };
+
+    let (code, valid) = run_check("app/valid.ts", None);
+    assert_eq!(code, Some(0), "{valid}");
+    assert_eq!(valid["allResolve"], true, "{valid}");
+    assert_eq!(valid["unresolved"], json!([]));
+
+    let (code, broken) = run_check("app/broken.ts", None);
+    assert_eq!(code, Some(1), "{broken}");
+    assert_eq!(
+        broken["unresolved"],
+        json!([
+            "canvas-kit/missing",
+            "canvas-kit/elided",
+            "canvas-kit/reexported",
+            "canvas-kit/internal.js",
+            "glyph-pack/icons/missing.css",
+            "prism-ui/beta",
+            "prism-ui/missing",
+            "ledger-sdk/missing",
+            "split-kit/missing",
+            "ledger-sdk/missing-dyn",
+        ])
+    );
+
+    let (code, legacy) = run_check("app/broken.ts", Some("tsconfig.legacy.json"));
+    assert_eq!(code, Some(0), "{legacy}");
+    assert_eq!(legacy["allResolve"], true, "{legacy}");
+}

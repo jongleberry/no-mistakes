@@ -85,6 +85,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/cases.mts",
+          "import": "dependent",
+          "line": 53,
+          "message": "This call opens a second transaction on the same configured pool while the first is held. Pass the existing transaction handle or finish the first transaction before this call.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await dependent(shared)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/cases.mts",
+          "import": "dependent",
+          "line": 55,
+          "message": "This call opens a second transaction on the same configured pool while the first is held. Pass the existing transaction handle or finish the first transaction before this call.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await dependent(shared, undefined)",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/cases.mts",
           "import": "different",
           "line": 11,
           "message": "The explicit pool may be the configured default. Pass the same pool explicitly to both factories or finish the first transaction before this call.",

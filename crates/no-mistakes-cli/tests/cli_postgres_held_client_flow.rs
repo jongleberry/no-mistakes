@@ -382,7 +382,7 @@ fn postgres_held_client_pool_argument_default_json_matches_snapshot() {
         &[],
     );
     let rules = reports["defaults"]["report"]["rules"].as_array().unwrap();
-    assert_eq!(rules.len(), 19);
+    assert_eq!(rules.len(), 21);
     assert_eq!(
         rules
             .iter()

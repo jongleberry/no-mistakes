@@ -1,3 +1,4 @@
+import type { Pool } from 'pg'
 import { beginBoundedTransaction as bounded, shared, other } from './db.mts'
 
 export async function omitted() {
@@ -18,4 +19,8 @@ export async function different() {
 
 export async function forwarded(pool: unknown) {
   await using inner = await bounded(5, pool)
+}
+
+export function dependent(source: Pool, pool = source) {
+  return bounded(5, pool)
 }

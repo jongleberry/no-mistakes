@@ -5,6 +5,24 @@
 The inventory lists routes the analyzer can identify from server registrations.
 It makes the exposed endpoint surface available for review.
 
+Next.js App Router metadata files found by the existing Next.js app discovery
+also contribute GET routes. Root `robots` and `manifest` modules map to
+`/robots.txt` and `/manifest.webmanifest`; static root files keep their
+literal filenames. `sitemap` maps to `sitemap.xml`. Generated `icon`, `apple-icon`,
+`opengraph-image`, and `twitter-image` modules, their static image files, and
+static `opengraph-video` files map inside their route segment. Generated
+`.js`, `.jsx`, `.ts`, and `.tsx` modules use Next.js public output names,
+while static metadata files keep their literal filenames. Route groups,
+parallel segments and dynamic segments follow the same route normalization as
+pages, including Next.js route-group and parallel-route hash suffixes and `-`
+placeholders where Next.js uses them. A metadata file outside the app route root adds no route. When
+`generateSitemaps`, `generateImageMetadata`, or the app's `basePath` hides the
+public address, the inventory omits that route and emits an unanalyzable
+metadata diagnostic instead of guessing. This includes generators forwarded
+through local `export *` chains and stars whose targets cannot be verified from
+prepared facts. A namespace export or a verified star without a generator
+leaves the normal address intact.
+
 Spring and Symfony routes include the class prefix and declared HTTP methods.
 For example, a Spring `@RequestMapping(path = "/bins", method = RequestMethod.POST)`
 under `/shop` contributes `POST /shop/bins`. Both frameworks warn when a class

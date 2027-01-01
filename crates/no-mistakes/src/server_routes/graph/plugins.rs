@@ -1,4 +1,5 @@
 use super::{relative_string, Diagnostic, FileFacts, Severity};
+use crate::server_routes::model::FileFactsMap;
 use crate::server_routes::{mounts::ResolvedMount, normalize::join_paths_for_matching};
 use no_mistakes_ts_analysis::server_routes_extract::model::{
     PluginMount, PluginScope, UNRESOLVED_RECEIVER, UNRESOLVED_REGISTER,
@@ -15,7 +16,7 @@ pub(super) struct Registration {
 // Visit each bound registration once. An imported plugin in turn establishes
 // ownership of its deferred registrations, even when imports form cycles.
 pub(super) fn registrations(
-    files: &HashMap<PathBuf, FileFacts>,
+    files: &FileFactsMap,
     mut targets: HashMap<(PathBuf, usize), super::plugin_exports::Target>,
     owned: &mut HashSet<(PathBuf, String)>,
     mut unresolved: impl FnMut(&Path, &PluginMount),
@@ -58,7 +59,7 @@ pub(super) fn registrations(
 
 pub(super) fn mount(
     root: &Path,
-    facts: &HashMap<PathBuf, FileFacts>,
+    facts: &FileFactsMap,
     registrations: Vec<Registration>,
     mounts: &mut Vec<ResolvedMount>,
     diagnostics: &mut Vec<Diagnostic>,

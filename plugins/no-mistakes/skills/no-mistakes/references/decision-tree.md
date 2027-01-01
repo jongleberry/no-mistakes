@@ -37,7 +37,7 @@ What are you trying to find?
 │   └─ no-mistakes dependents <file> --relationship trpc
 │
 ├─ Server route extraction / related files
-│   └─ no-mistakes server routes  (Express/Hono/Fastify/Koa/NestJS, language HTTP, Remix file routes)
+│   └─ no-mistakes server routes  (Express/Hono/Fastify/Koa/NestJS, language HTTP, Next.js metadata, Remix file routes)
 │   └─ no-mistakes server related <file> [--direction deps|dependents|both]
 │   └─ no-mistakes server edges [file] [--depth N]
 │

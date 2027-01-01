@@ -55,6 +55,7 @@ fn route_ref_facts_configured(options: &GraphConfigOptions) -> bool {
     route_backend_facts_configured(options)
         || !options.route.frontend_root.is_empty()
         || options.project_route_globset.is_some()
+        || options.next_metadata_active
         || (has_native_http_routes(options)
             && (!options.route.backend_prefixes.is_empty()
                 || !options.route.backend_exact_paths.is_empty()

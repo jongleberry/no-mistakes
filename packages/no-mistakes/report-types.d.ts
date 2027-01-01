@@ -193,6 +193,7 @@ export type ServerRouteFramework =
   | "koa-path-match"
   | "koa-router"
   | "nestjs"
+  | "nextjs"
   | "heuristic"
   | "remix"
   | "tanstack-start";

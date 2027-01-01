@@ -1,0 +1,6 @@
+tests:
+  playwright:
+    frontendRoot: app
+    projects:
+      chromium:
+        include: ['e2e/**/*.spec.ts']

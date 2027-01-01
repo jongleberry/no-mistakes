@@ -89,6 +89,8 @@ fn configured_project_routes_reuse_prepared_server_facts() {
         crate::codebase::ts_resolver::load_tsconfig(&root.join("tsconfig.json")).unwrap();
     let all_files = GraphFiles::discover(&root).all().to_vec();
     let options = graph_config_options(&root).unwrap();
+    assert!(options.next_metadata_apps.is_empty());
+    assert!(!options.next_metadata_active);
     let route_globset = options.project_route_globset.as_ref().unwrap();
     let plan = GraphBuildPlan {
         routes: true,
@@ -120,7 +122,9 @@ fn configured_project_routes_reuse_prepared_server_facts() {
         all_files: &all_files,
         tsconfig: &tsconfig,
         tsconfig_catalog: None,
-        route_globset,
+        route_globset: Some(route_globset),
+        metadata_apps: &options.next_metadata_apps,
+        metadata_active: options.next_metadata_active,
         facts: Some(&facts),
         test_filter: options.test_filter.as_ref(),
         session: &session,
@@ -172,7 +176,9 @@ fn prepared_project_route_facts_preserve_imported_mounts_and_test_exclusions() {
         all_files: &all_files,
         tsconfig: &tsconfig,
         tsconfig_catalog: None,
-        route_globset,
+        route_globset: Some(route_globset),
+        metadata_apps: &options.next_metadata_apps,
+        metadata_active: options.next_metadata_active,
         facts: Some(&facts),
         test_filter: options.test_filter.as_ref(),
         session: &session,
@@ -233,7 +239,9 @@ fn workspace_project_routes_resolve_mount_aliases_with_the_owning_tsconfig() {
         all_files: &all_files,
         tsconfig: &tsconfig,
         tsconfig_catalog: Some(&tsconfig_catalog),
-        route_globset: options.project_route_globset.as_ref().unwrap(),
+        route_globset: options.project_route_globset.as_ref(),
+        metadata_apps: &options.next_metadata_apps,
+        metadata_active: options.next_metadata_active,
         facts: Some(facts),
         test_filter: options.test_filter.as_ref(),
         session: &session,
@@ -276,7 +284,9 @@ fn project_route_defs_preserve_optional_and_catchall_patterns() {
         all_files: &all_files,
         tsconfig: &tsconfig,
         tsconfig_catalog: None,
-        route_globset: options.project_route_globset.as_ref().unwrap(),
+        route_globset: options.project_route_globset.as_ref(),
+        metadata_apps: &options.next_metadata_apps,
+        metadata_active: options.next_metadata_active,
         facts: Some(&facts),
         test_filter: options.test_filter.as_ref(),
         session: &session,

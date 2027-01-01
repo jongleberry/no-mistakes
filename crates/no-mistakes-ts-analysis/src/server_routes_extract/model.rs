@@ -17,6 +17,7 @@ pub enum Framework {
     KoaPathMatch,
     KoaRouter,
     Nestjs,
+    Nextjs,
     Heuristic,
     Remix,
     TanstackStart,

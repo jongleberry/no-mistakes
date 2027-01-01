@@ -1,5 +1,6 @@
-use super::{FileFacts, HashMap, ImportResolution, Path, PathBuf, ResolvedMount, RouteSite};
+use super::{FileFacts, ImportResolution, Path, PathBuf, ResolvedMount, RouteSite};
 use crate::server_routes::hono_imports::{resolve_export, ImportIndex};
+use crate::server_routes::model::FileFactsMap;
 use crate::server_routes::{
     source::relative_string,
     types::{Diagnostic, Severity},
@@ -10,7 +11,7 @@ use no_mistakes_ts_analysis::server_routes_extract::model::{ExpressMount, HonoEx
 fn imported_path<'a>(
     path: &'a Path,
     local: &str,
-    facts: &'a HashMap<PathBuf, FileFacts>,
+    facts: &'a FileFactsMap,
     imports: &mut ImportIndex<'a>,
     resolver: &dyn ImportResolution,
 ) -> Option<String> {
@@ -26,7 +27,7 @@ pub(in crate::server_routes) fn routes<'a>(
     root: &Path,
     path: &'a Path,
     file: &'a FileFacts,
-    facts: &'a HashMap<PathBuf, FileFacts>,
+    facts: &'a FileFactsMap,
     imports: &mut ImportIndex<'a>,
     resolver: &dyn ImportResolution,
     diagnostics: &mut Vec<Diagnostic>,
@@ -62,7 +63,7 @@ fn child<'a>(
     path: &'a Path,
     local: &'a str,
     factory: bool,
-    facts: &'a HashMap<PathBuf, FileFacts>,
+    facts: &'a FileFactsMap,
     imports: &mut ImportIndex<'a>,
     resolver: &dyn ImportResolution,
 ) -> Option<Child<'a>> {
@@ -115,7 +116,7 @@ fn child<'a>(
 
 pub(super) fn resolve_mount<'a>(
     (path, mount, site): (&'a PathBuf, &'a MountSite, &'a ExpressMount),
-    facts: &'a HashMap<PathBuf, FileFacts>,
+    facts: &'a FileFactsMap,
     imports: &mut ImportIndex<'a>,
     resolver: &dyn ImportResolution,
     mounts: &mut Vec<ResolvedMount>,

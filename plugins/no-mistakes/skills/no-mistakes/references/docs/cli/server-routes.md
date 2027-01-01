@@ -6,6 +6,18 @@ forms, Symfony, Rust, ASP.NET, Spring Java/Kotlin, Phoenix verb literals and
 `resources` macros) and Remix file-based route modules under `type: remix` project roots
 (`app/routes/users.$id.tsx` → `/users/:id`). Remix is not a Playwright
 frontend app: this index does not change Next.js coverage or fetches.
+Next.js App Router metadata files found by the existing app discovery
+contribute GET routes under framework `nextjs`. Generated `robots`,
+`manifest`, `sitemap`, icon, and image modules use Next.js public output
+names, including route-group and parallel-route hash suffixes and `-`
+placeholders where Next.js uses them; static metadata files keep their
+literal filenames. A metadata file outside the app route root adds no route.
+Runtime-generated sitemap or image ids and an unreadable `basePath` omit the
+route with a diagnostic. Follow local runtime `export *` chains when checking
+an omitted metadata route. A missing or external star target also causes
+omission because the generator cannot be ruled out. Type-only stars and
+`export * as name` do not forward generators.
+
 TanStack Start server routes registered with
 `createFileRoute("/api/...")({ server: { handlers: { ... } } })` (including
 `({ createHandlers }) => createHandlers({ ... })`) and

@@ -5,7 +5,7 @@ use crate::codebase::lang_frontends::{
 use crate::codebase::testing_analysis::test_filter::TestFileFilter;
 use crate::config::v2::ConfigView;
 use crate::server_routes::graph::{build_filter, PreparedServerAnalysis};
-use crate::server_routes::model::{FileFacts, RouteSite};
+use crate::server_routes::model::{FileFactsMap, RouteSite};
 use crate::server_routes::types::Framework;
 use globset::GlobSet;
 use std::collections::HashMap;
@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 mod native;
 pub(crate) fn merge_language_route_facts_with_calls(
     prepared: &PreparedServerAnalysis,
-    facts: &mut HashMap<PathBuf, FileFacts>,
+    facts: &mut FileFactsMap,
     mut native_calls: Option<&mut HashMap<PathBuf, Vec<NativeHttpCallFact>>>,
     cli_filter: Option<&GlobSet>,
 ) {
@@ -40,7 +40,7 @@ pub(crate) fn merge_language_route_facts_with_calls(
 
 fn merge_configured_lang_routes(
     prepared: &PreparedServerAnalysis,
-    facts: &mut HashMap<PathBuf, FileFacts>,
+    facts: &mut FileFactsMap,
     mut native_calls: Option<&mut HashMap<PathBuf, Vec<NativeHttpCallFact>>>,
     cli_filter: Option<&GlobSet>,
     config: &crate::config::v2::NoMistakesConfig,
@@ -111,7 +111,7 @@ fn merge_http_clients(
     path: &Path,
     calls: &[String],
     call_facts: &[NativeHttpCallFact],
-    facts: &mut HashMap<PathBuf, FileFacts>,
+    facts: &mut FileFactsMap,
     native_calls: Option<&mut HashMap<PathBuf, Vec<NativeHttpCallFact>>>,
     cli_filter: Option<&GlobSet>,
     test_filter: Option<&TestFileFilter>,
@@ -143,7 +143,7 @@ fn merge_http_clients(
 fn merge_file_routes(
     root: &Path,
     file: &LangFileFacts,
-    facts: &mut HashMap<PathBuf, FileFacts>,
+    facts: &mut FileFactsMap,
     cli_filter: Option<&GlobSet>,
     config_route_filter: Option<&GlobSet>,
     test_filter: Option<&TestFileFilter>,

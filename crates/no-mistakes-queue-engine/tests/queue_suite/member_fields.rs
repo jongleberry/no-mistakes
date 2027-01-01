@@ -42,7 +42,7 @@ fn member_fields_follow_owners_and_barrels() {
         .filter(|d| d.message == "dynamic or unresolved queue producer")
         .map(|d| (d.file.as_str(), d.line))
         .collect::<Vec<_>>();
-    unknown.sort();
+    unknown.sort_unstable();
     assert_eq!(unknown, [("src/other.ts", 10), ("src/use.ts", 8)]);
     assert!(
         !report

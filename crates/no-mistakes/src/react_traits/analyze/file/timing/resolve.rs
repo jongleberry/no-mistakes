@@ -95,7 +95,7 @@ impl Timing<'_> {
         }
     }
 
-    fn value(
+    pub(super) fn value(
         &self,
         expr: &Expression<'_>,
         owner: Span,
@@ -111,17 +111,14 @@ impl Timing<'_> {
             Expression::Identifier(id) => {
                 self.lookup(id.name.as_str(), id.span, owner, args, depth)
             }
-            Expression::StaticMemberExpression(member) => {
-                let name = member.property.name.as_str();
-                if matches!(member.object, Expression::ThisExpression(_)) {
-                    return self.methods.iter().find_map(|(class, key, method)| {
-                        (class.contains_inclusive(owner) && key == name).then_some(*method)
-                    });
-                }
-                let object = self.value(&member.object, owner, args, depth + 1)?;
-                let value = self.members.get(&object)?.get(name)?;
-                self.value(value, owner, args, depth + 1)
-            }
+            Expression::NewExpression(new) => Some(new.span),
+            Expression::StaticMemberExpression(member) => self.instance_member(
+                &member.object,
+                member.property.name.as_str(),
+                owner,
+                args,
+                depth,
+            ),
             Expression::CallExpression(call) => {
                 if crate::react_traits::analyze::components::react_callee_name(&call.callee)
                     == Some("useCallback")

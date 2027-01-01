@@ -1,5 +1,5 @@
+use super::hooks::callback;
 use super::Timing;
-use crate::react_traits::analyze::components::react_callee_name;
 use oxc_ast::ast::Expression;
 use oxc_span::Span;
 use std::collections::HashSet;
@@ -9,43 +9,6 @@ pub(in super::super) enum When {
     Deferred,
     Unknown,
     Render,
-}
-
-fn callback(
-    callee: &Expression<'_>,
-    index: usize,
-    event: bool,
-    promise: bool,
-    array: bool,
-) -> When {
-    use When::{Deferred, Render, Unknown};
-    match react_callee_name(callee) {
-        Some("useMemo" | "useState") if index == 0 => Render,
-        Some(
-            "useEffect"
-            | "useLayoutEffect"
-            | "useInsertionEffect"
-            | "useCallback"
-            | "useRef"
-            | "setTimeout"
-            | "setInterval"
-            | "queueMicrotask"
-            | "requestAnimationFrame",
-        ) => Deferred,
-        _ => match callee
-            .as_member_expression()
-            .and_then(|m| m.static_property_name())
-            .and_then(|s| s.as_str())
-        {
-            Some(
-                "map" | "filter" | "forEach" | "reduce" | "some" | "every" | "find" | "flatMap",
-            ) if index == 0 && array => Render,
-            Some("handleSubmit") if event => Deferred,
-            Some("then" | "catch" | "finally") if promise => Deferred,
-            Some("addEventListener" | "setTimeout" | "setInterval") => Deferred,
-            _ => Unknown,
-        },
-    }
 }
 
 impl Timing<'_> {
@@ -61,7 +24,7 @@ impl Timing<'_> {
     /// Track the actual callback arguments separately for each helper invocation.
     /// A deferred path explains a use but cannot override an eager or uncertain one.
     pub(in super::super) fn when(&self, component: Span, fetch: Span) -> When {
-        use When::{Deferred, Render, Unknown};
+        use When::{Deferred, Render};
         let Some(target) = self.owner(fetch) else {
             return if component.contains_inclusive(fetch) {
                 Render
@@ -69,6 +32,15 @@ impl Timing<'_> {
                 Deferred
             };
         };
+        self.trace(component, Some(target))
+    }
+
+    pub(in super::super) fn missing_instance_call(&self, component: Span) -> bool {
+        !self.instances.sites.is_empty() && self.trace(component, None) == When::Unknown
+    }
+
+    fn trace(&self, component: Span, target: Option<Span>) -> When {
+        use When::{Deferred, Render, Unknown};
         let root = if self.renders.contains_key(&component) {
             component
         } else if let Some(root) = self
@@ -78,7 +50,7 @@ impl Timing<'_> {
         {
             *root
         } else {
-            return if component.contains_inclusive(fetch) {
+            return if target.is_some_and(|span| component.contains_inclusive(span)) {
                 Unknown
             } else {
                 Deferred
@@ -95,7 +67,7 @@ impl Timing<'_> {
                 pending.extend(methods.iter().map(|method| (*method, args.clone(), when)));
                 continue;
             }
-            if owner == target {
+            if Some(owner) == target {
                 if when == Render {
                     return Render;
                 }
@@ -131,7 +103,7 @@ impl Timing<'_> {
                 {
                     // The file visitor already resolves direct module calls with
                     // semantic scope, defaults, generator and mutation checks.
-                    if !component.contains_inclusive(target)
+                    if target.is_some_and(|span| !component.contains_inclusive(span))
                         && self.parents[&owner].is_none()
                         && component.contains_inclusive(owner)
                         && matches!(callee, Expression::Identifier(id) if self.bindings.get(&(None,id.name.as_str()))==Some(&local))
@@ -162,6 +134,9 @@ impl Timing<'_> {
                     continue;
                 }
                 if when != Deferred {
+                    if target.is_none() && self.missing_dispatch(callee, owner, &mut captured) {
+                        return Unknown;
+                    }
                     self.lost(callee, owner, &args, &mut pending);
                 }
                 let promise = matches!(callee, Expression::StaticMemberExpression(m)
@@ -184,6 +159,9 @@ impl Timing<'_> {
                 }
             }
         }
+        let Some(target) = target else {
+            return Deferred;
+        };
         reached.unwrap_or_else(|| {
             // Reached class values already propagated their timing to both methods.
             let nested = self

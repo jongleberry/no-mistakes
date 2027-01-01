@@ -26,6 +26,8 @@ impl Timing<'_> {
                 } else {
                     pending.push((class, captured, when.min(When::Unknown)));
                 }
+            } else if when != When::Deferred {
+                self.lost(callee, owner, args, pending);
             }
         }
     }
@@ -40,7 +42,14 @@ impl Timing<'_> {
     ) {
         let mut captured = args.clone();
         if let Some(span) = self.resolve(expr, owner, &mut captured) {
-            pending.push((span, captured, when));
+            // An opaque consumer may invoke render. A known helper instead
+            // binds the instance to its parameter and follows actual calls.
+            let target = if when == When::Unknown {
+                self.instance_class(span, &mut captured, 0).unwrap_or(span)
+            } else {
+                span
+            };
+            pending.push((target, captured, when));
         } else if when != When::Deferred {
             self.lost(expr, owner, args, pending);
         }

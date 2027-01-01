@@ -13,6 +13,7 @@ use std::collections::{HashMap, HashSet};
 mod evidence;
 mod fields;
 mod hooks;
+mod instance;
 mod reach;
 mod resolve;
 mod trace;
@@ -41,6 +42,7 @@ pub(super) struct Timing<'a> {
     defaults: HashMap<(Span, usize), &'a Expression<'a>>,
     returns: HashMap<Span, Vec<&'a Expression<'a>>>,
     initializers: HashMap<Span, &'a Expression<'a>>,
+    instances: instance::Instances<'a>,
     class: Option<Span>,
     methods: Vec<(Span, String, Span)>,
     members: HashMap<Span, HashMap<String, &'a Expression<'a>>>,
@@ -85,7 +87,7 @@ impl<'a> Visit<'a> for Timing<'a> {
 
     fn visit_class(&mut self, class: &Class<'a>) {
         self.register_class(self.alloc(class));
-        self.register_fields(class);
+        self.register_fields(self.alloc(class));
         let outer = self.class.replace(class.span);
         walk::walk_class(self, class);
         self.class = outer;
@@ -174,13 +176,7 @@ impl<'a> Visit<'a> for Timing<'a> {
                 self.executors.entry(owner).or_default().push(executor);
             }
         }
-        if let Some(owner) = self.owner {
-            self.handled(&expr.callee);
-            self.constructions
-                .entry(owner)
-                .or_default()
-                .push(&expr.callee);
-        }
+        self.record_new(expr);
         walk::walk_new_expression(self, expr);
     }
 

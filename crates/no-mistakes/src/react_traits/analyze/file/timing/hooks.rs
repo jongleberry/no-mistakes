@@ -1,10 +1,11 @@
 //! Memo and lazy state initializers run now. Their results and the value
 //! stored in a ref run only when a consumer invokes them.
-use super::Timing;
+use super::{Timing, When};
 use crate::react_traits::analyze::components::react_callee_name;
 use oxc_ast::ast::{
     ArrayPatternElement, BindingPattern, CallExpression, Expression, VariableDeclarator,
 };
+use oxc_span::GetSpan;
 
 impl<'a> Timing<'a> {
     pub(super) fn state_binding(&mut self, decl: &'a VariableDeclarator<'a>) {
@@ -46,4 +47,40 @@ impl<'a> Timing<'a> {
         None
     }
 }
-use oxc_span::GetSpan;
+
+pub(super) fn callback(
+    callee: &Expression<'_>,
+    index: usize,
+    event: bool,
+    promise: bool,
+    array: bool,
+) -> When {
+    use When::{Deferred, Render, Unknown};
+    match react_callee_name(callee) {
+        Some("useMemo" | "useState") if index == 0 => Render,
+        Some(
+            "useEffect"
+            | "useLayoutEffect"
+            | "useInsertionEffect"
+            | "useCallback"
+            | "useRef"
+            | "setTimeout"
+            | "setInterval"
+            | "queueMicrotask"
+            | "requestAnimationFrame",
+        ) => Deferred,
+        _ => match callee
+            .as_member_expression()
+            .and_then(|m| m.static_property_name())
+            .and_then(|s| s.as_str())
+        {
+            Some(
+                "map" | "filter" | "forEach" | "reduce" | "some" | "every" | "find" | "flatMap",
+            ) if index == 0 && array => Render,
+            Some("handleSubmit") if event => Deferred,
+            Some("then" | "catch" | "finally") if promise => Deferred,
+            Some("addEventListener" | "setTimeout" | "setInterval") => Deferred,
+            _ => Unknown,
+        },
+    }
+}

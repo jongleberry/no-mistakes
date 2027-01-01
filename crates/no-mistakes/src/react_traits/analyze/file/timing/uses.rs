@@ -115,13 +115,16 @@ impl<'a> Timing<'a> {
     }
 
     pub(super) fn register_method(&mut self, method: &oxc_ast::ast::MethodDefinition<'_>) {
+        if method.r#static {
+            return;
+        }
         if let (Some(class), Some(key)) = (self.class, method.key.static_name()) {
             if let Some(name) = key.as_str() {
                 self.methods
                     .push((class, name.to_owned(), method.value.span));
             }
         }
-        if let Some(class) = self.class.filter(|_| !method.r#static) {
+        if let Some(class) = self.class {
             if method.key.is_specific_static_name("constructor") {
                 self.constructor_entry(class, method.value.span);
             } else if method.key.is_specific_static_name("render") {
@@ -134,6 +137,10 @@ impl<'a> Timing<'a> {
     }
 
     pub(super) fn register_class(&mut self, class: &'a oxc_ast::ast::Class<'a>) {
+        self.instances.classes.insert(class.span, class);
+        if let Some(base) = &class.heritage {
+            self.handled(&base.expression);
+        }
         self.parents.insert(class.span, self.owner);
         if !class.is_expression() {
             if let Some(id) = &class.id {

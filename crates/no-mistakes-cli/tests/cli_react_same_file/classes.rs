@@ -126,3 +126,41 @@ fn class_field_timing() {
         );
     }
 }
+
+#[test]
+fn instance_render_calls_follow_the_receiver() {
+    let rows = report(&["analyze", "Instances.tsx", "--json"]);
+    let rows = rows.as_array().unwrap();
+    assert_eq!(rows.len(), 7);
+    for row in rows {
+        let expected = match row["name"].as_str().unwrap() {
+            "Direct" => "GET /direct",
+            "Bound" => "GET /bound",
+            "Delegated" => "GET /method",
+            "Derived" => "GET /base",
+            "Passed" => "GET /arrow",
+            "Stored" => "GET /stored",
+            "ConstructOnly" => "GET /init",
+            _ => panic!("unexpected component {row}"),
+        };
+        assert_eq!(row["fetches"].as_array().unwrap().len(), 1, "{row}");
+        assert_eq!(row["fetches"][0]["shape"], expected, "{row}");
+        assert!(
+            row["inheritedFromChildren"]["incompleteFiles"].is_null(),
+            "{row}"
+        );
+    }
+}
+
+#[test]
+fn instance_render_calls_report_unresolved_dispatch() {
+    let rows = report(&["analyze", "UnknownInstances.tsx", "--json"]);
+    let rows = rows.as_array().unwrap();
+    assert_eq!(rows.len(), 4);
+    for row in rows {
+        assert_eq!(
+            row["inheritedFromChildren"]["incompleteFiles"][0]["reason"], "missing-facts",
+            "{row}"
+        );
+    }
+}

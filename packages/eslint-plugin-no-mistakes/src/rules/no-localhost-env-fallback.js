@@ -39,7 +39,7 @@ function processBinding(node, context) {
 
 function environment(node, context) {
   const member = unwrapExpression(node);
-  if (member.type === "Identifier") return processBinding(member, context) === "env";
+  if (member?.type === "Identifier") return processBinding(member, context) === "env";
   if (memberPropertyName(member) !== "env") return false;
   const root = unwrapExpression(member.object);
   if (root.type === "MetaProperty")

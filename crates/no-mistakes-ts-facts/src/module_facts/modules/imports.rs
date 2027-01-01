@@ -45,6 +45,11 @@ pub(super) fn collect(
                     &mut namespace_type_members,
                 )
             };
+            if kind == "namespace" && !type_only && namespace_members.is_none() {
+                if let Some(keys) = super::imports_namespace::spy_members(semantic, symbol) {
+                    facts.spy_members.insert(symbol.index(), keys);
+                }
+            }
             ModuleImportBinding {
                 imported,
                 local: local.name.to_string(),
@@ -103,7 +108,7 @@ pub(super) fn equals(value: &TSImportEqualsDeclaration<'_>, facts: &mut TypeScri
 }
 
 /// The root export named by `import("x").Name.Rest`; `None` for a bare module type.
-pub(super) fn qualifier_root(value: &TSImportType<'_>) -> Option<String> {
+pub(crate) fn qualifier_root(value: &TSImportType<'_>) -> Option<String> {
     let mut name = value.qualifier.as_ref()?;
     loop {
         match name {

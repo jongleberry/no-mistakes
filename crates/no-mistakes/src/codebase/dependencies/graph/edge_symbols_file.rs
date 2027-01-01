@@ -100,6 +100,7 @@ fn collect_symbol_edges_for_file(
     let ordered_refs_by_caller = local_ordered_call_graph(file_facts.symbol_references());
     let scoped_imports = scoped_import_map_with_graph_files(
         &file_facts.imports,
+        Some(facts),
         path,
         resolver,
         workspace,

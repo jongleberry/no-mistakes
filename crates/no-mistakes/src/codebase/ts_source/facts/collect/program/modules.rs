@@ -84,6 +84,7 @@ pub(super) fn with_loader_reads(
                 names: None,
                 namespace: None,
                 unused_namespace: false,
+                signature_names: None,
                 mocked: reads.mocked.contains(&start),
             });
         }

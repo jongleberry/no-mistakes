@@ -1,6 +1,41 @@
 use super::{AstKind, Expression, GetSpan, Semantic};
 use oxc_syntax::symbol::SymbolId;
 
+/// Only signature impact can treat a spy as a member read. Other queries
+/// still see the namespace argument escaping to a call.
+pub(super) fn spy_members(semantic: &Semantic<'_>, symbol: SymbolId) -> Option<Vec<String>> {
+    use oxc_ast::ast::Argument;
+    let nodes = semantic.nodes();
+    let scoping = semantic.scoping();
+    let mut keys = Vec::new();
+    for reference in scoping.get_resolved_references(symbol) {
+        let node = reference.node_id();
+        let AstKind::CallExpression(call) = nodes.parent_kind(node) else {
+            return None;
+        };
+        let [object, Argument::StringLiteral(key)] = call.arguments.as_slice() else {
+            return None;
+        };
+        let Expression::StaticMemberExpression(method) = &call.callee else {
+            return None;
+        };
+        let Expression::Identifier(helper) = &method.object else {
+            return None;
+        };
+        let binding = scoping
+            .get_reference(helper.reference_id.get()?)
+            .symbol_id()?;
+        if method.property.name != "spyOn"
+            || object.span() != nodes.kind(node).span()
+            || !super::mocks::vitest_binding(scoping.symbol_declaration(binding), semantic)
+        {
+            return None;
+        }
+        keys.push(crate::ast::js_literal(key).into_owned());
+    }
+    Some(keys)
+}
+
 pub(super) fn runtime_members(
     semantic: &Semantic<'_>,
     symbol: SymbolId,

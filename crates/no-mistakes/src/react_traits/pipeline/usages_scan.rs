@@ -39,6 +39,9 @@ fn run_usages_from_visible(
             })
         })
         .collect();
+    reads
+        .entry(target_abs.clone())
+        .or_insert_with(|| read::read_with_target(&target_abs, sources, session, Some(&root)));
     // A barrel outside the scanned files is read when an import reaches it.
     let symbols = |path: &Path| -> link::Symbols {
         // A hit takes a shared lock; only a miss takes the exclusive one.
@@ -75,9 +78,6 @@ fn run_usages_from_visible(
             .unwrap_or_else(|| helpers::prop_type_names_or_unread(symbols(&target)))
     });
 
-    reads
-        .entry(target_abs.clone())
-        .or_insert_with(|| read::read_with_target(&target_abs, sources, session, Some(&root)));
     let components = reads
         .get(&target_abs)
         .and_then(|r| r.value().as_ref().ok().map(|v| Arc::clone(&v.2)))

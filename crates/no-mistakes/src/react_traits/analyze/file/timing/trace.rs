@@ -12,7 +12,7 @@ pub(in super::super) enum When {
 }
 
 fn callback(callee: &Expression<'_>, index: usize) -> When {
-    use When::*;
+    use When::{Deferred, Render, Unknown};
     match react_callee_name(callee) {
         Some("useMemo" | "useState") if index == 0 => Render,
         Some(
@@ -86,7 +86,7 @@ impl Timing<'_> {
     /// Track the actual callback arguments separately for each helper invocation.
     /// A deferred caller never starts a traversal of its body.
     pub(in super::super) fn when(&self, component: Span, fetch: Span) -> When {
-        use When::*;
+        use When::{Deferred, Render, Unknown};
         let Some(target) = self.owner(fetch) else {
             return Render;
         };

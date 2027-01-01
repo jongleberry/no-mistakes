@@ -1,6 +1,9 @@
 //! Index invocation sites only in files with fetches. A function value has no
 //! render effects until a reachable call invokes it.
-use oxc_ast::ast::*;
+use oxc_ast::ast::{
+    Argument, ArrowFunctionExpression, CallExpression, Expression, FormalParameters, Function,
+    MethodDefinition, Program, VariableDeclarator,
+};
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::scope::ScopeFlags;

@@ -7,5 +7,6 @@ export function OrdersButton() {
     const response = await fetch("/api/orders");
     setCount((await response.json()).length);
   };
+  void load();
   return <button onClick={load}>{count} orders</button>;
 }

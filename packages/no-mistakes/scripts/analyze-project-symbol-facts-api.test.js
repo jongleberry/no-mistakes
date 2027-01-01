@@ -455,3 +455,21 @@ test(
     assert.deepEqual(batch.reports[1].result, usages);
   },
 );
+
+test("React render fetches respect scan and target boundaries", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const fixtures = join(__dirname, "../../../test-cases/react-traits-usages");
+  for (const [path, target, targets] of [
+    ["outside-prepared-props/fixture/app", "../shared/Badge.tsx#Badge", ["Plain.tsx"]],
+    ["recovered-target/fixture", "lib/Tag.tsx#Tag", ["src/Page.tsx"]],
+    ["recovered-target/fixture", "lib/Card.js#Card", ["src/CardPage.tsx"]],
+  ]) {
+    const root = join(fixtures, path);
+    const standalone = await api.reactUsages({ root, target, targets });
+    const batch = await api.analyzeProject({
+      root,
+      reports: [{ type: "reactUsages", target, targets }],
+    });
+    assert.deepEqual(batch.reports[0].result, standalone, target);
+  }
+});

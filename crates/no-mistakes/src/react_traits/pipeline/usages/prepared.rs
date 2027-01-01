@@ -96,30 +96,39 @@ pub fn run_usages_with_loaded_config_and_facts(
         answers: Default::default(),
     };
     let (callsites, importers) = super::report::matches(&root, &facts, &linker);
+    let prepared = prepared_target_path(&root, &target_abs);
+    let target = if shared.ts.contains_key(&prepared) {
+        prepared
+    } else {
+        helpers::target_file(&candidate, &target_abs)
+    };
+    let components = if let Some(facts) = shared.ts.get(&target) {
+        if facts.parse_error.is_some() {
+            reads
+                .entry(target.clone())
+                .or_insert_with(|| read::failed(facts));
+        }
+        Arc::clone(&facts.ts.react_components)
+    } else {
+        // An explicit target outside the inventory supplies both facts in one read.
+        let sources = resolution.session.existing_sources_for(&root);
+        let read = reads.entry(target.clone()).or_insert_with(|| {
+            read::read_with_target(&target, sources.as_deref(), resolution.session, Some(&root))
+        });
+        read.as_ref()
+            .ok()
+            .map(|v| Arc::clone(&v.2))
+            .unwrap_or_default()
+    };
     let prop_types = include.prop_types.then(|| {
-        let prepared = prepared_target_path(&root, &target_abs);
-        let target = if shared.ts.get(&prepared).is_some() {
-            prepared
-        } else {
-            helpers::target_file(&candidate, &target_abs)
-        };
         recovered_prop_types(shared, resolution.session, &target).unwrap_or_else(|| {
-            // Explicit targets can fall outside the prepared TS inventory.
-            if !shared.ts.contains_key(&target) {
-                let sources = resolution.session.existing_sources_for(&root);
-                let read = reads.entry(target.clone()).or_insert_with(|| {
-                    read::read_file(&target, sources.as_deref(), resolution.session)
-                });
-                return helpers::prop_type_names_or_unread(read::symbols(&read));
-            }
-            helpers::prop_type_names_or_unread(symbols(&target))
+            let names = reads
+                .get(&target)
+                .map(|r| read::symbols(&r))
+                .unwrap_or_else(|| symbols(&target));
+            helpers::prop_type_names_or_unread(names)
         })
     });
-    let components = shared
-        .ts
-        .get(&target_abs)
-        .map(|f| Arc::clone(&f.ts.react_components))
-        .unwrap_or_default();
     let mut incomplete_files = read::incomplete_files(&root, &reads);
     Ok(UsagesReport {
         target: read::target(

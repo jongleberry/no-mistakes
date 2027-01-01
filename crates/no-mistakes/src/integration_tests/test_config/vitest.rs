@@ -145,11 +145,7 @@ fn cwd_root_for_aliases(
     }
     if !standalone_config
         && normalize_path(config_dir) == norm_root
-        && runner_config
-            .parent()
-            .map(normalize_path)
-            .as_deref()
-            == Some(norm_root.as_path())
+        && runner_config.parent().map(normalize_path).as_deref() == Some(norm_root.as_path())
     {
         return Some(norm_root);
     }

@@ -2,7 +2,9 @@ use super::super::config_root::is_undefined;
 use super::super::pattern_arrays::sources::of_include;
 use super::{shared, Ctx, Expression, ObjectPropertyKind};
 use crate::codebase::ts_source::{line_number, unwrap_ts_wrappers};
-use crate::integration_tests::test_config::vitest::options::{AliasSite, AliasTarget, VitestAliases};
+use crate::integration_tests::test_config::vitest::options::{
+    AliasSite, AliasTarget, VitestAliases,
+};
 use crate::integration_tests::test_config::vitest::ListSource;
 use no_mistakes_testing_engine::vitest_project_merge::UnreadVitestAlias;
 use oxc_span::GetSpan;
@@ -126,7 +128,9 @@ pub(super) fn read_value(
             read_value(map_expr, AliasKind::Object, ctx, &mut sub);
             state.readable.extend(map_readable);
         }
-        Expression::Identifier(id) => lookup::read_ident(id.name.as_str(), offset, kind, ctx, state),
+        Expression::Identifier(id) => {
+            lookup::read_ident(id.name.as_str(), offset, kind, ctx, state)
+        }
         Expression::StaticMemberExpression(member) => {
             lookup::read_member(member, offset, kind, ctx, state);
         }

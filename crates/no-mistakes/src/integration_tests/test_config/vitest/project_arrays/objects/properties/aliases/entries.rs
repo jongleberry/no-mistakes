@@ -10,7 +10,11 @@ use no_mistakes_testing_engine::vitest_project_merge::UnreadVitestAlias;
 use oxc_ast::ast::{ArrayExpression, ArrayExpressionElement, ObjectExpression, ObjectPropertyKind};
 use oxc_span::GetSpan;
 
-pub(super) fn read_object(map: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>, state: &mut ReadState<'_>) {
+pub(super) fn read_object(
+    map: &ObjectExpression<'_>,
+    ctx: &mut Ctx<'_, '_>,
+    state: &mut ReadState<'_>,
+) {
     if !state.seen.insert(map.span.start) {
         push_unread(state.unread, ctx, map.span.start, state.field);
         return;
@@ -56,7 +60,11 @@ pub(super) fn read_object(map: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>, sta
     state.seen.remove(&map.span.start);
 }
 
-pub(super) fn read_array(list: &ArrayExpression<'_>, ctx: &mut Ctx<'_, '_>, state: &mut ReadState<'_>) {
+pub(super) fn read_array(
+    list: &ArrayExpression<'_>,
+    ctx: &mut Ctx<'_, '_>,
+    state: &mut ReadState<'_>,
+) {
     if !state.seen.insert(list.span.start) {
         push_unread(state.unread, ctx, list.span.start, state.field);
         return;

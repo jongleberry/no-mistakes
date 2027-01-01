@@ -106,8 +106,13 @@ impl VitestAliases {
                 AliasTarget::Resolved(path) => resolved.push((find, path)),
                 AliasTarget::Cwd { rel, site } => {
                     if let Some(root) = cwd_root {
-                        let abs = crate::codebase::ts_resolver::normalize_path(&root.join(rel));
-                        resolved.push((find, no_mistakes_invocation::RepoPath::slash_os_display(&abs)));
+                        let abs = crate::codebase::ts_resolver::normalize_path(
+                            &no_mistakes_invocation::RepoPath::resolve_native_path(root, &rel),
+                        );
+                        resolved.push((
+                            find,
+                            no_mistakes_invocation::RepoPath::slash_os_display(&abs),
+                        ));
                     } else {
                         unresolved_cwd = true;
                         unread.push(site);

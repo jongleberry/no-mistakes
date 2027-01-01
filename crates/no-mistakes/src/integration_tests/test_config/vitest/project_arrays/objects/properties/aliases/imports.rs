@@ -45,7 +45,14 @@ fn read_imported_inner(
     let found = match read_request_source(&path) {
         Err(_) => false,
         Ok(source) => with_program(&path, &source, |program, source| {
-            read_exported(program, source, &path, (&import.imported, member, kind), parent, state)
+            read_exported(
+                program,
+                source,
+                &path,
+                (&import.imported, member, kind),
+                parent,
+                state,
+            )
         })
         .unwrap_or(false),
     };

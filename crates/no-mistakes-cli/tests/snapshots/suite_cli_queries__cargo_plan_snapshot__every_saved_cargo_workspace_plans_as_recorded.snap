@@ -5209,6 +5209,22 @@ unlisted-binary tool/Cargo.toml
   --manifest-path other/Cargo.toml -p other --test unit
   --manifest-path starts/Cargo.toml -p starts --test cli
   reason: `tool/Cargo.toml` affects Cargo workspace dependencies
+unlisted-binary tool/build.rs
+  --manifest-path other/Cargo.toml -p other --test unit
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `tool/build.rs` changed; crate `tool`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected
+unlisted-binary tool/src/bytes.rs
+  --manifest-path other/Cargo.toml -p other --test unit
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `tool/src/bytes.rs` changed; crate `tool`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected
+unlisted-binary tool/src/gen.rs
+  --manifest-path other/Cargo.toml -p other --test unit
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `tool/src/gen.rs` changed; crate `tool`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected
+unlisted-binary tool/src/inc.rs
+  --manifest-path other/Cargo.toml -p other --test unit
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `tool/src/inc.rs` changed; crate `tool`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected
 unlisted-binary tool/src/lib.rs
   --manifest-path other/Cargo.toml -p other --test unit
   --manifest-path starts/Cargo.toml -p starts --test cli
@@ -5217,7 +5233,15 @@ unlisted-binary tool/src/main.rs
   --manifest-path other/Cargo.toml -p other --test unit
   --manifest-path starts/Cargo.toml -p starts --test cli
   reason: `tool/src/main.rs` changed; crate `tool`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected
+unlisted-binary tool/src/orphan.rs
+  --manifest-path other/Cargo.toml -p other --test unit
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `tool/src/orphan.rs` changed; crate `tool`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected
 unlisted-binary tool/src/testonly.rs
+unlisted-binary tool/src/tmpl.rs
+  --manifest-path other/Cargo.toml -p other --test unit
+  --manifest-path starts/Cargo.toml -p starts --test cli
+  reason: `tool/src/tmpl.rs` changed; crate `tool`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected
 unlisted-binary tool/tests/fixtures/opaque_fixture.rs
   --manifest-path other/Cargo.toml -p other --test unit
   --manifest-path starts/Cargo.toml -p starts --test cli

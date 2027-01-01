@@ -6,6 +6,8 @@ use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{fx_set, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
 
+mod product_reads;
+
 #[derive(Default)]
 pub(in super::super) struct Compiled {
     /// A resource may belong to a different package from every script reading it.
@@ -16,6 +18,8 @@ pub(in super::super) struct Compiled {
     incomplete: PathSet,
     /// Files a library or binary builds without `cfg(test)`.
     pub(in super::super) product: PathSet,
+    /// Files a product library or binary statically reads or embeds.
+    pub(in super::super) product_reads: PathSet,
     /// File to the entries of the integration tests that build it.
     pub(in super::super) tests: FxHashMap<PathBuf, PathSet>,
 }

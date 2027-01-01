@@ -58,6 +58,9 @@ pub(super) fn populate(
     }
     let Some(inventory) = inventory else { return };
     collect_test_module_targets(facts, packages, modules);
+    facts
+        .compiled
+        .record_product_reads(modules, inventory.root, inventory.links);
     facts.record_stand_ins(modules);
     record_file_flags(facts, modules);
     for (file, _) in inventory.fragments {
@@ -130,13 +133,17 @@ impl RustTestFacts {
     pub fn compiled_only_by_tests(&self, path: &Path) -> bool {
         let targets = self.test_module_targets.get(path);
         let targets = targets.map_or(&[][..], Vec::as_slice);
+        let test_target = self.compiled.tests.contains_key(path)
+            || targets
+                .iter()
+                .any(|t| matches!(t.target_flag, "--lib" | "--bin" | "--test"));
         path.extension().is_some_and(|ext| ext == "rs")
             && !self.compiled.product.contains(path)
-            && (self.test_only_module(path)
-                || self.explicit_test_helper(path)
-                || self.test_only_files.contains(path)
-                || self.explicit_test(path)
-                || targets.iter().any(|t| t.target_flag == "--test"))
+            && !path
+                .ancestors()
+                .any(|read| self.compiled.product_reads.contains(read))
+            && !self.build_consumers(path).next().is_some()
+            && test_target
     }
 }
 

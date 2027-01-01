@@ -68,6 +68,13 @@ pub fn classify_cargo_trigger(
         classify_deleted_include(ctx, path, &rel, full_suite_reasons, pkg_triggers);
     }
     let reason = if requires_crate_rebuild(facts, owner.as_deref(), path) {
+        if !deleted && ctx.changed_unlisted_source(path, owner.as_deref()) {
+            let before = full_suite_reasons.len();
+            full_suite_reasons.extend(ctx.unlisted_trigger(path, &rel, None));
+            if full_suite_reasons.len() != before {
+                return true;
+            }
+        }
         Some((
             format!("`{rel}` requires dependent crate rebuild"),
             format!("`{rel}` requires workspace fallback"),

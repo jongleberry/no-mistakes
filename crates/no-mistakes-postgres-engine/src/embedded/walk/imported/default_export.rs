@@ -50,9 +50,10 @@ pub(super) fn record<'p, 'a: 'p>(
         .insert(DEFAULT_LOCAL.to_string(), constant);
 }
 
-/// An expression default that is, holds or may be a fragment: the importer
-/// must not bind it. A call or alias of an imported name cannot be followed
-/// here, so it may be one.
+/// Records an expression default that is, holds, or may be a fragment.
+/// Direct `root.member` reads carry `member_read` so cross-file lookup can
+/// still clear the guard when the target export is a known scalar; all other
+/// matches stay conservatively marked as fragments.
 fn fragment_default(
     visitor: &ScopeVisitor<'_>,
     expression: &Expression<'_>,

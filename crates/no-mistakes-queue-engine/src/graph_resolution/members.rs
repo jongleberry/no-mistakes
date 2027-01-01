@@ -56,6 +56,12 @@ fn field(file: &FileFacts, index: usize, is_static: bool, key: &str) -> Option<F
         key.to_owned()
     };
     let id = members.fields.get(&(index, name))?;
+    declaration(file, *id)
+}
+
+fn declaration(file: &FileFacts, id: u32) -> Option<Field> {
+    let members = &file.class_fields.members;
+    let id = &id;
     let library = file.queue_declaration_libraries.get(id).copied();
     let flow = members.flows.contains(id);
     let name = match file.queue_declarations.get(id) {
@@ -79,23 +85,50 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
     let mut updates = Vec::new();
     for (path, file) in facts.iter() {
         for (&id, (owner, key)) in &file.class_fields.members.reads {
-            let value = lookup(facts, resolver, remapper, path, owner, key);
+            let value = lookup(facts, resolver, remapper, path, owner, key).or_else(|| {
+                let reference = file.class_fields.members.namespace.get(&id)?;
+                let origin = imported_origin(facts, resolver, remapper, path, reference)?;
+                let target = facts.get(&origin.file)?;
+                declaration(
+                    target,
+                    *target.queue_binding_declarations.get(&origin.binding)?,
+                )
+            });
             updates.push((path.clone(), id, value));
         }
     }
     for (path, id, value) in updates {
         let file = facts.get_mut(&path).unwrap();
-        let flow = value.is_some();
-        let Some(field) = value.filter(|v| !v.flow) else {
-            file.producers
-                .retain(|p| !matches!(p.binding,ProducerBinding::Local(at) if at==id));
-            if flow {
-                if let Some(sites) = file.class_fields.members.flow_calls.remove(&id) {
-                    file.producers.extend(sites);
-                }
-            }
+        let Some(field) = value else {
+            // The same pruning as an unproven import held by `this` also
+            // discards job policy and debounce notes for unrelated objects.
+            file.class_fields.imported.insert(id);
             continue;
         };
+        if field.flow {
+            if let Some(mut sites) = file.class_fields.members.flow_calls.remove(&id) {
+                let worker = file
+                    .producers
+                    .iter()
+                    .find(|p| matches!(p.binding,ProducerBinding::Local(at) if at==id))
+                    .and_then(|p| p.worker_index);
+                for site in &mut sites {
+                    site.worker_index = worker;
+                    if let ProducerBinding::Flow(name) = &site.binding {
+                        if !site.possible {
+                            *file
+                                .class_fields
+                                .flow_queues
+                                .entry(name.clone())
+                                .or_default() += 1;
+                        }
+                    }
+                }
+                file.producers.extend(sites);
+            }
+            file.class_fields.imported.insert(id);
+            continue;
+        }
         if let Some(name) = field.name {
             file.queue_declarations.insert(id, LocalQueue::Known(name));
         } else {

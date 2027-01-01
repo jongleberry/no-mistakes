@@ -66,9 +66,7 @@ impl<'a> ClassFields<'a> {
         match kind {
             AstKind::VariableDeclarator(decl) => self.object(decl),
             AstKind::Class(class) => {
-                self.owners
-                    .indices
-                    .insert(class.span.start, self.classes.len());
+                self.class_owner(class);
                 self.open.push(self.classes.len());
                 self.classes.push(Fields::new());
             }

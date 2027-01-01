@@ -13,6 +13,11 @@ while the queue stays certain. Names and priorities in a local template resolve
 where the template is declared, not at the call. An unreadable template keeps the
 queue unproven.
 
+Use a static class field, a `const` instance created with `new`, or a
+`const` object literal to hold a queue. Producers on these fields and
+workers using their `.name` follow the owner through imports and barrels.
+Keep the instance and the field stable so the graph can identify the queue.
+
 A glide-mq `Broadcast.publish` uses its subject as the job identity.
 An inline constructor identifies the same stream as a stored instance.
 A namespace constructor identifies the stream in an instance or static field,

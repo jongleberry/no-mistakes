@@ -2,110 +2,11 @@ use super::QueueVisitor;
 use crate::class_fields::FIELD_ID;
 use crate::extract_model::ProducerBinding;
 use crate::facts::class_fields::Owner;
-use oxc_ast::ast::*;
+use oxc_ast::ast::{CallExpression, Expression};
 use oxc_span::GetSpan;
 
 impl<'a> QueueVisitor<'a> {
-    pub(crate) fn visit_with_members(&mut self, program: &'a Program<'a>) {
-        use oxc_ast_visit::Visit;
-        self.index_members(program);
-        self.visit_program(program);
-        self.export_members(program);
-    }
-    pub(crate) fn index_members(&mut self, program: &'a Program<'a>) {
-        let members = &mut self.facts.class_fields.members;
-        members.flows.extend(&self.fields.flows);
-        for (index, fields) in self.fields.ids.iter().enumerate() {
-            for (name, &id) in fields {
-                if !self.fields.publish_calls.contains_key(&id)
-                    && !self.fields.reassigned.contains(&id)
-                {
-                    members.fields.insert((index, name.clone()), id);
-                }
-            }
-        }
-        for stmt in &program.body {
-            match stmt {
-                Statement::ClassDeclaration(c) => self.register_class(c, false),
-                Statement::ExportDeclaration(e) => {
-                    if let Declaration::ClassDeclaration(c) = &e.declaration {
-                        self.register_class(c, false)
-                    }
-                }
-                Statement::ExportDefaultDeclaration(e) => {
-                    if let ExportDefaultDeclarationKind::ClassDeclaration(c) = &e.declaration {
-                        self.register_class(c, true)
-                    }
-                }
-                _ => {}
-            }
-        }
-    }
-
-    fn register_class(&mut self, class: &Class<'_>, default: bool) {
-        let Some(&index) = self.fields.owners.indices.get(&class.span.start) else {
-            return;
-        };
-        let classes = &mut self.facts.class_fields.members.classes;
-        if let Some(id) = &class.id {
-            if self.fields.owners.writes.contains(id.name.as_str()) {
-                return;
-            }
-            classes.insert(id.name.to_string(), index);
-        }
-        if default {
-            classes.insert("default".into(), index);
-        }
-    }
-
-    pub(crate) fn export_members(&mut self, program: &Program<'_>) {
-        for stmt in &program.body {
-            let vars = match stmt {
-                Statement::VariableDeclaration(vars) => vars.as_ref(),
-                Statement::ExportDeclaration(e) => {
-                    let Declaration::VariableDeclaration(vars) = &e.declaration else {
-                        continue;
-                    };
-                    vars.as_ref()
-                }
-                Statement::ExportDefaultDeclaration(e) => {
-                    if let Some(owner) = e
-                        .declaration
-                        .as_expression()
-                        .and_then(|expr| self.instance(expr))
-                    {
-                        self.facts
-                            .class_fields
-                            .members
-                            .values
-                            .insert("default".into(), owner);
-                    }
-                    continue;
-                }
-                _ => continue,
-            };
-            if vars.kind != VariableDeclarationKind::Const {
-                continue;
-            }
-            for decl in &vars.declarations {
-                let Some(id) = decl.id.get_binding_identifier() else {
-                    continue;
-                };
-                if self.fields.owners.writes.contains(id.name.as_str()) {
-                    continue;
-                }
-                if let Some(owner) = decl.init.as_ref().and_then(|expr| self.instance(expr)) {
-                    self.facts
-                        .class_fields
-                        .members
-                        .values
-                        .insert(id.name.to_string(), owner);
-                }
-            }
-        }
-    }
-
-    fn instance(&mut self, expr: &Expression<'_>) -> Option<Owner> {
+    pub(super) fn instance(&mut self, expr: &Expression<'_>) -> Option<Owner> {
         match expr.get_inner_expression() {
             Expression::ObjectExpression(obj) => Some(Owner::Local(
                 *self.fields.owners.indices.get(&obj.span.start)?,
@@ -123,8 +24,19 @@ impl<'a> QueueVisitor<'a> {
             if self.fields.owners.writes.contains(name) {
                 return None;
             }
+            if let Some(scope) = self.scoping {
+                let symbol = crate::extract_job_id::referenced_symbol(self, id)?;
+                if let Some(&index) = self
+                    .fields
+                    .owners
+                    .indices
+                    .get(&scope.symbol_span(symbol).start)
+                {
+                    return Some(Owner::Local(index, !construct));
+                }
+            }
             if let Some(binding) = self.lexical_binding(name, id.span.start) {
-                if binding.scope_start == 0 {
+                if self.scoping.is_none() && binding.scope_depth == 0 {
                     if let Some(&index) = self.facts.class_fields.members.classes.get(name) {
                         return Some(Owner::Local(index, !construct));
                     }
@@ -134,9 +46,7 @@ impl<'a> QueueVisitor<'a> {
                 }
                 return self.instance(binding.init?);
             }
-            if let Some(&index) = self.facts.class_fields.members.classes.get(name) {
-                return Some(Owner::Local(index, !construct));
-            }
+
             if self
                 .facts
                 .imports
@@ -163,17 +73,40 @@ impl<'a> QueueVisitor<'a> {
         };
         let name = m.property.name.to_string();
         let owner = self.owner(&m.object, false)?;
-        let members = &mut self.facts.class_fields.members;
+
         if let Owner::Local(index, is_static) = owner {
             let key = if is_static {
                 format!("static {name}")
             } else {
                 name
             };
-            return members.fields.get(&(index, key)).copied();
+            return self
+                .facts
+                .class_fields
+                .members
+                .fields
+                .get(&(index, key))
+                .copied();
         }
         let id = FIELD_ID | m.property.span().start;
-        members.reads.insert(id, (owner, name));
+        // The same syntax can be a namespace re-export. Preserve that
+        // resolution path until we know what the module exports.
+        if let Some((reference, source, export)) = self.namespace_member(expr) {
+            self.facts
+                .string_imports
+                .insert(reference.clone(), (source, export));
+            self.facts
+                .class_fields
+                .members
+                .namespace
+                .insert(id, reference);
+        }
+        self.facts
+            .class_fields
+            .members
+            .reads
+            .insert(id, (owner, name));
+        self.fields.maybe_imported.insert(id);
         Some(id)
     }
 
@@ -184,9 +117,18 @@ impl<'a> QueueVisitor<'a> {
         if !self.facts.class_fields.members.reads.contains_key(id) {
             return;
         }
+        if !matches!(
+            call.arguments
+                .first()
+                .and_then(oxc_ast::ast::Argument::as_expression)
+                .map(Expression::get_inner_expression),
+            Some(Expression::ObjectExpression(_))
+        ) {
+            return;
+        }
         let start = self.facts.producers.len();
         crate::extract_record::record_flow(self, call, false);
-        self.stamp_worker(start);
+
         let sites = self.facts.producers.split_off(start);
         self.facts
             .class_fields

@@ -88,7 +88,13 @@ of its literal job names. If the processor handles `one` and `two`, but
 queue A produces only `one` and queue B only `two`, the check reports
 `unmatched-worker` for A’s `two` and B’s `one` and exits 1.
 
-## Queues held in a class
+## Queues held in a class or object
+
+A static field, an instance field or a queue constructed in an object
+literal can identify the queue behind a producer or worker. The checks
+follow these owners across re-exports. A known queue with a dynamic name
+gives an unresolved producer warning. Unrelated objects with methods named
+`add` or `publish` stay quiet.
 
 Services often keep a queue in a class field. The checks follow a field that
 gets its queue in one place, so the same code is judged the same way with or

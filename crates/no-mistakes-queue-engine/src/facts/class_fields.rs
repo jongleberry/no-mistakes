@@ -36,6 +36,7 @@ pub(crate) struct Members {
     pub values: HashMap<String, Owner>,
     pub fields: HashMap<(usize, String), u32>,
     pub flows: HashSet<u32>,
+    pub namespace: HashMap<u32, String>,
     pub workers: Vec<(usize, u32)>,
     pub reads: HashMap<u32, (Owner, String)>,
     pub flow_calls: HashMap<u32, Vec<super::ProducerSite>>,

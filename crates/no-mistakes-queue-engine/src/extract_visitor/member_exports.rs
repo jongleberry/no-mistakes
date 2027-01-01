@@ -1,0 +1,131 @@
+//! Publish only module-level identities. Local reads still check for shadowing
+//! against the lexical binding at the use site.
+use super::QueueVisitor;
+use oxc_ast::ast::{
+    Class, Declaration, ExportDefaultDeclarationKind, Program, Statement, VariableDeclarationKind,
+};
+
+impl<'a> QueueVisitor<'a> {
+    pub(crate) fn visit_with_members(&mut self, program: &'a Program<'a>) {
+        use oxc_ast_visit::Visit;
+        self.index_members(program);
+        self.visit_program(program);
+        self.export_members(program);
+    }
+    fn index_members(&mut self, program: &'a Program<'a>) {
+        if self.fields.ids.is_empty() {
+            return;
+        }
+        let members = &mut self.facts.class_fields.members;
+        members.flows.extend(&self.fields.flows);
+        for (index, fields) in self.fields.ids.iter().enumerate() {
+            for (name, &id) in fields {
+                if !self.fields.publish_calls.contains_key(&id)
+                    && !self.fields.reassigned.contains(&id)
+                {
+                    members.fields.insert((index, name.clone()), id);
+                }
+            }
+        }
+        for stmt in &program.body {
+            match stmt {
+                Statement::ClassDeclaration(c) => self.register_class(c, false),
+                Statement::ExportDeclaration(e) => {
+                    if let Declaration::ClassDeclaration(c) = &e.declaration {
+                        self.register_class(c, false)
+                    }
+                }
+                Statement::ExportDefaultDeclaration(e) => {
+                    if let ExportDefaultDeclarationKind::ClassDeclaration(c) = &e.declaration {
+                        self.register_class(c, true)
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn register_class(&mut self, class: &Class<'_>, default: bool) {
+        let Some(&index) = self.fields.owners.indices.get(&class.span.start) else {
+            return;
+        };
+        if self
+            .fields
+            .ids
+            .get(index)
+            .is_none_or(|fields| fields.is_empty())
+        {
+            return;
+        }
+        let classes = &mut self.facts.class_fields.members.classes;
+        if let Some(id) = &class.id {
+            if self.fields.owners.writes.contains(id.name.as_str()) {
+                return;
+            }
+            classes.insert(id.name.to_string(), index);
+        }
+        if default {
+            classes.insert("default".into(), index);
+        }
+    }
+
+    fn export_members(&mut self, program: &Program<'_>) {
+        if self.facts.exported_values.is_empty()
+            && self.facts.default_export_alias.is_none()
+            && self.facts.reexports.is_empty()
+        {
+            return;
+        }
+        for stmt in &program.body {
+            let vars = match stmt {
+                Statement::VariableDeclaration(vars) => vars.as_ref(),
+                Statement::ExportDeclaration(e) => {
+                    let Declaration::VariableDeclaration(vars) = &e.declaration else {
+                        continue;
+                    };
+                    vars.as_ref()
+                }
+                Statement::ExportDefaultDeclaration(e) => {
+                    if let Some(owner) = e
+                        .declaration
+                        .as_expression()
+                        .and_then(|expr| self.instance(expr))
+                    {
+                        self.facts
+                            .class_fields
+                            .members
+                            .values
+                            .insert("default".into(), owner);
+                    }
+                    continue;
+                }
+                _ => continue,
+            };
+            if vars.kind != VariableDeclarationKind::Const {
+                continue;
+            }
+            for decl in &vars.declarations {
+                let Some(id) = decl.id.get_binding_identifier() else {
+                    continue;
+                };
+                let name = id.name.as_str();
+                if !self.facts.exported_values.contains(name)
+                    && self.facts.default_export_alias.as_deref() != Some(name)
+                    && !self.facts.reexports.iter().any(|(_, local)| local == name)
+                {
+                    continue;
+                }
+                if self.fields.owners.writes.contains(id.name.as_str()) {
+                    continue;
+                }
+                if let Some(owner) = decl.init.as_ref().and_then(|expr| self.instance(expr)) {
+                    self.facts
+                        .class_fields
+                        .members
+                        .values
+                        .insert(id.name.to_string(), owner);
+                }
+            }
+        }
+    }
+}

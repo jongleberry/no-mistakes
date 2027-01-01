@@ -121,11 +121,15 @@ holds the field, also through `?.`, `!`, and `as`.
 - **Ignored:** any other field, such as a `Set` or a repository, and `this`
   inside a nested `function`.
 
-Not followed: fields inherited from a base class, getters, and a
-queue reached from outside its class (`service.queue.add()`, `Holder.queue.add()`).
-Also not followed: `this.queue.name`, destructuring (`const { queue } = this`),
-and a queue that is a property of an imported object (`import { queues }`,
-then `queues.orders`).
+For external reads, keep the owner and its field stable. The queue graph
+follows `Jobs.q.add(...)`, `const jobs = new Jobs(); jobs.q.add(...)` and
+`const queues = { mail: new Queue("mail", {}) }; queues.mail.add(...)`.
+This includes `FlowProducer.add`, `Broadcast.publish`, and workers that
+read the field's name, such as `new Worker(jobs.q.name, handler)`.
+Named, renamed, default and namespace imports can reach the owner through
+a barrel. A reassigned instance or field cannot prove an external link.
+Inherited fields, getters and destructuring remain unsupported.
+
 `no-mistakes dependents` and `tests plan` do not yet follow a queue that a class
 field holds (`this.queue.add()`), an enqueue through a namespace import
 (`queues.orders.add()`), or a worker class. `queues edges` follows all three.

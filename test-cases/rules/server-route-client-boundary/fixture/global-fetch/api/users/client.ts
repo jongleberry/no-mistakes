@@ -14,3 +14,10 @@ export const unknown = (host: string) => fetch(`https://${host}/users`);
 export const shadow = (fetch: Function) => fetch(endpoint);
 export const local = (globalThis: any) => globalThis.fetch(endpoint);
 export const override = (endpoint: string) => fetch(endpoint);
+
+export function localFunction() {
+  function fetch(url: string) {
+    return url;
+  }
+  return fetch(endpoint);
+}

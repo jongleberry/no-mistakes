@@ -71,6 +71,12 @@ fn standalone_boundary_resolves_global_fetch_bindings() {
             ("api/users/client.ts", 5),
             ("api/users/client.ts", 6),
             ("api/users/client.ts", 7),
+            ("api/users/clients.ts", 4),
+            ("api/users/clients.ts", 5),
+            ("api/users/imported.ts", 3),
+            ("api/users/node-fetch.ts", 3),
+            ("api/users/node-fetch.ts", 4),
+            ("api/users/required.cjs", 3),
             ("api/users/route.ts", 5),
         ]
     );

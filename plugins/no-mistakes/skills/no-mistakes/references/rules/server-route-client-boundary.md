@@ -38,9 +38,15 @@ export const load = () => fetch(`${origin}/users`);
 export const save = () => globalThis.fetch('http://example.test/users', { method: 'POST' });
 ```
 
-A parameter or import named `fetch` and a local `globalThis` do not count.
-Neither do `fetch('/users')`, `fetch('data:text/plain,ok')` or `fetch(url)`
-when the URL is unknown.
+The URL restriction applies only to the global API. Global calls such as
+`fetch('/users')`, `fetch('data:text/plain,ok')` and `fetch(url)` with an
+unknown URL stay quiet. A parameter, local function or unrelated import named
+`fetch` or `globalThis` does not establish a client.
+
+Known HTTP clients still count for any URL, including relative and unknown
+URLs. This includes `import { fetch } from 'undici'`, a default import or
+`require('node-fetch')` under any local name, and
+`import * as globalThis from 'undici'` followed by `globalThis.fetch('/users')`.
 
 A route that imports `export const api = axios.create()` and calls
 `api.get("/orders")` crosses the same boundary as an inline client. The check

@@ -138,3 +138,7 @@ pub(in crate::codebase::test_discovery) fn allow_fallback(
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "fallback_tests.rs"]
 mod tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "fallback_coverage_tests.rs"]
+mod coverage_tests;

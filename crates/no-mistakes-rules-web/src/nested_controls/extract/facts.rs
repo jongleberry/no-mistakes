@@ -6,8 +6,9 @@ use no_mistakes_core::fx::{FxHashMap, FxHashSet};
 
 #[derive(Default)]
 pub(crate) struct FileControls {
-    /// Nesting that the file proves or cannot prove on its own.
+    /// Render trees under a control, expanded later against the module graph.
     pub(crate) rendered: Vec<(usize, Item, super::props::Ancestor)>,
+    /// Nesting that the file proves or cannot prove on its own.
     pub(crate) locations: Vec<Location>,
     pub(crate) components: FxHashMap<String, Component>,
     /// Local binding to `(specifier, imported name)`; `*` is a namespace.

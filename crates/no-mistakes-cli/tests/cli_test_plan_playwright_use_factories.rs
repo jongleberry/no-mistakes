@@ -34,6 +34,9 @@ fn use_factories_inline_state_needs_no_file() {
         "project.yml",
         "imported.yml",
         "default.yml",
+        "arrow.yml",
+        "bound.yml",
+        "declared.yml",
         "project_spread.yml",
     ] {
         let result = plan(config, "api/schema.json");

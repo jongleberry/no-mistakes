@@ -1,0 +1,100 @@
+[
+  {
+    "repo": "vouchington/vouchington",
+    "runner": "vitest",
+    "file": "web/types/appeals.test.ts",
+    "fullSuite": false,
+    "acceptedLosses": {}
+  },
+  {
+    "repo": "vouchington/vouchington",
+    "runner": "vitest",
+    "file": "web/storybook/issue-warning-dialog.stories.tsx",
+    "fullSuite": false,
+    "acceptedLosses": {}
+  },
+  {
+    "repo": "vouchington/vouchington",
+    "runner": "vitest",
+    "file": "web/components/shared/issue-warning-dialog.tsx",
+    "fullSuite": false,
+    "acceptedLosses": {}
+  },
+  {
+    "repo": "vouchington/vouchington",
+    "runner": "vitest",
+    "file": "api-contracts/v1/request-contracts.json",
+    "fullSuite": false,
+    "acceptedLosses": {}
+  },
+  {
+    "repo": "vouchington/vouchington",
+    "runner": "vitest",
+    "file": "backend/md/markdown-link.mts",
+    "fullSuite": false,
+    "acceptedLosses": {}
+  },
+  {
+    "repo": "vouchington/vouchington",
+    "runner": "vitest",
+    "file": "backend/md/markdown-link.test.mts",
+    "fullSuite": false,
+    "acceptedLosses": {}
+  },
+  {
+    "repo": "vouchington/vouchington",
+    "runner": "playwright",
+    "file": "web/types/appeals.test.ts",
+    "fullSuite": false,
+    "acceptedLosses": {}
+  },
+  {
+    "repo": "vouchington/vouchington",
+    "runner": "playwright",
+    "file": "web/storybook/issue-warning-dialog.stories.tsx",
+    "fullSuite": false,
+    "acceptedLosses": {}
+  },
+  {
+    "repo": "vouchington/vouchington",
+    "runner": "playwright",
+    "file": "web/components/shared/issue-warning-dialog.tsx",
+    "fullSuite": false,
+    "acceptedLosses": {}
+  },
+  {
+    "repo": "vouchington/vouchington",
+    "runner": "playwright",
+    "file": "api-contracts/v1/request-contracts.json",
+    "fullSuite": false,
+    "acceptedLosses": {}
+  },
+  {
+    "repo": "funraiseme/funraise.me",
+    "runner": "playwright",
+    "file": "cloudflare-worker/edge.test.ts",
+    "fullSuite": false,
+    "acceptedLosses": {}
+  },
+  {
+    "repo": "funraiseme/funraise.me",
+    "runner": "playwright",
+    "file": "web/app/posts/share.tsx",
+    "fullSuite": false,
+    "acceptedLosses": {}
+  },
+  {
+    "repo": "funraiseme/funraise.me",
+    "runner": "playwright",
+    "file": "static-code-analysis/postgres-catalog-counts.json",
+    "fullSuite": false,
+    "acceptedLosses": {}
+  },
+  {
+    "repo": "funraiseme/funraise.me",
+    "runner": "playwright",
+    "file": "playwright/charity.spec.ts",
+    "fullSuite": false,
+    "acceptedLosses": {}
+  }
+]

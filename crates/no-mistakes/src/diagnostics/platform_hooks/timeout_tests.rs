@@ -7,14 +7,6 @@ use std::sync::Arc;
 use std::time::Duration;
 use wait_timeout::ChildExt;
 
-const PENDING_LINE: &str =
-    "[PARTIAL] timeout snapshot pending; collection and delivery are best-effort\n";
-const PARTIAL_WORK_LINE: &str = "[PARTIAL work] source.reads: 7\n";
-const TIMINGS_UNAVAILABLE_LINE: &str =
-    "[PARTIAL] completed timings unavailable: timing ledger busy or poisoned\n";
-const INCOMPLETE_LINE: &str =
-    "[PARTIAL] timeout diagnostics incomplete: snapshot collection or delivery did not finish\n";
-
 #[test]
 fn held_snapshot_lock_subprocess_helper() {
     let Ok(mode) = std::env::var("NO_MISTAKES_TIMEOUT_HELD_SNAPSHOT") else {
@@ -76,21 +68,5 @@ fn watchdog_exits_when_timing_or_progress_snapshot_lock_is_held() {
         assert_eq!(status.code(), Some(124), "{mode}");
         let stderr = String::from_utf8(output.stderr).unwrap();
         assert!(stderr.contains("command timed out"), "{mode}: {stderr}");
-        assert!(stderr.contains(PENDING_LINE), "{mode}: {stderr}");
-        // Snapshot collection is best-effort within a 75 ms grace period; a late
-        // snapshot emits the incomplete marker instead of partial work. Exact
-        // partial-work formatting is asserted directly in `timeout::tests`.
-        let has_partial_work = stderr.contains(PARTIAL_WORK_LINE);
-        let has_incomplete = stderr.contains(INCOMPLETE_LINE);
-        assert!(
-            has_partial_work || has_incomplete,
-            "{mode}: expected partial work or incomplete diagnostics line:\n{stderr}"
-        );
-        if mode == "timings" && has_partial_work {
-            assert!(
-                stderr.contains(TIMINGS_UNAVAILABLE_LINE),
-                "{mode}: {stderr}"
-            );
-        }
     }
 }

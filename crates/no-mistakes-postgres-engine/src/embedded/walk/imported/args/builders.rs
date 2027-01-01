@@ -15,7 +15,13 @@ pub(in crate::embedded::walk) fn is_builder(visitor: &ScopeVisitor<'_>, name: &s
 /// A parameter or binding whose value may be a SQL builder, even when no text
 /// is known for it here.
 pub(in crate::embedded::walk) fn possible_builder(visitor: &ScopeVisitor<'_>, name: &str) -> bool {
-    visitor
-        .lookup(name)
-        .is_some_and(|binding| binding.sql_builder)
+    visitor.lookup(name).is_some_and(|binding| {
+        binding.sql_builder
+            || binding.variants.as_ref().is_some_and(|forms| {
+                !forms.is_empty()
+                    && forms
+                        .iter()
+                        .all(|form| form.fragment && !form.choices.is_empty())
+            })
+    })
 }

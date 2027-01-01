@@ -41,6 +41,7 @@ pub(super) struct ClosureFiles {
     pub(super) included: PathSet,
     pub(super) paths: Vec<PathBuf>,
     pub(super) added_count: usize,
+    pub(super) sender_inputs: usize,
 }
 
 pub(super) fn advance_frontier<'a>(

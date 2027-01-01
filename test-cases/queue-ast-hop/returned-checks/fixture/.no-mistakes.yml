@@ -1,0 +1,18 @@
+version: 2
+projects:
+  studio:
+    type: server
+    root: .
+    queues:
+      enqueues: ["*.ts"]
+      workers: ["*.ts"]
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["*.test.ts"]
+queues:
+  unboundedJobRetention:
+    require: [removeOnComplete]
+  singleFlight:
+    "./maintenance": [refresh]

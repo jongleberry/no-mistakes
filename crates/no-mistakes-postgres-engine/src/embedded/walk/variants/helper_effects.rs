@@ -15,7 +15,7 @@ impl ScopeVisitor<'_> {
             _ => None,
         };
         if let Some(helper) = helper {
-            let effects = if helper.fragments.is_empty() {
+            let effects = if !helper.mutates() {
                 Vec::new()
             } else {
                 self.parameter_helper_effect(call, helper.parameter_index)

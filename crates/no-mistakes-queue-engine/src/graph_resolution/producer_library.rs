@@ -58,7 +58,19 @@ pub(super) fn sites<'a, R: ImportResolverFacade>(
     file: &'a FileFacts,
 ) -> impl Iterator<Item = (&'a ProducerSite, Option<QueueLibrary>, &'a ProducerBinding)> + 'a {
     file.producers.iter().filter_map(move |site| {
-        let library = binding_queue_library(facts, resolver, remapper, path, file, &site.binding);
+        let library = binding_queue_library(facts, resolver, remapper, path, file, &site.binding)
+            .or_else(|| {
+                if !matches!(site.binding, ProducerBinding::QueueName(_))
+                    || file.returned.resolved.is_empty()
+                {
+                    return None;
+                }
+                *file.returned.resolved.get(&(
+                    site.line,
+                    site.binding.clone(),
+                    site.job.clone()?,
+                ))?
+            });
         // Only a proven Glide receiver can publish a Glide-only method.
         let binding = match (site.glide_only, library) {
             (true, Some(QueueLibrary::BullMq)) => return None,

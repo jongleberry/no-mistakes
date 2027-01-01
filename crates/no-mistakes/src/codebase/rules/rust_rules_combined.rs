@@ -47,7 +47,7 @@ pub fn diagnostics_with_files_and_sources(
     )
 }
 
-#[cfg(any(test, feature = "test-support"))]
+#[cfg(feature = "test-support")]
 pub(crate) fn diagnostics_with_parser(
     root: &Path,
     config: &NoMistakesConfig,

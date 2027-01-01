@@ -129,6 +129,9 @@ path is unknown. Its `candidates` list names the affected handler files.
 
 `deadExports()` and its `analyzeProject()` report expose the same optional
 `reason` and `additionalReasons` as [dead-exports](cli/dead-exports.md).
+Native results with zero importers can be uncertain due to `same-file`,
+`csharp-override`, `swift-override`, `swift-codable`, `swift-protocol`,
+`csharp-interface` or `unresolved-base`.
 A retained or uncertain result can have zero importers without setting
 `anyDead`. This includes React Router and Remix route modules, roots and
 server entries. An unresolved route factory can produce `react-router-unknown`

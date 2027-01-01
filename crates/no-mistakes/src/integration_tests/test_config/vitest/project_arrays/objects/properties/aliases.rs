@@ -1,24 +1,16 @@
 use super::super::config_root::is_undefined;
 use super::super::pattern_arrays::sources::of_include;
-use super::super::spread_keys;
 use super::{shared, Ctx, Expression, ObjectPropertyKind};
 use crate::codebase::ts_source::{line_number, unwrap_ts_wrappers};
 use crate::integration_tests::test_config::vitest::options::VitestAliases;
 use crate::integration_tests::test_config::vitest::ListSource;
 use no_mistakes_testing_engine::vitest_project_merge::UnreadVitestAlias;
-use oxc_ast::ast::ObjectExpression;
 use oxc_span::GetSpan;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 mod entries;
-
-#[derive(Default)]
-struct ResolveOut {
-    readable: Vec<(String, String)>,
-    unread: Vec<UnreadVitestAlias>,
-    site: Option<(PathBuf, u32)>,
-}
+mod resolve;
 
 pub(super) type AliasRead = (VitestAliases, Option<(PathBuf, u32)>);
 
@@ -43,58 +35,11 @@ pub(super) fn read(
             None,
         );
     };
-    let mut out = ResolveOut::default();
+    let mut out = resolve::ResolveOut::default();
     let mut seen = BTreeSet::new();
-    read_resolve(resolve, ctx, sources, &mut seen, &mut out);
+    resolve::read_resolve(resolve, ctx, sources, &mut seen, &mut out);
     let site = out.site.or(Some((ctx.path.to_path_buf(), line)));
     (VitestAliases::from_read(out.readable, out.unread), site)
-}
-
-fn read_resolve<'a>(
-    resolve: &'a ObjectExpression<'a>,
-    ctx: &Ctx<'a, '_>,
-    sources: &mut Vec<ListSource>,
-    seen: &mut BTreeSet<u32>,
-    out: &mut ResolveOut,
-) {
-    if !seen.insert(resolve.span.start) {
-        push_unread(&mut out.unread, ctx, resolve.span.start, "resolve");
-        return;
-    }
-    for field in &resolve.properties {
-        match field {
-            ObjectPropertyKind::ObjectProperty(field) => match field.key.static_name() {
-                Some(name) if name == "alias" => {
-                    let (aliases, alias_site) =
-                        read_map(&field.value, "resolve.alias", ctx, sources);
-                    out.readable = aliases.readable;
-                    out.unread = aliases.unread;
-                    out.site = alias_site;
-                }
-                Some(_) => {}
-                None => push_unread(&mut out.unread, ctx, field.span.start, "resolve"),
-            },
-            ObjectPropertyKind::SpreadProperty(spread) => {
-                match resolve_same_file_binding(&spread.argument, ctx, sources) {
-                    Some(Expression::ObjectExpression(nested)) => {
-                        read_resolve(nested, ctx, sources, seen, out);
-                    }
-                    _ if spread_keys::may_set(&spread.argument, &["alias"], &ctx.bindings) => {
-                        push_unread(&mut out.unread, ctx, spread.span.start, "resolve");
-                    }
-                    _ => {}
-                }
-            }
-            ObjectPropertyKind::MethodProperty(method) => match method.key.static_name() {
-                Some(name) if name == "alias" => {
-                    push_unread(&mut out.unread, ctx, method.span.start, "resolve.alias");
-                }
-                None => push_unread(&mut out.unread, ctx, method.span.start, "resolve"),
-                Some(_) => {}
-            },
-        }
-    }
-    seen.remove(&resolve.span.start);
 }
 
 pub(super) fn read_map(

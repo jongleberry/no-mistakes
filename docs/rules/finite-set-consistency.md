@@ -37,6 +37,8 @@ selects just the issue branch. A missing or ambiguous tag stops the comparison.
 For `{ tickets: { state: 'new' | 'ready' }[] }`, `tickets.[].state` selects
 the element field. Each selection detects an extra `done` in the selected
 field without collecting values from other branches.
+The same path works for built-in `Array<T>` and `ReadonlyArray<T>`. A local
+or imported type with either name can describe a different shape.
 
 ## Valid example
 

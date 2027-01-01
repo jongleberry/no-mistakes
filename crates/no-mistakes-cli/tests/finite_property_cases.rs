@@ -15,3 +15,13 @@ fn finite_property_nested() {
     )];
     assert_saved_fixture("finite_property_nested", &cases);
 }
+
+#[test]
+fn finite_property_generic() {
+    let cases = [rule(
+        "generic-array",
+        "finite-set-consistency/generic-array",
+        ".no-mistakes.yml",
+    )];
+    assert_saved_fixture("finite_property_generic", &cases);
+}

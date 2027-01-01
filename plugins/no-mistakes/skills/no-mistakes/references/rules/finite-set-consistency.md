@@ -133,6 +133,8 @@ apply only to `ts-literal-union` with a property.
 - For `{ tickets: { state: 'new' | 'ready' }[] }`, use
   `property: "tickets.[].state"`. Separate identifiers with dots and
   write one `[]` step per array dimension.
+  This covers `T[]`, `readonly T[]`, `Array<T>` and `ReadonlyArray<T>`. Rename
+  any local or imported type that shadows a built-in array type.
 
 ## Valid example
 

@@ -15,7 +15,9 @@ pub(super) fn resolve<'a>(
         let TSTypeName::IdentifierReference(id) = &reference.type_name else {
             return Err(REQUIRED);
         };
-        if id.name == "ReadonlyArray" && !bindings.aliases.contains_key("ReadonlyArray") {
+        if matches!(id.name.as_str(), "Array" | "ReadonlyArray")
+            && !bindings.aliases.contains_key(id.name.as_str())
+        {
             return Ok(ty.without_parenthesized());
         }
         if reference.type_arguments.is_some() {
@@ -44,7 +46,7 @@ pub(super) fn element<'a>(
                 _ => Err(ARRAY),
             }
         }
-        // resolve leaves only the unshadowed built-in ReadonlyArray reference.
+        // resolve leaves only unshadowed built-in array references.
         TSType::TSTypeReference(reference) => {
             match reference
                 .type_arguments

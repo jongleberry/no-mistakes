@@ -14,8 +14,24 @@ use std::path::{Path, PathBuf};
 pub struct VitestPlanGaps {
     pub projects: Vec<(PathBuf, u32)>,
     pub patterns: std::collections::BTreeSet<(PathBuf, &'static str)>,
+    /// Whether each Storybook project's story list is incomplete. A single
+    /// config can run the same story under several project filters.
+    pub storybook_projects: BTreeMap<(PathBuf, Option<String>), bool>,
     pub unindexed_source: bool,
     pub sources: std::collections::BTreeSet<(PathBuf, u32)>,
+}
+
+pub(in crate::integration_tests) fn record_storybook_project(
+    config: &Path,
+    name: Option<&str>,
+    incomplete: bool,
+) {
+    REQUEST_CACHES.with(|caches| {
+        if let Some(cache) = caches.borrow_mut().last_mut() {
+            let key = (config.to_owned(), name.map(str::to_owned));
+            *cache.storybook_projects.entry(key).or_default() |= incomplete;
+        }
+    });
 }
 
 pub(in crate::integration_tests) fn record_vitest_pattern_gap(path: &Path, key: &'static str) {
@@ -50,6 +66,7 @@ pub(crate) fn take_vitest_plan_gaps() -> VitestPlanGaps {
                 .into_iter()
                 .collect(),
             patterns: std::mem::take(&mut cache.vitest_patterns),
+            storybook_projects: std::mem::take(&mut cache.storybook_projects),
             unindexed_source: std::mem::take(&mut cache.unindexed_vitest_source),
             sources: std::mem::take(&mut cache.vitest_source_gaps),
         }

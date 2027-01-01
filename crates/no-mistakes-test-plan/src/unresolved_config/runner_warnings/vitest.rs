@@ -20,28 +20,12 @@ pub fn apply_vitest_project_warnings<'a, 'g>(
     let mut discovery_gap = !entries.is_empty();
     // An unknown glob can hide another test of a changed module. It cannot
     // add coverage to a test already run by this config with no importers.
-    let graph = std::cell::LazyCell::new(graph);
-    let changes = changes.collect::<Vec<_>>();
-    let story_hidden = std::cell::LazyCell::new(|| {
-        changes.iter().any(|file| {
-            let name = no_mistakes_core::tests::plan::relative_path(root, file);
-            !plan
-                .selected_tests
-                .iter()
-                .any(|test| test.test_file == name)
-                || graph.is_none_or(|graph| {
-                    graph
-                        .dependents_of_node(&NodeId::file(file))
-                        .is_some_and(|edges| !edges.is_empty())
-                })
-        })
-    });
     let covered = std::cell::LazyCell::new(|| {
-        let graph = (*graph)?;
+        let graph = graph()?;
         if graph.parse_errors().next().is_some() || gaps.unindexed_source {
             return None;
         }
-        let mut changes = changes.iter().peekable();
+        let mut changes = changes.peekable();
         changes.peek()?;
         changes
             .map(|file| {
@@ -73,6 +57,27 @@ pub fn apply_vitest_project_warnings<'a, 'g>(
             })
         })
     };
+    // A unit test can be independent of all browser projects. For a story,
+    // selection in one browser project does not cover a second project's run.
+    let story_hidden = std::cell::LazyCell::new(|| {
+        covered.as_ref().is_none_or(|tests| {
+            tests.iter().any(|targets| {
+                let mut story = false;
+                let mut missing = false;
+                for ((path, project), incomplete) in &gaps.storybook_projects {
+                    let config = no_mistakes_core::tests::plan::relative_path(root, path);
+                    let selected = targets.iter().any(|target| {
+                        target.runner == "vitest"
+                            && target.config.as_ref() == Some(&config)
+                            && (target.project.is_none() || &target.project == project)
+                    });
+                    story |= selected;
+                    missing |= *incomplete && !selected;
+                }
+                story && missing
+            })
+        })
+    });
     for (path, key) in &gaps.patterns {
         let (_, detail) = entries
             .entry(path.as_path())

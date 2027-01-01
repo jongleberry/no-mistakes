@@ -69,16 +69,19 @@ file with a skipped story can still contain runnable stories. Declare the
 addon call directly or in conditional arrays, logical expressions or spreads.
 If any branch can omit the addon, the planner also keeps ordinary `include`
 matches or Vitest's defaults when omitted. Other plugin calls such as `react()`
-can appear alongside the addon or in the other branch. If the planner warns
-about an imported list in a branch or spread, inline the list to make the
-addon calls visible. In `configDir`, use `process.cwd()` alone,
+can appear alongside the addon or in the other branch. The planner warns
+about an unreadable imported plugin list in a branch or spread only when
+it appears beside a visible `storybookTest()` call. Inline the list to expose
+the addon calls. In `configDir`, use `process.cwd()` alone,
 in a template string or with Node's `resolve` or `join` for paths relative to
 the planned command. A namespace call or wrapper can hide the options.
 Declare stories in the initial list. If a list is incomplete, the plan warns
 and keeps both readable stories and the project's explicit `include` matches.
 The hidden-story check includes both `--entrypoint file` and
 `--entrypoint file#symbol`. A selected test without dependents can keep a
-targeted plan. Config directory names such as `[ui]` match literally.
+targeted plan. If a second Storybook project has an unreadable story list,
+keep the fallback for a story selected only in the first project.
+Config directory names such as `[ui]` match literally.
 
 Storybook ignores MDX globs in main. If the addon can be absent, list any
 ordinary MDX tests in the Vitest project's own `include`. A guaranteed addon

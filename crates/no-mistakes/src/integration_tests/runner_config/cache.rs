@@ -24,8 +24,8 @@ pub(in crate::integration_tests) use playwright_projects::record_unresolved_proj
 pub(crate) use playwright_projects::take_unresolved_projects;
 pub use vitest_json::VitestPlanGaps;
 pub(in crate::integration_tests) use vitest_json::{
-    record_plain_config, record_unresolved_vitest_projects, record_vitest_pattern_gap,
-    record_vitest_source_gap,
+    record_plain_config, record_storybook_project, record_unresolved_vitest_projects,
+    record_vitest_pattern_gap, record_vitest_source_gap,
 };
 pub(crate) use vitest_json::{take_vitest_plan_gaps, with_unresolved_vitest_projects};
 
@@ -35,6 +35,7 @@ struct RequestCache {
     linked_roots: Vec<LinkedDiscoveryRoot>,
     jest_gaps: BTreeMap<(PathBuf, JestGap), u32>,
     unresolved_vitest_projects: BTreeMap<PathBuf, u32>,
+    storybook_projects: BTreeMap<(PathBuf, Option<String>), bool>,
     vitest_patterns: BTreeSet<(PathBuf, &'static str)>,
     unindexed_vitest_source: bool,
     vitest_source_gaps: BTreeSet<(PathBuf, u32)>,
@@ -57,6 +58,7 @@ impl RequestCache {
             linked_roots: Vec::new(),
             jest_gaps: BTreeMap::new(),
             unresolved_vitest_projects: BTreeMap::new(),
+            storybook_projects: Default::default(),
             vitest_patterns: Default::default(),
             unindexed_vitest_source: false,
             vitest_source_gaps: Default::default(),

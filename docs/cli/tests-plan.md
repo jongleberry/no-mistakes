@@ -96,8 +96,9 @@ its initializer and warns that later changes are unknown. A conditional plugin
 list contributes stories from every branch. If a branch can omit the addon,
 the plan also keeps tests matching the project's `include` or Vitest's default
 patterns when no include is set. Other plugin calls such as `react()` can sit
-beside the addon or replace it on a branch without causing a warning. An
-imported plugin list that cannot be traced in a branch or spread warns.
+beside the addon or replace it on a branch without causing a warning. The
+planner warns about an untraceable imported plugin list in a branch or spread
+only when it appears beside a visible `storybookTest()` call.
 A plugin's `process.cwd()` refers to the planned command's working directory.
 When Vite combines plugin arrays, a guaranteed addon in either array keeps
 Storybook active. Storybook ignores MDX documentation. An ordinary Vitest
@@ -106,7 +107,9 @@ branch can still collect MDX tests through its own `include`.
 If a story list is incomplete, the project's explicit `include` patterns supply
 additional candidates. The plan recommends the full suite when a changed file,
 deletion or entrypoint could affect a hidden story. A selected unit test with
-no dependents keeps its targeted plan and the warning. Glob characters in the config
+no dependents keeps its targeted plan and the warning. If two Storybook
+projects share a story, selecting it in one project does not cover the other
+project's unreadable story list. Glob characters in the config
 directory name match literally. The plan warns when imported or re-exported default
 metadata, an unresolved spread or a computed key it cannot resolve could
 hide a tag filter in a story or preview. A local object exported as

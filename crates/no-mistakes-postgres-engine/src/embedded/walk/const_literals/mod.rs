@@ -22,6 +22,8 @@ pub(super) struct LiteralObjects {
     frames: Vec<HashMap<String, Members>>,
     pub(super) closed: super::closed_values::ClosedValues,
     stable_members: stable_members::StableMembers,
+    /// Numeric literals belong to the declaration, never to its spelling or to a SQL builder.
+    pub(super) numbers: HashMap<std::num::NonZeroU32, f64>,
     text_consts: Vec<HashSet<String>>,
     pub(in crate::embedded::walk) held: Vec<HashSet<String>>,
     pub(in crate::embedded::walk) fragment_consts: Vec<HashSet<String>>,

@@ -435,4 +435,5 @@ fn dynamic_named_exports_keep_jsx_props_and_spreads() {
     }
 }
 
-mod lazy;
+#[path = "loader_tests.rs"]
+mod loader_tests;

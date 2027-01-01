@@ -242,17 +242,21 @@ fn recursion_missing_edges_and_numeric_entries() {
         assert_eq!(finding["target"].is_string(), proven, "{finding}");
     }
     let counters = findings("counters");
-    assert_eq!(counters.len(), 2);
-    assert_eq!(counters[0]["import"], "repeat");
-    assert!(!counters[0]["message"]
-        .as_str()
-        .unwrap()
-        .contains("unanalyzable"));
-    assert_eq!(counters[1]["import"], "unknown");
-    assert!(counters[1]["message"]
-        .as_str()
-        .unwrap()
-        .contains("unanalyzable"));
+    assert_eq!(counters.len(), 3);
+    for (finding, (import, proven)) in
+        counters
+            .iter()
+            .zip([("defaulted", false), ("repeat", true), ("unknown", false)])
+    {
+        assert_eq!(finding["import"], import);
+        assert_eq!(
+            !finding["message"]
+                .as_str()
+                .unwrap()
+                .contains("unanalyzable"),
+            proven
+        );
+    }
 }
 
 #[test]

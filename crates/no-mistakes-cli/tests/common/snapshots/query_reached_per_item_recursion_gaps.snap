@@ -44,6 +44,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "src/counters.mts",
+          "import": "defaulted",
+          "line": 29,
+          "message": "recursive call is unanalyzable: `defaulted` reaches a configured effect sink, and the query or a call on its recursive path may be conditional; pass a literal guard value, replace recursion with a set-based query, or add an `allow` entry",
+          "rule": "query-reached-per-item",
+          "sourceLine": "return defaulted(depth - 1);"
+        },
+        {
+          "file": "src/counters.mts",
           "import": "repeat",
           "line": 17,
           "message": "recursive call reaches a configured effect sink; batch the traversal, replace recursion with a single set-based query, or add a justified suppression: recursive call `repeat` reaches `postgres` via repeat → repeat → read",

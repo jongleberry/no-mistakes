@@ -312,6 +312,9 @@ to the query itself. Each must run unconditionally, except that a direct
 self-call can re-enable its own plain parameter test.
 
 Only resolved direct calls inside the repository can prove a starting value.
+A default parameter value counts only when one of those calls omits the
+argument. An exported function that nothing in the repository calls has an
+unknown starting value, even with a default.
 Passing the function to another call or a JSX prop, storing it in an object
 or array, assigning it to another binding, or calling it from a file that
 failed to parse leaves the starting value unknown. These cases follow

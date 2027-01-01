@@ -23,6 +23,12 @@ export async function unknown(depth: number): Promise<void> {
   return unknown(depth - 1);
 }
 
+export async function defaulted(depth = 0): Promise<void> {
+  await read('SELECT 1');
+  if (depth === 0) return;
+  return defaulted(depth - 1);
+}
+
 export function run() {
   return Promise.all([retry(), single(0), single(1), repeat(3)]);
 }

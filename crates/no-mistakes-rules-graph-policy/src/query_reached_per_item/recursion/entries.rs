@@ -61,12 +61,9 @@ pub(super) fn counter_retry(
             _ => return Some(Retry::Unknown),
         }
     }
-    result.or_else(|| {
-        counter
-            .default
-            .map(|n| counter.classify(n))
-            .filter(|r| *r == Retry::Disabled)
-    })
+    // Without an observed call the default proves nothing: a caller outside the
+    // repository can pass any value.
+    result
 }
 
 fn used_as_value(ctx: &EffectCheck<'_>, owner: &NodeId) -> bool {

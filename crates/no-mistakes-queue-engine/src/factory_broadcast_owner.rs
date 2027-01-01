@@ -27,10 +27,13 @@ pub(super) fn factory_shape<R: ImportResolverFacade>(
         &export,
         FollowKind::Value,
     );
-    if !followed.unresolved {
-        if let Some(ExportEnd::Origin(origin)) = &followed.followed.end {
-            return implementation_shape(facts, &origin.file, &origin.binding);
-        }
+    if let Some(ExportEnd::Origin(origin)) = followed
+        .followed
+        .end
+        .as_ref()
+        .filter(|_| !followed.unresolved)
+    {
+        return implementation_shape(facts, &origin.file, &origin.binding);
     }
     let mut unreadable = followed.unresolved
         || followed.candidates.is_empty()

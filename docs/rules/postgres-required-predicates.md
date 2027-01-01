@@ -38,6 +38,10 @@ checked too. A contained query the rule cannot project is unanalyzable. Pure
 write targets are exempt.
 
 A bare table name matches a configured schema-qualified name and vice versa.
+The [Node API](../node-api.md) can judge selected SQL variants with the same
+read selection and proof. This lets callers protect one variant without
+excluding all executions in its file.
+
 Two explicit schemas must agree. A correlated EXISTS must need a matching
 input row. For example, `SELECT count(*)` without GROUP BY returns a row
 even for zero matches. The rule treats such proofs and incomplete queries

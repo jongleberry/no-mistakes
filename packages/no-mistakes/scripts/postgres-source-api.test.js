@@ -5,6 +5,7 @@ const test = globalThis.test || require("node:test").test;
 
 require("./api-tests/dynamic-relations-native");
 require("./api-tests/merge-joins-native");
+require("./api-tests/require-matches-native");
 require("./postgres-boolean-stringification-api.test.js");
 require("./api-tests/merge-default-native");
 require("./postgres-conditional-executors-api.test.js");

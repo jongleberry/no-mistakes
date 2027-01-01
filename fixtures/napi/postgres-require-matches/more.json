@@ -1,0 +1,10 @@
+[
+  { "fileName": "two", "sql": "SELECT a.id FROM posts a JOIN eligibility e ON e.post_id=a.id JOIN posts b ON b.id=e.post_id" },
+  { "fileName": "conditional", "sql": "SELECT p.id FROM posts p JOIN eligibility e ON e.post_id=p.id OR $1" },
+  { "fileName": "optional", "sql": "SELECT p.id FROM posts p LEFT JOIN eligibility e ON e.post_id=p.id" },
+  { "fileName": "shadow", "sql": "WITH posts AS (SELECT 1 AS id) SELECT * FROM posts" },
+  { "fileName": "mixed", "sql": "SELECT p.id FROM posts p; SELECT FROM (" },
+  { "fileName": "invalid", "sql": "SELECT * FROM (" },
+  { "fileName": "unsupported", "sql": "CREATE TABLE copied AS TABLE posts" },
+  { "fileName": "empty", "sql": "" }
+]

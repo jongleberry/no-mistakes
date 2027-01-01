@@ -11,6 +11,7 @@ use no_mistakes_postgres_sql::{
         PostgresSqlQueryRelationKind as Kind,
     },
 };
+pub(super) mod batch;
 mod proof;
 mod reads;
 use proof::Proof;

@@ -31,6 +31,7 @@ export const {
   generatePostgresCatalog,
   postgresIdempotentInsert,
   postgresLockInventory,
+  postgresRequireMatches,
   parsePostgresSql,
   impactedChecks,
   importUsages,

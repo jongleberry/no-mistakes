@@ -318,76 +318,41 @@ fn no_mistakes_config_rule_reports_missing_trigger_test_path() {
 #[test]
 fn category_fallback_selects_mixed_targets_and_trigger_tests() {
     let fixture = gitignore_fixture::materialize_saved("../test-plan/changes-fallback-tests");
-    for args in [
-        &[
-            "tests",
-            "plan",
-            "vitest",
-            "--full-suite-threshold=off",
-            "--changes",
-            "reports/mixed-unmatched.json",
-            "--json",
-        ][..],
-        &[
-            "tests",
-            "plan",
-            "--full-suite-threshold=off",
-            "--changes",
-            "reports/mixed-unmatched.json",
-            "--json",
-        ][..],
-    ] {
-        let output = run(fixture.path(), args);
-        assert!(
-            output.status.success(),
-            "{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        let report: Value = serde_json::from_slice(&output.stdout).unwrap();
-        assert_eq!(
-            selected(&report),
-            ["tests/extra.test.ts", "tests/unit.test.ts"],
-            "{args:?}: {report}"
-        );
+    let reports = [
+        plan_json(fixture.path(), &["--changes", "reports/mixed-unmatched.json"]),
+        serde_json::from_slice(
+            &run(
+                fixture.path(),
+                &["tests", "plan", "--full-suite-threshold=off", "--changes", "reports/mixed-unmatched.json", "--json"],
+            )
+            .stdout,
+        )
+        .unwrap(),
+    ];
+    for report in reports {
+        assert_eq!(selected(&report), ["tests/extra.test.ts", "tests/unit.test.ts"], "{report}");
         assert_eq!(report["fallback_triggered"], true);
         let msg = report["warnings"][0]["message"].as_str().unwrap_or("");
-        assert!(
-            msg.contains("configured runner targets and trigger tests"),
-            "{msg}"
-        );
+        assert!(msg.contains("configured runner targets and trigger tests"), "{msg}");
     }
 }
 
 #[test]
 fn category_fallback_selects_tests_only_trigger_without_full_suite() {
     let fixture = gitignore_fixture::materialize_saved("../test-plan/changes-fallback-tests");
-    for args in [
-        &[
-            "tests",
-            "plan",
-            "vitest",
-            "--full-suite-threshold=off",
-            "--changes",
-            "reports/tests-only-unmatched.json",
-            "--json",
-        ][..],
-        &[
-            "tests",
-            "plan",
-            "--full-suite-threshold=off",
-            "--changes",
-            "reports/tests-only-unmatched.json",
-            "--json",
-        ][..],
-    ] {
-        let output = run(fixture.path(), args);
-        assert!(
-            output.status.success(),
-            "{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        let report: Value = serde_json::from_slice(&output.stdout).unwrap();
-        assert_eq!(selected(&report), ["tests/extra.test.ts"], "{args:?}: {report}");
+    let reports = [
+        plan_json(fixture.path(), &["--changes", "reports/tests-only-unmatched.json"]),
+        serde_json::from_slice(
+            &run(
+                fixture.path(),
+                &["tests", "plan", "--full-suite-threshold=off", "--changes", "reports/tests-only-unmatched.json", "--json"],
+            )
+            .stdout,
+        )
+        .unwrap(),
+    ];
+    for report in reports {
+        assert_eq!(selected(&report), ["tests/extra.test.ts"], "{report}");
         assert_eq!(report["fallback_triggered"], true);
         let msg = report["warnings"][0]["message"].as_str().unwrap_or("");
         assert!(msg.contains("configured trigger tests"), "{msg}");
@@ -488,4 +453,16 @@ fn category_fallback_with_include_glob_excluding_trigger_tests_does_not_widen() 
         let msg = report["warnings"][0]["message"].as_str().unwrap_or("");
         assert!(msg.contains(expected_msg), "{changes}: {msg}");
     }
+}
+
+#[test]
+fn reached_bad_glob_helper_emits_unsupported_resource_pattern() {
+    let fixture = gitignore_fixture::materialize_saved("../test-plan/reached-bad-glob");
+    let report = plan_json(fixture.path(), &["--changed-file", "src/entry.mts"]);
+    assert_eq!(selected(&report), ["qa/diamond.test.mts"]);
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{warnings:#?}");
+    assert_eq!(warnings[0]["type"], "unsupported-resource-pattern");
+    assert_eq!(warnings[0]["file"], "qa/z-bad-glob-helper.mts");
+    assert_eq!(warnings[0]["line"], 6);
 }

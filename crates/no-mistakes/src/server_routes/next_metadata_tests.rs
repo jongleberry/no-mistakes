@@ -48,8 +48,6 @@ fn next_metadata_modules_are_get_routes_without_becoming_pages() {
     for (file, generator) in [
         ("app/star/sitemap.ts", "generateSitemaps"),
         ("app/chain/icon.ts", "generateImageMetadata"),
-        ("app/missing/sitemap.ts", "generateSitemaps"),
-        ("app/external/icon.ts", "generateImageMetadata"),
     ] {
         assert!(
             !report.routes.iter().any(|route| route.file == file),
@@ -57,9 +55,33 @@ fn next_metadata_modules_are_get_routes_without_becoming_pages() {
         );
         assert!(
             report.diagnostics.iter().any(|diagnostic| {
-                diagnostic.file == file && diagnostic.message.contains(generator)
+                diagnostic.file == file
+                    && diagnostic.message.contains(generator)
+                    && diagnostic
+                        .message
+                        .contains("generates route ids at runtime")
             }),
+            "{file}: {:?}",
+            report.diagnostics
+        );
+    }
+    for (file, specifier) in [
+        ("app/missing/sitemap.ts", "./absent"),
+        ("app/external/icon.ts", "synthetic-images"),
+    ] {
+        assert!(
+            !report.routes.iter().any(|route| route.file == file),
             "{file}"
+        );
+        assert!(
+            report.diagnostics.iter().any(|diagnostic| {
+                diagnostic.file == file
+                    && diagnostic.message.contains(specifier)
+                    && !diagnostic.message.contains("generateSitemaps")
+                    && !diagnostic.message.contains("generateImageMetadata")
+            }),
+            "{file}: {:?}",
+            report.diagnostics
         );
     }
     for (file, route) in [
@@ -169,23 +191,6 @@ fn metadata_export_detection_survives_an_unrelated_server_route_filter() {
 }
 
 #[test]
-fn unresolved_next_base_path_omits_metadata_routes_with_a_diagnostic() {
-    let report = analyze_project(&fixture("next-metadata-basepath-unresolved"), None, &[]).unwrap();
-
-    assert!(report.routes.is_empty(), "{report:?}");
-    assert!(
-        report.diagnostics.iter().any(|diagnostic| {
-            diagnostic.file == "web/src/app/robots.ts"
-                && diagnostic
-                    .message
-                    .contains("basePath cannot be statically resolved")
-                && diagnostic.message.contains("the route is omitted")
-        }),
-        "{report:?}"
-    );
-}
-
-#[test]
 fn an_inferred_package_fallback_does_not_make_root_robots_a_route() {
     let report = analyze_project(&fixture("next-metadata-inferred-fallback"), None, &[]).unwrap();
     let routes = route_pairs(&report);
@@ -195,3 +200,6 @@ fn an_inferred_package_fallback_does_not_make_root_robots_a_route() {
         .iter()
         .any(|(file, route, _)| file == &"robots.ts" && route == &"/robots.txt"));
 }
+
+#[path = "next_metadata_tests/head_and_omissions.rs"]
+mod head_and_omissions;

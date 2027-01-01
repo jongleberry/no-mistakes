@@ -107,3 +107,6 @@ fn next_metadata_routes_join_the_shared_route_graph() {
         );
     }
 }
+
+#[path = "edge_route_defs_tests/head_and_omissions.rs"]
+mod head_and_omissions;

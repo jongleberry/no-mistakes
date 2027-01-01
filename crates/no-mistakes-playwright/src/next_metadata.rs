@@ -6,10 +6,33 @@ use no_mistakes_ts_analysis::routes as core_routes;
 use no_mistakes_ts_facts::path_norm::normalize_path;
 
 #[derive(Debug, Clone, Eq, PartialEq)]
+pub enum MetadataExportCheck {
+    Absent,
+    Found,
+    Unverified(MetadataExportUnverified),
+}
+
+#[derive(Debug, Clone, Eq, PartialEq)]
+pub enum MetadataExportUnverified {
+    UnreadableModule(PathBuf),
+    UnparseableModule(PathBuf),
+    UnresolvedStar {
+        importer: PathBuf,
+        specifier: String,
+    },
+}
+
+#[derive(Debug, Clone, Eq, PartialEq)]
+pub enum MetadataRouteOmission {
+    GeneratedExport(&'static str),
+    Unverified(MetadataExportUnverified),
+}
+
+#[derive(Debug, Clone, Eq, PartialEq)]
 pub struct MetadataRoute {
     pub file: PathBuf,
     pub path: String,
-    pub omitted_generated_export: Option<&'static str>,
+    pub omission: Option<MetadataRouteOmission>,
 }
 
 /// Collect Next.js metadata files using the same route-segment normalization as
@@ -17,12 +40,12 @@ pub struct MetadataRoute {
 pub fn collect_metadata_routes(
     route_root: &Path,
     visible_paths: &[PathBuf],
-    mut has_export: impl FnMut(&Path, &str) -> bool,
+    mut check_export: impl FnMut(&Path, &str) -> MetadataExportCheck,
 ) -> Vec<MetadataRoute> {
     let route_root = normalize_path(route_root);
     let mut routes = visible_paths
         .iter()
-        .filter_map(|file| metadata_route(&route_root, file, &mut has_export))
+        .filter_map(|file| metadata_route(&route_root, file, &mut check_export))
         .collect::<Vec<_>>();
     routes.sort_by(|a, b| a.file.cmp(&b.file));
     routes
@@ -31,7 +54,7 @@ pub fn collect_metadata_routes(
 fn metadata_route(
     route_root: &Path,
     file: &Path,
-    has_export: &mut impl FnMut(&Path, &str) -> bool,
+    check_export: &mut impl FnMut(&Path, &str) -> MetadataExportCheck,
 ) -> Option<MetadataRoute> {
     let normalized;
     let (file, relative) = match file.strip_prefix(route_root) {
@@ -60,11 +83,11 @@ fn metadata_route(
     }
     let filename = metadata_filename(metadata, metadata_hash(parent).as_deref());
     let path = join_route(&parent_pattern, &filename);
-    let omitted_generated_export = omitted_generated_export(metadata, file, has_export);
+    let omission = route_omission(metadata, file, check_export);
     Some(MetadataRoute {
         file: file.to_path_buf(),
         path,
-        omitted_generated_export,
+        omission,
     })
 }
 
@@ -81,20 +104,23 @@ fn excluded_directory(relative: &Path) -> bool {
         })
 }
 
-fn omitted_generated_export(
+fn route_omission(
     metadata: crate::next_metadata_classification::MetadataFile<'_>,
     file: &Path,
-    has_export: &mut impl FnMut(&Path, &str) -> bool,
-) -> Option<&'static str> {
+    check_export: &mut impl FnMut(&Path, &str) -> MetadataExportCheck,
+) -> Option<MetadataRouteOmission> {
     if !metadata.dynamic {
         return None;
     }
-    match metadata.kind {
-        MetadataKind::Sitemap if has_export(file, "generateSitemaps") => Some("generateSitemaps"),
-        MetadataKind::Image if has_export(file, "generateImageMetadata") => {
-            Some("generateImageMetadata")
-        }
-        _ => None,
+    let export = match metadata.kind {
+        MetadataKind::Sitemap => "generateSitemaps",
+        MetadataKind::Image => "generateImageMetadata",
+        _ => return None,
+    };
+    match check_export(file, export) {
+        MetadataExportCheck::Absent => None,
+        MetadataExportCheck::Found => Some(MetadataRouteOmission::GeneratedExport(export)),
+        MetadataExportCheck::Unverified(reason) => Some(MetadataRouteOmission::Unverified(reason)),
     }
 }
 

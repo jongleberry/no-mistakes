@@ -8,7 +8,7 @@ use crate::server_routes::types::Framework;
 use globset::GlobSet;
 use no_mistakes_invocation::RepoPath;
 use no_mistakes_playwright::analysis::context::AppMount;
-use no_mistakes_playwright::next_metadata::collect_metadata_routes;
+use no_mistakes_playwright::next_metadata::{collect_metadata_routes, MetadataExportCheck};
 use no_mistakes_ts_facts::path_norm::normalize_path;
 
 #[derive(Debug, Clone)]
@@ -62,7 +62,10 @@ fn package_root_for_app(root: &Path, route_root: &Path) -> PathBuf {
 
 pub(crate) fn metadata_scan(apps: &[MetadataApp], visible_paths: &[PathBuf]) -> bool {
     apps.iter().any(|app| {
-        !collect_metadata_routes(&app.route_root, visible_paths, |_, _| false).is_empty()
+        !collect_metadata_routes(&app.route_root, visible_paths, |_, _| {
+            MetadataExportCheck::Absent
+        })
+        .is_empty()
     })
 }
 
@@ -105,24 +108,24 @@ pub(crate) fn merge_next_metadata_facts(
     apps: &[MetadataApp],
     visible_paths: &[PathBuf],
     facts: &mut FileFactsMap,
-    mut exported: impl FnMut(&Path, &str) -> bool,
+    mut check_export: impl FnMut(&Path, &str) -> MetadataExportCheck,
     mount_for: impl Fn(&Path) -> Option<AppMount>,
     cli_filter: Option<&GlobSet>,
 ) {
     for app in apps {
         let mount = metadata_mount(app, visible_paths, &mount_for);
         let mount = mount.as_deref().map_err(|_| ());
-        for metadata in collect_metadata_routes(&app.route_root, visible_paths, &mut exported) {
+        for metadata in collect_metadata_routes(&app.route_root, visible_paths, &mut check_export) {
             let relative = metadata.file.strip_prefix(root).unwrap_or(&metadata.file);
             if cli_filter.is_some_and(|filter| !filter.is_match(relative)) {
                 continue;
             }
             let entry = facts.entry(metadata.file.clone()).or_default();
-            if let Some(export) = metadata.omitted_generated_export {
-                entry.diagnostics.push((1, format!(
-                    "Unanalyzable Next.js metadata route `{}`: `{export}` generates route ids at runtime; the route is omitted",
-                    metadata.path
-                )));
+            if let Some(omission) = metadata.omission.clone() {
+                entry.diagnostics.push((
+                    1,
+                    generators::omission_diagnostic(root, &metadata, omission),
+                ));
                 continue;
             }
             let Ok(mount) = mount else {
@@ -142,7 +145,7 @@ pub(crate) fn merge_next_metadata_facts(
                 path,
                 query_params: Vec::new(),
                 framework: Framework::Nextjs,
-                implicit_head: false,
+                implicit_head: true,
             });
         }
     }

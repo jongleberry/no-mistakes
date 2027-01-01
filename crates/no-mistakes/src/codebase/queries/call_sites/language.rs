@@ -43,6 +43,7 @@ fn to_report(rows: CallSiteRows, export_name: &str) -> CallSitesReport {
             has_spread: false,
             args: Vec::new(),
             reference_only: true,
+            possible: site.possible,
         })
         .collect();
     CallSitesReport {

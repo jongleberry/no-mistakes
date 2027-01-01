@@ -1,0 +1,6 @@
+diff --git a/ink/Package.swift b/ink/Package.swift
+--- a/ink/Package.swift
++++ b/ink/Package.swift
+@@ -6 +6 @@
+-    targets: [.testTarget(name: "InkTests", swiftSettings: [.define("PROOF")])]
++    targets: [.testTarget(name: "InkTests")]

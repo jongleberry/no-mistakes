@@ -169,6 +169,7 @@ queue edges are file -> virtual job -> processor/worker relationships, while
 server edges are route-file -> normalized-route relationships plus static
 client-call -> normalized-route relationships. Server-route nodes are
 intentionally not added to unfiltered `dependencies --relationship all` output.
+Configured HTTP helpers preserve call sites on the client edge, including the method, path and source line.
 
 When a configured queue producer resolves a standalone queue name without a
 queue declaration, its `queueFile` is the virtual anchor `queue:<name>`. A job
@@ -207,6 +208,12 @@ each literal in `styleUrls` (both `./`/`../` and bare relative paths next to
 the component). These asset edges let a template edit or a stylesheet build
 failure select the component's tests. Matching keys in an ordinary object
 supply no edges.
+
+A TypeScript config has an `asset` edge to each visible project config in
+its `extends` list. A depth-one query shows direct inheritance. Deeper queries
+follow the chain without connecting a config to every source in its program.
+Installed presets under `node_modules` stay outside the project graph. A missing
+base produces an `invalid-extends` diagnostic on the extending config.
 
 A reachable SCSS or indented Sass stylesheet has an `asset` edge to each
 local file it loads through a literal `@use`, `@forward` or `@import`.

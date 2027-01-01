@@ -173,6 +173,9 @@ fn configure_route_filter(
     config: &crate::config::v2::NoMistakesConfig,
     test_filter: impl FnOnce() -> TestFileFilter,
 ) {
+    context.http_client_helpers = std::sync::Arc::new(
+        crate::fetch::configured_http_client_helpers(&config.tests.playwright.http_client_helpers),
+    );
     if let Some(glob) = build_filter(&ConfigView::new(config).server_route_globs())
         .ok()
         .flatten()

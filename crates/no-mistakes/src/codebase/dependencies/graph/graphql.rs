@@ -126,7 +126,7 @@ pub(super) fn expand(
     super::nested_assets::expand(
         inputs,
         &mut core.assets,
-        diagnostics,
+        &mut diagnostics.component_resource_gaps,
         pending,
         |path| sources.graphql_imports(path),
         |path, _, imports| {

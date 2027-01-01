@@ -19,6 +19,7 @@ struct GraphConfigOptions {
     queue_project_factory_names: Vec<String>,
     queue_diff_facts: HashMap<PathBuf, no_mistakes_queue_engine::extract::FileFacts>,
     queue_diff_failures: Vec<PathBuf>,
+    queue_failed_renames: HashMap<PathBuf, PathBuf>,
     dotnet_projects: Vec<crate::codebase::dotnet::DotnetConfigProject>,
     dotnet_solution_errors: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
     swift_packages: Vec<String>,

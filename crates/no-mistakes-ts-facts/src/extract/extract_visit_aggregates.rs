@@ -110,6 +110,7 @@ fn visit_exported_enum_declaration(
     collector: &mut ImportCollector,
     declaration: &TSEnumDeclaration<'_>,
 ) {
+    collector.note_eager_initializer(declaration.span.start, None);
     let scope = declaration.id.name.to_string();
     collector.push_function_scope(Some(scope.clone()), CallableId(declaration.span.start));
     collector.exported_functions.insert(scope.clone());

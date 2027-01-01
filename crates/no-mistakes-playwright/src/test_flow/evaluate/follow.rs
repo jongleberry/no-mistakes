@@ -20,7 +20,12 @@ impl<'a> Frame<'a> {
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
-        let (name, target) = helpers::resolve(modules, self.file, callee);
+        let (name, target) = helpers::resolve(modules, self.file, callee, |id| {
+            match self.bindings.get(&id) {
+                Some(Runtime::Imported(file, name)) => Some((*file, *name)),
+                _ => None,
+            }
+        });
         let result = match (name.clone(), target) {
             (Some(name), Some(target)) => target.and_then(|target| {
                 if args.opaque_spread {

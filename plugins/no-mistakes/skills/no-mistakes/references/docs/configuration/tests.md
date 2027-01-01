@@ -835,6 +835,23 @@ import. `method` is the JavaScript member name. Both `serverApi.get(...)` and
 `method` matches the HTTP verb. `urlArgument` is a zero-based argument index
 and defaults to 0.
 
+For an imported function set `function: true`. Use `method` for the verb
+or supply `methodArgument` for a zero-based argument holding the verb.
+For example, the following declaration matches a renamed import of
+`send` called as `dispatch("POST", "/items/7")`.
+
+```yaml
+tests:
+  playwright:
+    httpClientHelpers:
+      - { module: "@example/transport", export: send, function: true, method: request, methodArgument: 0, urlArgument: 1 }
+```
+
+Use the module specifier at the call site, including an alias, barrel or
+workspace package. A dynamic method keeps every candidate verb. Read
+`server related` and `server edges` diagnostics before assuming a route
+has no callers. Missing helper configuration alone emits no warning.
+
 These declarations apply across Next.js apps. The dependency graph matches
 static, root-relative URLs — including template literals with a static
 root-relative path prefix (such as `` `/v1/orders/${id}` `` matching

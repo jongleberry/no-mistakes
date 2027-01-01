@@ -51,13 +51,13 @@ pub struct DepGraph {
     parse_errors: HashMap<PathBuf, String>,
     component_scripts: HashMap<PathBuf, builder_core_components::Scripts>,
     component_resource_gaps: HashMap<PathBuf, String>,
+    pub(crate) config_input_gaps: HashMap<PathBuf, String>,
     resource_edge_details: ResourceEdgeDetails,
     selector_import_sites: SelectorImportSites,
     resource_diagnostics: Vec<ResourceGraphDiagnostic>,
     plan_diagnostics: OnceLock<plan_resources::DiagnosticIndex>,
     playwright_navigations: crate::codebase::playwright_hooks::PlaywrightNavigations,
-    unresolved_playwright_projects:
-        Vec<crate::codebase::playwright_hooks::UnresolvedPlaywrightProject>,
+    unresolved_playwright_projects: Vec<crate::codebase::playwright_hooks::UnresolvedPlaywrightProject>,
     skipped_http_helpers: Vec<(PathBuf, Vec<SkippedHttpHelperCall>)>,
     browser_setting_warnings:
         Vec<no_mistakes_playwright::analysis::browser_setting_warnings::BrowserSettingWarning>,
@@ -116,7 +116,6 @@ impl DepGraph {
             defer_fixtures,
         )
     }
-
     pub(crate) fn build_with_plan_files_prepared_config_and_swift_facts(
         root: &Path,
         tsconfig: &TsConfig,
@@ -153,7 +152,6 @@ impl DepGraph {
             session,
         )
     }
-
     /// Standalone/lazy graph build. Check, analyzeProject, and prepared-rule
     /// builders require complete supplied facts instead of filling sparse gaps.
     pub fn build_with_plan_files_config_and_facts(

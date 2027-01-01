@@ -15,21 +15,10 @@ fn collect_project_http_edges(
     }) else {
         return Vec::new();
     };
-    let mut by_method: HashMap<String, ProjectHttpRoutes> = HashMap::new();
-    let mut implicit_head = ProjectHttpRoutes::default();
-    for route in routes {
-        by_method
-            .entry(route.method.to_ascii_uppercase())
-            .or_default()
-            .insert(root, route);
-        if route.method.eq_ignore_ascii_case("GET") && route.serves_head_for_get() {
-            implicit_head.insert(root, route);
-        }
-    }
-    if by_method.is_empty() && !projection.incomplete() {
+    if routes.is_empty() && !projection.incomplete() {
         return Vec::new();
     }
-
+    let index = crate::server_routes::http_index::HttpIndex::new(root, routes);
     files
         .par_iter()
         .filter_map(|caller| {
@@ -44,6 +33,7 @@ fn collect_project_http_edges(
                     method,
                     path,
                     owner,
+                    ..
                 } = call
                 else {
                     continue;
@@ -58,64 +48,21 @@ fn collect_project_http_edges(
                 if projection.incomplete() {
                     projection.record_client(from.clone(), EdgeKind::HttpCall);
                 }
-                let path = path.split(['?', '#']).next().unwrap_or(path);
-                let path = if path == "/" {
-                    path
-                } else {
-                    path.strip_suffix('/').unwrap_or(path)
-                };
-                let explicit_head = method == "HEAD"
-                    && by_method
-                        .get("HEAD")
-                        .is_some_and(|index| index.matches(path).next().is_some());
-                let head_fallback = (method == "HEAD" && !explicit_head).then_some(&implicit_head);
-                for index in by_method
-                    .get(method)
-                    .into_iter()
-                    .chain(by_method.get("ALL"))
-                    .chain(head_fallback)
+                for target in index
+                    .targets(method, path)
+                    .filter(|target| target.file != *caller)
                 {
-                    for file in index.matches(path).filter(|file| *file != caller) {
-                        edges.push((
-                            from.clone(),
-                            NodeId::file_in(interner, file),
-                            EdgeKind::HttpCall,
-                        ));
-                    }
+                    edges.push((
+                        from.clone(),
+                        NodeId::file_in(interner, &target.file),
+                        EdgeKind::HttpCall,
+                    ));
                 }
             }
             Some(edges)
         })
         .flatten()
         .collect()
-}
-
-#[derive(Default)]
-struct ProjectHttpRoutes {
-    exact: HashMap<String, Vec<PathBuf>>,
-    patterns: Vec<(String, PathBuf)>,
-}
-
-impl ProjectHttpRoutes {
-    fn insert(&mut self, root: &Path, route: &crate::server_routes::ServerRoute) {
-        for path in route.matching_sources() {
-            let pattern = crate::server_routes::normalize::normalize_route_for_matching(path);
-            let file = no_mistakes_invocation::RepoPath::resolve_os_path(root, &route.file);
-            if route.is_project_http_pattern(&pattern) {
-                self.patterns.push((pattern, file));
-            } else {
-                self.exact.entry(pattern).or_default().push(file);
-            }
-        }
-    }
-
-    fn matches<'a>(&'a self, path: &'a str) -> impl Iterator<Item = &'a PathBuf> + 'a {
-        let exact = self.exact.get(path).into_iter().flatten();
-        let patterns = self.patterns.iter().filter_map(|(pattern, file)| {
-            crate::codebase::ts_routes::matcher::matches(path, pattern).then_some(file)
-        });
-        exact.chain(patterns)
-    }
 }
 
 /// True when `name` is declared in place with `export function` / `export const`.

@@ -62,3 +62,29 @@ impl CatalogBuilder<'_> {
         self.diagnostics.insert(TsConfigDiagnostic::config(kind, path, detail));
     }
 }
+
+type ConfigInputMap = BTreeMap<PathBuf, Vec<(String, Result<PathBuf, String>)>>;
+
+/// Reuse the ownership catalog without adding projects to it. Named configs
+/// outside its roots still contribute their own direct graph inputs.
+pub fn config_inputs(
+    catalog: Option<&TsConfigCatalog>,
+    path: &Path,
+    sources: &dyn crate::source_access::SourceAccess,
+) -> Result<Vec<(String, Option<PathBuf>)>, String> {
+    if let Some(inputs) = catalog.and_then(|catalog| catalog.direct_inputs.get(path)) {
+        return Ok(inputs.iter().map(|(raw, result)| (raw.clone(), result.clone().ok())).collect());
+    }
+    let content = sources.read_path(path).map_err(|error| error.to_string())?;
+    let value = jsonc_parser::parse_to_serde_value::<Option<serde_json::Value>>(&content, &Default::default())
+        .map_err(|error| error.to_string())?.unwrap_or_default();
+    let dir = parent_dir(path);
+    Ok(extends_values(&value, path)?.into_iter().map(|raw| {
+        let base = if is_package_extends(&dir, &raw) {
+            resolve_package_extends(&dir, &raw, Some(sources)).ok()
+        } else {
+            Some(resolve_extended_config(&dir, &raw))
+        };
+        (raw, base)
+    }).collect())
+}

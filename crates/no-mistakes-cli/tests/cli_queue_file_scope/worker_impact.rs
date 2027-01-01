@@ -470,5 +470,7 @@ fn removed_side_keeps_readable_changes_quiet_and_targeted() {
     }
 }
 
+#[path = "worker_impact/renames.rs"]
+mod renames;
 #[path = "returned_options.rs"]
 mod returned_options;

@@ -88,7 +88,6 @@ pub struct DotnetProjectFacts {
     pub directory_build_props_path: DirectoryBuildPath,
     pub directory_build_targets_path: DirectoryBuildPath,
 }
-
 #[derive(Debug, Clone, Default)]
 pub struct DotnetFileFacts {
     pub path: PathBuf,
@@ -102,6 +101,7 @@ pub struct DotnetFileFacts {
     pub declaration_kinds: Vec<&'static str>,
     pub(crate) visibility: super::csharp_declarations::Visibility,
     pub member_owners: BTreeMap<String, BTreeSet<String>>,
+    pub(crate) runtime_inputs: super::csharp_member_refs::RuntimeInputs,
     pub member_refs: BTreeSet<(String, String)>,
     pub references: Vec<String>,
     pub has_test_methods: bool,

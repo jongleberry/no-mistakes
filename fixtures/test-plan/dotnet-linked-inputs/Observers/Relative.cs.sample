@@ -1,0 +1,13 @@
+using System;
+using System.IO;
+
+public class Checks
+{
+    [Xunit.Fact]
+    public void Run()
+    {
+        _ = new Panel();
+        var path = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "App", "Decoder.cs");
+        Xunit.Assert.Contains("Decoder", File.ReadAllText(path));
+    }
+}

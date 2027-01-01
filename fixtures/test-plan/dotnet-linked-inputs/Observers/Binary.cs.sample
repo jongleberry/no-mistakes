@@ -1,0 +1,12 @@
+using System;
+using System.IO;
+
+public class Checks
+{
+    [Xunit.Fact]
+    public void Run()
+    {
+        _ = new Panel();
+        Xunit.Assert.NotEmpty(File.ReadAllBytes("../App/bin/App.dll"));
+    }
+}

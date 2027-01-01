@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup>
+  <ItemGroup><Compile Include="../App/Panel.cs" Link="Panel.cs" /></ItemGroup>
+  <Target Name="Prepare" BeforeTargets="Build"><Exec Command="dotnet build ../App/App.csproj" /></Target>
+</Project>

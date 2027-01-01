@@ -1,0 +1,8 @@
+using System.IO;
+using System.Runtime.CompilerServices;
+
+internal static class Reader
+{
+    internal static string Read([CallerFilePath] string caller = "") =>
+        File.ReadAllText(Path.Combine(Path.GetDirectoryName(caller)!, "..", "App", "Decoder.cs"));
+}

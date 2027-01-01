@@ -45,6 +45,9 @@ impl Items<'_> {
             if scope == super::scope::Scope::Disabled {
                 continue;
             }
+            if phase == Phase::Items {
+                self.metadata.build_inputs.observe_runtime(item);
+            }
             let name = item.tag_name().name();
             let item_uncertainty = uncertainty
                 | if scope == super::scope::Scope::Uncertain {

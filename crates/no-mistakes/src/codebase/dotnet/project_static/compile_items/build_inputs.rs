@@ -3,9 +3,11 @@ use crate::codebase::dotnet::project_items::BUILD_INPUT_KINDS;
 use std::collections::BTreeSet;
 
 mod evaluation;
+mod runtime;
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct BuildInputs {
+    runtime: runtime::References,
     operations: Vec<Operation>,
     switches: BTreeSet<&'static str>,
 }

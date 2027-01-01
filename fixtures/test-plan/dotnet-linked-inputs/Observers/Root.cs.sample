@@ -1,0 +1,20 @@
+using System;
+using System.IO;
+
+public class Checks
+{
+    [Xunit.Fact]
+    public void Run()
+    {
+        _ = new Panel();
+        Xunit.Assert.Contains("Decoder", File.ReadAllText(FindSource()));
+    }
+
+    private static string FindSource()
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!Directory.Exists(Path.Combine(folder.FullName, "App")))
+            folder = folder.Parent ?? throw new DirectoryNotFoundException();
+        return Path.Combine(folder.FullName, "App", "Decoder.cs");
+    }
+}

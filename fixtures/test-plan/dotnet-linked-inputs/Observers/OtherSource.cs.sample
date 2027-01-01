@@ -1,0 +1,12 @@
+using System;
+using System.IO;
+
+public class Checks
+{
+    [Xunit.Fact]
+    public void Run()
+    {
+        _ = new Panel();
+        Xunit.Assert.Contains("Panel", File.ReadAllText("../App/Panel.cs"));
+    }
+}

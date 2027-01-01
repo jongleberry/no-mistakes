@@ -351,3 +351,77 @@ fn native_linked_input_uses_the_runnable_compilation() {
         );
     }
 }
+
+fn sibling_selected(source: &str, project: Option<&str>) -> bool {
+    let fixture = saved_fixture::materialize("test-plan", "dotnet-linked-inputs");
+    let root = fixture.path();
+    let install = |sample: &str, destination: &str| {
+        std::fs::copy(
+            root.join(format!("Observers/{sample}.sample")),
+            root.join("Sibling").join(destination),
+        )
+        .unwrap();
+    };
+    install(&format!("{source}.cs"), "Checks.cs");
+    if source == "Caller" {
+        install("Reader.cs", "Reader.cs");
+    }
+    if let Some(project) = project {
+        install(&format!("{project}.csproj"), "Sibling.csproj");
+    }
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .env("PATH", root)
+        .args([
+            "tests",
+            "plan",
+            "dotnet",
+            "--root",
+            root.to_str().unwrap(),
+            "--environment",
+            "ci",
+            "--changed-file",
+            "App/Decoder.cs",
+            "--full-suite-threshold",
+            "off",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(plan["fallback_triggered"], false);
+    let targets = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|test| test["targets"].as_array().unwrap())
+        .map(|target| target["config"].as_str().unwrap())
+        .collect::<BTreeSet<_>>();
+    assert!(targets.contains("Single/Single.csproj"), "{plan}");
+    targets.contains("Sibling/Sibling.csproj")
+}
+
+#[test]
+fn native_linked_input_keeps_runtime_observers() {
+    assert!(!sibling_selected("Data", None));
+    assert!(!sibling_selected("OtherSource", None));
+    for source in [
+        "Literal", "Relative", "Root", "Caller", "Glob", "Process", "Assembly", "Binary",
+    ] {
+        assert!(sibling_selected(source, None), "{source}");
+    }
+}
+
+#[test]
+fn native_linked_input_keeps_output_and_build_dependencies() {
+    assert!(!sibling_selected("Data", Some("Other")));
+    for project in [
+        "Hint", "Path", "Package", "Build", "Run", "Props", "Targets", "Dynamic",
+    ] {
+        assert!(sibling_selected("Data", Some(project)), "{project}");
+    }
+}

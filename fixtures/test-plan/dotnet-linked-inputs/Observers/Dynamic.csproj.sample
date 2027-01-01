@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup>
+  <ItemGroup><Compile Include="../App/Panel.cs" Link="Panel.cs" /></ItemGroup>
+  <ItemGroup><Reference Include="Alias" HintPath="$(OutputRoot)/App.dll" /></ItemGroup>
+</Project>

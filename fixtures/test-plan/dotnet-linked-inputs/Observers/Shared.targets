@@ -1,0 +1,5 @@
+<Project>
+  <Target Name="Prepare" BeforeTargets="Build">
+    <Exec Command="dotnet build ../App/App.csproj" />
+  </Target>
+</Project>

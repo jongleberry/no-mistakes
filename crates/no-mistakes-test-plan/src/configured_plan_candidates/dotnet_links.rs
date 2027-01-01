@@ -33,40 +33,32 @@ impl<'a> Scope<'a> {
         {
             return None;
         }
-        let consumers = facts
-            .projects
-            .keys()
-            .filter(|owner| {
-                // A conditional or missing reference may make this owner a consumer.
-                complete_scope(facts, owner).is_none_or(|scope| {
-                    scope.iter().any(|p| {
-                        let project = &facts.projects[p];
-                        !project.unresolved_compile_includes.is_empty()
-                            || project.copied_files.contains(changed)
-                            || project.item_links.contains(changed)
-                            || project.build_inputs.contains(changed)
-                            || project.widened_compile_files.contains(changed)
-                            || facts
-                                .files_by_project
-                                .get(p)
-                                .is_some_and(|files| files.contains(changed))
-                    })
+        let shared =
+            !file.uncertain_resolution_projects.is_empty() && facts.unread_files.is_empty();
+        let mut consumers = BTreeSet::new();
+        let mut unrelated = BTreeSet::new();
+        for owner in facts.projects.keys() {
+            let scope = complete_scope(facts, owner);
+            // Only compile dependencies permit a native edge to cross a
+            // shared node. Runtime evidence can keep a reachable runner, but
+            // must not create new compilation paths.
+            if scope
+                .as_ref()
+                .is_none_or(|paths| paths.iter().any(|p| consumes(facts, p, changed)))
+            {
+                consumers.insert(owner.as_path());
+            } else if shared
+                && scope.is_some_and(|paths| {
+                    paths
+                        .iter()
+                        .all(|p| !facts.may_observe_source(&facts.projects[p], changed))
                 })
-            })
-            .map(|p| p.as_path())
-            .collect::<BTreeSet<_>>();
+            {
+                unrelated.insert(super::relative_path(root, owner));
+            }
+        }
         if consumers.is_empty() {
             return None;
-        }
-        // Only exclude exact, known runner configurations for a confirmed
-        // shared compilation. Unknown owners and aliases stay eligible.
-        let mut unrelated = BTreeSet::new();
-        if !file.uncertain_resolution_projects.is_empty() && facts.unread_files.is_empty() {
-            for owner in facts.projects.keys() {
-                if !consumers.contains(owner.as_path()) {
-                    unrelated.insert(super::relative_path(root, owner));
-                }
-            }
         }
         Some(Self {
             unrelated,
@@ -130,4 +122,17 @@ impl<'a> Scope<'a> {
             })
         })
     }
+}
+
+fn consumes(facts: &DotnetFactMap, path: &Path, changed: &Path) -> bool {
+    let project = &facts.projects[path];
+    !project.unresolved_compile_includes.is_empty()
+        || project.copied_files.contains(changed)
+        || project.item_links.contains(changed)
+        || project.build_inputs.contains(changed)
+        || project.widened_compile_files.contains(changed)
+        || facts
+            .files_by_project
+            .get(path)
+            .is_some_and(|files| files.contains(changed))
 }

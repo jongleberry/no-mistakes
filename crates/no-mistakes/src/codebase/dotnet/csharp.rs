@@ -38,7 +38,7 @@ pub(crate) fn parse_csharp_file_with_sources(
     let methods = extract_methods(&code_mask);
     let refs_source = mask_ranges_in_source(code_mask, &csharp_decls.mask_ranges);
     let references = extract_references(&refs_source);
-    let member_refs = extract_csharp_member_refs(&tree, &source);
+    let (member_refs, runtime_inputs) = extract_csharp_member_refs(&tree, &source);
     let invocations = if include_invocations.required(csharp_decls.has_extension) {
         super::csharp_invocations::extract_csharp_invocations(&tree, &source)
     } else {
@@ -63,6 +63,7 @@ pub(crate) fn parse_csharp_file_with_sources(
         visibility: csharp_decls.visibility,
         member_owners: csharp_decls.member_owners,
         member_refs,
+        runtime_inputs,
         references,
         has_test_methods: false,
         test_classes: Default::default(),

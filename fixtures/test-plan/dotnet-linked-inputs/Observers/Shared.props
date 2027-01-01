@@ -1,0 +1,5 @@
+<Project>
+  <ItemGroup>
+    <Reference Include="Alias"><HintPath>../App/bin/App.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

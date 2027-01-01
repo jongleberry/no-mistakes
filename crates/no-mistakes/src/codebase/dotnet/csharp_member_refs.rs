@@ -1,16 +1,21 @@
+mod runtime_inputs;
 mod static_imports;
+pub(crate) use runtime_inputs::RuntimeInputs;
 use std::collections::{BTreeSet, HashMap};
 use tree_sitter::{Node, Tree};
 
-pub(super) fn extract_csharp_member_refs(tree: &Tree, source: &str) -> BTreeSet<(String, String)> {
+pub(super) fn extract_csharp_member_refs(
+    tree: &Tree,
+    source: &str,
+) -> (BTreeSet<(String, String)>, RuntimeInputs) {
     let mut bindings: HashMap<String, BTreeSet<String>> = HashMap::new();
     let mut static_usings: BTreeSet<String> = BTreeSet::new();
-    collect_bindings(tree.root_node(), source, &mut bindings, &mut static_usings);
+    let inputs = collect_bindings(tree.root_node(), source, &mut bindings, &mut static_usings);
 
     let mut refs = BTreeSet::new();
     collect_member_accesses(tree.root_node(), source, &bindings, &mut refs);
     static_imports::collect(tree, source, &static_usings, &mut refs);
-    refs
+    (refs, inputs)
 }
 
 fn collect_bindings(
@@ -18,10 +23,12 @@ fn collect_bindings(
     source: &str,
     bindings: &mut HashMap<String, BTreeSet<String>>,
     static_usings: &mut BTreeSet<String>,
-) {
+) -> RuntimeInputs {
+    let mut inputs = RuntimeInputs::default();
     let mut stack = vec![root];
     while let Some(node) = stack.pop() {
         match node.kind() {
+            "identifier" => inputs.observe(node, source),
             "variable_declaration" => record_var_decl(node, source, bindings),
             "parameter" | "property_declaration" | "declaration_pattern" => {
                 if let (Some(ty), Some(name)) = (
@@ -43,6 +50,7 @@ fn collect_bindings(
             stack.push(child);
         }
     }
+    inputs
 }
 
 fn record_var_decl(node: Node<'_>, source: &str, bindings: &mut HashMap<String, BTreeSet<String>>) {

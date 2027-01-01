@@ -58,6 +58,7 @@ struct NavObject<'a> {
     params: FxHashMap<SymbolId, NavValue<'a>>,
 }
 
+#[derive(Clone)]
 struct NavPass<'a, 'm, 'p> {
     policy: &'p FlowPolicy,
     modules: &'m dyn Modules<'a>,

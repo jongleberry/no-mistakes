@@ -16,7 +16,7 @@ pub(super) fn value(v: &Value, emit: &mut Emit<'_>, callees: &mut Vec<SymbolId>)
             }
         }
         Value::Navigation(call) => {
-            value(&call.receiver, emit, callees);
+            value(&call.callee, emit, callees);
             call.args.iter().for_each(|arg| value(arg, emit, callees));
         }
         Value::Call(callee, args, _) => {

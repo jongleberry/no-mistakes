@@ -44,24 +44,30 @@ When neither option is configured, the rule keeps its default behavior.
 
 ## Declared navigation helpers
 
-`tests.playwright.navigationHelpers` also applies to this rule. A declaration
-makes an awaited call one programmatic navigation, including any internal
-retries. The rule checks the caller as if it called `page.goto(target)`.
-It gives no credit for assertions or interactions inside the helper.
-Both navigation limits and disallowed target patterns apply.
+The rule follows readable helper implementations first, even when listed in
+`tests.playwright.navigationHelpers`. For example, if `visit(page, path)`
+awaits `page.goto(path)` and then `page.waitForURL(path)`, a caller that
+awaits `visit(page, "/lake")` and clicks a link passes. A helper that only
+navigates still needs a destination assertion and an interaction in the test.
 
-For example, with `navigationHelpers: ['visit[1]']`, calling
-`await visit(page, "/lake")` twice without an intervening destination
-assertion leaves the first navigation unchecked. Following each call with
-`await expect(page).toHaveURL("/lake")` confirms both. The test still needs
-a user action or a smoke tag.
+When the implementation cannot be followed, a declaration such as
+`navigationHelpers: ['visit[1]']` establishes one programmatic navigation
+per awaited call, including retries. Navigation limits and disallowed target
+patterns still apply. An unreadable target stays incomplete when a pattern
+needs it.
+
+An unavailable package, an unsupported statement or an unknown call that
+receives the page can hide assertions and actions. The caller can settle
+both by awaiting a same-page destination assertion and performing a user
+action. Otherwise the check names the helper and reports the uncertain
+effect as incomplete. Calling `click()` on an unknown return value cannot
+prove a user action. Smoke tests still need destination confirmation.
 
 A local function or parameter shadowing an imported name keeps its ordinary
 meaning. The receiver or exactly one argument must identify the page.
 An ambiguous page, a page captured in options or callbacks, or a helper
-call without an await leaves analysis incomplete. An unreadable target stays incomplete when
-target patterns need it. Without a declaration, the rule follows helper
-implementations as before.
+call without an await leaves analysis incomplete. Without a declaration
+the rule follows helper implementations as before.
 
 ## What it requires
 

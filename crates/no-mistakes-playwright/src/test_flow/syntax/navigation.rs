@@ -16,10 +16,7 @@ impl Syntax<'_, '_> {
         };
         Ok(Value::Navigation(Box::new(NavigationCall {
             name: helper.name.into(),
-            receiver: match callee {
-                Value::Member(owner, _) => *owner,
-                _ => Value::Other,
-            },
+            callee,
             page_receiver,
             args,
             destination: helper.destination,

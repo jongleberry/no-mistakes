@@ -2,11 +2,18 @@ use super::{
     helpers::{ExpandedArgs, HelperValue, OPAQUE_SPREAD},
     Effects, Frame, Modules, Runtime,
 };
-use crate::test_flow::{CallbackKind, NavigationCall};
+use crate::test_flow::{CallbackKind, NavigationCall, Value};
 
 const PAGE: &str = "could not establish one page for the configured navigation helper";
 
 impl NavigationCall {
+    pub(super) fn receiver(&self) -> &Value {
+        match &self.callee {
+            Value::Member(owner, _) => owner,
+            _ => &Value::Other,
+        }
+    }
+
     pub(super) fn page<T: HelperValue>(
         &self,
         receiver: &T,
@@ -38,12 +45,7 @@ impl NavigationCall {
                 );
             }
         }
-        let page = page.ok_or(PAGE)?;
-        // The declaration covers navigation only. The helper can mutate options.
-        for record in args.evaluated.iter().filter_map(HelperValue::as_record) {
-            record.escape();
-        }
-        Ok(page)
+        page.ok_or(PAGE)
     }
 }
 
@@ -56,7 +58,7 @@ impl<'a> Frame<'a> {
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
         effects.cross_file = true;
-        let receiver = self.value(&call.receiver, line, modules, effects)?;
+        let receiver = self.value(call.receiver(), line, modules, effects)?;
         let args = self.expand_args(&call.args, call.awaited, line, modules, effects)?;
         let page = call
             .page(&receiver, &args, |value| match value {
@@ -64,11 +66,20 @@ impl<'a> Frame<'a> {
                 _ => None,
             })
             .inspect_err(|_| effects.note_call(Some(&call.name)))?;
-        effects.note_navigation(
-            page,
-            line.ok_or("the navigation location is unavailable")?,
-            Some(&call.name),
-        );
-        Ok(Runtime::Other)
+        // A declaration is a fallback. Commit source effects only if the
+        // whole helper succeeds, including any calls that receive its page.
+        if matches!(call.callee, Value::Import(_)) {
+            let mut trial = effects.clone();
+            let result = self.call_function(&call.callee, args.clone(), line, modules, &mut trial);
+            effects.object_expansions = trial.object_expansions;
+            if let Ok(value) = result {
+                *effects = trial;
+                return Ok(value);
+            }
+        }
+        args.escape_records();
+        let line = line.ok_or("the navigation location is unavailable")?;
+        effects.declared_navigation(page, line, &call.name);
+        Ok(Runtime::OpaqueFixture)
     }
 }

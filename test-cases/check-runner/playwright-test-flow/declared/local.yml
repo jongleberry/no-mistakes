@@ -1,0 +1,11 @@
+tests:
+  playwright:
+    configs: playwright.config.ts
+    navigationHelpers: [visit, visitBare, visitOpaque, visitClick, visitForward, visitTwice]
+rules:
+  - rule: playwright-test-flow
+    tests: { playwright: [atlas] }
+    include: ["cases/local-*.spec.ts"]
+    options:
+      maxNavigationsPerTest: 1
+      disallowedNavigationTargetPatterns: ['^/private']

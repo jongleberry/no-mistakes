@@ -12,13 +12,25 @@ impl<'a> NavPass<'a, '_, '_> {
         call: &NavigationCall,
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
-        let (receiver, before) = self.eval_value(frame, &call.receiver, line)?;
+        let (receiver, before) = self.eval_value(frame, call.receiver(), line)?;
         let (args, during) = self.expand_args(frame, &call.args, call.awaited, line)?;
         call.page(&receiver, &args, |value| match value {
             NavValue::Page(id) => Some(*id),
             _ => None,
         })
         .inspect_err(|_| self.note_call(Some(&call.name)))?;
+        let inputs = before.add(during);
+        if matches!(call.callee, crate::test_flow::Value::Import(_)) {
+            // Discard partial counts and pattern findings on a failed follow.
+            let mut trial = self.clone();
+            let result = trial.call_function(frame, &call.callee, args.clone(), line);
+            self.object_expansions = trial.object_expansions;
+            if let Ok((value, count)) = result {
+                *self = trial;
+                return Ok((value, inputs.add(count)));
+            }
+        }
+        args.escape_records();
         self.helpers.insert(call.name.clone());
         if !self.policy.disallowed_navigation_targets.is_empty() {
             self.check_goto_target(
@@ -27,7 +39,7 @@ impl<'a> NavPass<'a, '_, '_> {
                 Some(&call.name),
             );
         }
-        Ok((NavValue::Other, before.add(during).add(NavCount::Exact(1))))
+        Ok((NavValue::OpaqueFixture, inputs.add(NavCount::Exact(1))))
     }
 }
 

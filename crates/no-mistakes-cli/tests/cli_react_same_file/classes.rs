@@ -96,3 +96,31 @@ fn wrapped_class_render_roots() {
         }
     }
 }
+
+#[test]
+fn class_field_timing() {
+    let rows = report(&["analyze", "Fields.tsx", "--json"]);
+    let rows = rows.as_array().unwrap();
+    assert_eq!(rows.len(), 6);
+    for row in rows {
+        let mut shapes: Vec<_> = row["fetches"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|fetch| fetch["shape"].as_str().unwrap())
+            .collect();
+        shapes.sort_unstable();
+        let expected = match row["name"].as_str().unwrap() {
+            "Declared" | "Factory" | "Accessor" => vec![],
+            "Rendered" => vec!["GET /accessor", "GET /field"],
+            "Static" => vec!["GET /block", "GET /static"],
+            "Panel" => vec!["GET /render"],
+            _ => panic!("unexpected component {row}"),
+        };
+        assert_eq!(shapes, expected, "{row}");
+        assert!(
+            row["inheritedFromChildren"]["incompleteFiles"].is_null(),
+            "{row}"
+        );
+    }
+}

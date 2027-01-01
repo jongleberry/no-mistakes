@@ -6,11 +6,12 @@ use oxc_ast::ast::{
     ObjectExpression, Program, ReturnStatement, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
-use oxc_span::Span;
+use oxc_span::{GetSpan, Span};
 use oxc_syntax::scope::ScopeFlags;
 use std::collections::{HashMap, HashSet};
 
 mod evidence;
+mod fields;
 mod hooks;
 mod reach;
 mod resolve;
@@ -26,6 +27,7 @@ pub(super) struct Timing<'a> {
     bindings: HashMap<(Option<Span>, &'a str), Span>,
     params: HashMap<Span, Vec<Option<&'a str>>>,
     calls: HashMap<Span, Vec<&'a CallExpression<'a>>>,
+    fields: HashMap<Span, Span>,
     renders: HashMap<Span, Vec<Span>>,
     tags: HashMap<Span, Vec<&'a JSXOpeningElement<'a>>>,
     later: HashMap<Span, Vec<&'a Expression<'a>>>,
@@ -81,6 +83,7 @@ impl<'a> Visit<'a> for Timing<'a> {
 
     fn visit_class(&mut self, class: &Class<'a>) {
         self.register_class(self.alloc(class));
+        self.register_fields(class);
         let outer = self.class.replace(class.span);
         walk::walk_class(self, class);
         self.class = outer;
@@ -119,11 +122,14 @@ impl<'a> Visit<'a> for Timing<'a> {
     }
 
     fn visit_expression(&mut self, expr: &Expression<'a>) {
+        let outer = self.owner;
+        self.enter_field(expr.span());
         if let Expression::ArrayExpression(array) = expr {
             self.arrays.insert(array.span);
         }
         self.usage(self.alloc(expr));
         walk::walk_expression(self, expr);
+        self.owner = outer;
     }
 
     fn visit_return_statement(&mut self, stmt: &ReturnStatement<'a>) {

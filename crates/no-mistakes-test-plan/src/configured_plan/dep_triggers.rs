@@ -40,19 +40,23 @@ pub fn dependency_triggers(
     let plan = framework_plan(config, framework);
     dep_triggers_validate::validate_targeted_targets(config, framework, prepared)?;
     dep_triggers_validate::validate_targeted_tests(root, config, framework, prepared)?;
-    // Manifest analysis removes Swift inputs from ordinary traversal. A missing
-    // baseline cannot prove a dependency-only edit, so still match explicit
-    // triggers. Keep the usual exclusion below for classified manifests.
-    let swift_manifests = (framework == TestFramework::Swift)
-        .then_some(&prepared.changed_files)
-        .into_iter()
-        .flatten()
-        .filter(|path| prepared.swift_manifest_analysis.handles(path))
-        // Deleted manifests already have package-scoped native fallback.
-        .filter(|path| !prepared.collected.deleted.contains(path));
+    // Native analysis removes handled inputs from traversal. Restore them for
+    // explicit triggers only when the cached revisions could not be compared.
+    let unclassified = prepared.collected.files.iter().filter(|path| {
+        let handled = match framework {
+            TestFramework::Swift => {
+                prepared.swift_manifest_analysis.handles(path)
+                    || prepared.swift_resolved_analysis.handles(path)
+            }
+            TestFramework::Dotnet => prepared.dotnet_dependency_analysis.handles(path),
+            _ => false,
+        };
+        handled
+            && (prepared.revisions.is_diff_only() || prepared.revisions.read_base(path).is_none())
+    });
     let dependency_only_changed_files: Vec<PathBuf> = changed_files
         .iter()
-        .chain(swift_manifests)
+        .chain(unclassified)
         .filter(|path| !prepared.is_dependency_only_manifest(path, Some(framework)))
         .cloned()
         .collect();

@@ -91,50 +91,8 @@ fn test_plan_swift_manifest_without_global_opt_in_does_not_expand_to_package_tes
     assert!(plan["selected_tests"].as_array().unwrap().is_empty());
 }
 
-#[test]
-fn test_plan_swift_deleted_package_manifest_scopes_native_fallback_to_package_tests() {
-    let selected = deleted_package_tests(&fixture("swift-test-plan"), "delete-core-package.diff");
-    assert_eq!(
-        selected,
-        vec!["swift-clients/core/Tests/ExampleCoreTests/APIClientTests.swift"]
-    );
-}
-
-#[test]
-fn test_plan_swift_deleted_package_manifest_with_two_packages() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/test-plan/swift-manifest-trigger");
-    let selected = deleted_package_tests(&root, "delete.diff");
-    assert_eq!(selected, vec!["ink/Tests/InkTests/InkTests.swift"]);
-}
-
-fn deleted_package_tests(root: &Path, diff: &str) -> Vec<String> {
-    let diff_path = root.join(diff);
-    let output = run(&[
-        "test",
-        "plan",
-        "swift",
-        "--root",
-        root.to_str().unwrap(),
-        "--diff",
-        diff_path.to_str().unwrap(),
-        "--json",
-    ]);
-
-    assert!(
-        output.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(plan["fallback_triggered"], true);
-    plan["selected_tests"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|test| test["test_file"].as_str().unwrap().to_owned())
-        .collect()
-}
+#[path = "native_dependency_triggers.rs"]
+mod native_dependency_triggers;
 
 #[test]
 fn swift_inherited_alias_preserves_xctest_class_candidates() {

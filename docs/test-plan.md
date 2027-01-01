@@ -237,22 +237,19 @@ Swift and Dotnet dependency files use the same policy. Static `Package.swift`
 dependency declarations, `Package.resolved` pins, `.csproj` package references,
 `Directory.Packages.props`, and `packages.lock.json` (including TFM/RID variants
 such as `packages.net10.0-maccatalyst.arm64.lock.json`) changes seed their owning
-projects and downstream dependents. Unsupported dynamic declarations,
-malformed files, and missing revisions emit typed warnings and require explicit
-global fallback opt-in for full-suite selection, except for `Package.swift` as
-described below. Diff-only mode also needs `--head` before the new file content
-can be compared.
+projects and downstream dependents. The planner warns when a declaration is
+dynamic, a file is malformed, or a revision is missing. If the planner lacks
+a revision for any of these Swift or .NET inputs, a matching
+`fullSuiteTriggers` pattern still selects the suite. The missing revision
+alone does not request it. Diff-only mode needs `--head` to compare new content.
 
 An unsupported dynamic declaration in `Package.swift` still seeds the owning
 package and its downstream dependents, because a plan prefers one test too many
 to a missed one. A configured `fullSuiteTriggers` pattern that matches the
 manifest also still selects the full suite, without the global fallback.
-The same explicit trigger applies when the planner lacks a revision for
-comparison. A target or resource edit could otherwise leave the test list
-empty. The missing-baseline warning remains because the planner still cannot
-classify the change.
-A deleted manifest goes through package-scoped fallback so its package tests
-remain selected even when a trigger matches the deleted path.
+A deleted Swift manifest also honors a matching trigger. Without a match,
+native fallback selects the affected package's tests. A full-suite plan can
+have an empty test list when the selection exceeds the configured threshold.
 
 ## Breaking Change: Implicit Git Removed
 

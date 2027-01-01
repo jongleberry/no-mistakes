@@ -7,7 +7,9 @@ use no_mistakes_core::codebase::postgres_analysis::LiteralSupport;
 use no_mistakes_core::codebase::ts_source::facts::{
     collect_file_facts_from_program, TsFactContext, TsFactPlan,
 };
-use std::cell::Cell;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Condvar, Mutex};
+use std::time::Duration;
 
 fn facts(path: &Path, profiles: &[EmbeddedSqlOptions]) -> CheckFileFacts {
     let source = std::fs::read_to_string(path).unwrap();
@@ -73,25 +75,25 @@ fn repeated_named_calls_trace_once_per_profile_and_cache_misses() {
             (path, file)
         }),
     );
-    let traces = Cell::new(0);
-    let misses = Cell::new(0);
+    let traces = AtomicUsize::new(0);
+    let misses = AtomicUsize::new(0);
     let resolve = |source: &str, _: &Path| match source {
         "./bridge" => Some(root.join("bridge.ts")),
         // This hop is inside trace, so counting it catches a repeated walk
         // even if the initial import resolution itself is cached.
         "./index" => {
-            traces.set(traces.get() + 1);
+            traces.fetch_add(1, Ordering::Relaxed);
             Some(root.join("index.ts"))
         }
         "@synthetic/unavailable" => {
-            misses.set(misses.get() + 1);
+            misses.fetch_add(1, Ordering::Relaxed);
             None
         }
         _ => panic!("unexpected resolution of {source}"),
     };
-    super::super::project(&mut files, resolve);
-    assert_eq!(traces.replace(0), profiles.len());
-    assert_eq!(misses.replace(0), profiles.len());
+    project_concurrently(&mut files, &resolve);
+    assert_eq!(traces.swap(0, Ordering::Relaxed), profiles.len());
+    assert_eq!(misses.swap(0, Ordering::Relaxed), 1);
     for (name, expected) in [("cache.ts", 2), ("second-caller.ts", 1)] {
         let sql = &files.get(&root.join(name)).unwrap().postgres().embedded_sql;
         assert_eq!(sql[0].1.pending_relative.typed.proven.len(), expected);
@@ -111,8 +113,48 @@ fn repeated_named_calls_trace_once_per_profile_and_cache_misses() {
         .sql_identifier_syntax;
     assert_eq!(second.profiles[0].1.len(), 1);
     assert!(second.profiles[1].1.is_empty());
-    assert_eq!(traces.get(), profiles.len());
-    assert_eq!(misses.get(), profiles.len());
+    assert_eq!(traces.load(Ordering::Relaxed), profiles.len());
+    assert_eq!(misses.load(Ordering::Relaxed), profiles.len());
     assert_eq!(syntax.profiles[0].1.len(), 2);
     assert!(syntax.profiles[1].1.is_empty());
+}
+
+fn project_concurrently(
+    files: &mut FileIdMap<CheckFileFacts>,
+    resolve: &(impl Fn(&str, &Path) -> Option<PathBuf> + Sync),
+) {
+    use no_mistakes_core::diagnostics::{
+        current, current_timing_kind, with_observer, InvocationObserver, TimingKind,
+    };
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(2)
+        .build()
+        .unwrap();
+    let observer = InvocationObserver::new(true);
+    let callers = Mutex::new(0);
+    let ready = Condvar::new();
+    pool.install(|| {
+        with_observer(Some(observer.clone()), || {
+            super::super::project(files, |source, path| {
+                assert!(Arc::ptr_eq(&current().unwrap(), &observer));
+                assert_eq!(current_timing_kind(), TimingKind::Parallel);
+                if source == "./bridge" {
+                    // Require both callers to start before either can populate the cache.
+                    let mut seen = callers.lock().unwrap();
+                    *seen += 1;
+                    ready.notify_all();
+                    let (_guard, timeout) = ready
+                        .wait_timeout_while(seen, Duration::from_secs(10), |count| *count < 2)
+                        .unwrap();
+                    assert!(!timeout.timed_out(), "callers did not run concurrently");
+                }
+                resolve(source, path)
+            });
+        });
+    });
+    assert_eq!(callers.into_inner().unwrap(), 2);
+    assert!(pool
+        .broadcast(|_| current().is_none() && current_timing_kind() == TimingKind::Serial)
+        .into_iter()
+        .all(|restored| restored));
 }

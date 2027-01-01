@@ -141,28 +141,22 @@ module.exports = rule(
     const minRun = context.options[0]?.minRun ?? 3;
     const ignored = context.options[0]?.ignoreCallees ?? [];
     const suppressed = ruleSuppression(context, "no-sequential-independent-awaits");
+    function report(node, count) {
+      if (count >= minRun && !suppressed(node)) {
+        context.report({ node, messageId: "sequential", data: { count } });
+      }
+    }
+    const gate = (call) => isIgnoredCall(call, context, ignored);
     function check(statements) {
       if (context.options[0]?.readCallees) {
-        checkReads(
-          statements,
-          context,
-          (call) => isIgnoredCall(call, context, ignored),
-          (node, count) => {
-            if (count >= minRun && !suppressed(node)) {
-              context.report({ node, messageId: "sequential", data: { count } });
-            }
-          },
-        );
-        return;
+        return checkReads(statements, context, gate, report);
       }
       let first = null;
       let count = 0;
       let independent = true;
       const written = new Set();
       function finish() {
-        if (count >= minRun && independent && !suppressed(first)) {
-          context.report({ node: first, messageId: "sequential", data: { count } });
-        }
+        if (independent) report(first, count);
         first = null;
         count = 0;
         independent = true;

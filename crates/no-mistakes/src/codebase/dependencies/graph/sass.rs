@@ -42,7 +42,7 @@ pub(super) fn expand(
     super::nested_assets::expand(
         inputs,
         assets,
-        diagnostics,
+        &mut diagnostics.component_resource_gaps,
         pending,
         |path| sources.sass_loads(path),
         |path, roots, loads| {

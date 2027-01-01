@@ -23,6 +23,7 @@ impl<'a> Modules<'a> {
             plan,
             graph,
             session,
+            dynamic: Default::default(),
             registrars: Default::default(),
         }
     }

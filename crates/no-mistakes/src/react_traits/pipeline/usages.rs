@@ -2,9 +2,11 @@
 //! find every JSX callsite that renders it, the stories/tests that import it, and
 //! the prop type names it exports.
 
-mod dynamic;
+pub(crate) mod dynamic;
+mod gaps;
 mod helpers;
 mod link;
+mod loader;
 mod prepared;
 mod read;
 mod report;
@@ -33,10 +35,11 @@ pub fn collect_usage_file_facts(
     semantic: Option<&oxc_semantic::Semantic<'_>>,
 ) -> UsageFileFacts {
     let import_table = build_import_table(program);
-    let loaders = dynamic::bindings(program, &import_table);
+    let locals = crate::react_traits::analyze::jsx_resolve::collect_local_components(program);
+    let loaders = dynamic::bindings(program, &import_table, source, file, &locals);
     let imports = import_table
         .values()
-        .chain(loaders.values())
+        .chain(loaders.bindings.values())
         .filter_map(|entry| {
             let specifier = entry.module.to_str()?;
             Some((specifier.to_string(), entry.exported_name.clone()))
@@ -46,11 +49,17 @@ pub fn collect_usage_file_facts(
         program,
         &import_table,
         &loaders,
+        &locals,
         &file.to_path_buf(),
         source,
         semantic,
     );
-    UsageFileFacts { imports, callsites }
+    UsageFileFacts {
+        imports,
+        callsites,
+        forwards: loaders.forwards,
+        loader_gaps: loaders.gaps,
+    }
 }
 
 pub fn run_usages(
@@ -95,3 +104,6 @@ include!("usages_scan.rs");
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod lazy_tests;

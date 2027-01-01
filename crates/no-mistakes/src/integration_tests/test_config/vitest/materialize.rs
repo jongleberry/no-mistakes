@@ -125,7 +125,7 @@ fn to_project(
     let source_matches =
         patterns::include_source(&options.suites.in_source, &exclude, discovery, resolver);
     options.conditions.unknown |= options.hidden_fields || options.unresolved_entry;
-    let runtime_aliases = options::combined_aliases(options.test_aliases, options.aliases);
+    let aliases = options::combined_vitest_aliases(options.test_aliases, options.aliases);
     let suite_include: Vec<String> = include.iter().chain(&source_matches).cloned().collect();
     let additional_suites =
         options
@@ -161,9 +161,10 @@ fn to_project(
         },
         any_folder,
         matcher_warnings: Vec::new(),
-        module_name_mapper: mappings::for_project(&runtime_aliases, &project_root),
+        module_name_mapper: mappings::for_entries(&aliases.readable, &project_root),
         vitest_conditions: options.conditions,
-        runtime_aliases,
+        runtime_aliases: aliases.runtime,
+        unread_vitest_aliases: aliases.unread,
         additional_suites,
         vitest_concurrent: options.concurrent.unwrap_or(false),
         playwright_storage_state: None,

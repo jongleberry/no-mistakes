@@ -1,7 +1,7 @@
 //! Explicit project overrides preserve runner-owned warnings, setup and deadlines.
 
 mod conditions;
-pub use conditions::{RuntimeAliases, VitestConditions};
+pub use conditions::{RuntimeAliases, UnreadVitestAlias, VitestConditions};
 mod run_config;
 pub use run_config::{RunConfig, TestTransformMap, TransformInputs};
 
@@ -118,6 +118,7 @@ pub struct ConfigProject<W, S, D, P> {
     pub vitest_setup: Vec<S>,
     pub vitest_conditions: VitestConditions,
     pub runtime_aliases: RuntimeAliases,
+    pub unread_vitest_aliases: Vec<UnreadVitestAlias>,
     /// Candidate files relative to the runner working directory and whether
     /// the effective setting is proven. Only a proven read yields an edge.
     pub playwright_storage_state: Option<(Vec<String>, bool)>,
@@ -148,6 +149,7 @@ impl<W, S, D: Default, P> Default for ConfigProject<W, S, D, P> {
             vitest_setup: Vec::new(),
             vitest_conditions: Default::default(),
             runtime_aliases: Default::default(),
+            unread_vitest_aliases: Vec::new(),
             playwright_storage_state: None,
             playwright_patterns: None,
             playwright_dependencies: Vec::new(),

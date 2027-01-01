@@ -25,6 +25,14 @@ impl VitestConditions {
     }
 }
 
+/// Location of an explicit Vitest alias setting that could not be read statically.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct UnreadVitestAlias {
+    pub path: std::path::PathBuf,
+    pub line: u32,
+    pub field: &'static str,
+}
+
 /// Runner facts that determine whether a workspace entry can execute.
 #[derive(Debug, Clone, Default)]
 pub enum RuntimeAliases {

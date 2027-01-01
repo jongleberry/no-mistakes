@@ -3,8 +3,8 @@ use super::{
     deadlines, expression_object_options, merge_options, shared, Ctx, DeadlineUnknownReason,
     Extends, Options,
 };
+use crate::integration_tests::test_config::vitest::options::VitestAliases;
 use anyhow::Result;
-use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases::Unknown;
 use oxc_ast::ast::{ObjectMethodProperty, ObjectProperty};
 use oxc_span::GetSpan;
 pub(super) fn apply_property(
@@ -101,8 +101,17 @@ fn apply_accessor(
         matches!(name, Some("ssr" | "resolve" | "browser" | "environment"));
     match name {
         Some("dir") if ctx.test_scope.is_nested() => options.discovery_dir = Some(Err(())),
-        Some("alias") if ctx.test_scope.is_nested() => options.test_aliases = Unknown,
-        Some("resolve") if !ctx.test_scope.is_nested() => options.aliases = Unknown,
+        Some("alias") if ctx.test_scope.is_nested() => {
+            let line =
+                crate::codebase::ts_source::line_number(ctx.source, property.span.start) as u32;
+            options.test_aliases =
+                VitestAliases::unknown_at(ctx.path.to_path_buf(), line, "test.alias");
+        }
+        Some("resolve") if !ctx.test_scope.is_nested() => {
+            let line =
+                crate::codebase::ts_source::line_number(ctx.source, property.span.start) as u32;
+            options.aliases = VitestAliases::unknown_at(ctx.path.to_path_buf(), line, "resolve");
+        }
         Some("sequence") if !nested_test => options.concurrent = Some(true),
         Some("testTimeout") if !nested_test => {
             options.deadlines.case = Some(deadlines::unknown(
@@ -122,7 +131,7 @@ fn apply_accessor(
             options.clear_test_root();
             options.discovery_dir = Some(Err(()));
             options.conditions.unknown = true;
-            options.test_aliases = Unknown;
+            options.test_aliases = VitestAliases::unknown_silent();
             options.concurrent = Some(true);
             options.nested_test_scope = true;
             deadlines::obscure(
@@ -168,7 +177,7 @@ fn replace_test_object(
         _ => {
             options.clear_replaced_test_fields();
             options.conditions.unknown = true;
-            options.test_aliases = Unknown;
+            options.test_aliases = VitestAliases::unknown_silent();
             options.incomplete_projects = true;
             options.concurrent = Some(true);
             options.nested_test_scope = true;

@@ -1,0 +1,248 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
+use serde_json::{json, Value};
+use std::path::Path;
+use std::process::{Command, Output};
+
+fn fixture_root() -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/vitest-resolve-alias")
+}
+
+fn run_cli(config: &str, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(args)
+        .args(["--root"])
+        .arg(fixture_root())
+        .args(["--config", config, "--format", "json"])
+        .output()
+        .unwrap()
+}
+
+fn plan(form: &str, changed: &[&str]) -> Value {
+    let mut args = vec!["tests", "plan", "vitest", "--full-suite-threshold", "off"];
+    for file in changed {
+        args.extend(["--changed-file", file]);
+    }
+    let output = run_cli(&format!("{form}.yml"), &args);
+    assert!(
+        output.status.success(),
+        "{form} {changed:?}: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+fn selected(report: &Value) -> Vec<&str> {
+    report["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["test_file"].as_str().unwrap())
+        .collect()
+}
+
+fn assert_alias_warning(report: &Value, form: &str, line: u64) {
+    let config = format!("vitest.{form}.config.ts");
+    let warnings = report["warnings"].as_array().unwrap();
+    let matched = warnings.iter().any(|w| {
+        w["type"] == "test-config-fallback"
+            && w["file"] == config
+            && w["line"] == line
+            && w["message"]
+                .as_str()
+                .is_some_and(|msg| msg.contains("fileURLToPath(new URL(...))"))
+    });
+    assert!(matched, "{form} expected warning at {config}:{line}: {report}");
+}
+
+#[test]
+fn readable_vitest_alias_forms_narrow_without_warnings() {
+    for form in [
+        "array-readable",
+        "spread-array",
+        "spread-object",
+        "test-alias-array",
+    ] {
+        for (changed, expected) in [
+            ("mocks/card-stub.tsx", vec!["aliased/card.test.ts"]),
+            ("mocks/banner-stub.tsx", vec!["aliased/banner.test.ts"]),
+            ("mocks/lib/helper.ts", vec!["aliased/banner.test.ts"]),
+            ("src/other.ts", vec!["aliased/other.test.ts"]),
+            ("src/math.ts", vec!["unit/math.test.ts"]),
+            ("README.md", vec![]),
+        ] {
+            let report = plan(form, &[changed]);
+            assert_eq!(report["warnings"], json!([]), "{form} {changed}: {report}");
+            assert_eq!(
+                report["fallback_triggered"], false,
+                "{form} {changed}: {report}"
+            );
+            assert_eq!(selected(&report), expected, "{form} {changed}: {report}");
+        }
+    }
+}
+
+#[test]
+fn unreadable_vitest_alias_forms_warn_and_scope_fallback_to_owning_project() {
+    let all_aliased = vec![
+        "aliased/banner.test.ts",
+        "aliased/card.test.ts",
+        "aliased/other.test.ts",
+    ];
+    for (form, line) in [
+        ("spread-map", 12),
+        ("call", 13),
+        ("imported", 9),
+        ("imported-spread", 10),
+        ("regex-find", 10),
+        ("custom-resolver", 10),
+        ("mutated-spread", 14),
+    ] {
+        let mock = plan(form, &["mocks/card-stub.tsx"]);
+        assert_alias_warning(&mock, form, line);
+        assert_eq!(mock["fallback_triggered"], true, "{form}: {mock}");
+        assert_eq!(selected(&mock), all_aliased, "{form}: {mock}");
+        for test in mock["selected_tests"].as_array().unwrap() {
+            for target in test["targets"].as_array().unwrap() {
+                assert_eq!(target["project"], "aliased", "{form}: {mock}");
+            }
+        }
+
+        let normal_aliased = plan(form, &["src/other.ts"]);
+        assert_alias_warning(&normal_aliased, form, line);
+        assert_eq!(
+            normal_aliased["fallback_triggered"], false,
+            "{form}: {normal_aliased}"
+        );
+        assert_eq!(
+            selected(&normal_aliased),
+            vec!["aliased/other.test.ts"],
+            "{form}: {normal_aliased}"
+        );
+
+        let other_project = plan(form, &["src/math.ts"]);
+        assert_alias_warning(&other_project, form, line);
+        assert_eq!(
+            other_project["fallback_triggered"], false,
+            "{form}: {other_project}"
+        );
+        assert_eq!(
+            selected(&other_project),
+            vec!["unit/math.test.ts"],
+            "{form}: {other_project}"
+        );
+
+        let docs = plan(form, &["README.md"]);
+        assert_alias_warning(&docs, form, line);
+        assert_eq!(docs["fallback_triggered"], false, "{form}: {docs}");
+        assert_eq!(selected(&docs), Vec::<&str>::new(), "{form}: {docs}");
+
+        let e2e = plan(form, &["e2e/checkout.spec.ts"]);
+        assert_alias_warning(&e2e, form, line);
+        assert_eq!(e2e["fallback_triggered"], false, "{form}: {e2e}");
+        assert_eq!(selected(&e2e), Vec::<&str>::new(), "{form}: {e2e}");
+
+        let mixed = plan(form, &["src/math.ts", "mocks/card-stub.tsx"]);
+        assert_alias_warning(&mixed, form, line);
+        assert_eq!(mixed["fallback_triggered"], true, "{form}: {mixed}");
+        let entries = mixed["selected_tests"].as_array().unwrap();
+        assert_eq!(entries.len(), 4, "{form}: {mixed}");
+        let unit = entries
+            .iter()
+            .find(|e| e["test_file"] == "unit/math.test.ts")
+            .unwrap();
+        assert_eq!(unit["confidence"], "high", "{form}: {mixed}");
+        for entry in entries
+            .iter()
+            .filter(|e| e["test_file"] != "unit/math.test.ts")
+        {
+            assert_eq!(entry["confidence"], "low", "{form}: {mixed}");
+        }
+    }
+}
+
+#[test]
+fn partial_array_keeps_readable_sibling_narrow_and_warns_for_regex_entry() {
+    let readable = plan("partial-array", &["mocks/banner-stub.tsx"]);
+    assert_alias_warning(&readable, "partial-array", 18);
+    assert_eq!(readable["fallback_triggered"], false, "{readable}");
+    assert_eq!(selected(&readable), vec!["aliased/banner.test.ts"]);
+
+    let unreadable = plan("partial-array", &["mocks/card-stub.tsx"]);
+    assert_alias_warning(&unreadable, "partial-array", 18);
+    assert_eq!(unreadable["fallback_triggered"], true, "{unreadable}");
+    assert_eq!(
+        selected(&unreadable),
+        vec![
+            "aliased/banner.test.ts",
+            "aliased/card.test.ts",
+            "aliased/other.test.ts",
+        ]
+    );
+}
+
+#[test]
+fn strict_unresolved_config_fails_only_for_unreadable_alias() {
+    let unreadable = run_cli(
+        "strict.yml",
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--changed-file",
+            "mocks/card-stub.tsx",
+        ],
+    );
+    assert_eq!(unreadable.status.code(), Some(2), "{unreadable:?}");
+    let stderr = String::from_utf8_lossy(&unreadable.stderr);
+    assert!(stderr.contains("vitest.call.config.ts:13"), "{stderr}");
+
+    let readable = run_cli(
+        "array-readable.yml",
+        &[
+            "tests",
+            "plan",
+            "vitest",
+            "--unresolved-config",
+            "error",
+            "--changed-file",
+            "mocks/card-stub.tsx",
+        ],
+    );
+    assert!(
+        readable.status.success(),
+        "{}",
+        String::from_utf8_lossy(&readable.stderr)
+    );
+}
+
+#[test]
+fn impacted_checks_reflects_readable_and_unreadable_vitest_aliases() {
+    let readable_out = run_cli(
+        "array-readable.yml",
+        &["impacted-checks", "mocks/card-stub.tsx"],
+    );
+    assert!(readable_out.status.success(), "{readable_out:?}");
+    let readable: Value = serde_json::from_slice(&readable_out.stdout).unwrap();
+    assert_eq!(readable["warnings"], json!([]), "{readable}");
+    assert_eq!(readable["fallback_triggered"], false, "{readable}");
+    assert_eq!(
+        readable["checks"][0]["files"],
+        json!(["aliased/card.test.ts"]),
+        "{readable}"
+    );
+
+    let call_out = run_cli("call.yml", &["impacted-checks", "mocks/card-stub.tsx"]);
+    assert!(call_out.status.success(), "{call_out:?}");
+    let call: Value = serde_json::from_slice(&call_out.stdout).unwrap();
+    assert_alias_warning(&call, "call", 13);
+    assert_eq!(call["fallback_triggered"], true, "{call}");
+    assert_eq!(
+        call["checks"][0]["files"],
+        json!([
+            "aliased/banner.test.ts",
+            "aliased/card.test.ts",
+            "aliased/other.test.ts"
+        ]),
+        "{call}"
+    );
+}

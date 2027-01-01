@@ -8,8 +8,8 @@ pub(crate) use crate::codebase::testing_analysis::integration::{
 };
 #[doc(hidden)]
 pub use crate::codebase::testing_analysis::integration::{
-    ConfigProject, Framework, JestMatchers, UnreadJestReason, VitestSetupDependency,
-    VitestSetupField,
+    ConfigProject, Framework, JestMatchers, UnreadJestReason, UnreadVitestAlias,
+    VitestSetupDependency, VitestSetupField,
 };
 
 use serde::Serialize;

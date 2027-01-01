@@ -4,11 +4,11 @@ use crate::integration_tests::test_config::shared_project_arrays::object_calls::
     self as calls, ObjectCallOps,
 };
 use crate::integration_tests::test_config::shared_project_arrays::static_initializer::source::spread_has_getter;
+use crate::integration_tests::test_config::vitest::options::VitestAliases;
 use crate::integration_tests::test_config::vitest::{modules, Extends};
 use crate::integration_tests::types::DeadlineUnknownReason;
 use crate::integration_tests::types::VitestSetupField;
 use anyhow::Result;
-use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 use oxc_span::GetSpan;
 use std::collections::BTreeSet;
@@ -178,14 +178,14 @@ fn obscure_aliases(options: &mut Options, ctx: &Ctx<'_, '_>, spread: Option<&Exp
         options.conditions.unknown = true;
     }
     if !ctx.test_scope.is_nested() && may_set("resolve") {
-        options.aliases = RuntimeAliases::Unknown;
+        options.aliases = VitestAliases::unknown_silent();
     }
     if may_set(if ctx.test_scope.is_nested() {
         "alias"
     } else {
         "test"
     }) {
-        options.test_aliases = RuntimeAliases::Unknown;
+        options.test_aliases = VitestAliases::unknown_silent();
     }
 }
 

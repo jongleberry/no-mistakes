@@ -79,6 +79,18 @@ If the planner cannot resolve a package's typecheck settings, it reports
 fail the plan even for an unrelated change. This applies to inferred and
 explicitly listed package configs.
 
+Vitest `resolve.alias` and `test.alias` accept plain objects, arrays of
+`{ find, replacement }` entries with fixed string keys, same-file `const`
+array or object spreads, and static string, `path.resolve`, or
+`fileURLToPath(new URL(...))` replacements (including trailing-slash prefixes).
+Regular expression `find` patterns, `customResolver` entries, function calls,
+`.map(...)`, imported values, and mutated spreads cannot be read statically:
+the plan emits a `test-config-fallback` warning with the config file, line, and
+rewrite guidance. For changed modules that are not already reached normally, the
+planner falls back to the owning project's tests while keeping narrow plans for
+normally-reached files and leaving other projects unchanged. Strict mode
+(`--unresolved-config error`) fails on these warnings.
+
 A Vitest project that calls Storybook’s `storybookTest` plugin runs the
 stories listed by its Storybook main file within the configured `test.dir`.
 Literal exclusions still apply when another entry is computed, and the plan

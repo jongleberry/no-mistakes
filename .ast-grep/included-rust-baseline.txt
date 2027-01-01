@@ -196,7 +196,6 @@ crates/no-mistakes-ts-analysis/src/ts_resolver/catalog_types.rs
 crates/no-mistakes-ts-analysis/src/ts_resolver/config.rs
 crates/no-mistakes-ts-analysis/src/ts_resolver/config_load.rs
 crates/no-mistakes-ts-analysis/src/ts_resolver/module_suffixes.rs
-crates/no-mistakes-ts-analysis/src/ts_resolver/package_extends.rs
 crates/no-mistakes-ts-analysis/src/ts_resolver/path.rs
 crates/no-mistakes-ts-analysis/src/ts_resolver/project_resolver.rs
 crates/no-mistakes-ts-analysis/src/ts_resolver/resolve_entry.rs
@@ -411,7 +410,6 @@ crates/no-mistakes/src/codebase/dependencies/graph/edge_maps.rs
 crates/no-mistakes/src/codebase/dependencies/graph/edge_native_calls.rs
 crates/no-mistakes/src/codebase/dependencies/graph/edge_playwright_http_process.rs
 crates/no-mistakes/src/codebase/dependencies/graph/edge_queue_planning.rs
-crates/no-mistakes/src/codebase/dependencies/graph/edge_queue_planning_preimage.rs
 crates/no-mistakes/src/codebase/dependencies/graph/edge_queues.rs
 crates/no-mistakes/src/codebase/dependencies/graph/edge_resource_resolution.rs
 crates/no-mistakes/src/codebase/dependencies/graph/edge_resource_types.rs
@@ -431,7 +429,6 @@ crates/no-mistakes/src/codebase/dependencies/graph/edge_symbol_import_selectors_
 crates/no-mistakes/src/codebase/dependencies/graph/edge_symbols.rs
 crates/no-mistakes/src/codebase/dependencies/graph/edge_symbols_exported_namespaces.rs
 crates/no-mistakes/src/codebase/dependencies/graph/edge_symbols_exports.rs
-crates/no-mistakes/src/codebase/dependencies/graph/edge_symbols_http.rs
 crates/no-mistakes/src/codebase/dependencies/graph/edge_symbols_local_scopes.rs
 crates/no-mistakes/src/codebase/dependencies/graph/edge_symbols_module_reads.rs
 crates/no-mistakes/src/codebase/dependencies/graph/edge_symbols_namespace_uses.rs
@@ -629,7 +626,6 @@ crates/no-mistakes/src/effects_query/selection.rs
 crates/no-mistakes/src/playwright/graph/edge_playwright_selector_collect_text.rs
 crates/no-mistakes/src/server_routes/graph_client_calls.rs
 crates/no-mistakes/src/server_routes/graph_client_relationships.rs
-crates/no-mistakes/src/server_routes/graph_prepare.rs
 crates/no-mistakes/src/server_routes/graph_report.rs
 crates/no-mistakes/src/server_routes/tests/mounts.rs
 crates/no-mistakes/src/tests/impact_reason_label.rs

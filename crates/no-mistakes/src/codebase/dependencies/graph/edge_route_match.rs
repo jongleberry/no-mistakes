@@ -28,15 +28,13 @@ fn expand_rewrites_typed(
         .iter()
         .map(|route| (route.file.clone(), route.pattern.clone()))
         .collect();
-    let by_key: HashMap<(PathBuf, String), Vec<(&str, bool)>> = real_routes.iter().fold(
-        HashMap::new(),
-        |mut acc, route| {
+    let by_key: HashMap<(PathBuf, String), Vec<(&str, bool)>> =
+        real_routes.iter().fold(HashMap::new(), |mut acc, route| {
             acc.entry((route.file.clone(), route.pattern.clone()))
                 .or_default()
                 .push((route.method.as_str(), route.implicit_head));
             acc
-        },
-    );
+        });
     let expanded = crate::routes::rewrites::expand_rewrites_with_sources(rewrites, &tuples);
     let mut out = Vec::new();
     for (file, pattern, source_pattern) in expanded {
@@ -161,8 +159,8 @@ fn route_def_matches_call(
 
     let mut matched_indices = Vec::new();
     let mut explicit_head = false;
-    let is_head = !recall_route_matching
-        && call_method.is_some_and(|m| m.eq_ignore_ascii_case("HEAD"));
+    let is_head =
+        !recall_route_matching && call_method.is_some_and(|m| m.eq_ignore_ascii_case("HEAD"));
     for (idx, def) in route_defs.iter().enumerate() {
         let path_ok = if recall_route_matching {
             matcher::matches_for_test_plan(call_path, &def.pattern)

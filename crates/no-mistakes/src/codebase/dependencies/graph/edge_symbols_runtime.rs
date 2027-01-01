@@ -81,8 +81,8 @@ fn symbol_http_targets(
         let Some(static_arg) = call.static_arg.as_deref() else {
             continue;
         };
-        let call_method = dotted_callee_parts(&call.callee)
-            .map(|(_, method)| method.to_ascii_uppercase());
+        let call_method =
+            dotted_callee_parts(&call.callee).map(|(_, method)| method.to_ascii_uppercase());
         let (explicit_head, matched) =
             route_def_matches_call(route_defs, static_arg, call_method.as_deref(), false);
         for idx in matched {

@@ -61,7 +61,7 @@ impl Timing<'_> {
             }
             match choice.get_inner_expression() {
                 Expression::ConditionalExpression(expr) => {
-                    choices.extend([&expr.consequent, &expr.alternate])
+                    choices.extend([&expr.consequent, &expr.alternate]);
                 }
                 Expression::LogicalExpression(expr) => choices.extend([&expr.left, &expr.right]),
                 _ => {

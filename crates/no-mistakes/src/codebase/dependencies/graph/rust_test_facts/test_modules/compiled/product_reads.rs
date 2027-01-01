@@ -1,5 +1,5 @@
 use super::super::super::modules::Modules;
-use super::{Compiled, fixture_path};
+use super::{fixture_path, Compiled};
 use crate::codebase::dependencies::graph::LinkedInputs;
 use crate::codebase::ts_resolver::normalize_path;
 use no_mistakes_invocation::RepoPath;

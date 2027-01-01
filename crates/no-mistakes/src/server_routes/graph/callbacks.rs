@@ -1,4 +1,5 @@
 use super::{plugins::Registration, FileFacts, ImportResolution};
+use crate::server_routes::model::FileFactsMap;
 use crate::server_routes::{normalize::join_paths_for_matching, Framework};
 use no_mistakes_ts_analysis::server_routes_extract::model::{
     RegisterCallback, UNRESOLVED_RECEIVER, UNRESOLVED_REGISTER, UNRESOLVED_ROUTE,
@@ -9,7 +10,7 @@ use std::path::PathBuf;
 /// A parameter alone does not establish Fastify ownership. Confirm it using
 /// the same registration and module evidence for every projection.
 pub(super) fn resolve(
-    files: &mut HashMap<PathBuf, FileFacts>,
+    files: &mut FileFactsMap,
     resolver: &dyn ImportResolution,
     unresolved: impl FnMut(
         &std::path::Path,
@@ -65,7 +66,7 @@ pub(super) fn resolve(
     registrations
 }
 
-fn autoloaded(files: &HashMap<PathBuf, FileFacts>) -> HashSet<(PathBuf, String)> {
+fn autoloaded(files: &FileFactsMap) -> HashSet<(PathBuf, String)> {
     let mut directories = HashSet::new();
     let mut opaque = HashMap::<_, HashSet<_>>::new();
     for (path, file) in files {
@@ -146,6 +147,7 @@ pub(super) fn affected_files(
         message,
         UNRESOLVED_ROUTE | UNRESOLVED_REGISTER | UNRESOLVED_RECEIVER
     ) || message.starts_with("Unanalyzable TanStack Start ")
+        || message.starts_with("Unanalyzable Next.js metadata route ")
     {
         [super::relative_string(root, path)].into()
     } else {

@@ -3,6 +3,7 @@ struct ProjectDiscoveryState<'a> {
     targets_by_path: BTreeMap<PathBuf, BTreeSet<TestExecutionTarget>>,
     project_scoped_paths: BTreeSet<PathBuf>,
     authoritative_projects: bool,
+    swift_fallback: Option<swift_projects::fallback::SwiftFallbackScope>,
 }
 
 fn discover_with_fallback(
@@ -11,28 +12,21 @@ fn discover_with_fallback(
     prepared_reserved_projects: Option<Vec<ConfigProject>>,
 ) -> DiscoveredTests {
     let ProjectDiscoveryState {
-        files,
-        mut targets_by_path,
-        project_scoped_paths,
-        authoritative_projects,
+        files, mut targets_by_path, project_scoped_paths, authoritative_projects, swift_fallback,
     } = state;
     if authoritative_projects {
         return to_discovered(targets_by_path, false);
     }
     let runner_reserved_tests = reserved::runner_reserved_tests_from_visible(
-        request.root,
-        request.config,
-        request.runner,
-        files,
-        prepared_reserved_projects,
-        request.visible_paths,
-        request.tsconfig,
+        request.root, request.config, request.runner, files,
+        prepared_reserved_projects, request.visible_paths, request.tsconfig,
     );
     let exclude_dist = request.runner == TestRunner::Vitest
         && request.config.filesystem.follow_build_output
         && crate::integration_tests::test_config::vitest::defaults::excludes_dist(request.root);
     let secondary = secondary_config_dirs(request);
     let mut used_fallback = false;
+    let mut unconfigured_swift_tests = Vec::new();
     for path in files {
         if targets_by_path.contains_key(path)
             || project_scoped_paths.contains(path)
@@ -41,17 +35,21 @@ fn discover_with_fallback(
             continue;
         }
         let rel = crate::codebase::ts_source::relative_slash_path(request.root, path);
-        if exclude_dist && rel.split('/').any(|component| component == "dist") {
-            continue;
+        if exclude_dist && rel.split('/').any(|component| component == "dist") { continue; }
+        let matched = filters::fallback_runner_match(request.runner, &rel)
+            || (type_test_name(&rel) && path.ancestors().any(|dir| secondary.contains(dir)));
+        if !matched { continue; }
+        if request.runner == TestRunner::Swift {
+            use swift_projects::fallback::SwiftFallbackDecision as D;
+            match swift_fallback.as_ref().map_or(D::Include, |s| s.classify_path(path)) {
+                D::Include => {}
+                D::SkipConfigured => continue,
+                D::SkipUnconfigured => { unconfigured_swift_tests.push(path.clone()); continue; }
+            }
         }
-        if filters::fallback_runner_match(request.runner, &rel) || (type_test_name(&rel) && path.ancestors().any(|dir| secondary.contains(dir)))
-        {
-            used_fallback = true;
-            targets_by_path
-                .entry(path.clone())
-                .or_default()
-                .insert(targets::target_for(request.runner, None, false, None, &rel));
-        }
+        used_fallback = true;
+        targets_by_path.entry(path.clone()).or_default()
+            .insert(targets::target_for(request.runner, None, false, None, &rel));
     }
     if request.runner == TestRunner::Rails {
         let roots = lang_projects::rails_roots(request.visible_paths);
@@ -74,7 +72,9 @@ fn discover_with_fallback(
             true
         });
     }
-    to_discovered(targets_by_path, used_fallback)
+    let mut discovered = to_discovered(targets_by_path, used_fallback);
+    discovered.unconfigured_swift_tests = unconfigured_swift_tests;
+    discovered
 }
 
 fn minitest_base<'a>(root: &Path, rel: &'a str, config: Option<&str>) -> Option<&'a str> {

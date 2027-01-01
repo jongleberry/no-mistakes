@@ -1,4 +1,6 @@
-use crate::diff_parser::DiffFile;
+use crate::config_invalidation::checkout_endpoints;
+use crate::diff_parser::{DiffFile, DiffFileStatus};
+use anyhow::{bail, Result};
 use no_mistakes_core::codebase::ts_source::SourceStore;
 use std::path::{Path, PathBuf};
 
@@ -15,21 +17,43 @@ pub(super) fn may_have_changed<'a>(
     // patch evidence before consulting the current contents for the same reason.
     deleted.iter().any(|path| candidate(path))
         || patches.iter().any(|patch| {
-            candidate(&patch.path) && patch.removed_lines.iter().any(|line| removed_key(line))
+            candidate(&patch.path) && patch_may_have_changed(patch, sources)
         })
         // A read or parse failure cannot rule out state. Keep the warning
         // and full-suite fallback for that candidate.
         || changes.any(|path| candidate(path) && possible_state(sources, path).unwrap_or(true))
 }
 
-fn possible_state(sources: &SourceStore, path: &Path) -> anyhow::Result<bool> {
+fn patch_may_have_changed(patch: &DiffFile, sources: &SourceStore) -> bool {
+    match patch_endpoints(patch, sources) {
+        Ok((before, after)) => [&before, &after]
+            .into_iter()
+            .any(|source| possible_state_source(&patch.path, source).unwrap_or(true)),
+        Err(_) => patch.removed_lines.iter().any(|line| removed_key(line)),
+    }
+}
+
+fn patch_endpoints(patch: &DiffFile, sources: &SourceStore) -> Result<(String, String)> {
+    if patch.status != DiffFileStatus::Modified {
+        bail!("only a modified unified diff has two checkout sides")
+    }
+    let checkout = sources.read_path(&patch.path)?;
+    let checkout = checkout.replace("\r\n", "\n");
+    checkout_endpoints(&checkout, patch)
+}
+
+fn possible_state(sources: &SourceStore, path: &Path) -> Result<bool> {
     let source = sources.read_path(path)?;
+    possible_state_source(path, &source)
+}
+
+fn possible_state_source(path: &Path, source: &str) -> Result<bool> {
     // State is a JSON object. Without an extension to say a file is JSON,
     // scripts, Dockerfiles and ignore files would otherwise count as broken state.
     if path.extension().is_none() && !source.trim_start().starts_with('{') {
         return Ok(false);
     }
-    let value = serde_json::from_str::<serde_json::Value>(&source)?;
+    let value = serde_json::from_str::<serde_json::Value>(source)?;
     Ok(STATE_KEYS.iter().any(|key| value.get(*key).is_some()))
 }
 

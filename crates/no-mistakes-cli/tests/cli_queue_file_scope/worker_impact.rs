@@ -312,3 +312,160 @@ fn deleted_worker_base_head_diff_keeps_its_enqueue_tests() {
     );
     assert_eq!(planned_tests(&report), ["src/deleted.test.ts"], "{report}");
 }
+
+fn removed_side_warnings(report: &Value) -> Vec<&str> {
+    report["warnings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|warning| {
+            warning["type"] == "unreadable-source"
+                && warning["message"].as_str().unwrap().contains("enqueue")
+        })
+        .map(|warning| warning["file"].as_str().unwrap())
+        .collect()
+}
+
+#[test]
+fn removed_side_warns_for_irreversible_worker_deletion() {
+    for runner in [Some("vitest"), None] {
+        let report = diff_plan_runner(&fixture(), "irreversible-worker.diff", runner);
+        assert_eq!(
+            removed_side_warnings(&report),
+            ["src/old-worker.ts"],
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn removed_side_warns_for_each_broken_worker_and_keeps_recovered_jobs() {
+    let report = diff_plan(&fixture(), "broken-workers.diff");
+    assert_eq!(
+        removed_side_warnings(&report),
+        ["src/broken-worker.ts", "src/recovered-worker.js"],
+        "{report}"
+    );
+    assert_eq!(planned_tests(&report), ["src/deleted.test.ts"], "{report}");
+}
+
+#[test]
+fn removed_side_stays_quiet_for_readable_or_inapplicable_changes() {
+    let report = diff_plan(&fixture(), "ordinary-deletions.diff");
+    assert!(removed_side_warnings(&report).is_empty(), "{report}");
+}
+
+#[test]
+fn removed_side_warns_for_hunkless_edits_including_binary_renames() {
+    for (diff, path) in [
+        ("binary-worker.diff", "src/dispatch-worker.ts"),
+        ("binary-mode.diff", "src/dispatch-worker.ts"),
+        ("indexed-mode.diff", "src/dispatch-worker.ts"),
+        ("binary-rename.diff", "src/rename-worker.ts"),
+        ("binary-patch.diff", "src/rename-worker.ts"),
+    ] {
+        let report = diff_plan(&fixture(), diff);
+        assert_eq!(removed_side_warnings(&report), [path], "{diff}: {report}");
+        if path == "src/dispatch-worker.ts" {
+            assert!(
+                planned_tests(&report).contains(&"src/legacy.test.ts"),
+                "{diff}: {report}"
+            );
+        }
+    }
+}
+
+#[test]
+fn removed_side_warns_for_a_parseable_fragment_and_keeps_its_dispatch() {
+    let report = diff_plan(&fixture(), "truncated-worker.diff");
+    assert_eq!(
+        removed_side_warnings(&report),
+        ["src/dispatch-worker.ts"],
+        "{report}"
+    );
+    assert_eq!(planned_tests(&report), ["src/legacy.test.ts"], "{report}");
+}
+
+#[test]
+fn removed_side_widens_live_worker_when_fragment_has_no_registration() {
+    let report = diff_plan(&fixture(), "handler-body-worker.diff");
+    let binary = diff_plan(&fixture(), "binary-worker.diff");
+    assert_eq!(
+        removed_side_warnings(&report),
+        ["src/dispatch-worker.ts"],
+        "{report}"
+    );
+    assert_eq!(planned_tests(&report), planned_tests(&binary), "{report}");
+    assert!(
+        planned_tests(&report).contains(&"src/legacy.test.ts"),
+        "{report}"
+    );
+    assert!(
+        planned_tests(&report).contains(&"src/add.test.ts"),
+        "{report}"
+    );
+}
+
+#[test]
+fn removed_side_keeps_exported_processor_and_widens_live_worker() {
+    let report = diff_plan(&fixture(), "dual-worker-fragment.diff");
+    assert_eq!(
+        removed_side_warnings(&report),
+        ["src/dual-worker.ts"],
+        "{report}"
+    );
+    assert_eq!(
+        planned_tests(&report),
+        [
+            "src/dual-own.test.ts",
+            "src/dual-shared-legacy.test.ts",
+            "src/dual-shared-live.test.ts",
+        ],
+        "{report}"
+    );
+}
+
+#[test]
+fn removed_side_widens_unreadable_workers_that_use_imported_processors() {
+    let binary = diff_plan(&fixture(), "binary-worker.diff");
+    for (diff, path) in [
+        (
+            "binary-imported-worker.diff",
+            "src/legacy-imported-worker.ts",
+        ),
+        ("binary-path-worker.diff", "src/path-worker.ts"),
+    ] {
+        let report = diff_plan(&fixture(), diff);
+        assert_eq!(removed_side_warnings(&report), [path], "{diff}: {report}");
+        assert_eq!(
+            planned_tests(&report),
+            planned_tests(&binary),
+            "{diff}: {report}"
+        );
+    }
+}
+
+#[test]
+fn removed_side_keeps_readable_changes_quiet_and_targeted() {
+    for (diff, expected) in [
+        ("dispatch-worker.diff", vec!["src/legacy.test.ts"]),
+        (
+            "dual-worker.diff",
+            vec![
+                "src/dual-shared-legacy.test.ts",
+                "src/dual-shared-live.test.ts",
+            ],
+        ),
+        ("rename-worker.diff", vec!["src/renamed.test.ts"]),
+        ("worker-mode.diff", vec![]),
+        ("empty-worker.diff", vec![]),
+    ] {
+        let report = diff_plan(&fixture(), diff);
+        assert!(
+            removed_side_warnings(&report).is_empty(),
+            "{diff}: {report}"
+        );
+        assert_eq!(planned_tests(&report), expected, "{diff}: {report}");
+        assert_eq!(report["fallback_triggered"], false, "{diff}: {report}");
+    }
+}

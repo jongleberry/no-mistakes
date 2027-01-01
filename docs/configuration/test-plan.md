@@ -22,8 +22,11 @@ A readable JSON file qualifies if it has a top-level `cookies`, `origins` or
 `credentials` key. Arrays and schemas with only nested keys do not qualify.
 A file with no extension whose text does not start with `{`, such as a script
 or a Dockerfile, does not qualify either.
-Deleted, unreadable or malformed files and diffs removing a state key keep
-the fallback because the planner cannot rule out a state change.
+Deleted, unreadable or malformed files keep the fallback because the planner
+cannot rule out a state change. For a unified diff, the planner rebuilds both
+sides when it can and checks each side's top-level keys; nested keys do not
+qualify. When the sides cannot be rebuilt, a diff removing a state key keeps
+the fallback.
 Package manifests (`package.json`), recognized lockfiles and TypeScript or
 JavaScript compiler configs have a known purpose and do not count as state.
 Inline state objects name no file. The warning stays advisory in error mode

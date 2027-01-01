@@ -26,6 +26,9 @@ pub struct TsFactPlan {
     /// Query exemptions for matching slices and their mapped results.
     #[doc(hidden)]
     pub query_chunk_proofs: bool,
+    /// Opt-in recursion guard and capped-cursor facts for `checkRecursion`.
+    #[doc(hidden)]
+    pub recursion_facts: bool,
     pub call_sites: bool,
     /// Static string values, for the `stringLiterals` query.
     pub string_literals: bool,
@@ -84,6 +87,7 @@ impl TsFactPlan {
         self.held_client_facts |= other.held_client_facts;
         self.per_item_calls |= other.per_item_calls;
         self.query_chunk_proofs |= other.query_chunk_proofs;
+        self.recursion_facts |= other.recursion_facts;
         self.call_sites |= other.call_sites;
         self.string_literals |= other.string_literals;
         self.erased_imports |= other.erased_imports;
@@ -123,6 +127,7 @@ impl TsFactPlan {
             || self.effect_calls
             || self.per_item_calls
             || self.query_chunk_proofs
+            || self.recursion_facts
     }
 
     pub(crate) fn needs_import_facts(self) -> bool {

@@ -8,7 +8,7 @@ that does one of those, while a node-postgres client is held. The hold follows
 branches, loops, and `try`/`finally`. Declare transaction callbacks under
 `transactionHelpers` (`module`, `export`, `callbackArgument`, optional
 `poolArgument`), transaction factories under `transactionFactories` (`module`,
-`export`, optional `poolArgument`, optional `endMethods` defaulting to
+`export`, optional `pool`, optional `poolArgument`, optional `endMethods` defaulting to
 `["commit", "rollback"]`), and optional `extraModules`.
 
 This rule is off by default.
@@ -46,16 +46,46 @@ call can be direct or inside a local or imported helper that calls the
 factory itself. An alias resolves to the same declaration. A different
 function with the same name does not.
 
-When the pool is hidden, the check stops at that first helper. A deeper
+Two different factories can also draw from one pool. If the project names
+`primary` as the default pool for both `beginTransaction` and
+`beginBoundedTransaction`, this second checkout can exhaust the pool:
+
+```ts
+await using tx = await beginTransaction()
+await using second = await beginBoundedTransaction()
+```
+
+If the second factory uses a separate pool named `replica`, the same calls
+stay quiet. Without a shared name, two different declarations alone give
+no evidence that their hidden pools are the same.
+
+For hidden pools, confirmed overlaps stop at the first helper. A deeper
 call could be a fallback that a forwarded handle bypasses. The check also
 assumes a helper receiving the handle directly or as an object field can
 join the transaction, so it can miss a helper that ignores the handle.
 
 Passing the first handle to a helper that queries it, or awaiting
 `tx.commit()` before opening the next transaction, avoids the overlap.
-When the pool cannot be traced and either call takes arguments, a call such
-as `beginTransaction({ client: readPool })` may select another pool.
-The overlap is then `unanalyzable`.
+With both `pool` and `poolArgument`, the name identifies the default pool.
+Omitting that argument or passing `undefined` uses the default, even if
+other arguments are present. For example, with the pool at index 1,
+`beginBoundedTransaction(5)` and `beginBoundedTransaction(5, undefined)`
+use the same default. Two explicit pools overlap when they resolve
+to the same object. Distinct explicit pools stay quiet. A name does not
+identify a JavaScript object, so comparing a named default with an explicit
+pool is `unanalyzable` in either order.
+
+When a local or imported helper forwards a parameter, omission and
+`undefined` first apply the helper’s own default. For example, given
+`function forward(pool = other) { return begin(pool) }`, calling `forward()` passes `other`.
+Without a parameter default, the factory default applies. An unresolved
+default or pool expression is `unanalyzable`. The rule also reports
+uncertainty when a second helper forwards its parameter to a named
+factory, since the intermediate call may bypass the checkout.
+
+Without a configured pool position, an argument such as
+`beginTransaction({ client: readPool })` can redirect a hidden pool.
+That overlap is also `unanalyzable`.
 
 A spread can hide the callback or pool that determines the client lifetime.
 With the callback at index 1, `withTx(pool, ...args)` is `unanalyzable`.
@@ -464,7 +494,12 @@ rules:
       transactionFactories:
         - module: src/db.ts
           export: beginTransaction
+          pool: primary
           endMethods: [commit, rollback]
+        - module: src/db.ts
+          export: beginBoundedTransaction
+          pool: primary
+          poolArgument: 1
       extraModules:
         - "@example/pg"
       externalModules:
@@ -489,7 +524,7 @@ rules:
   are tracked across branches, loops, and `try`/`finally` even when
   `transactionHelpers` is empty.
 - `transactionFactories` (default `[]`): array of `{ module, export,
-  poolArgument?, endMethods? }` entries naming functions that return a held
+  pool?, poolArgument?, endMethods? }` entries naming functions that return a held
   transaction handle (for `await using` or plain `const`/`let`). `module` and
   `export` resolve through imports, aliases, namespace imports, and re-exports.
   `endMethods` defaults to `["commit", "rollback"]` and ends the hold only when
@@ -499,8 +534,13 @@ rules:
   repository factories infer held pools from their summary so pool-level writes
   report `held-pool-query`. For a factory backed by an opaque package pool,
   configure the repository wrapper once. Calls without arguments use its
-  default pool. If the wrapper takes the pool directly, set `poolArgument`
-  to its zero-based position. An options object containing a client is
+  default pool. Give wrappers that share a default pool the same non-empty
+  `pool` string. Surrounding whitespace is trimmed.
+  The name applies to direct calls and calls inside one local or imported
+  helper. Arguments that might redirect either checkout still go through
+  `unanalyzable`. Set `poolArgument` to the zero-based position of
+  a direct pool override. In the example above, pass the limit first and
+  omit the second argument or pass `undefined` to use `primary`. An options object containing a client is
   not a direct pool argument. `rollbackOnDispose` and `clientProperty` are
   accepted for
   [`postgres-explain-write-rollback`](postgres-explain-write-rollback.md) and

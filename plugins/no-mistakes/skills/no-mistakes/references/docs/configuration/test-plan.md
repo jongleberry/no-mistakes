@@ -126,11 +126,14 @@ full-suite triggers independently.
 A dynamic Playwright `storageState` dependency produces a
 `playwright-storage-state-unresolved` warning. Check changed `.json` and
 extensionless files for top-level `cookies`, `origins` or `credentials` keys.
-Only those files, deleted or unreadable candidates, invalid JSON and diffs
-removing a state key trigger this fallback. Files with no extension whose text
-does not start with `{`, such as scripts, are skipped. The planner excludes `package.json`, recognized lockfiles and `tsconfig` or `jsconfig`
-JSON configs. The warning stays advisory in error mode. Use a literal or a Node path join on the config directory
-to make the dependency visible.
+Only those files, deleted or unreadable candidates, and invalid JSON trigger
+this fallback. A unified diff triggers it when either rebuilt side has a
+top-level state key. Nested keys do not qualify. When the sides cannot be
+rebuilt, a diff removing a state key triggers it. Files with no extension
+whose text does not start with `{`, such as scripts, are skipped. The planner
+excludes `package.json`, recognized lockfiles and `tsconfig` or `jsconfig`
+JSON configs. The warning stays advisory in error mode. Use a literal or a
+Node path join on the config directory to make the dependency visible.
 
 ### Migrating Playwright configs for static project selection
 

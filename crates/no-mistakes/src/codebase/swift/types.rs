@@ -19,6 +19,7 @@ pub struct SwiftPackageFacts {
     /// Manifest lines that can add targets, dependencies or local packages that
     /// these facts do not hold.
     pub(crate) manifest_gaps: Vec<(PathBuf, super::manifest::ManifestGap)>,
+    pub(crate) has_parse_error: bool,
     pub targets: BTreeMap<String, SwiftTargetFacts>,
     pub xcode: Option<super::xcode::SwiftXcodeOrigin>,
 }

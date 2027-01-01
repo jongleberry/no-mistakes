@@ -1,8 +1,8 @@
 use crate::changed_files::{has_explicit_diff_source, ChangedFiles};
-use crate::config_invalidation::apply_unified_hunks;
-use crate::diff_parser::{DiffFile, DiffFileStatus};
+use crate::config_invalidation::{apply_unified_hunks, checkout_endpoints};
+use crate::diff_parser::DiffFileStatus;
 use crate::prepared_plan::revisions::RevisionSources;
-use anyhow::{bail, ensure, Context, Result};
+use anyhow::{ensure, Context, Result};
 use no_mistakes_core::codebase::ts_source::SourceStore;
 use no_mistakes_core::tests::PlanArgs;
 use std::path::Path;
@@ -60,24 +60,5 @@ pub fn endpoints(
         .read_path(path)
         .context("cannot read the checkout asset")?;
     let checkout = checkout.replace("\r\n", "\n");
-    explicit_endpoints(checkout, asset_diff)
-}
-
-fn explicit_endpoints(checkout: String, patch: &DiffFile) -> Result<(String, String)> {
-    // An empty hunk range can apply to both sides of a patch. Require
-    // an unambiguous checkout side before using its keys to skip tests.
-    match (
-        apply_unified_hunks(&checkout, patch, true),
-        apply_unified_hunks(&checkout, patch, false),
-    ) {
-        (Ok(before), Ok(after)) if before == checkout && after == checkout => Ok((before, after)),
-        (Ok(_), Ok(_)) => {
-            bail!("unified diff applies in both directions with ambiguous changed keys")
-        }
-        (Ok(before), Err(_)) => Ok((before, checkout)),
-        (Err(_), Ok(after)) => Ok((checkout, after)),
-        (Err(reverse), Err(forward)) => bail!(
-            "unified diff applies to neither checkout side (reverse: {reverse}; forward: {forward})"
-        ),
-    }
+    checkout_endpoints(&checkout, asset_diff)
 }

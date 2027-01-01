@@ -48,11 +48,17 @@ type ComponentExtractor = fn(
 ) -> Arc<Vec<component::ComponentFacts>>;
 type UsageExtractor = fn(&Path, &str, &Program<'_>) -> usages::UsageFileFacts;
 type ServerRouteExtractor = fn(&Path, &str, &Program<'_>) -> server::FileFacts;
+pub(crate) struct ServerRouteProjectionFiles<'a> {
+    pub(crate) route_files: &'a [PathBuf],
+    pub(crate) all_files: &'a [PathBuf],
+    pub(crate) metadata_apps: &'a [crate::server_routes::next_metadata::MetadataApp],
+}
+
 type ServerRouteProjector = fn(
     &Path,
     &TsConfig,
     Option<&TsConfigCatalog>,
-    &[PathBuf],
+    ServerRouteProjectionFiles<'_>,
     &dyn TsFactLookup,
     &AnalysisSession,
 ) -> crate::server_routes::ProjectReport;

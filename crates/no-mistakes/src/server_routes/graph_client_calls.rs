@@ -91,7 +91,7 @@ fn client_call_relationships(
 }
 
 fn stored_client_call_relationships(
-    facts: &HashMap<PathBuf, FileFacts>,
+    facts: &FileFactsMap,
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
     routes: &[ServerRoute],
 ) -> Vec<RelationshipEdge> {

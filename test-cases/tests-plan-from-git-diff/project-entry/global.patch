@@ -1,0 +1,8 @@
+diff --git a/playwright.config.ts b/playwright.config.ts
+--- a/playwright.config.ts
++++ b/playwright.config.ts
+@@ -8,3 +8,3 @@
+   webServer: { command: 'serve', port: 3000 },
+-  globalSetup: './setup.ts',
++  globalSetup: './setup',
+   projects: [

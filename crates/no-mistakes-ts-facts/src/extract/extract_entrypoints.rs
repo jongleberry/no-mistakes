@@ -46,6 +46,7 @@ fn extract_import_facts_with_plan_and_rhs_probe(
                 }),
                 collect_per_item_calls: plan.per_item_calls || plan.query_chunk_proofs,
                 collect_query_chunk_proofs: plan.query_chunk_proofs,
+                collect_recursion_facts: plan.recursion_facts,
                 collect_value_flow: plan.value_flow,
                 collect_identifier_provenance: plan.identifier_provenance,
                 collect_call_eligibility: plan.call_eligibility,

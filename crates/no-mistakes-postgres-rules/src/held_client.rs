@@ -11,6 +11,7 @@ mod factory_calls;
 mod factory_holds;
 pub(crate) mod factory_options;
 mod factory_overlap;
+mod factory_selection;
 mod field_pools;
 mod helpers;
 mod holds;

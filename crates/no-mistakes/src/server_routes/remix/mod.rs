@@ -4,15 +4,14 @@ use crate::codebase::config::InferredRoots;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::schema::{NoMistakesConfig, ProjectType};
 use crate::server_routes::graph::PreparedServerAnalysis;
-use crate::server_routes::model::{FileFacts, RouteSite};
+use crate::server_routes::model::{FileFactsMap, RouteSite};
 use crate::server_routes::types::Framework;
 use globset::GlobSet;
-use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 pub(super) fn merge_remix_route_facts(
     prepared: &PreparedServerAnalysis,
-    facts: &mut HashMap<PathBuf, FileFacts>,
+    facts: &mut FileFactsMap,
     cli_filter: Option<&GlobSet>,
 ) {
     let Some(config) = prepared.config.as_ref() else {

@@ -138,6 +138,8 @@ pub(super) fn finish(
     crate::unresolved_config::apply_vitest_project_warnings(
         root,
         &impact_graph.vitest_plan_gaps,
+        changed_files.iter().chain(deleted_files),
+        || Some(&impact_graph.graph),
         &mut plan,
     );
     crate::unresolved_config::jest::append(

@@ -1,5 +1,6 @@
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
+pub(super) mod fallback;
 mod override_files;
 pub(super) mod xcode;
 use crate::config::v2::schema::{NoMistakesConfig, SwiftConfig, TestProjectPolicy};

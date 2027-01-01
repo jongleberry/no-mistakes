@@ -1,4 +1,4 @@
-use super::super::{parse_swift_file_with_sources, parse_tree};
+use super::super::{parse_swift_file_with_sources, parse_tree, SwiftDemand};
 use super::extract_declarations;
 use crate::codebase::lang_frontends::declaration_lines::unzip_declaration_records;
 use std::path::{Path, PathBuf};
@@ -19,8 +19,13 @@ fn extract_fixture(path: &Path) -> (Vec<String>, Vec<&'static str>) {
 
 fn decl_names(path: &Path) -> (Vec<String>, bool) {
     let (names, _) = extract_fixture(path);
-    let file = parse_swift_file_with_sources(path, Some(("Kit".into(), false)), None, false)
-        .expect("Swift fixture file should parse");
+    let file = parse_swift_file_with_sources(
+        path,
+        Some(("Kit".into(), false)),
+        None,
+        SwiftDemand::analysis(false),
+    )
+    .expect("Swift fixture file should parse");
     (names, file.has_parse_error)
 }
 

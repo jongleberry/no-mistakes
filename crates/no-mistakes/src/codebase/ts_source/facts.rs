@@ -110,6 +110,7 @@ pub struct TsFileFacts {
     pub callable_aliases: Vec<CallableAlias>,
     pub star_reexport_specifiers: Vec<String>,
     pub per_item_calls: Vec<PerItemCall>,
+    pub recursion_facts: crate::codebase::dependencies::extract::RecursionFacts,
     pub table_calls: PerItemTableCalls,
     pub function_calls: DemandVec<FunctionCall>,
     pub(crate) call_demand: call_demand::CallDemandState,
@@ -182,6 +183,8 @@ pub struct TsFileFacts {
     pub trpc_calls: Vec<crate::codebase::ts_trpc::TrpcCallFact>,
     pub playwright_navigation: Option<Arc<no_mistakes_playwright::navigation::FileNavigation>>,
     pub(crate) next_mount: no_mistakes_playwright::analysis::context::AppMount,
+    pub(crate) next_metadata_exports:
+        no_mistakes_playwright::next_metadata_exports::MetadataGeneratedExports,
     pub next_mappings:
         Option<Box<no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings>>,
 }

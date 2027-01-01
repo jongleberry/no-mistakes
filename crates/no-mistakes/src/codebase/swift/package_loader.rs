@@ -115,7 +115,12 @@ fn parse_package_at_root(
         return None;
     };
     let expanded = expand_manifest(&source);
-    let (source, tree, gaps) = (expanded.text, expanded.tree, expanded.gaps);
+    let (source, tree, gaps, has_parse_error) = (
+        expanded.text,
+        expanded.tree,
+        expanded.gaps,
+        expanded.has_parse_error,
+    );
     let gaps = gaps
         .into_iter()
         .map(|gap| (manifest.clone(), gap))
@@ -142,6 +147,7 @@ fn parse_package_at_root(
         products: products.targets,
         partial_products: products.partial,
         manifest_gaps: gaps,
+        has_parse_error,
         targets,
         xcode: None,
     })

@@ -108,7 +108,58 @@ therefore expose an existing round trip even when the loop itself is unchanged.
 
 A capped cursor loop can require the previous page’s continuation value
 before reading the next page. The optional exemption covers proven sequential
-page reads. Queries made for individual rows on each page still count.
+page reads in counted loops and, with `checkRecursion`, recursive calls. Queries made for individual rows on each page still count.
+
+With `options.checkRecursion` enabled (off by default), the rule follows resolved calls across files.
+Exclusions can break a cycle. A path filter limits where findings appear.
+If a cycle in scope can call a file that failed to parse, the check reports
+the source failure even when the file is outside the filter. Partial checks
+also mark the affected caller as incomplete.
+
+The rule stays quiet when there is no cycle or no reachable configured sink.
+For a single self-call it also recognizes these cases.
+
+- A top-level `if` without an `else` returns from the function itself. The
+  recursive call is inside that arm and every sink comes later, or the sinks
+  are in returning arms before the call. A callback's return cannot end the
+  enclosing function.
+- One plain `if` tests an unchanged parameter as `p`, `!p`, `p === literal`
+  or `p !== literal`. The call in the true arm passes a boolean, finite
+  number, string or null literal that makes the test false on re-entry.
+  For example, `if (!done) return visit(true)` retries at most once.
+- With `exemptCappedCursorPageReads`, the body has four statements. A counter
+  comparison returns at the cap, a single `const` awaits the only sink with
+  the cursor, `if (!result.next) return` checks the next cursor, and a direct
+  tail call forwards that same member. The counter moves toward a numeric
+  literal or an unchanged limit parameter by a positive literal step.
+
+An ordinary recursion finding requires proof that both the cycle and a query
+run on every pass. Each call in the cycle and each helper on the way to the
+query must have a known owner and one resolved target. The same test applies
+to the query itself. Each must run unconditionally, except that a direct
+self-call can re-enable its own plain parameter test.
+A conditional shortcut cannot hide an unconditional route to the same
+query. The finding shows the shortest proven route, even under `ignore`.
+
+For example, `if (first) await read(); await visit(false)` is uncertain. The
+call to `visit` repeats, but the query is guarded. A conditional expression,
+short-circuit operator, optional call, loop, switch, try/catch, logical
+assignment or default in a parameter or destructuring pattern also prevents
+proof. A labelled break can skip later calls in its block. Calling a generator
+creates an iterator without running the body, and defining a class does
+not run instance field initializers. These uncertain paths follow
+`options.unanalyzable`. A loop can still produce a separate per-item finding. Writes in
+parameter initializers and loop targets invalidate the literal retry proof.
+
+For example, if `a()` reads and calls `b(false)`, and `b(flag)` calls `a()`
+only when `flag` is true, both calls are uncertain. Removing the guard makes
+both calls reportable. A call with two possible cycle targets stays uncertain.
+A nested arrow or function expression bound to a variable has its own retry
+parameters. An inline callback keeps the enclosing owner.
+Uncertain cases follow `options.unanalyzable`. These include opposite branches,
+nested guards, compound conditions, property tests, reassigned parameters,
+const references, omitted retry arguments and retries that might enable a
+different call. The rule never infers a retry value from object properties.
 
 A table of functions hides the round trip. `loaders[kind](id)` in a loop can run
 any function in `loaders`, so the rule reads the table. It says that it cannot

@@ -92,9 +92,25 @@ an exported story object or the default preview object affect discovery.
 A component's `args.tags` or `argTypes.tags` does not trigger fallback.
 
 If a story list changes after declaration, the plan keeps candidates from
-its initializer and warns that later changes are unknown. If it cannot read
-any story pattern, it warns and selects no stories from that configuration.
-Other projects still contribute their tests. Glob characters in the config
+its initializer and warns that later changes are unknown. A conditional plugin
+list contributes stories from every branch. If a branch can omit the addon,
+the plan also keeps tests matching the project's `include` or Vitest's default
+patterns when no include is set. Other plugin calls such as `react()` can sit
+beside the addon or replace it on a branch without causing a warning. The
+planner warns about an unreadable imported plugin list in a branch or spread
+when the import traces to the Storybook addon or the list appears beside a
+visible `storybookTest()` call.
+A plugin's `process.cwd()` refers to the planned command's working directory.
+When Vite combines plugin arrays, a guaranteed addon in either array keeps
+Storybook active. Storybook ignores MDX documentation. An ordinary Vitest
+branch can still collect MDX tests through its own `include`.
+
+If a story list is incomplete, the project's explicit `include` patterns supply
+additional candidates. The plan recommends the full suite when a changed file,
+deletion or entrypoint could affect a hidden story. A selected unit test with
+no dependents keeps its targeted plan and the warning. If two Storybook
+projects share a story, selecting it in one project does not cover the other
+project's unreadable story list. Glob characters in the config
 directory name match literally. The plan warns when imported or re-exported default
 metadata, an unresolved spread or a computed key it cannot resolve could
 hide a tag filter in a story or preview. A local object exported as
@@ -181,6 +197,13 @@ When a Vitest include list has runtime entries, tests with unusual names
 can still depend on the change. The planner also checks files in that project
 that import Vitest or call a global test API, respecting exclusions. A readable
 list keeps its exact scope.
+
+An unreadable Vitest `exclude` or `includeSource` pattern still produces a
+warning. A test selected only under a named project still warrants a full
+run. A targeted run suffices when the same config runs every changed test
+without a project filter and the graph rules out importers. A shared helper can also
+affect an undiscovered test, so the plan keeps the full-suite recommendation
+when a helper changes or the graph lacks evidence.
 
 Jest can map many import names to different files with one pattern.
 The planner applies captures to readable paths, including paths built from
@@ -399,6 +422,14 @@ it. When a source of the planned language cannot be read, the plan warns with
 its path, because a test connected through that file can be missing. Vitest,
 Playwright, Jest, Bun, Node, Swift, and .NET plans also warn when an unreadable
 backend or queue source could connect a changed file to an unselected test.
+When the plan cannot read the removed side of a possible queue worker, it
+names the file and warns that tests that enqueue its jobs may be missing.
+Jobs recovered from a partially parsed diff still select their tests; when a
+partial fragment holds no worker registration, the live worker's jobs are
+widened as for an unreadable old version. Regenerating the patch with
+`git diff --text` and without `-D` provides readable text for files Git
+treats as binary or elided deletions; if the warning remains, run the
+affected enqueue tests separately.
 
 A literal `Bun.file("data.txt")` read selects the consuming test when the file
 changes. A page imported as a Bun route also depends on local module scripts
@@ -617,6 +648,20 @@ tests like targets written out. Code that only a Swift run can answer, such as a
 loop or a name from an environment value, gives a warning with its line instead.
 Without the warning, a plan that misses a test target looks the same as a
 complete one.
+
+When Swift packages, Xcode containers, or Swift projects are configured, that
+configured ownership is authoritative: unconfigured `.swift` files outside those
+roots (such as unconfigured XcodeGen app tests) are skipped by filename fallback
+rather than emitting a root `swift test --filter ...` command. Each such file
+that changed directly (also kept in `unaccounted_changed_files`) or was omitted
+during a fallback emits an `unconfigured-swift-test` warning naming
+`tests.swift.packages`, `tests.swift.xcode`, and `tests.swift.projects`.
+Incomplete configured roots retain filename fallback only inside their own
+folder: SwiftPM packages with missing or unparseable manifests, unresolved test
+target roots, or manifest gaps (excluding complete nested SwiftPM packages), and
+Xcode projects or workspaces with missing or malformed manifests or unreadable
+test-target members or groups. When Swift facts are unavailable, filename
+fallback remains active.
 
 Swift and .NET plans use the classes declared in each selected file to
 limit the runner command. Swift Testing selects suites by type and top-level

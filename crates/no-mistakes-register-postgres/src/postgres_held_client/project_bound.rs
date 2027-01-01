@@ -54,7 +54,7 @@ pub(super) fn effective_arguments(
     }
     if bound_layers.is_empty() {
         return (
-            call.arguments.iter().map(project_arg_expr).collect(),
+            call.arguments.iter().map(project_argument).collect(),
             call.spread_at,
         );
     }
@@ -65,13 +65,21 @@ pub(super) fn effective_arguments(
             spread_at = Some(args.len() + s);
             break;
         }
-        args.extend(layer.arguments.iter().map(project_arg_expr));
+        args.extend(layer.arguments.iter().map(project_argument));
     }
     if spread_at.is_none() {
         spread_at = call.spread_at.map(|s| args.len() + s);
-        args.extend(call.arguments.iter().map(project_arg_expr));
+        args.extend(call.arguments.iter().map(project_argument));
     }
     (args, spread_at)
+}
+
+// Only argument slots need to distinguish a default from an unreadable value.
+pub(super) fn project_argument(value: &ValueExpression) -> ArgExpr {
+    match value {
+        ValueExpression::Undefined => ArgExpr::Undefined,
+        _ => project_arg_expr(value),
+    }
 }
 
 fn imported_callee_is_call_result(

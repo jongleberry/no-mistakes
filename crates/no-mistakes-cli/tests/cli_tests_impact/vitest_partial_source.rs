@@ -215,3 +215,82 @@ fn projects_json_keeps_readable_patterns_and_warns() {
     assert_eq!(selected(&report), ["src/consumer.ts"], "{report}");
     assert_incomplete(&report, "vitest.projects.json");
 }
+
+#[test]
+fn vitest_pattern_gaps_keep_selected_leaves_targeted_but_preserve_missing_evidence() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/vitest-pattern-gaps");
+    for (key, changed, fallback) in [
+        ("exclude", "ordinary.test.ts", false),
+        ("exclude", "exclude.config.ts", true),
+        ("includeSource", "ordinary.test.ts", false),
+        ("includeSource", "helper.ts", true),
+        ("includeSource", "extra.ts", true),
+        ("include", "ordinary.test.ts", true),
+    ] {
+        let config = format!("{key}.yml");
+        for mut args in [
+            vec!["tests", "plan", "vitest", "--changed-file", changed],
+            vec!["impacted-checks", changed],
+        ] {
+            args.extend([
+                "--root",
+                root.to_str().unwrap(),
+                "--config",
+                &config,
+                "--format",
+                "json",
+            ]);
+            let output = run(&args);
+            assert!(output.status.success(), "{args:?}: {output:?}");
+            let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+            assert_eq!(report["fallback_triggered"], fallback, "{args:?}: {report}");
+            assert!(
+                report["warnings"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|w| w["type"] == "test-config-fallback"
+                        && w["file"] == format!("{key}.config.ts")),
+                "{args:?}: {report}"
+            );
+            if !fallback {
+                if args[0] == "tests" {
+                    assert_eq!(selected(&report), [changed]);
+                } else {
+                    assert_eq!(report["checks"][0]["files"], serde_json::json!([changed]));
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn unread_patterns_keep_fallback_for_unindexed_vitest_importers() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/vitest-unindexed");
+    for config in ["computed.yml", "unsupported.yml", "partial.yml"] {
+        let changed = "ordinary.test.ts";
+        for mut args in [
+            vec!["tests", "plan", "vitest", "--changed-file", changed],
+            vec!["impacted-checks", changed],
+        ] {
+            args.extend([
+                "--root",
+                root.to_str().unwrap(),
+                "--config",
+                config,
+                "--format",
+                "json",
+            ]);
+            let output = run(&args);
+            assert!(output.status.success(), "{args:?}: {output:?}");
+            let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+            assert_eq!(report["fallback_triggered"], true, "{args:?}: {report}");
+            assert!(report["warnings"].to_string().contains("includeSource"));
+            if args[0] == "tests" {
+                assert_eq!(selected(&report), [changed]);
+            }
+        }
+    }
+}

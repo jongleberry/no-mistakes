@@ -125,6 +125,11 @@ impl PreparedTestPlanRequest {
                             .classification_for(&self.root, path)
                             .is_some_and(|c| c.target_is_file())
                     });
+                    discovered.unconfigured_swift_tests.retain(|path| {
+                        self.visible_paths
+                            .classification_for(&self.root, path)
+                            .is_some_and(|c| c.target_is_file())
+                    });
                     if framework == TestFramework::Python {
                         let py = &self.config.tests.python;
                         configure_python_tests(&self.root, &self.sources, py, &mut discovered);

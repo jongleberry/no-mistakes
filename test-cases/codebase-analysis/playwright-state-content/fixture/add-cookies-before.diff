@@ -1,0 +1,6 @@
+diff --git a/add-cookies-before.json b/add-cookies-before.json
+--- a/add-cookies-before.json
++++ b/add-cookies-before.json
+@@ -1 +1 @@
+-{}
++{"cookies":[]}

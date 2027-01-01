@@ -1,0 +1,8 @@
+diff --git a/playwright.config.ts b/playwright.config.ts
+--- a/playwright.config.ts
++++ b/playwright.config.ts
+@@ -5,3 +5,3 @@
+ export default defineConfig({
+-  testDir: './tests',
++  testDir: 'tests',
+   use: { locale: 'en' },

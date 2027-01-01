@@ -1,14 +1,14 @@
 # `route-consistency`
 
-Configures which files become `route` edges: a frontend reference to a backend route definition, a project server route, or a page file under `frontendRoot`.
+Configures which files become `route` edges: a frontend reference to a backend route definition, a project server route, a generated Next.js metadata route, or a page file under `frontendRoot`.
 
 ## Why and when
 
-Use this rule when graph queries should connect a literal route reference to the file that defines that route. It does not emit a `check` finding. Empty options, aside from discovered project server routes, produce no route edges.
+Use this rule when graph queries should connect a literal route reference to the file that defines that route. It does not emit a `check` finding. Empty options, aside from discovered project server routes and generated Next.js metadata routes, produce no route edges.
 
 ## What it requires
 
-Route edges are collected only when at least one of these is true: the project has server-route globs, both `backendPattern` and `backendRegisterObject` are non-empty, `frontendRoot` is non-empty, or configured Rust packages (`tests.rust.packages`) / C# projects (`tests.dotnet.projects`) are combined with `backendPrefixes`, `backendExactPaths`, or `scanPatterns`. Backend definitions come from files matching `backendPattern` that register a literal path on `backendRegisterObject` or a static key in `<backendRegisterObject>.serve({ routes: { ... } })` (such as `Bun.serve({ routes })`). Project server routes also recognize `Bun.serve({ routes })`. An invalid `backendPattern` contributes no backend definitions. `frontendRoot` adds page files under that directory. Configured Rust (`tests.rust.packages`), C# (`tests.dotnet.projects`), and opt-in Swift (`tests.swift.packages` with `projects.*.routes`) route definitions also participate in `route` edge matching with normalized parameter segments (`{id}`, `<id>`, `:id`). Configured rewrites add virtual definitions for those same patterns.
+Route edges are collected only when at least one of these is true: the project has server-route globs or generated Next.js metadata routes, both `backendPattern` and `backendRegisterObject` are non-empty, `frontendRoot` is non-empty, or configured Rust packages (`tests.rust.packages`) / C# projects (`tests.dotnet.projects`) are combined with `backendPrefixes`, `backendExactPaths`, or `scanPatterns`. Backend definitions come from files matching `backendPattern` that register a literal path on `backendRegisterObject` or a static key in `<backendRegisterObject>.serve({ routes: { ... } })` (such as `Bun.serve({ routes })`). Project server routes also recognize `Bun.serve({ routes })` and Next.js App Router metadata files. An invalid `backendPattern` contributes no backend definitions. `frontendRoot` adds page files under that directory. Configured Rust (`tests.rust.packages`), C# (`tests.dotnet.projects`), and opt-in Swift (`tests.swift.packages` with `projects.*.routes`) route definitions also participate in `route` edge matching with normalized parameter segments (`{id}`, `<id>`, `:id`). Configured rewrites add virtual definitions for those same patterns.
 
 `scanPatterns` selects the files whose route references are walked. When `backendPrefixes` or `backendExactPaths` is non-empty and `frontendRoot` is empty, a referenced pattern is kept only when it starts with a prefix or equals an exact path. With `frontendRoot` set, that filter does not drop references.
 

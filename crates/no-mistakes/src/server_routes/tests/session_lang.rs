@@ -22,7 +22,7 @@ pub(crate) fn prepared_with_empty_client_relationships(
 
 pub(crate) fn merge_language_route_facts(
     prepared: &crate::server_routes::PreparedServerAnalysis,
-    facts: &mut std::collections::HashMap<PathBuf, crate::server_routes::model::FileFacts>,
+    facts: &mut crate::server_routes::model::FileFactsMap,
 ) {
     super::super::lang::merge_language_route_facts_with_calls(prepared, facts, None, None);
 }

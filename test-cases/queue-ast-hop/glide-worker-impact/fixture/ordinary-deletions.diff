@@ -1,0 +1,18 @@
+diff --git a/src/helper.ts b/src/helper.ts
+deleted file mode 100644
+--- a/src/helper.ts
++++ /dev/null
+@@ -1 +0,0 @@
+-export const helper = 1;
+diff --git a/src/jobs.d.ts b/src/jobs.d.ts
+deleted file mode 100644
+index 97d8123..0000000
+diff --git a/README.md b/README.md
+deleted file mode 100644
+index 3978123..0000000
+diff --git a/src/own-worker.ts b/src/own-worker.ts
+old mode 100644
+new mode 100755
+diff --git a/src/empty.ts b/src/empty.ts
+deleted file mode 100644
+index e69de29..0000000

@@ -28,6 +28,7 @@ fn core_fallback_web_hooks_are_safe_without_registered_facade() {
     let graph =
         DepGraph::build_with_plan(root, &TsConfig::default(), GraphBuildPlan::default()).unwrap();
 
+    (web.nested_controls_validate_options)(&rule).unwrap();
     (web.storybook_validate_options)(&rule, &config).unwrap();
     (web.vite_validate_options)(&rule).unwrap();
     (web.nextjs_interrupt_validate_options)(&rule).unwrap();

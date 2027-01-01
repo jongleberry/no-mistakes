@@ -21,10 +21,21 @@ literal `href` preserves the literal, and `href={null}` clears a preceding
 through fragments and standard HTML elements. For example, a paragraph passes
 on its own, but a link inside the paragraph still counts.
 
-Only a nested button or linked anchor is a finding. Other native elements
+By default, only a nested button or linked anchor is a finding. Other native elements
 such as `input`, `label` and `span` pass on their own, including those with
 `role`, `tabIndex` or `contentEditable`. The check still follows their children,
 so `<button><label><a href="/">Home</a></label></button>` reports the link.
+
+Set `options.checkInteractiveDescendants: true` to also report other
+interactive, focusable, and editable descendants inside buttons and linked
+anchors. That opt-in mode covers interactive form and disclosure elements
+(`input` other than `type="hidden"`, `select`, `textarea`, `details`,
+`summary`, `label`, `embed`, `iframe`, `audio`/`video` with `controls`,
+`area` with `href`, and `img`/`object` with `useMap`), interactive ARIA roles
+(such as `button`, `link`, and `checkbox`), `tabIndex`, and `contentEditable`.
+Dynamic or spread-overwritten values for those attributes follow the
+`unanalyzable` policy. Non-interactive values such as `<input type="hidden" />`,
+`<audio controls={false} />`, and `<span role="img">` pass.
 
 The check follows simple function components through stable bindings,
 imports and explicit re-exports. It looks at the returned markup, including
@@ -162,8 +173,10 @@ arbitrary props and opaque factories cannot prove a safe return. A type
 assertion alone cannot establish what a child renders.
 
 Static SVG icons can use sprites (`<use>`), text, gradients and masks.
-The check still inspects their JSX children for controls. Unsupported
-namespaces and dynamic render paths inside controls remain unproven.
+The check still inspects their JSX children for controls. With
+`options.checkInteractiveDescendants: true`, interactive ARIA roles,
+`tabIndex`, and `contentEditable` on `<svg>` elements are reported as well.
+Unsupported namespaces and dynamic render paths inside controls remain unproven.
 
 ## Related rules
 

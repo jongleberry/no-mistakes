@@ -172,3 +172,94 @@ fn uuid_placeholders_preserve_the_surrounding_route() {
     assert!(matches("/users/:param.json", "/users/<uuid:id>.json"));
     assert!(!matches("/users/*.txt", "/users/<uuid:id>.json"));
 }
+
+#[test]
+fn affixed_dynamic_segments_require_matching_prefixes_and_suffixes() {
+    // Colon parameter with suffix / prefix / both
+    assert!(matches("/api/docs/ann.md", "/api/docs/:name.md"));
+    assert!(!matches("/api/docs/ann.txt", "/api/docs/:name.md"));
+    assert!(!matches("/api/docs/.md", "/api/docs/:name.md"));
+    assert!(matches("/api/docs/:param", "/api/docs/:name.md"));
+    assert!(matches("/api/docs/:param.md", "/api/docs/:name.md"));
+    assert!(!matches("/api/docs/:param.txt", "/api/docs/:name.md"));
+
+    assert!(matches(
+        "/api/prefixed/v-ann.md",
+        "/api/prefixed/v-:name.md"
+    ));
+    assert!(!matches(
+        "/api/prefixed/w-ann.md",
+        "/api/prefixed/v-:name.md"
+    ));
+    assert!(!matches(
+        "/api/prefixed/v-ann.txt",
+        "/api/prefixed/v-:name.md"
+    ));
+    assert!(!matches("/api/prefixed/v-.md", "/api/prefixed/v-:name.md"));
+    assert!(matches(
+        "/api/prefixed/v-:param",
+        "/api/prefixed/v-:name.md"
+    ));
+    assert!(!matches(
+        "/api/prefixed/w-:param",
+        "/api/prefixed/v-:name.md"
+    ));
+    assert!(matches(
+        "/api/prefixed/:param.md",
+        "/api/prefixed/v-:name.md"
+    ));
+    assert!(!matches(
+        "/api/prefixed/:param.txt",
+        "/api/prefixed/v-:name.md"
+    ));
+    assert!(matches("/api/docs/a-b", "/api/docs/:a-:b"));
+    assert!(!matches("/api/docs/ab", "/api/docs/:a-:b"));
+
+    // Braced and converter segments
+    assert!(matches("/api/files/report.md", "/api/files/{name}.md"));
+    assert!(!matches("/api/files/report.txt", "/api/files/{name}.md"));
+    assert!(matches("/api/files/:param", "/api/files/{name}.md"));
+    assert!(!matches("/api/files/:param.txt", "/api/files/{name}.md"));
+    assert!(matches("/api/files/report.md", "/api/files/<str:name>.md"));
+    assert!(!matches(
+        "/api/files/report.txt",
+        "/api/files/<str:name>.md"
+    ));
+    assert!(matches("/api/files/:param", "/api/files/<str:name>.md"));
+    assert!(!matches(
+        "/api/files/:param.txt",
+        "/api/files/<str:name>.md"
+    ));
+    assert!(matches("/files/:param", "/files/<path:splat>.txt"));
+    assert!(matches("/files/a/:param", "/files/<path:splat>.txt"));
+    assert!(!matches("/files/:param.md", "/files/<path:splat>.txt"));
+    assert!(!matches("/files/a/:param.md", "/files/<path:splat>.txt"));
+    assert!(is_dynamic_definition_segment(":name.md"));
+    assert!(is_dynamic_definition_segment("v-:name.md"));
+    assert!(is_dynamic_definition_segment("{name}.md"));
+    assert!(!is_dynamic_definition_segment("settings"));
+
+    // Constrained converters reject impossible dynamic affixes
+    assert!(matches("/items/v-1:param", "/items/v-<int:id>"));
+    assert!(!matches("/items/v-a:param", "/items/v-<int:id>"));
+    assert!(!matches("/items/w-:param", "/items/v-<int:id>"));
+
+    // Recall-safe mode preserves legacy loose `:`-prefix matching
+    assert!(matches_for_test_plan(
+        "/api/docs/ann.txt",
+        "/api/docs/:name.md"
+    ));
+    assert!(matches_for_test_plan(
+        "/api/docs/:param.txt",
+        "/api/docs/:name.md"
+    ));
+    assert!(matches_for_test_plan(
+        "/api/docs/ann.md",
+        "/api/docs/:name.md"
+    ));
+    assert!(matches_for_test_plan(
+        "/api/prefixed/v-ann.md",
+        "/api/prefixed/v-:name.md"
+    ));
+    assert!(!matches("/api/docs/ann.txt", "/api/docs/:name.md"));
+}

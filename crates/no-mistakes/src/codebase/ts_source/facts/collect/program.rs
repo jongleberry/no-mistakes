@@ -186,6 +186,9 @@ pub fn collect_file_facts_from_program_with_semantic(
         ..Default::default()
     };
     domain_fields::apply(&mut facts, domain);
+    if !parsed {
+        facts.next_route_methods = None;
+    }
     angular::apply_resources(&mut facts, program);
     facts.apply_call_demand(plan, context.injected_require);
     facts

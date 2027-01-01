@@ -61,7 +61,7 @@ fn swift_typed_route_defs(inputs: &SwiftRouteDefInputs<'_>) -> Vec<(PathBuf, Str
         resolved_backend_register_object(config_options),
     ) {
         if let Some(gs) = compile_graph_glob(&backend_pattern) {
-            for (file, pattern) in collect_backend_routes_from_graph_inputs(
+            for def in collect_backend_typed_routes_from_graph_inputs(
                 root,
                 inputs.all_files,
                 &register_object,
@@ -69,7 +69,7 @@ fn swift_typed_route_defs(inputs: &SwiftRouteDefInputs<'_>) -> Vec<(PathBuf, Str
                 inputs.ts_facts,
                 config_options.test_filter.as_ref(),
             ) {
-                route_defs.push((file, "*".to_string(), pattern, false));
+                route_defs.push((def.file, def.method, def.pattern, def.implicit_head));
             }
         }
     }
@@ -90,8 +90,8 @@ fn swift_typed_route_defs(inputs: &SwiftRouteDefInputs<'_>) -> Vec<(PathBuf, Str
             }
         }
     }
-    for (file, pattern) in collect_next_route_handler_defs(root, inputs.all_files, config_options) {
-        route_defs.push((file, "*".to_string(), pattern, false));
+    for def in collect_next_route_handler_defs(root, inputs.all_files, config_options, inputs.ts_facts) {
+        route_defs.push((def.file, def.method, def.pattern, def.implicit_head));
     }
     route_defs.sort();
     route_defs.dedup();

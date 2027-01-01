@@ -167,6 +167,7 @@ pub struct TsFileFacts {
     pub route_helper_imports: Vec<RouteHelperImport>,
     pub route_helper_refs: Vec<RouteHelperRef>,
     pub backend_routes: Vec<BackendRouteFact>,
+    pub next_route_methods: Option<Vec<String>>,
     pub queue_usage: Option<queue_facts::usage::QueueUsage>,
     pub queue_definitions: Vec<crate::codebase::ts_queues::factory::QueueDefinition>,
     pub(crate) queue_project: Option<queue_facts::FileFacts>,

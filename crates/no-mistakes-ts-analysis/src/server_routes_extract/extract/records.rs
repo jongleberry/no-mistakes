@@ -193,7 +193,7 @@ impl ServerRouteVisitor<'_> {
             path: path.to_string(),
             query_params,
             framework,
-            implicit_head: false,
+            implicit_head: framework == Framework::Heuristic && method_name(method) == "get",
         }
     }
 }

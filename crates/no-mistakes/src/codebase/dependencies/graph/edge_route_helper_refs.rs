@@ -76,6 +76,7 @@ fn route_ref_can_reach_target(
         .is_some_and(|dir| dir.starts_with(&owner_dir))
 }
 
+#[cfg(test)]
 fn push_matching_route_edges(
     edges: &mut Vec<Edge>,
     source: &Path,
@@ -101,6 +102,7 @@ fn push_matching_route_edges(
     }
 }
 
+#[cfg(test)]
 fn route_helper_ref_patterns(
     path: &Path,
     file_facts: &crate::codebase::ts_source::facts::TsFileFacts,
@@ -119,17 +121,43 @@ fn route_helper_ref_patterns(
 }
 
 pub(crate) fn route_helper_ref_patterns_with_lines(
-    path: &Path,
-    file_facts: &crate::codebase::ts_source::facts::TsFileFacts,
-    facts: &dyn TsFactLookup,
-    resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
+    path: &Path, file_facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    facts: &dyn TsFactLookup, resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
     graph_files: &GraphFiles,
 ) -> Vec<(u32, String)> {
-    let inputs = RouteHelperResolutionInputs {
-        facts,
-        resolver,
-        graph_files,
-    };
+    let mut patterns: Vec<_> = resolve_route_helper_ref_entries(
+        path, file_facts, facts, resolver, graph_files,
+    )
+    .into_iter()
+    .map(|(line, pattern, _)| (line, pattern))
+    .collect();
+    patterns.sort();
+    patterns.dedup();
+    patterns
+}
+
+pub(crate) fn route_helper_ref_patterns_with_methods(
+    path: &Path, file_facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    facts: &dyn TsFactLookup, resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
+    graph_files: &GraphFiles,
+) -> Vec<(String, Option<String>)> {
+    let mut patterns: Vec<_> = resolve_route_helper_ref_entries(
+        path, file_facts, facts, resolver, graph_files,
+    )
+    .into_iter()
+    .map(|(_, pattern, method)| (pattern, method))
+    .collect();
+    patterns.sort();
+    patterns.dedup();
+    patterns
+}
+
+fn resolve_route_helper_ref_entries(
+    path: &Path, file_facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    facts: &dyn TsFactLookup, resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
+    graph_files: &GraphFiles,
+) -> Vec<(u32, String, Option<String>)> {
+    let inputs = RouteHelperResolutionInputs { facts, resolver, graph_files };
     let mut patterns = Vec::new();
     for helper_ref in &file_facts.route_helper_refs {
         let mut helper_patterns =
@@ -143,11 +171,9 @@ pub(crate) fn route_helper_ref_patterns_with_lines(
         patterns.extend(
             route_helper_ref_wrapped_patterns(helper_ref, helper_patterns)
                 .into_iter()
-                .map(|pattern| (helper_ref.line, pattern)),
+                .map(|pattern| (helper_ref.line, pattern, helper_ref.method.clone())),
         );
     }
-    patterns.sort();
-    patterns.dedup();
     patterns
 }
 

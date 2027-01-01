@@ -52,7 +52,7 @@ fn client_source_paths(
             // their Playwright requests still need origin and fixture resolution.
             let playwright_only = test_filter.is_some_and(|f| f.is_match(&prepared.root, path));
             if playwright_only && prepared.facts.get(path).is_none_or(|f| {
-                f.playwright_routes.requests.is_empty() && f.playwright_routes.direct_patterns.is_empty()
+                f.playwright_routes.requests.is_empty() && f.playwright_routes.direct_refs.is_empty()
             }) {
                 return None;
             }

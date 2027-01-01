@@ -10,6 +10,7 @@ pub(super) fn apply(facts: &mut TsFileFacts, domain: domain::DomainFacts) {
     facts.route_helper_imports = domain.route_helper_imports;
     facts.route_helper_refs = domain.route_helper_refs;
     facts.backend_routes = domain.backend_routes;
+    facts.next_route_methods = domain.next_route_methods;
     facts.queue_usage = domain.queue.usage;
     facts.queue_definitions = domain.queue.definitions;
     facts.queue_project = domain.queue.project;

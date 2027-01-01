@@ -5,7 +5,7 @@
 /// `http-call-static-paths`, or legacy `route-consistency` options; calls are
 /// `.<verb>(literal)` or `fetch(literal)` under a configured prefix.
 #[expect(clippy::too_many_arguments, reason = "Borrowed graph pass inputs")]
-fn collect_http_call_edges(
+fn collect_http_call_edges_with_recall(
     root: &Path,
     facts: Option<&dyn TsFactLookup>,
     files: &[(PathBuf, String)],
@@ -14,6 +14,7 @@ fn collect_http_call_edges(
     config_options: Option<&GraphConfigOptions>,
     sources: &SourceStore,
     interner: &PathInterner,
+    recall_route_matching: bool,
 ) -> Vec<Edge> {
     let Some(config_options) = config_options else {
         return vec![];
@@ -29,7 +30,7 @@ fn collect_http_call_edges(
     ) {
         (Some(backend_pattern), Some(register_object)) => compile_graph_glob(&backend_pattern)
             .map(|gs| {
-                collect_backend_routes_from_graph_inputs(
+                collect_backend_typed_routes_from_graph_inputs(
                     root,
                     all_files,
                     &register_object,
@@ -45,6 +46,7 @@ fn collect_http_call_edges(
         root,
         all_files,
         config_options,
+        facts,
     ));
     if route_defs.is_empty() {
         return vec![];
@@ -60,7 +62,7 @@ fn collect_http_call_edges(
                     .map(|file_facts| (caller.as_path(), file_facts.http_calls.as_slice()))
             })
             .flat_map_iter(|(caller, calls)| {
-                http_edges_for_calls(caller, calls, &route_defs, interner)
+                http_edges_for_calls(caller, calls, &route_defs, interner, recall_route_matching)
             })
             .collect()
     } else {
@@ -68,7 +70,7 @@ fn collect_http_call_edges(
             .par_iter()
             .flat_map_iter(|(caller, source)| {
                 let calls = extract_http_calls(source, &prefix_strs);
-                http_edges_for_calls(caller, &calls, &route_defs, interner)
+                http_edges_for_calls(caller, &calls, &route_defs, interner, recall_route_matching)
             })
             .collect()
     };
@@ -79,67 +81,38 @@ fn collect_http_call_edges(
         &route_defs,
         sources,
         interner,
+        recall_route_matching,
     ));
     edges
 }
 
-include!("edge_dart_http.rs");
-
-fn collect_next_route_handler_defs(
+#[cfg(test)]
+#[expect(clippy::too_many_arguments, reason = "Borrowed graph pass inputs")]
+fn collect_http_call_edges(
     root: &Path,
+    facts: Option<&dyn TsFactLookup>,
+    files: &[(PathBuf, String)],
+    graph_files: &[PathBuf],
     all_files: &[PathBuf],
-    config_options: &GraphConfigOptions,
-) -> Vec<(PathBuf, String)> {
-    let frontend_root = if !config_options.route.frontend_root.is_empty() {
-        no_mistakes_invocation::RepoPath::resolve_os_path(root, &config_options.route.frontend_root)
-    } else {
-        return Vec::new();
-    };
-
-    all_files
-        .par_iter()
-        .filter(|path| path.starts_with(&frontend_root))
-        .filter(|path| path.file_stem().and_then(|name| name.to_str()) == Some("route"))
-        .filter(|path| {
-            matches!(
-                path.extension().and_then(|ext| ext.to_str()),
-                Some("ts" | "tsx" | "js" | "jsx")
-            )
-        })
-        .filter_map(|path| {
-            let rel = path.strip_prefix(&frontend_root).ok()?;
-            Some((path.clone(), next_route_handler_pattern(rel)))
-        })
-        .collect()
-}
-
-fn next_route_handler_pattern(relative: &Path) -> String {
-    let route_like = relative.with_file_name("page.tsx");
-    crate::codebase::ts_routes::defs_frontend::path_to_route_pattern(&route_like)
-}
-
-fn http_edges_for_calls(
-    caller: &Path,
-    calls: &[crate::codebase::ts_http_calls::HttpCall],
-    route_defs: &[(PathBuf, String)],
+    config_options: Option<&GraphConfigOptions>,
+    sources: &SourceStore,
     interner: &PathInterner,
 ) -> Vec<Edge> {
-    use crate::codebase::ts_routes::matcher;
-
-    let mut edges = Vec::new();
-    for call in calls {
-        for (def_file, def_pattern) in route_defs {
-            if def_file != caller && matcher::matches(&call.path, def_pattern) {
-                edges.push((
-                    NodeId::file_in(interner, caller),
-                    NodeId::file_in(interner, def_file.clone()),
-                    EdgeKind::HttpCall,
-                ));
-            }
-        }
-    }
-    edges
+    collect_http_call_edges_with_recall(
+        root,
+        facts,
+        files,
+        graph_files,
+        all_files,
+        config_options,
+        sources,
+        interner,
+        false,
+    )
 }
+
+include!("edge_dart_http.rs");
+include!("edge_http_route_match.rs");
 
 /// Collect `ProcessSpawn` edges from any file that spawns another via
 /// `spawn`/`exec`/`execFile`/`fork` or Playwright `webServer.command`.

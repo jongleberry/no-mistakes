@@ -33,22 +33,7 @@ pub struct NativeHttpCallFact {
     pub line: usize,
 }
 
-pub(crate) fn methods_compatible(
-    call_method: &str,
-    route_method: &str,
-    implicit_head: bool,
-) -> bool {
-    let call = call_method.trim();
-    let route = route_method.trim();
-    call.is_empty()
-        || route.is_empty()
-        || call == "*"
-        || route == "*"
-        || route.eq_ignore_ascii_case("ALL")
-        || call.eq_ignore_ascii_case("ALL")
-        || call.eq_ignore_ascii_case(route)
-        || (implicit_head && call.eq_ignore_ascii_case("HEAD") && route.eq_ignore_ascii_case("GET"))
-}
+include!("http_method_match.rs");
 
 pub(crate) fn normalize_http_method(raw: &str) -> String {
     match raw.trim().to_ascii_uppercase().as_str() {

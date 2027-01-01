@@ -133,17 +133,12 @@ fn sites_for_file(
     facts
         .call_sites
         .iter()
+        .chain(&facts.constructors)
         .filter(|raw| {
             spans
                 .get(&(raw.offset, raw.end))
                 .is_some_and(|required| required.is_none_or(|name| name == raw.callee))
         })
-        .chain(
-            facts
-                .constructors
-                .iter()
-                .filter(|raw| invocations.contains(&(raw.offset, raw.callee.as_str()))),
-        )
         .map(|raw| CallSite {
             file: rel_str(path, root),
             line: raw.line,

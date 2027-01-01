@@ -95,7 +95,7 @@ fn embedded_suppression_uses_ts_source_lines() {
 fn legacy_sql_only_policy_does_not_read_or_parse_ts() {
     crate::tests::install_for_test();
     let mut plan = no_mistakes_core::codebase::check_facts::CheckFactPlan::default();
-    no_mistakes_core::codebase::postgres::configure_prepared_postgres_plan(
+    crate::postgres::configure_prepared_postgres_plan(
         std::path::Path::new("/repo"),
         &config(),
         &mut plan,
@@ -103,7 +103,7 @@ fn legacy_sql_only_policy_does_not_read_or_parse_ts() {
     .unwrap();
     assert!(!plan.postgres_dml);
     assert!(
-        no_mistakes_core::codebase::postgres::configured_embedded_sql_options_for_checks(&config())
+        crate::postgres::configured_embedded_sql_options_for_checks(&config())
             .unwrap()
             .is_empty()
     );

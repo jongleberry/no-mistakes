@@ -8,7 +8,8 @@ pub use no_mistakes_rule_kernel::config::rules::{SkippedRule, SkippedRuleReason}
 use no_mistakes_rule_kernel::rule_ids::closest_rule_id;
 
 #[path = "rule_selectors/catalog.rs"]
-mod catalog;
+#[doc(hidden)]
+pub mod catalog;
 #[path = "rule_selectors/config.rs"]
 mod config;
 mod files;

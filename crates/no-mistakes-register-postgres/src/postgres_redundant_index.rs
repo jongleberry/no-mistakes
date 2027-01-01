@@ -1,5 +1,6 @@
+use crate::postgres::{postgres_sql_paths, SchemaCatalog};
+use crate::CheckFactMapPostgresExt as _;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
-use no_mistakes_core::codebase::postgres::{postgres_sql_paths, SchemaCatalog};
 use no_mistakes_core::codebase::ts_source::SourceStore;
 use no_mistakes_core::config::v2::{NoMistakesConfig, Unanalyzable};
 use no_mistakes_postgres_rules::redundant_index::{catalog, twins, RuleOptions};

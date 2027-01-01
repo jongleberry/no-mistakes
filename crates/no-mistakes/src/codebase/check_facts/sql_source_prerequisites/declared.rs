@@ -2,7 +2,8 @@ use super::{SqlProjection, SqlSourceKey, SqlSourcePrerequisites};
 use crate::codebase::{check_facts::CheckFactPlan, postgres_analysis::options::EmbeddedSqlOptions};
 use std::path::Path;
 
-pub(crate) fn planned_low_applications(
+#[doc(hidden)]
+pub fn planned_low_applications(
     root: &Path,
     path: &Path,
     plan: &CheckFactPlan,
@@ -25,7 +26,8 @@ pub(crate) fn planned_low_applications(
 }
 
 impl SqlSourcePrerequisites {
-    pub(crate) fn failed_source(root: &Path, path: &Path, plan: &CheckFactPlan) -> Self {
+    #[doc(hidden)]
+    pub fn failed_source(root: &Path, path: &Path, plan: &CheckFactPlan) -> Self {
         let mut declared = std::collections::BTreeSet::new();
         for (profile, rule, index) in planned_low_applications(root, path, plan) {
             declared.insert(SqlSourceKey::application(
@@ -61,7 +63,8 @@ impl SqlSourcePrerequisites {
     }
 }
 
-pub(crate) fn with_failed_source(
+#[doc(hidden)]
+pub fn with_failed_source(
     root: &Path,
     path: &Path,
     plan: &CheckFactPlan,

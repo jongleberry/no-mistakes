@@ -24,7 +24,8 @@ pub fn run_filesystem_rules_with_config_snapshot_catalog_sources_facts_suppressi
     next_config::run(root, config, files, prepared, facts, true)
 }
 
-pub(super) fn register_demand(
+#[doc(hidden)]
+pub fn register_demand(
     root: &Path,
     config: &crate::config::v2::NoMistakesConfig,
     consumer: &str,
@@ -96,7 +97,7 @@ pub(super) fn report_embedded_parse_failures(
     root: &Path,
     config: &crate::config::v2::NoMistakesConfig,
     files: &[PathBuf],
-    failures: &[crate::codebase::postgres::prepared::EmbeddedSqlParseFailure],
+    failures: &[crate::codebase::postgres_analysis::EmbeddedSqlParseFailure],
     session: Option<&AnalysisSession>,
 ) -> Result<()> {
     use crate::codebase::check_outcome::{CheckFailure, CheckInputFailure};

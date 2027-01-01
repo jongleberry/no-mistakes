@@ -11,7 +11,7 @@
 //! ```
 
 #[cfg(feature = "test-instrumentation")]
-pub use no_mistakes_core::benchmark_support;
+pub mod benchmark_support;
 #[cfg(feature = "test-support")]
 pub use no_mistakes_core::test_support;
 pub use no_mistakes_core::{
@@ -38,10 +38,11 @@ pub mod codebase {
     }
     pub use no_mistakes_core::codebase::{
         analysis_session, check_facts, check_outcome, ci_graph, config, dependencies, fact_panic,
-        import_lookup, import_usages, package_analysis, postgres, postgres_analysis, queries,
-        symbols, syntax_errors, test_discovery, testing_analysis, ts_resolver, ts_source,
-        unique_exports, workspace_resolution, workspaces,
+        import_lookup, import_usages, package_analysis, postgres_analysis, queries, symbols,
+        syntax_errors, test_discovery, testing_analysis, ts_resolver, ts_source, unique_exports,
+        workspace_resolution, workspaces,
     };
+    pub use no_mistakes_register_postgres::postgres;
 
     pub mod lockfile {
         pub use no_mistakes_core::codebase::lockfile::{
@@ -161,15 +162,14 @@ pub mod mermaid_validation {
 
 mod registration;
 
-fn install_registered_rules() {
-    no_mistakes_core::codebase::rules::rule_set::install(registration::rules());
-    no_mistakes_core::tests::hooks::install(&no_mistakes_test_plan::CLI_HOOKS);
-}
-
 ctor::declarative::ctor! {
     // SAFETY: Only publish an immutable static. No allocation, I/O or worker startup.
     #[ctor(unsafe)]
     fn install_rules() {
-        install_registered_rules();
+        no_mistakes_core::codebase::postgres_analysis::register(
+            &no_mistakes_register_postgres::ANALYSIS_HOOKS,
+        );
+        no_mistakes_core::codebase::rules::rule_set::install(registration::rules());
+        no_mistakes_core::tests::hooks::install(&no_mistakes_test_plan::CLI_HOOKS);
     }
 }

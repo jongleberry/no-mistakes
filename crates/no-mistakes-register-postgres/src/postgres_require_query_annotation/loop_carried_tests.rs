@@ -1,6 +1,7 @@
+use crate::CheckFileFactsPostgresExt as _;
 // Output cases moved to cli_postgres_snapshot_require_query_annotation.
 use super::*;
-use no_mistakes_core::codebase::postgres::SqlVerdictStatus;
+use crate::postgres::SqlVerdictStatus;
 
 #[test]
 fn loop_carried_literal_missing_heads_reach_both_efforts() {

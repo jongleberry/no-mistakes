@@ -1,7 +1,14 @@
-use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
+use crate::codebase::dependencies::graph::{EdgeKind, NodeId};
 use crate::tests::{plan, ImpactEdgeDetail, Warning};
 use std::collections::HashSet;
 use std::path::Path;
+
+#[path = "resource_warnings.rs"]
+mod resource_warnings;
+pub use resource_warnings::{
+    group_dynamic_resource_warnings, push_resource_diagnostics,
+    push_resource_diagnostics_for_framework,
+};
 /// The stable identity of a plan warning. Resource diagnostics are line-aware,
 /// so two dynamic calls in the same consumer must remain distinct.
 pub type WarningKey = (String, String, Option<u32>);
@@ -106,75 +113,6 @@ pub fn push_edge_warning(
     };
     if warnings_seen.insert(warning_key(&warning)) {
         warnings.push(warning);
-    }
-}
-
-/// Except for unreadable pages, surface only calls in a changed file or an
-/// already-selected graph path. Unresolved calls deliberately have no graph edge,
-/// so they are warnings rather than a fallback signal.
-pub fn push_resource_diagnostics(
-    graph: &DepGraph,
-    root: &Path,
-    file: &Path,
-    warnings: &mut Vec<Warning>,
-    seen: &mut HashSet<WarningKey>,
-) {
-    if graph.resource_diagnostics().is_empty() {
-        return;
-    }
-    let normalized = no_mistakes::codebase::ts_resolver::normalize_path(file);
-    use no_mistakes::codebase::ts_resources::ResourceDiagnosticKind;
-    for diagnostic in graph.plan_resource_diagnostics(&normalized) {
-        let relative =
-            no_mistakes::codebase::ts_source::relative_slash_path(root, &diagnostic.consumer);
-        let line = u32::try_from(diagnostic.line).unwrap_or(u32::MAX);
-        let (kind, what, problem, fix) = match diagnostic.kind {
-            ResourceDiagnosticKind::DynamicPath => (
-                "dynamic-resource-path",
-                "Dynamic filesystem resource path",
-                "resolved statically",
-                "use a literal path",
-            ),
-            ResourceDiagnosticKind::DynamicPattern => (
-                "dynamic-resource-pattern",
-                "Dynamic filesystem resource pattern",
-                "resolved statically",
-                "use a literal glob pattern",
-            ),
-            ResourceDiagnosticKind::DynamicCwd => (
-                "dynamic-resource-cwd",
-                "Dynamic filesystem resource cwd",
-                "resolved statically",
-                "use a literal cwd",
-            ),
-            ResourceDiagnosticKind::UnreadableHtmlBundle => (
-                "unreadable-html-bundle",
-                "Bundled HTML page referenced",
-                "read, so its module scripts are unknown",
-                "make the page readable",
-            ),
-            ResourceDiagnosticKind::UnsupportedPattern => (
-                "unsupported-resource-pattern",
-                "Filesystem glob pattern",
-                "parsed, so the files it reads are unknown",
-                "correct its brackets, braces and ranges, write a literal `[` as `[[]`,",
-            ),
-        };
-        let location = match diagnostic.kind {
-            ResourceDiagnosticKind::DynamicPath => String::new(),
-            _ => format!(" in `{relative}` at line {line}"),
-        };
-        let warning = Warning {
-            r#type: kind.to_string(),
-            message: format!(
-                "{what}{location} cannot be {problem}; {fix} or configure a test target trigger."
-            ),
-            file: relative,
-            line: Some(line),
-        };
-        if seen.insert(warning_key(&warning)) {
-            warnings.push(warning);
-        }
     }
 }
 

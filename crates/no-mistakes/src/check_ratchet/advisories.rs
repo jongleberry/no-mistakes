@@ -13,12 +13,15 @@ use std::{
 mod coverage;
 mod detail;
 mod duplicate;
-pub(super) mod legacy;
+#[doc(hidden)]
+pub mod legacy;
 mod merged;
 mod native;
-pub(super) mod offsets;
+#[doc(hidden)]
+pub mod offsets;
 mod owners;
-pub(super) mod source;
+#[doc(hidden)]
+pub mod source;
 mod view_aliases;
 #[doc(hidden)]
 pub mod whole_file;
@@ -48,7 +51,6 @@ pub fn sites(
 ) -> Vec<BaselineSite> {
     sites_with_failures(root, sources, facts, config, advisories, suppressed, sql).0
 }
-
 pub fn sites_with_failures(
     root: &Path,
     sources: &SourceStore,

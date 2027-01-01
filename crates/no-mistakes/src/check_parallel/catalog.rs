@@ -2,8 +2,8 @@ use super::{run_selected_domains, DomainCheckInputs, DomainResults};
 use crate::check_runner::AnalysisOptions;
 use crate::check_tasks::CheckTask;
 use anyhow::Result;
-use no_mistakes::codebase::postgres::{
-    catalog_checks, CatalogCheckInputs, CatalogCheckProjection, CatalogCheckRequest,
+use no_mistakes::codebase::postgres_analysis::{
+    hooks, CatalogCheckInputs, CatalogCheckProjection, CatalogCheckRequest,
 };
 use no_mistakes::codebase::rules::RuleFinding;
 use no_mistakes::config::v2::NoMistakesConfig;
@@ -22,7 +22,7 @@ pub fn run_domain_checks_with_catalogs(
 ) -> Result<DomainResults> {
     let full_run = options.only.is_empty() && options.skip.is_empty();
     let run_domain_checks = |inputs| run_selected_domains(inputs, full_run);
-    let Some(projection) = catalog_checks(CatalogCheckInputs {
+    let Some(projection) = (hooks().catalog_checks)(CatalogCheckInputs {
         root: inputs.root,
         config: inputs.config,
         facts: inputs.facts,
@@ -66,7 +66,7 @@ pub fn run_domain_checks_with_catalogs(
         rules.analysis_warnings.extend(projection.warnings);
         rules
             .analysis_warnings
-            .extend(projection.facts.deferred_postgres_warnings());
+            .extend((hooks().deferred_postgres_warnings)(&projection.facts));
         if !projection.errors.is_empty() {
             rules.warning = Some(
                 rules

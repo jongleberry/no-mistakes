@@ -1,5 +1,5 @@
 use super::*;
-use no_mistakes_core::codebase::postgres::extract_migration_facts;
+use crate::postgres::extract_migration_facts;
 use no_mistakes_core::codebase::rules::source_store_for_files;
 use no_mistakes_core::config::v2::load_v2_config;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -39,10 +39,8 @@ fn prepared(root: &Path, config_name: &str) -> (NoMistakesConfig, Vec<PathBuf>, 
     let config = load_v2_config(root, Some(&root.join(config_name))).unwrap();
     let files = vec![root.join("migrations/001.sql")];
     let sources = source_store_for_files(&files);
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
-        root, &files, sources, &config, RULE_IDS,
-    )
-    .unwrap();
+    let facts =
+        crate::postgres::prepare_rule_sql_facts(root, &files, sources, &config, RULE_IDS).unwrap();
     (config, files, facts)
 }
 
@@ -107,7 +105,7 @@ fn readable_schema_rules_keep_their_source_failure_tolerance() {
     let root = fixture().join("unreadable");
     let config = load_v2_config(&root, Some(&root.join("report.yml"))).unwrap();
     let files = vec![root.join("migrations/bad.sql")];
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         &files,
         source_store_for_files(&files),

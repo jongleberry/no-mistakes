@@ -1,8 +1,8 @@
 use super::proven;
+use crate::postgres::EmbeddedSqlCall;
 use crate::postgres_sql_cross_file::SqlCall;
 use crate::postgres_sql_cross_file::{compile, Bindings, Options, Provenance};
 use no_mistakes_core::codebase::check_facts::{CheckFactMap, CheckFileFacts};
-use no_mistakes_core::codebase::postgres::EmbeddedSqlCall;
 use no_mistakes_core::codebase::ts_source::facts::TsFileFacts;
 use std::path::PathBuf;
 use std::sync::Arc;

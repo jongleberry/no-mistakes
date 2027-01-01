@@ -82,7 +82,8 @@ impl SqlIdentifierScan {
             && self.application.is_match(path)
     }
 
-    pub(crate) fn covers_ratchet(&self, root: &Path, path: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn covers_ratchet(&self, root: &Path, path: &Path) -> bool {
         self.includes(root, path) && self.discovery.includes(path)
     }
 }

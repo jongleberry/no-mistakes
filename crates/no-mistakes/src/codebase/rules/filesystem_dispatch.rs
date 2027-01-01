@@ -54,13 +54,15 @@ use actions_ids::{
     GITHUB_ACTIONS_STEP_TIMEOUTS, GITHUB_ACTIONS_TEST_TIMEOUT_LITERALS,
     GITHUB_ACTIONS_VITEST_PROJECT_SELECTION, GITHUB_ACTIONS_WORKFLOW_SCRIPT_PATHS,
 };
-mod call_site_facts;
+#[doc(hidden)]
+pub mod call_site_facts;
 mod candidate_helpers;
 mod candidate_index;
 mod candidate_inventory;
 pub(in crate::codebase::rules) use super::dependabot_cooldown_policy;
 mod entrypoints;
-mod execute;
+#[doc(hidden)]
+pub mod execute;
 pub use super::github_actions_run_command_policy;
 pub use super::github_actions_workflow_script_paths;
 pub use candidate_index::rule_candidates;

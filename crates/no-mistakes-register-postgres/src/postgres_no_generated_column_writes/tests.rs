@@ -39,8 +39,7 @@ pub(super) fn verified_schema_markers(
                 .contains("could not be analyzed for postgres-no-generated-column-writes")
     });
     let source = std::fs::read_to_string(root.join(schema)).unwrap();
-    let expected = no_mistakes_core::codebase::postgres::extract_migration_facts(&source)
-        .unanalyzable_statements;
+    let expected = crate::postgres::extract_migration_facts(&source).unanalyzable_statements;
     let mut actual = markers
         .iter()
         .map(|finding| {
@@ -153,7 +152,7 @@ fn unknown_unanalyzable_mode_is_a_config_error() {
 fn unresolved_format_relations_remain_broad_facts_but_not_live_events() {
     let root = unit_fixture("format-identities");
     let sql = std::fs::read_to_string(root.join("schema.sql")).unwrap();
-    let facts = no_mistakes_core::codebase::postgres::extract_migration_facts(&sql);
+    let facts = crate::postgres::extract_migration_facts(&sql);
     assert!(facts.tables.iter().any(|table| {
         table.table_name == "dynamic_identifier"
             && table
@@ -173,8 +172,8 @@ fn unresolved_format_relations_remain_broad_facts_but_not_live_events() {
         .iter()
         .any(|table| table.name == "dynamic_value"));
     assert!(facts.table_events.iter().all(|event| match event {
-        no_mistakes_core::codebase::postgres::SqlTableSchemaEvent::Drop { .. } => false,
-        no_mistakes_core::codebase::postgres::SqlTableSchemaEvent::AddColumn { table, .. } => {
+        crate::postgres::SqlTableSchemaEvent::Drop { .. } => false,
+        crate::postgres::SqlTableSchemaEvent::AddColumn { table, .. } => {
             table != "dynamic_value"
         }
         _ => true,
@@ -185,7 +184,7 @@ fn unresolved_format_relations_remain_broad_facts_but_not_live_events() {
             .iter()
             .filter(|event| matches!(
                 event,
-                no_mistakes_core::codebase::postgres::SqlTableSchemaEvent::Create { table, .. }
+                crate::postgres::SqlTableSchemaEvent::Create { table, .. }
                     if table == "dynamic_identifier"
             ))
             .count(),
@@ -197,7 +196,7 @@ fn unresolved_format_relations_remain_broad_facts_but_not_live_events() {
 fn conditional_variable_assignments_do_not_change_definite_live_history() {
     let root = unit_fixture("conditional-assignment");
     let sql = std::fs::read_to_string(root.join("schema.sql")).unwrap();
-    let facts = no_mistakes_core::codebase::postgres::extract_migration_facts(&sql);
+    let facts = crate::postgres::extract_migration_facts(&sql);
     assert!(facts
         .tables
         .iter()
@@ -206,17 +205,17 @@ fn conditional_variable_assignments_do_not_change_definite_live_history() {
         .dropped_tables
         .iter()
         .any(|drop| drop.name == "orders"));
-    assert!(facts.table_events.iter().all(|event| !matches!(
-        event,
-        no_mistakes_core::codebase::postgres::SqlTableSchemaEvent::Drop { .. }
-    )));
+    assert!(facts
+        .table_events
+        .iter()
+        .all(|event| !matches!(event, crate::postgres::SqlTableSchemaEvent::Drop { .. })));
 }
 
 #[test]
 fn collected_empty_event_stream_does_not_fall_back_to_dormant_schema_metadata() {
     let root = unit_fixture("table-event-forms");
     let source = std::fs::read_to_string(root.join("dormant-only.sql")).unwrap();
-    let facts = no_mistakes_core::codebase::postgres::extract_migration_facts(&source);
+    let facts = crate::postgres::extract_migration_facts(&source);
     assert!(facts.table_events_collected);
     assert!(facts.table_events.is_empty());
     assert!(

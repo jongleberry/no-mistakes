@@ -39,7 +39,7 @@ fn var_sql_retains_function_scope_and_lexical_bindings_stay_local() {
     let root = fixture("var-scopes");
     let file = ts_file(&root);
     let source = std::fs::read_to_string(&file).unwrap();
-    let facts = no_mistakes_core::codebase::postgres::extract_embedded_sql_from_source(
+    let facts = crate::postgres::extract_embedded_sql_from_source(
         &file,
         &source,
         &EmbeddedSqlOptions::configured("@example/db", &[]),

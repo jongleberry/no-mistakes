@@ -1,8 +1,8 @@
 use super::rules::call_site_facts;
 use super::{next_config, Path, PathBuf, PreparedFilesystemRuleInputs, Result, RuleFinding};
 use crate::codebase::check_facts::CheckFactMap;
-use crate::codebase::postgres::{
-    catalog_checks, CatalogCheckInputs, CatalogCheckProjection, CatalogCheckRequest,
+use crate::codebase::postgres_analysis::{
+    hooks, CatalogCheckInputs, CatalogCheckProjection, CatalogCheckRequest,
 };
 use crate::config::v2::NoMistakesConfig;
 
@@ -14,11 +14,12 @@ pub(super) fn run(
     facts: Option<&CheckFactMap>,
 ) -> Result<Vec<RuleFinding>> {
     let Some(facts) = facts.filter(|facts| {
-        !facts.has_catalog_projections() && call_site_facts::migration_catalog_requested(config)
+        !(hooks().has_catalog_projections)(facts)
+            && call_site_facts::migration_catalog_requested(config)
     }) else {
         return next_config::run(root, config, files, prepared, facts, false);
     };
-    let Some(projection) = catalog_checks(CatalogCheckInputs {
+    let Some(projection) = (hooks().catalog_checks)(CatalogCheckInputs {
         root,
         config,
         files,

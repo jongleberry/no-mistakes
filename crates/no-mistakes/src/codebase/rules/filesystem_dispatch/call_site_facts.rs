@@ -8,7 +8,6 @@ use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-
 mod collect;
 pub(super) fn requires_shared_facts(config: &NoMistakesConfig) -> bool {
     use super::{
@@ -40,27 +39,28 @@ pub(super) fn requires_shared_facts(config: &NoMistakesConfig) -> bool {
         || test_reliability::configured(config)
         || migration_catalog_requested(config)
 }
-
 pub(super) fn migration_catalog_requested(config: &NoMistakesConfig) -> bool {
+    let pg = crate::codebase::postgres_analysis::hooks();
     use crate::codebase::rules::catalog_rule::requests_replay;
-    use postgres::{has_migration_scope, is_shape_rule};
     config.rules.iter().any(|rule| {
         rule.enabled
             && config.rule_has_effective_target(rule)
-            && (requests_replay(&rule.rule) || is_shape_rule(&rule.rule))
-            && has_migration_scope(config, rule)
+            && (requests_replay(&rule.rule) || (pg.is_shape_rule)(&rule.rule))
+            && (pg.has_migration_scope)(config, rule)
     })
 }
 
-pub(super) fn prepare_call_site_facts(
+#[doc(hidden)]
+pub fn prepare_call_site_facts(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],
     sources: &Arc<SourceStore>,
     session: Option<&AnalysisSession>,
 ) -> Result<Option<CheckFactMap>> {
-    use postgres::{configured_schema_catalog_paths, SCHEMA_CATALOG_RULE_IDS};
-    let catalog_paths = configured_schema_catalog_paths(config, SCHEMA_CATALOG_RULE_IDS)?;
+    let pg = crate::codebase::postgres_analysis::hooks();
+    let catalog_paths =
+        (pg.configured_schema_catalog_paths)(config, postgres::SCHEMA_CATALOG_RULE_IDS)?;
     let targets = sources.inventory().target_file_paths();
     let mut plan = CheckFactPlan {
         production_import_paths: required_import_fact_files(root, config, &targets)?,
@@ -93,7 +93,7 @@ pub(super) fn prepare_call_site_facts(
     let reliability = plan.test_reliability_paths.values();
     plan.playwright_fixture_support = reliability.clone().any(|d| d.includes_playwright_tests());
     plan.test_reliability_project_lists = reliability.clone().any(|d| d.retry_config);
-    let lock_inventory_helpers = postgres::helper_call_site_files(root, config, &targets)?;
+    let lock_inventory_helpers = (pg.helper_call_site_files)(root, config, &targets)?;
     plan.require_call_site_paths(&lock_inventory_helpers);
     super::required_companion_imports::configure_fact_plan(
         root, config, files, sources, &mut plan,
@@ -101,11 +101,11 @@ pub(super) fn prepare_call_site_facts(
     if !plan.production_import_paths.is_empty() {
         plan.graph.imports = true;
     }
-    postgres::configure_prepared_postgres_plan(root, config, &mut plan)?;
+    (pg.configure_plan)(root, config, &mut plan)?;
     if migration_catalog_requested(config) {
-        postgres::configure_catalog_supplement_plan(config, &mut plan, false)?;
+        (pg.configure_catalog_supplement)(config, &mut plan, false)?;
     }
-    postgres::assign_prepared_embedded_sql_options(config, &mut plan)?;
+    (pg.assign_embedded_sql_options)(config, &mut plan)?;
     plan.embedded_sql = !plan.embedded_sql_options.is_empty();
     if !has_fact_demand(&plan) {
         return Ok(None);
@@ -169,7 +169,8 @@ fn collect_fact_files(
         let opts = postgres::PostgresSchemaOptions { sql_include };
         files.extend(postgres::postgres_sql_paths(root, &targets(), &opts)?);
     }
-    files.extend(postgres::prepared::write_sql_paths(root, &targets(), plan));
+    let pg = crate::codebase::postgres_analysis::hooks();
+    files.extend((pg.write_sql_paths)(root, &targets(), plan));
     if plan.embedded_sql {
         let is_idx = |p: &PathBuf| crate::codebase::dependencies::extract::is_indexable(p);
         files.extend(targets().into_iter().filter(is_idx));

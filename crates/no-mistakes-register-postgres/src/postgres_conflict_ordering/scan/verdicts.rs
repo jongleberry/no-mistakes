@@ -1,10 +1,10 @@
 use super::{has_safe_variant_directive, CompiledOptions, RULE_ID};
-use no_mistakes_core::codebase::check_facts::SqlFactContext;
-use no_mistakes_core::codebase::postgres::{
+use crate::postgres::{
     combine_sql_verdicts, sql_evidence_for_call, EmbeddedSqlFileFacts, EmbeddedSqlKind,
     SchemaCatalog, SqlEvidenceKind, SqlObligationVerdict, SqlResidualReason, SqlStatementFileFacts,
     SqlVerdictStatus,
 };
+use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_core::fx::FxHashMap;
 use no_mistakes_postgres_rules::conflict_ordering::verdicts::judge;
 use no_mistakes_postgres_rules::lock_reason::SourceWaiver;

@@ -1,5 +1,6 @@
 use anyhow::Result;
-pub(crate) mod sql;
+#[doc(hidden)]
+pub mod sql;
 pub(super) use sql::merge_sql;
 mod severity;
 #[cfg(not(feature = "test-support"))]

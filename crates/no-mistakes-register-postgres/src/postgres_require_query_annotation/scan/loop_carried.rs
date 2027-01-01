@@ -1,4 +1,5 @@
 use super::CompiledOptions;
+use crate::CheckFileFactsPostgresExt as _;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
 use std::path::Path;
 
@@ -38,8 +39,8 @@ pub(super) fn verdict(
     span: (u32, u32),
 ) -> Option<super::AnnotationVerdict> {
     proves_missing(facts, path, opts, span).then_some((
-        no_mistakes_core::codebase::postgres::SqlVerdictStatus::Violation,
-        Some(no_mistakes_core::codebase::postgres::SqlEvidenceKind::Exact),
+        crate::postgres::SqlVerdictStatus::Violation,
+        Some(crate::postgres::SqlEvidenceKind::Exact),
         Vec::new(),
         None,
     ))

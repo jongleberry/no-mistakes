@@ -175,7 +175,7 @@ fn reports_sql_parse_and_read_gaps_alongside_other_files() {
         .config(root, Some(Path::new("queries/config.yml")))
         .unwrap();
     let sources = crate::codebase::rules::source_store_for_files(&files);
-    let facts = crate::codebase::postgres::prepare_rule_sql_facts(
+    let facts = no_mistakes_register_postgres::postgres::prepare_rule_sql_facts(
         root,
         &files,
         std::sync::Arc::clone(&sources),

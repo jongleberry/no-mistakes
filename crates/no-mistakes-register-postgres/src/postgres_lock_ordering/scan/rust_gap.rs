@@ -1,5 +1,6 @@
 use super::RULE_ID;
 use crate::native_sql_advice::NativeSqlAdvice;
+use crate::CheckFactMapPostgresExt as _;
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_postgres_rules::lock_ordering::CompiledOptions;
 use std::path::Path;

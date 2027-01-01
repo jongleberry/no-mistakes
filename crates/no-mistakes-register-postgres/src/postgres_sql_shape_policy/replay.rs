@@ -1,5 +1,6 @@
 use super::{compile_options, Options};
 use crate::empty_replay::{Application, Probe};
+use crate::CheckFactMapPostgresExt as _;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_postgres_rules::sql_shape_policy::needs_table_facts;
 
@@ -11,11 +12,8 @@ pub(crate) fn replay_probe(application: &Application<'_>, index: usize) -> anyho
         .into_iter()
         .filter(|path| compiled.includes(&relative_slash_path(application.root, path)))
         .collect();
-    let sql_paths = no_mistakes_core::codebase::postgres::postgres_sql_paths(
-        application.root,
-        &files,
-        &compiled.schema,
-    )?;
+    let sql_paths =
+        crate::postgres::postgres_sql_paths(application.root, &files, &compiled.schema)?;
     let view = application.view(index)?;
     let schema = application.config.postgres_catalog.schema.as_deref();
     let needs = |file| {

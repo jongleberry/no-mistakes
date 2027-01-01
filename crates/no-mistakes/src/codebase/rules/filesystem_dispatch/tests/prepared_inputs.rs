@@ -82,61 +82,6 @@ fn scenario_manifest_input(
 }
 
 #[test]
-fn redirect_only_prepared_resolver_rejects_manifest_sql_facts() {
-    let source = crate::test_support::rule_fixture_root("postgres-sql-statement-policy")
-        .join("scenario-manifest");
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
-    let root = fixture.path();
-    let config_path = root.join("spread.yml");
-    let config = crate::config::v2::load_v2_config(root, Some(&config_path)).unwrap();
-    let files = vec![root.join("known.ts")];
-    let (snapshot, sources, visible, _workspace) = scenario_manifest_input(root);
-    let facts =
-        super::super::entrypoints::prepare_call_site_facts(root, &config, &files, &sources, None)
-            .unwrap()
-            .unwrap();
-    let catalog = crate::codebase::ts_resolver::TsConfigCatalog::from_visible_and_sources(
-        root,
-        &[root.to_path_buf()],
-        visible.as_ref(),
-        sources.as_ref(),
-    );
-    let session = crate::codebase::analysis_session::AnalysisSession::new(None);
-    let redirect_only =
-        crate::codebase::rules::nextjs_redirect_destinations::PreparedConfigResolver::new(
-            &catalog,
-            &files,
-            session.as_ref(),
-        );
-
-    let error = run_filesystem_rules_with_config_snapshot_catalog_sources_and_facts(
-        root,
-        &config,
-        &files,
-        PreparedFilesystemRuleInputs {
-            dependency_graph: None,
-            session: None,
-            snapshot: &snapshot,
-            next_config_resolver: Some(&redirect_only),
-            vitest_catalog: None,
-            sources,
-            workflow_documents: None,
-            tsconfig_gate_project_inputs: None,
-            config_path: Some(&config_path),
-        },
-        Some(&facts),
-    )
-    .unwrap_err();
-
-    assert!(
-        error
-            .to_string()
-            .contains("manifest-capable prepared resolver"),
-        "{error:#}"
-    );
-}
-
-#[test]
 fn manifest_capable_resolver_uses_snapshot_when_discovery_is_empty() {
     use crate::codebase::ts_resolver::ImportResolverFacade;
 

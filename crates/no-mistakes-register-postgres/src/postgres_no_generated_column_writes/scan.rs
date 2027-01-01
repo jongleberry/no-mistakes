@@ -1,10 +1,9 @@
 use super::CompiledOptions;
+use crate::postgres::{record_sql_policy_verdicts, EmbeddedSqlOptions, SqlPolicyVerdictContext};
+use crate::CheckFactMapPostgresExt as _;
 use anyhow::Context;
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_core::codebase::dependencies::extract::is_indexable;
-use no_mistakes_core::codebase::postgres::{
-    record_sql_policy_verdicts, EmbeddedSqlOptions, SqlPolicyVerdictContext,
-};
 use no_mistakes_core::codebase::rules::config_diagnostic::ConfigAnchor;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_postgres_rules::no_generated_column_writes::{
@@ -22,13 +21,12 @@ pub(super) fn scan(
 ) -> anyhow::Result<no_mistakes_core::codebase::rules::PostgresFindings> {
     let prepared = facts.prepared();
     let schema_files =
-        no_mistakes_core::codebase::postgres::postgres_sql_paths(root, files, &opts.schema)
-            .map_err(|error| {
-                anyhow::anyhow!(
-                    "{} failed to collect PostgreSQL facts: {error}",
-                    super::RULE_ID
-                )
-            })?;
+        crate::postgres::postgres_sql_paths(root, files, &opts.schema).map_err(|error| {
+            anyhow::anyhow!(
+                "{} failed to collect PostgreSQL facts: {error}",
+                super::RULE_ID
+            )
+        })?;
     let schema: Vec<_> = schema_files
         .iter()
         .map(|path| prepared.postgres_readable_schema(path))
@@ -63,10 +61,7 @@ pub(super) fn scan(
             }
             let profile = (is_indexable(path)
                 || (opts.allow_rust
-                    && no_mistakes_core::codebase::postgres::prepared::rust_sql::supports(
-                        path,
-                        &opts.embedded,
-                    )))
+                    && crate::postgres::prepared::rust_sql::supports(path, &opts.embedded)))
             .then_some(&opts.embedded);
             if profile.is_none() && path.extension().and_then(|ext| ext.to_str()) != Some("sql") {
                 continue;
@@ -81,7 +76,7 @@ pub(super) fn scan(
             if let Some(profile) = profile.filter(|_| facts.wants_sql_verdicts()) {
                 let embedded = prepared.embedded_sql(path, profile)?;
                 record(
-                    no_mistakes_core::codebase::postgres::SqlPolicyVerdictContext {
+                    crate::postgres::SqlPolicyVerdictContext {
                         facts,
                         embedded,
                         statements,

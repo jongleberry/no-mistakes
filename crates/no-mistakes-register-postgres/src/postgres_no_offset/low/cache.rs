@@ -1,9 +1,10 @@
-use no_mistakes_core::codebase::check_facts::{CheckFactMap, CheckFileFacts};
-use no_mistakes_core::codebase::postgres::sql_identifier_syntax::helper_recovery::ApplicationKey;
-use no_mistakes_core::codebase::postgres::sql_identifier_syntax::literal_projection::{
+use crate::postgres::sql_identifier_syntax::helper_recovery::ApplicationKey;
+use crate::postgres::sql_identifier_syntax::literal_projection::{
     project_literals, LiteralProjection,
 };
-use no_mistakes_core::codebase::postgres::sql_identifier_syntax::OffsetLiteral;
+use crate::postgres::sql_identifier_syntax::OffsetLiteral;
+use crate::CheckFileFactsPostgresExt as _;
+use no_mistakes_core::codebase::check_facts::{CheckFactMap, CheckFileFacts};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -25,9 +26,7 @@ pub(super) fn literals<'a>(
                 source,
                 LiteralProjection {
                     project: |statement| statement.offset_uses.clone(),
-                    parse: |text| {
-                        no_mistakes_core::codebase::postgres::sql_offset_facts(text).map_err(|_| ())
-                    },
+                    parse: |text| crate::postgres::sql_offset_facts(text).map_err(|_| ()),
                     rebase: |fact, base| fact.line += base - 1,
                     position: |fact| (fact.line, fact.column),
                     parse_metric: "postgres.no_offset.low.literal_parses",

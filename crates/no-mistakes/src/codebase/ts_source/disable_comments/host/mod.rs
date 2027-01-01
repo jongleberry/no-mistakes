@@ -14,7 +14,8 @@ mod sql;
 mod tokens;
 mod tree;
 mod yaml;
-pub(crate) use javascript::{comment_directives, directives as javascript_directives};
+#[doc(hidden)]
+pub use javascript::{comment_directives, directives as javascript_directives};
 use judge::judge;
 
 /// Why a directive in a real comment cannot suppress anything.
@@ -54,7 +55,8 @@ impl Misplacement {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct HostDirective {
+#[doc(hidden)]
+pub struct HostDirective {
     pub(crate) rule: Box<str>,
     pub(crate) reason: Option<Box<str>>,
     pub(crate) directive: DisableDirective,
@@ -161,7 +163,8 @@ pub(crate) fn host_directives(source: &str, path: &Path) -> Option<Vec<HostDirec
 }
 
 /// The directive that suppresses `rule` at `line`, or in the whole file.
-pub(crate) fn covering<'a>(
+#[doc(hidden)]
+pub fn covering<'a>(
     directives: &'a [HostDirective],
     rule: &str,
     line: Option<u32>,

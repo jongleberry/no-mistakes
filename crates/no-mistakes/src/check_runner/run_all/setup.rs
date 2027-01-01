@@ -111,21 +111,11 @@ pub(super) fn build(
         &prepared.inferred_roots,
         &mut plan,
     );
-    no_mistakes::codebase::postgres::configure_prepared_postgres_plan(root, config, &mut plan)?;
-    no_mistakes::codebase::postgres::configure_lock_inventory_helper_call_sites(
-        root,
-        config,
-        &prepared.visible_paths,
-        &mut plan,
-    )?;
-    (no_mistakes::codebase::postgres_analysis::hooks().configure_profiles)(
-        root, config, &mut plan,
-    )?;
-    no_mistakes::codebase::postgres::configure_catalog_supplement_plan(
-        config,
-        &mut plan,
-        live_catalog,
-    )?;
+    let pg_hooks = no_mistakes::codebase::postgres_analysis::hooks();
+    (pg_hooks.configure_plan)(root, config, &mut plan)?;
+    (pg_hooks.configure_helper_scope)(root, config, &prepared.visible_paths, &mut plan)?;
+    (pg_hooks.configure_profiles)(root, config, &mut plan)?;
+    (pg_hooks.configure_catalog_supplement)(config, &mut plan, live_catalog)?;
     no_mistakes::check_ratchet::prepare_legacy_ownerless_plan(
         root,
         config,

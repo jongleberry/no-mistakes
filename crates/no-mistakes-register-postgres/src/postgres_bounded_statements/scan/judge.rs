@@ -3,8 +3,8 @@ use super::super::evaluate::{judgment_with_views, variant_judgment_with_views, J
 use super::super::view_bounds::ViewBounds;
 use super::super::CompiledOptions;
 use super::groups::Groups;
+use crate::postgres::{SchemaCatalog, SqlBoundFact, SqlStatementFileFacts};
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
-use no_mistakes_core::codebase::postgres::{SchemaCatalog, SqlBoundFact, SqlStatementFileFacts};
 use no_mistakes_core::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use no_mistakes_postgres_rules::bounded_statements::messages::finding;
 use std::collections::HashSet;
@@ -53,8 +53,7 @@ pub(super) fn file(
     let mut offender_anchors = HashSet::new();
     if !plan.is_empty() {
         for facts in files {
-            let projected =
-                no_mistakes_core::codebase::postgres::project_sql_bounds(facts, catalog);
+            let projected = crate::postgres::project_sql_bounds(facts, catalog);
             for bound in projected.iter().filter(|bound| checked(opts, bound)) {
                 let anchor = anchor_line(bound);
                 if matches!(plan.gate(anchor), Some(Gate::Valid { .. }))
@@ -70,7 +69,7 @@ pub(super) fn file(
     }
     let mut settled = HashSet::new();
     for (offset, facts) in files.iter().enumerate() {
-        let projected = no_mistakes_core::codebase::postgres::project_sql_bounds(facts, catalog);
+        let projected = crate::postgres::project_sql_bounds(facts, catalog);
         for (bound_index, bound) in projected
             .iter()
             .enumerate()
@@ -128,7 +127,7 @@ pub(super) fn statement_anchors(
     let mut anchors = Vec::new();
     let mut seen = HashSet::new();
     for (index, facts) in files.iter().enumerate() {
-        let projected = no_mistakes_core::codebase::postgres::project_sql_bounds(facts, catalog);
+        let projected = crate::postgres::project_sql_bounds(facts, catalog);
         for bound in projected.iter().filter(|bound| checked(opts, bound)) {
             let identity = (
                 index,

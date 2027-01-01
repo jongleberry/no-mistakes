@@ -1,4 +1,5 @@
 use super::*;
+use no_mistakes_core::codebase::check_facts::SqlFactContext as _;
 use std::sync::Arc;
 
 fn inspect(scenario: &str, config_name: &str) -> (Vec<String>, Vec<String>) {
@@ -16,7 +17,7 @@ fn inspect(scenario: &str, config_name: &str) -> (Vec<String>, Vec<String>) {
         &sources,
     )
     .unwrap();
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         &files,
         Arc::clone(&sources),

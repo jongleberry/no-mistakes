@@ -1,4 +1,5 @@
 use super::{CompiledOptions, RULE_ID};
+use crate::CheckFactMapPostgresExt as _;
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
@@ -30,8 +31,8 @@ pub(super) fn scan(
             .map(|profile| prepared.embedded_sql(path, profile))
             .transpose()?;
         if let Some(embedded) = embedded.filter(|_| facts.wants_sql_verdicts()) {
-            no_mistakes_core::codebase::postgres::record_sql_policy_verdicts(
-                no_mistakes_core::codebase::postgres::SqlPolicyVerdictContext {
+            crate::postgres::record_sql_policy_verdicts(
+                crate::postgres::SqlPolicyVerdictContext {
                     facts,
                     embedded,
                     statements,
@@ -43,9 +44,9 @@ pub(super) fn scan(
                 opts.advise_unanalyzable,
                 |_, _, statement| {
                     if violates(statement) {
-                        no_mistakes_core::codebase::postgres::SqlBranchJudgment::violation(true)
+                        crate::postgres::SqlBranchJudgment::violation(true)
                     } else {
-                        no_mistakes_core::codebase::postgres::SqlBranchJudgment::clear()
+                        crate::postgres::SqlBranchJudgment::clear()
                     }
                 },
             );

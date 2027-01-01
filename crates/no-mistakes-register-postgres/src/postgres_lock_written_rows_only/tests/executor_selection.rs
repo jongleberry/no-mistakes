@@ -155,9 +155,7 @@ fn executor_options_reject_conflicts_and_preserve_independent_receivers() {
 #[test]
 fn executor_option_metadata_rejects_conflicting_overrides_and_ended_aliases() {
     crate::tests::install_for_test();
-    use no_mistakes_core::codebase::postgres::embedded::{
-        extract_embedded_sql_from_source, EmbeddedSqlOptions,
-    };
+    use crate::postgres::embedded::{extract_embedded_sql_from_source, EmbeddedSqlOptions};
     let path = fixture("options-coverage").join("src/query.ts");
     let source = std::fs::read_to_string(&path).unwrap();
     let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])

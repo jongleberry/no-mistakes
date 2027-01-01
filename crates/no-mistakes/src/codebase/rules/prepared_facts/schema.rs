@@ -10,9 +10,9 @@ fn prepare_schema_rule_facts(
     sources: &Arc<SourceStore>,
     rule_id: &str,
 ) -> Result<CheckFactMap> {
-    let catalog_paths =
-        crate::codebase::postgres::configured_schema_catalog_paths(config, &[rule_id])?;
-    Ok(crate::codebase::postgres::prepare_embedded_sql_facts(
+    let pg = crate::codebase::postgres_analysis::hooks();
+    let catalog_paths = (pg.configured_schema_catalog_paths)(config, &[rule_id])?;
+    Ok((pg.prepare_embedded_sql_facts)(
         root,
         all_files,
         Arc::clone(sources),

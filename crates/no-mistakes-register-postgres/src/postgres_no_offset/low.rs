@@ -1,7 +1,9 @@
 use super::{CompiledOptions, RULE_ID};
+use crate::postgres::sql_identifier_syntax::SqlCall;
+use crate::CheckFactMapPostgresExt as _;
+use crate::CheckFileFactsPostgresExt as _;
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::{CheckFactMap, SqlFactContext};
-use no_mistakes_core::codebase::postgres::sql_identifier_syntax::SqlCall;
 use no_mistakes_core::codebase::rules::PostgresFindings;
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_core::config::v2::schema::RuleDef;
@@ -30,12 +32,11 @@ pub(super) fn scan(
         .cloned()
         .collect::<Vec<_>>();
     let mut findings = super::scan::scan(root, opts, &sql_files, context, sources)?;
-    let key =
-        no_mistakes_core::codebase::postgres::sql_identifier_syntax::helper_recovery::ApplicationKey::new(
-            &opts.embedded,
-            RULE_ID,
-            index,
-        );
+    let key = crate::postgres::sql_identifier_syntax::helper_recovery::ApplicationKey::new(
+        &opts.embedded,
+        RULE_ID,
+        index,
+    );
     let owners = ownership::Owners::new(files, facts, &key, sources)?;
     let observer = no_mistakes_core::diagnostics::current();
     for path in files

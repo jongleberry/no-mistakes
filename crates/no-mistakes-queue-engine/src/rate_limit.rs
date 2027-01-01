@@ -19,7 +19,8 @@ pub(super) fn findings(
     facts: &HashMap<PathBuf, FileFacts>,
     test_scope: &dyn crate::TestScopeMatcher,
 ) -> (Vec<CheckFinding>, Vec<Diagnostic>) {
-    let (mut checks, mut diagnostics) = self_dedup_findings(root, producers, workers, test_scope);
+    let (mut checks, mut diagnostics) =
+        self_dedup_findings(root, producers, workers, facts, test_scope);
     let (rate_checks, rate_diagnostics) =
         shared_rate_limits(root, producers, workers, facts, test_scope);
     checks.extend(rate_checks);

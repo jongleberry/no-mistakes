@@ -39,6 +39,8 @@ fn producer(job: Option<&str>) -> ProducerSite {
         ordering_key: None,
         possible: false,
         job_possible: false,
+        scheduler_start: None,
+        dedup_case: None,
         self_dedup: false,
         glide_only: false,
         priority: crate::extract_model::EnqueuePriority::Unprioritized,

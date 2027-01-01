@@ -26,7 +26,7 @@ pub use executed_source::{
     extract_executed_postgres_sql_with_imports_and_session,
     extract_executed_postgres_sql_with_session, ExecutedPostgresResolvedImport,
     ExecutedPostgresSource, ExecutedPostgresSql, ExecutedPostgresSqlReport, SqlOutput,
-    SqlOutputKind,
+    SqlOutputCondition, SqlOutputKind,
 };
 pub use executor_warnings::{
     configure_executor_warnings, executor_config_warnings, ExecutorWarningScan,

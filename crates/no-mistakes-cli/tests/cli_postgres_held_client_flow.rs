@@ -331,3 +331,20 @@ fn postgres_held_client_factory_built_helper_json_matches_snapshot() {
         "{reports}"
     );
 }
+
+#[test]
+fn postgres_held_client_package_backed_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "package-backed");
+    let reports = assert_saved_fixture_report(
+        "postgres_held_client_package_backed",
+        &[
+            ("default", root.clone(), root.join(".no-mistakes.yml")),
+            ("advise", root.clone(), root.join("advise.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let advised = &reports["advise"]["report"];
+    assert_eq!(advised["rules"].as_array().unwrap().len(), 3);
+    assert_eq!(advised["advisories"].as_array().unwrap().len(), 2);
+}

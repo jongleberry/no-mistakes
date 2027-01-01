@@ -555,6 +555,7 @@
   "PostgresSqlMergeClause",
   "PostgresSqlName",
   "PostgresSqlOutput",
+  "PostgresSqlOutputCondition",
   "PostgresSqlOutputKind",
   "PostgresSqlOutputOptions",
   "PostgresSqlOutputReport",

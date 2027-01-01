@@ -1,0 +1,45 @@
+---
+source: crates/no-mistakes-queue-engine/tests/queue_suite/producer_sites.rs
+expression: "serde_json::to_string_pretty(&output).unwrap()"
+---
+{
+  "findings": [
+    {
+      "kind": "mixed-priority",
+      "file": "orders.ts",
+      "line": 5,
+      "queueFile": "orders.ts",
+      "queueName": "orders",
+      "job": null,
+      "message": "queue \"orders\" mixes priority 0 and priority > 0; this producer enqueues with priority 0 while other producers set a priority greater than 0: orders.ts:6 (rush, priority 3), orders.ts:7 (fast, priority 2)"
+    },
+    {
+      "kind": "mixed-priority",
+      "file": "orders.ts",
+      "line": 5,
+      "queueFile": "orders.ts",
+      "queueName": "orders",
+      "job": null,
+      "message": "queue \"orders\" mixes priority 0 and priority > 0; this producer enqueues with priority 0 while other producers set a priority greater than 0: orders.ts:6 (rush, priority 3), orders.ts:7 (fast, priority 2)"
+    },
+    {
+      "kind": "mixed-priority",
+      "file": "orders.ts",
+      "line": 6,
+      "queueFile": "orders.ts",
+      "queueName": "orders",
+      "job": "rush",
+      "message": "queue \"orders\" mixes priority 0 and priority > 0; this producer sets priority 3 while other producers enqueue with priority 0: orders.ts:5, orders.ts:5"
+    },
+    {
+      "kind": "mixed-priority",
+      "file": "orders.ts",
+      "line": 7,
+      "queueFile": "orders.ts",
+      "queueName": "orders",
+      "job": "fast",
+      "message": "queue \"orders\" mixes priority 0 and priority > 0; this producer sets priority 2 while other producers enqueue with priority 0: orders.ts:5, orders.ts:5"
+    }
+  ],
+  "notes": []
+}

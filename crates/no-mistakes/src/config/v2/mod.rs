@@ -14,7 +14,7 @@ pub use no_mistakes_config::v2::{
     Unanalyzable,
 };
 pub(crate) use no_mistakes_config::v2::{
-    go_work_modules, validate_low_alias, DEFAULT_POSTGRES_BASELINE_FILE,
+    go_work_file, validate_low_alias, GoWorkFile, DEFAULT_POSTGRES_BASELINE_FILE,
 };
 mod postgres_project_scope;
 #[doc(hidden)]
@@ -28,10 +28,11 @@ pub mod discover {
     };
     pub use no_mistakes_config::v2::discover::{
         automatic_v2_config_paths, classify_fragment, declared_config_from_visible,
-        effective_v2_config_path_from_visible, find_config_root, go_work_modules, load_selection,
-        load_v2_config_from_visible, load_v2_config_with, load_v2_config_with_path_from_visible,
-        load_v2_config_with_path_using, parse_sources_quiet, parse_v2_config_quiet,
-        select_config_from_visible, ConfigDocument, ConfigSelection, DEFAULT_BASELINE_FILE,
+        effective_v2_config_path_from_visible, find_config_root, go_work_file, go_work_modules,
+        load_selection, load_v2_config_from_visible, load_v2_config_with,
+        load_v2_config_with_path_from_visible, load_v2_config_with_path_using, parse_sources_quiet,
+        parse_v2_config_quiet, select_config_from_visible, ConfigDocument, ConfigSelection,
+        GoWorkFile, DEFAULT_BASELINE_FILE,
     };
     pub use no_mistakes_config::v2::NoMistakesConfig;
 }

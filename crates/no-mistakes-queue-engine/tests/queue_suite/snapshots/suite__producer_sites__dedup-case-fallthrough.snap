@@ -1,0 +1,36 @@
+---
+source: crates/no-mistakes-queue-engine/tests/queue_suite/producer_sites.rs
+expression: "serde_json::to_string_pretty(&output).unwrap()"
+---
+{
+  "findings": [
+    {
+      "kind": "self-dedup-enqueue",
+      "file": "worker.ts",
+      "line": 10,
+      "queueFile": "worker.ts",
+      "queueName": "orders",
+      "job": "pack",
+      "message": "enqueue of the active job reuses its deduplication id or job id, so the queue drops the add while that job is active"
+    },
+    {
+      "kind": "self-dedup-enqueue",
+      "file": "worker.ts",
+      "line": 11,
+      "queueFile": "worker.ts",
+      "queueName": "orders",
+      "job": "wrap",
+      "message": "enqueue of the active job reuses its deduplication id or job id, so the queue drops the add while that job is active"
+    },
+    {
+      "kind": "self-dedup-enqueue",
+      "file": "worker.ts",
+      "line": 16,
+      "queueFile": "worker.ts",
+      "queueName": "orders",
+      "job": "ship",
+      "message": "enqueue of the active job reuses its deduplication id or job id, so the queue drops the add while that job is active"
+    }
+  ],
+  "notes": []
+}

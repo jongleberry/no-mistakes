@@ -19,7 +19,7 @@ use no_mistakes_postgres_engine::executed_source::{
 };
 pub use no_mistakes_postgres_engine::executed_source::{
     ExecutedPostgresResolvedImport, ExecutedPostgresSource, ExecutedPostgresSql,
-    ExecutedPostgresSqlReport, SqlOutput, SqlOutputKind,
+    ExecutedPostgresSqlReport, SqlOutput, SqlOutputCondition, SqlOutputKind,
 };
 pub use report::extract_executed_postgres_sql_report;
 

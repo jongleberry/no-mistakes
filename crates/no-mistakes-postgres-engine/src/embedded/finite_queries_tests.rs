@@ -183,3 +183,5 @@ fn finite_queries_filter_lookup_rows_before_projection() {
         );
     }
 }
+
+mod mapped;

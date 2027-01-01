@@ -26,6 +26,43 @@ fn glob_base<'a>(base: &Path, mut pattern: &'a str) -> (PathBuf, &'a str) {
     (root, pattern)
 }
 
+impl GlobRule {
+    fn new(base: &Path, value: &str) -> Option<Self> {
+        let value = RepoPath::slash_portable_display(Path::new(value));
+        let value = value.trim_start_matches("./");
+        let absolute = Path::new(value).is_absolute();
+        // TypeScript treats `include: ["."]` as the configuration directory,
+        // not as a literal entry that excludes every descendant source file.
+        let value = if value.is_empty() || value == "." {
+            "**/*".to_string()
+        } else {
+            value.to_string()
+        };
+        // TypeScript infers a directory from the last component. A wildcard
+        // in a parent selects directories without limiting their descendants.
+        let last = value.trim_end_matches('/').rsplit('/').next().unwrap_or_default();
+        let value = if !last.contains(['*', '?', '['])
+            && Path::new(&value).extension().is_none()
+        {
+            format!("{}/**", value.trim_end_matches('/'))
+        } else {
+            value
+        };
+        let (base, pattern) = glob_base(base, &value);
+        let glob = GlobBuilder::new(pattern).literal_separator(true).build().ok()?;
+        Some(Self { base, matcher: glob.compile_matcher(), absolute })
+    }
+
+    fn matches(&self, path: &Path) -> bool {
+        let path = normalize_os_path_cow(path);
+        if self.absolute {
+            return self.matcher.is_match(path.as_ref());
+        }
+        strip_normalized_os_path_prefix(path.as_ref(), &self.base)
+            .is_some_and(|relative| self.matcher.is_match(relative))
+    }
+}
+
 fn is_config_source(path: &Path, allow_js: bool) -> bool {
     match path.extension().and_then(|extension| extension.to_str()) {
         Some("ts" | "tsx" | "mts" | "cts") => true,

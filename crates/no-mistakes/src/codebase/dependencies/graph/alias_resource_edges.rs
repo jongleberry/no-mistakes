@@ -57,8 +57,9 @@ impl DepGraph {
             setup_targets,
         };
         let mut removed = Vec::new();
-        for (source, target) in candidates {
-            if self.can_withdraw_alias_resource(&source, &target, &ctx) {
+        for key in candidates {
+            if self.can_withdraw_alias_resource(&key, &ctx) {
+                let (source, target) = key;
                 removed.push(CanonicalEdge::new(
                     NodeId::file(source),
                     NodeId::file(target),
@@ -71,22 +72,20 @@ impl DepGraph {
 
     fn can_withdraw_alias_resource(
         &self,
-        source: &PathBuf,
-        target: &PathBuf,
+        key: &(PathBuf, PathBuf),
         ctx: &AliasWithdrawalCtx<'_>,
     ) -> bool {
-        let key = (source.clone(), target.clone());
-        let Some(details) = self.resource_edge_details.get(&key) else {
+        let Some(details) = self.resource_edge_details.get(key) else {
             return false;
         };
         if details.is_empty() || details.iter().any(|site| site.call_kind != "module-url") {
             return false;
         }
-        let reverse = self.reverse_file_closure(source);
+        let reverse = self.reverse_file_closure(&key.0);
         if reverse.iter().any(|file| ctx.all_tests.contains(file)) {
             return false;
         }
-        let Some(roots) = self.covered_roots(source, target, details, &reverse, ctx) else {
+        let Some(roots) = self.covered_roots(key, details, &reverse, ctx) else {
             return false;
         };
         !roots.is_empty() && self.forward_closure_within(&roots, &reverse).len() == reverse.len()
@@ -94,15 +93,14 @@ impl DepGraph {
 
     fn covered_roots(
         &self,
-        source: &PathBuf,
-        target: &PathBuf,
+        key: &(PathBuf, PathBuf),
         details: &[ResourceCallSite],
         reverse: &FxHashSet<PathBuf>,
         ctx: &AliasWithdrawalCtx<'_>,
     ) -> Option<FxHashSet<PathBuf>> {
-        let key = (source.clone(), target.clone());
+        let (source, _) = key;
         let covers = |idx: usize| {
-            ctx.project_sites[idx].get(&key).is_some_and(|sites| {
+            ctx.project_sites[idx].get(key).is_some_and(|sites| {
                 details.iter().all(|site| site.url_start.is_some_and(|start| sites.contains(&start)))
             })
         };

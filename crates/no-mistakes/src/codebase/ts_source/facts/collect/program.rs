@@ -93,12 +93,17 @@ pub fn collect_file_facts_from_program_with_semantic(
     let string_literals = plan
         .string_literals
         .then(|| Arc::new(string_literals::collect(program)));
-    let symbols = plan
-        .symbols
+    let handler = plan.next_mappings && path.file_stem().is_some_and(|stem| stem == "route");
+    let symbols = (plan.symbols || handler)
         .then(|| Arc::new(extract_planned_symbols(program, source, plan.member_reads)));
     let cross_module =
         super::super::cross_module::collect(plan, source, program, semantic, symbols.as_deref());
     let mut facts = TsFileFacts {
+        route_lists: if plan.server_routes && parsed {
+            no_mistakes_ts_analysis::server_routes_extract::lists::exports(program)
+        } else {
+            Default::default()
+        },
         router,
         kafka_ts: kafka_ts::for_plan(plan, context, path, source, program, semantic),
         sql_relations,

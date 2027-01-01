@@ -2,7 +2,7 @@ use super::patterns::{
     swift_call_ref_regex, swift_declaration_regex, swift_function_regex, swift_macro_ref_regex,
     swift_property_regex, swift_reference_keywords, swift_reference_regex,
 };
-use super::sorted_unique;
+
 use crate::codebase::lang_frontends::declaration_lines::{declaration_records, DeclarationRecords};
 
 pub(super) fn extract_declarations(
@@ -72,29 +72,27 @@ fn extract_declarations_legacy(source: &str) -> DeclarationRecords {
 
 pub(super) fn extract_references(source: &str) -> Vec<String> {
     let keywords = swift_reference_keywords();
-    let basic = swift_reference_regex()
-        .captures_iter(source)
-        .filter_map(|cap| {
-            let raw = cap.get(0)?.as_str().trim_start_matches('.');
-            (!keywords.contains(raw)).then(|| raw.to_string())
-        });
+    let basic = swift_reference_regex().find_iter(source).filter_map(|cap| {
+        let raw = cap.as_str().trim_start_matches('.');
+        (!keywords.contains(raw)).then_some(raw)
+    });
     let macros = swift_macro_ref_regex()
         .captures_iter(source)
         .filter_map(|cap| {
             let raw = cap.get(1)?.as_str();
-            (!keywords.contains(raw)).then(|| raw.to_string())
+            (!keywords.contains(raw)).then_some(raw)
         });
-    let calls = swift_call_ref_regex()
-        .captures_iter(source)
-        .filter_map(|cap| {
-            let m = cap.get(1)?;
-            let raw = m.as_str();
-            if keywords.contains(raw) || is_swift_decl_keyword_before(source, m.start()) {
-                return None;
-            }
-            Some(raw.to_string())
-        });
-    sorted_unique(basic.chain(macros).chain(calls))
+    let calls = swift_call_ref_regex().find_iter(source).filter_map(|m| {
+        let raw = m.as_str().trim_end_matches('(').trim_end();
+        if keywords.contains(raw) || is_swift_decl_keyword_before(source, m.start()) {
+            return None;
+        }
+        Some(raw)
+    });
+    let mut names: Vec<_> = basic.chain(macros).chain(calls).collect();
+    names.sort_unstable();
+    names.dedup();
+    names.into_iter().map(str::to_owned).collect()
 }
 
 fn is_swift_decl_keyword_before(source: &str, offset: usize) -> bool {

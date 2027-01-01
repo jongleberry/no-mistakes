@@ -79,14 +79,17 @@ async function assertParity(cases, snapshotPath) {
         }[label];
         assert.equal(current.rules.length, rules);
         assert.equal(current.advisories.length, advisories);
-      } else if (label === "unresolved_report") {
-        assert.ok(
-          current.rules.some(({ file, line }) => file === "helpers/list-files.ts" && line === 4),
-        );
       } else {
+        // The only caller passes a literal fixture directory. The mutable root remains unknown.
+        const unresolved = label === "unresolved_report" ? current.rules : current.advisories;
         assert.ok(
-          current.advisories.some(
-            ({ file, line }) => file === "helpers/list-files.ts" && line === 4,
+          unresolved.some(
+            ({ file, line }) => file === "tests/unresolved-root.test.ts" && line === 8,
+          ),
+        );
+        assert.ok(
+          [...current.rules, ...current.advisories].every(
+            ({ file }) => file !== "helpers/list-files.ts",
           ),
         );
       }

@@ -1,60 +1,12 @@
+mod choice_finish;
 pub(super) mod choices;
-use super::{unwrap_ts_wrappers, Expression, Origin, ScopeVisitor};
+mod path;
+mod replacement;
 
-impl ScopeVisitor<'_> {
-    pub(in crate::embedded::walk) fn parameter_path(
-        &self,
-        receiver: &Expression<'_>,
-    ) -> Option<(u32, Vec<String>)> {
-        let mut path = Vec::new();
-        let mut root = unwrap_ts_wrappers(receiver);
-        loop {
-            root = match root {
-                Expression::StaticMemberExpression(member) => {
-                    path.push(member.property.name.to_string());
-                    unwrap_ts_wrappers(&member.object)
-                }
-                Expression::ComputedMemberExpression(member) => {
-                    let Expression::StringLiteral(key) = unwrap_ts_wrappers(&member.expression)
-                    else {
-                        return None;
-                    };
-                    path.push(no_mistakes_ts_facts::ast::js_literal(key).to_string());
-                    unwrap_ts_wrappers(&member.object)
-                }
-                _ => break,
-            };
-        }
-        let Expression::Identifier(id) = root else {
-            return None;
-        };
-        let identity = self
-            .binding(id.name.as_str())
-            .and_then(|binding| binding.value_identity)?;
-        path.reverse();
-        Some((identity.get() - 1, path))
-    }
-
-    pub(super) fn member_origins(&self, receiver: &Expression<'_>) -> Vec<Origin> {
-        let mut origins = self.receiver_origins(receiver);
-        if origins.is_empty() && !self.executor_options.executor_type_names.is_empty() {
-            if let Some((start, path)) = self.parameter_path(receiver) {
-                if self.scoped.parameters.contains(start) {
-                    origins.push(Origin::Binding(start, format!("\0{path:?}")));
-                }
-            }
-        }
-        origins
-    }
-}
-
+use super::ScopeVisitor;
 use crate::embedded::UnprovenMemberQuery;
 
-pub(super) struct Replacement {
-    parent: Vec<String>,
-    key: Option<String>,
-    context: Context,
-}
+pub(super) use replacement::Replacement;
 
 pub(super) struct ParameterCall {
     start: u32,
@@ -65,44 +17,13 @@ pub(super) struct ParameterCall {
     context: Context,
 }
 
-struct Context {
-    function: Option<u32>,
-    execution_loop: Option<u32>,
-    local_loop: Option<u32>,
-    event: u32,
-    branches: Vec<(Option<u32>, u32, bool)>,
-}
-
-impl Replacement {
-    fn reaches(&self, path: &[String], read: &Context, fresh: bool) -> bool {
-        let Some(child) = path
-            .strip_prefix(self.parent.as_slice())
-            .and_then(|rest| rest.first())
-        else {
-            return false;
-        };
-        if self.key.as_ref().is_some_and(|key| key != child) {
-            return false;
-        }
-        let write = &self.context;
-        // A deferred body or another iteration may observe a later write.
-        // Only a shared loop can carry the write back to this particular call.
-        // A new argument owns its top-level properties for one invocation.
-        // Objects inside it may still be shared across invocations.
-        let (left, right) = if fresh && self.parent.is_empty() {
-            (write.local_loop, read.local_loop)
-        } else {
-            (write.execution_loop, read.execution_loop)
-        };
-        if left.is_some() && left == right {
-            return true;
-        }
-        (write.event <= read.event || write.function != read.function)
-            && !write
-                .branches
-                .iter()
-                .any(|&(owner, id, arm)| read.branches.contains(&(owner, id, !arm)))
-    }
+#[derive(Clone)]
+pub(super) struct Context {
+    pub(super) function: Option<u32>,
+    pub(super) execution_loop: Option<u32>,
+    pub(super) local_loop: Option<u32>,
+    pub(super) event: u32,
+    pub(super) branches: Vec<(Option<u32>, u32, bool)>,
 }
 
 impl ScopeVisitor<'_> {
@@ -137,6 +58,9 @@ impl ScopeVisitor<'_> {
     }
 
     pub(super) fn discard_replaced_parameters(&mut self) {
+        if self.member_query_proof.replacements.is_empty() {
+            return;
+        }
         let proof = &mut self.member_query_proof;
         let mut spans = crate::fx::FxHashSet::default();
         for call in proof.parameter_calls.drain(..) {
@@ -171,22 +95,21 @@ impl ScopeVisitor<'_> {
         &mut self,
         (start, parent): (u32, Vec<String>),
         member: &oxc_ast::ast::MemberExpression<'_>,
+        value: Option<&oxc_ast::ast::Expression<'_>>,
     ) {
         if self.scoped.parameters.contains(start) {
             let key = member
                 .static_property_name()
                 .and_then(|name| name.as_str())
                 .map(str::to_owned);
-            let context = self.parameter_context(oxc_span::GetSpan::span(member).start);
+            let offset = oxc_span::GetSpan::span(member).start;
+            let context = self.parameter_context(offset);
+            let proof = value.and_then(|value| self.replacement_proof(value));
             self.member_query_proof
                 .replacements
                 .entry(start)
                 .or_default()
-                .push(Replacement {
-                    parent,
-                    key,
-                    context,
-                });
+                .push(Replacement::new(parent, key, context, proof, offset));
         }
     }
 }

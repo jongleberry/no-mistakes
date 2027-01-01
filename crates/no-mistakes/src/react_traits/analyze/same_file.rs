@@ -38,6 +38,21 @@ pub(crate) struct SameFile<'a> {
 }
 
 impl<'a> SameFile<'a> {
+    /// Keep declaration identity for traits and aliases, but start execution
+    /// at the wrapped class, never at an arbitrary method inside a factory.
+    pub(super) fn render_root(&self, declaration: Span) -> Span {
+        match self
+            .initializers
+            .get(&declaration)
+            .map(|expr| expr.get_inner_expression())
+        {
+            Some(Expression::CallExpression(call)) => {
+                super::components::wrapped_class(call).unwrap_or(declaration)
+            }
+            _ => declaration,
+        }
+    }
+
     pub(crate) fn collect(
         program: &'a Program<'a>,
         imports: &'a ImportTable,

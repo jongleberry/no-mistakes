@@ -195,7 +195,7 @@ after the command name. See [Performance diagnostics](diagnostics.md).
 | [`importers`](importers.md) | Direct importers of one file, plus a dependents count. |
 | [`exports-of`](exports-of.md) | A file's named exports and who imports each. |
 | [`dead-exports`](dead-exports.md) | Whether any file still imports or references the given exports. |
-| [`call-sites`](call-sites.md) | Call sites of an exported function, or proven language references. |
+| [`call-sites`](call-sites.md) | Call sites of an exported function or class, or proven language references. |
 | [`resolve-check`](resolve-check.md) | Whether all imports in one or more files resolve. |
 | [`fetches`](fetches.md) | Next.js routes mapped to static fetch API calls. |
 | [`flow`](flow.md) | Compact dependency/symbol flow around one file or export. |

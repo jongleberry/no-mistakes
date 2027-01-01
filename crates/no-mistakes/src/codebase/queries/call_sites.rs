@@ -17,11 +17,9 @@ pub struct CallSitesArgs {
     /// The source file that defines the export (relative to --root or absolute).
     #[arg(value_name = "FILE")]
     pub file: PathBuf,
-
     /// The exported symbol to look up.
     #[arg(value_name = "EXPORT")]
     pub export_name: String,
-
     /// Project root (default: current working directory).
     #[arg(long, value_name = "PATH")]
     pub root: Option<PathBuf>,
@@ -52,6 +50,8 @@ struct CallSite {
     /// Name reference, possibly uncertain. Argument fields are empty and are not a call shape.
     #[serde(skip_serializing_if = "is_false")]
     reference_only: bool,
+    #[serde(skip_serializing_if = "is_false")]
+    possible: bool,
 }
 
 fn is_false(value: &bool) -> bool {
@@ -157,7 +157,12 @@ impl Report for CallSitesReport {
         self.selection.write(w)?;
         for site in &self.call_sites {
             if site.reference_only {
-                writeln!(w, "  {}:{} {} reference", site.file, site.line, self.export)?;
+                let kind = if site.possible {
+                    "possible reference"
+                } else {
+                    "reference"
+                };
+                writeln!(w, "  {}:{} {} {kind}", site.file, site.line, self.export)?;
                 continue;
             }
             let caller = site.caller.as_deref().unwrap_or("(top-level)");

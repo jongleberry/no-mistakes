@@ -203,3 +203,6 @@ fn an_inferred_package_fallback_does_not_make_root_robots_a_route() {
 
 #[path = "next_metadata_tests/head_and_omissions.rs"]
 mod head_and_omissions;
+
+#[path = "next_metadata_tests/finite_registrations.rs"]
+mod finite_registrations;

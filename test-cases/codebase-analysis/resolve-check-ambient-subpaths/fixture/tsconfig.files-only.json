@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "moduleResolution": "bundler",
+    "module": "esnext"
+  },
+  "files": [
+    "app/index.ts",
+    ".generated/types/root-params.d.ts"
+  ]
+}

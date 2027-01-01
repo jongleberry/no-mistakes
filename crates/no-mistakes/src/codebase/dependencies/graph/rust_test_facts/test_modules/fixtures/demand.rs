@@ -1,6 +1,6 @@
 use super::reachability::expand_reverse_reachable;
 use super::{
-    build_fixture_indexes, intern_file, resolve_fixture_spec, Edge, EdgeKind, NodeId, PathInterner,
+    intern_file, shared::SharedResolution, Edge, EdgeKind, FixtureResolution, NodeId, PathInterner,
 };
 use crate::codebase::dependencies::graph::DepGraph;
 use crate::fx::{fx_map, FxHashMap, FxHashSet, PathSet};
@@ -19,14 +19,17 @@ pub struct RustFixtureSeeds {
 /// deferred until the non-fixture graph is available for demand pruning.
 #[derive(Default)]
 pub(crate) struct DeferredFixtureReaders {
+    resolution: Option<SharedResolution>,
     pub(super) readers: Vec<(PathBuf, PathBuf, Vec<String>)>,
 }
 
 impl DeferredFixtureReaders {
     pub(super) fn from_iter<'a>(
+        resolution: Option<SharedResolution>,
         readers: impl Iterator<Item = (&'a Path, &'a Path, &'a [String])>,
     ) -> Self {
         Self {
+            resolution,
             readers: readers
                 .map(|(file, owner, refs)| (file.to_path_buf(), owner.to_path_buf(), refs.to_vec()))
                 .collect(),
@@ -69,8 +72,14 @@ pub fn materialize_rust_fixture_edges(
 
     // Resolve with the same precedence as eager expansion. A local exact or
     // directory hit blocks suffix fallback even when the local file is unreachable.
-    let index = build_fixture_indexes(root, all_files, sources.plan_links.get().map(AsRef::as_ref));
-    let target_set: FxHashMap<&Path, ()> = all_files.iter().map(|p| (p.as_path(), ())).collect();
+    let local;
+    let resolution = if let Some(shared) = &deferred.resolution {
+        shared.borrow_dependent()
+    } else {
+        local =
+            FixtureResolution::new(root, all_files, sources.plan_links.get().map(AsRef::as_ref));
+        &local
+    };
     let mut processed = PathSet::default();
     let mut endpoints: FxHashMap<PathBuf, NodeId> = fx_map();
     let mut new_edges: Vec<Edge> = Vec::new();
@@ -87,7 +96,7 @@ pub fn materialize_rust_fixture_edges(
                     None => (spec.as_str(), &mut confirmed),
                 };
                 let hits = round.resolve(file, owner, spec, || {
-                    resolve_fixture_spec(file, owner, spec, &index, &target_set).filter(|target| {
+                    resolution.resolve(file, owner, spec).filter(|target| {
                         reachable.contains(*target) && !processed.contains(*target)
                     })
                 });
@@ -127,7 +136,8 @@ pub fn materialize_rust_fixture_edges(
             .rust_test_facts
             .compiled
             .record_build_resources(|file, owner, spec| {
-                resolve_fixture_spec(file, owner, spec, &index, &target_set)
+                resolution
+                    .resolve(file, owner, spec)
                     .filter(|target| reachable.contains(*target))
             });
     }

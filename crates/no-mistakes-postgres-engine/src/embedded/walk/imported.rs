@@ -26,6 +26,7 @@ pub(super) mod clause_args_test_counter;
 #[path = "imported/clause_args_noop.rs"]
 mod clause_args_test_counter;
 pub(super) mod constants;
+pub(super) mod static_append;
 use args::classify;
 /// Local value imports, split into callable names and namespace constant owners.
 pub(super) fn value_import_names(

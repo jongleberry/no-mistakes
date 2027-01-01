@@ -161,7 +161,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/build.yml",
           "line": 11,
-          "message": ".github/workflows/build.yml:11: cannot verify runner label for job `compile` (`strategy.matrix` is missing or not a static mapping).",
+          "message": ".github/workflows/build.yml:11: job `compile` has a fixed runner label, but cannot verify that any matrix row survives (`strategy.matrix` is missing or not a static mapping). Provide a static matrix to verify the expected assignment.",
           "rule": "github-actions-runner-policy",
           "sourceLine": "runs-on: small",
           "target": "compile"
@@ -169,7 +169,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/build.yml",
           "line": 17,
-          "message": ".github/workflows/build.yml:17: cannot verify runner label for job `publish` (`strategy.matrix` is missing or not a static mapping).",
+          "message": ".github/workflows/build.yml:17: job `publish` has a fixed runner label, but cannot verify that any matrix row survives (`strategy.matrix` is missing or not a static mapping). Provide a static matrix to verify the expected assignment.",
           "rule": "github-actions-runner-policy",
           "sourceLine": "runs-on: large",
           "target": "publish"

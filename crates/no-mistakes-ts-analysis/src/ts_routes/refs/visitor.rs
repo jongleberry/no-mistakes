@@ -49,11 +49,12 @@ fn collect_program_refs<'a, 's>(
     visitor.visit_program(program);
     let mut helper_refs = visitor.helper_refs;
     helper_refs.sort_by(|a, b| {
-        (&a.file, a.line, &a.callee, &a.wrapper_pattern).cmp(&(
+        (&a.file, a.line, &a.callee, &a.wrapper_pattern, &a.method).cmp(&(
             &b.file,
             b.line,
             &b.callee,
             &b.wrapper_pattern,
+            &b.method,
         ))
     });
     helper_refs.dedup();
@@ -82,12 +83,13 @@ impl<'a> RouteRefVisitor<'a, '_> {
         self.summarized = summarized;
     }
 
-    fn record_value(&mut self, value: &Expression<'a>, offset: u32) {
+    fn record_value(&mut self, value: &Expression<'a>, offset: u32, method: Option<String>) {
         push_helper_refs_from_expression(
             value,
             self.source,
             self.file,
             offset as usize,
+            method,
             &self.helpers,
             self.local_helpers,
             &mut self.helper_refs,
@@ -149,13 +151,14 @@ impl RouteRefVisitor<'_, '_> {
         if origin == PlaywrightTestOrigin::Playwright {
             if let PlaywrightRequestTarget::RootRelative(pattern) = &target {
                 if !should_skip(pattern) {
-                    self.playwright.direct_patterns.push(pattern.clone());
-                    self.route_refs.push(RouteRef {
+                    let route_ref = RouteRef {
                         pattern: pattern.clone(),
                         method,
                         file: self.file.to_string(),
                         line,
-                    });
+                    };
+                    self.playwright.direct_refs.push(route_ref.clone());
+                    self.route_refs.push(route_ref);
                     return true;
                 }
             }

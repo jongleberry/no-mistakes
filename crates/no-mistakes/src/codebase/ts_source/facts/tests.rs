@@ -398,5 +398,57 @@ fn queue_factory_context_requires_specifier_and_function_even_when_glob_matches(
     assert!(facts[&ts].queue_definitions.is_empty());
 }
 
+#[test]
+fn next_route_methods_extracts_all_export_forms_and_ignores_star() {
+    let extract = |name: &str, source: &str| {
+        let parse_path = Path::new("app/api/route.ts");
+        no_mistakes_ts_facts::ast::with_program(parse_path, source, |program, _| {
+            super::domain::next_route_methods::extract(Path::new(name), program)
+        })
+        .unwrap()
+    };
+    let source = "\
+export function GET() {}
+export const POST = () => {};
+export class Ignored {}
+const h = () => {};
+export { h as PUT, type PATCH };
+export { OPTIONS, type DELETE } from './other';
+export type * from './types';
+export * as ns from './ns';
+";
+    assert_eq!(
+        extract("app/api/route.ts", source),
+        Some(vec![
+            "GET".to_string(),
+            "OPTIONS".to_string(),
+            "POST".to_string(),
+            "PUT".to_string(),
+        ])
+    );
+    assert_eq!(
+        extract(
+            "app/api/route.ts",
+            "export function GET() {}\nexport * from './other';\n"
+        ),
+        None
+    );
+    assert_eq!(
+        extract("app/api/page.ts", "export function GET() {}\n"),
+        None
+    );
+    assert_eq!(
+        extract("app/api/route.txt", "export function GET() {}\n"),
+        None
+    );
+    assert_eq!(
+        extract(
+            "app/api/route.ts",
+            "export const dynamic = 'force-dynamic';\n"
+        ),
+        None
+    );
+}
+
 #[path = "tests/collection_regressions.rs"]
 mod collection_regressions;

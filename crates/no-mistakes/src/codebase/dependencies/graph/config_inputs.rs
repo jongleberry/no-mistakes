@@ -1,5 +1,7 @@
 use super::{Edge, GraphEdgeBuildInputs, GraphFactDiagnostics, SourceStore};
-use crate::codebase::ts_resolver::{config_inputs, resolve_extended_config};
+use crate::codebase::ts_resolver::{
+    config_inputs, resolve_package_dir_extends, TsConfigDiagnosticKind,
+};
 use crate::codebase::workspace_resolution::{package_name_and_subpath, IndexedWorkspaceMap};
 use std::path::{Path, PathBuf};
 
@@ -39,7 +41,6 @@ pub(super) fn expand(
     super::nested_assets::expand(
         inputs,
         assets,
-        &mut diagnostics.config_input_gaps,
         pending,
         |path| config_inputs(inputs.tsconfig_catalog, path, sources),
         |path, (), facts| {
@@ -50,25 +51,44 @@ pub(super) fn expand(
                 Err(error) => return (targets, vec![error]),
             };
             for (raw, resolved) in facts {
-                let target = resolved.or_else(|| workspace_base(workspace, &raw));
+                let target = resolved.or_else(|| workspace_base(workspace, &raw, sources));
                 match target {
-                    Some(base) if !project_file(&base) => {}
-                    Some(base) if inputs.graph_files.contains_visible(&base) => targets.push(base),
+                    Some(base)
+                        if project_file(&base) && inputs.graph_files.contains_visible(&base) =>
+                    {
+                        targets.push(base);
+                    }
                     Some(base) if base.is_file() => {}
-                    _ => gaps.push(format!("{} cannot resolve extends '{raw}'", path.display())),
+                    _ => gaps.push((
+                        TsConfigDiagnosticKind::InvalidExtends,
+                        format!("{} cannot resolve extends '{raw}'", path.display()),
+                    )),
                 }
             }
             (targets, gaps)
         },
         |_| true,
+        |path, gaps| {
+            let kind = gaps[0].0;
+            let detail = gaps
+                .into_iter()
+                .map(|(_, detail)| detail)
+                .collect::<Vec<_>>()
+                .join("; ");
+            diagnostics
+                .config_input_gaps
+                .entry(path)
+                .or_insert((kind, detail));
+        },
     );
 }
 
-fn workspace_base(workspace: &IndexedWorkspaceMap, raw: &str) -> Option<PathBuf> {
+fn workspace_base(
+    workspace: &IndexedWorkspaceMap,
+    raw: &str,
+    sources: &SourceStore,
+) -> Option<PathBuf> {
     let (name, subpath) = package_name_and_subpath(raw)?;
     let package = workspace.package_by_name(&name)?;
-    Some(resolve_extended_config(
-        &package.dir,
-        subpath.as_deref().unwrap_or("./tsconfig.json"),
-    ))
+    resolve_package_dir_extends(&package.dir, subpath.as_deref(), Some(sources))
 }

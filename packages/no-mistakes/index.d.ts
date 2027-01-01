@@ -2,6 +2,7 @@ import type { TypeScriptModulesOptions, TypeScriptModulesReport } from "./typesc
 export type * from "./typescript-module-types";
 /** Analyze selected TS/JS modules asynchronously with source-local binding semantics. */
 import type { PostgresSqlSource, PostgresSqlFacts } from "./postgres-source-types";
+export { postgresRequireMatches } from "./postgres-required-predicates-types";
 export { extractExecutedPostgresSql } from "./executed-postgres-sql-types";
 export * from "./postgres-source-types";
 /** Parse SQL on the native async worker without repository I/O or a database. */

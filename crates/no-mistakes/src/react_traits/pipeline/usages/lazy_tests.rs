@@ -138,8 +138,19 @@ fn lazy_wrappers_warn_only_for_reachable_choices_and_bindings() {
     assert_eq!(unrelated.len(), 1);
     assert!(unrelated[0].contains("Mixed"));
     for name in ["Hidden", "Opaque"] {
-        let warnings = gaps(&format!("choices.tsx#{name}"));
-        assert_eq!(warnings.len(), 2);
+        let mut warnings = gaps(&format!("choices.tsx#{name}"));
+        // Hidden is local to Shadow. Its missing export is independent of
+        // the two loader warnings that also apply to the exported Opaque.
+        if name == "Hidden" {
+            let index = warnings
+                .iter()
+                .position(|message| {
+                    message.starts_with("Cannot resolve the declaring file for Hidden.")
+                })
+                .unwrap_or_else(|| panic!("missing export diagnostic: {warnings:?}"));
+            warnings.remove(index);
+        }
+        assert_eq!(warnings.len(), 2, "{name}: {warnings:?}");
         assert!(warnings.iter().any(|w| w.contains(name)));
     }
     assert_eq!(

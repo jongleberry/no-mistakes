@@ -175,3 +175,15 @@ fn non_ascii_executor_and_factory_names_do_not_panic() {
         (1, 1),
     );
 }
+
+#[test]
+fn unrelated_escapes_share_walks_but_decoded_executor_names_split_them() {
+    let base = EmbeddedSqlOptions::configured("@sample/db", &["run".into()]);
+    let other = EmbeddedSqlOptions::configured("@sample/db", &["run".into(), "fetch".into()]);
+    let profiles = vec![base, other];
+    let shared = run_and_verify("unrelated-escape.ts", profiles.clone(), false, (1, 1));
+    assert!(!shared[0].1.calls.is_empty());
+    let split = run_and_verify("escaped-import.ts", profiles.clone(), false, (2, 1));
+    assert_ne!(split[0].1.calls.len(), split[1].1.calls.len());
+    run_and_verify("escaped-template.ts", profiles, false, (2, 1));
+}

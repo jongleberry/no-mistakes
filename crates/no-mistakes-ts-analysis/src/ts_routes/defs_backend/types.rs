@@ -1,4 +1,15 @@
-const HTTP_VERBS: &[&str] = &["get", "post", "put", "patch", "delete", "head", "options"];
+const HTTP_VERBS: &[&str] = &[
+    "get", "post", "put", "patch", "delete", "head", "options", "all",
+];
+
+/// A backend route registration extracted with its HTTP verb metadata.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BackendRoute {
+    pub route: String,
+    pub method: String,
+    pub line: u32,
+    pub implicit_head: bool,
+}
 
 /// Scan `source` for `<object>.route('<literal>').<method>(...)` chains.
 /// Returns `(pattern, line_number)` pairs.
@@ -28,6 +39,18 @@ pub fn extract_backend_routes_with_semantic(
     register_object: &str,
     semantic: Option<&oxc_semantic::Semantic<'_>>,
 ) -> Vec<(String, u32)> {
+    extract_backend_routes_with_methods_and_semantic(program, source, register_object, semantic)
+        .into_iter()
+        .map(|entry| (entry.route, entry.line))
+        .collect()
+}
+
+pub fn extract_backend_routes_with_methods_and_semantic(
+    program: &Program<'_>,
+    source: &str,
+    register_object: &str,
+    semantic: Option<&oxc_semantic::Semantic<'_>>,
+) -> Vec<BackendRoute> {
     let mut visitor = BackendRouteVisitor {
         source,
         register_object,

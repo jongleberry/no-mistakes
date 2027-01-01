@@ -9,6 +9,13 @@ type Owners = BTreeMap<String, BTreeSet<usize>>;
 /// the enclosing partial types and the private names they can see.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Visibility {
+    // None denotes a method type parameter, which may be inferred from an argument.
+    pub(crate) factory_returns: Vec<(String, String, bool, Option<String>)>,
+    pub(crate) factory_reads: Vec<(String, String, bool, String, Vec<String>)>,
+    pub(crate) fields: Vec<(usize, String, String)>,
+    pub(crate) reads: Vec<(usize, String, String)>,
+    pub(crate) inferred: BTreeSet<(String, String)>,
+    pub(crate) retained: BTreeSet<(String, String)>,
     pub(crate) contracts: Vec<TypePart>,
     pub(crate) overrides: BTreeSet<String>,
     pub(crate) local_uses: BTreeSet<String>,

@@ -154,15 +154,10 @@ pub(super) fn check_job(
     };
     if let Some(reason) = uncertainty {
         out.unresolved_jobs.insert(wj.clone());
-        out.diagnostics.unanalyzable(
-            policy,
-            finding(
-                rel,
-                runs_on_line,
-                job_id,
-                format!("cannot verify runner label for job `{job_id}` ({reason})."),
-            ),
-        );
+        let message =
+            super::job_helpers::uncertainty(job_id, &reason, dynamic_matrix && !membership_known);
+        out.diagnostics
+            .unanalyzable(policy, finding(rel, runs_on_line, job_id, message));
     }
     let Some(labels) = labels else {
         return;

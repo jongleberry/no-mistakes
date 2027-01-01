@@ -56,8 +56,8 @@ const RULES: &[(&str, &str, Option<&str>)] = &[
     ),
     (
         "postgres-no-duplicate-keyed-lookups",
-        "executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; pass static SQL or set unanalyzable: ignore",
-        Some("SQL could not be parsed, so duplicate keyed lookups cannot be checked; rewrite it as parseable SQL, or set unanalyzable: ignore"),
+        "executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore",
+        Some("SQL could not be parsed, so duplicate keyed lookups cannot be checked; check that each branch emits a complete PostgreSQL statement, or set unanalyzable: ignore"),
     ),
     (
         "postgres-no-test-state-mutation",

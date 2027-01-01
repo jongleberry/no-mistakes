@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "moduleSuffixes": [".ios", ".android", ""],
+    "resolveJsonModule": true,
+    "noEmit": true
+  },
+  "include": ["src/valid.ts", "src/broken.ts"]
+}

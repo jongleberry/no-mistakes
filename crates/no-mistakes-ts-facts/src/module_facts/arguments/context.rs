@@ -8,6 +8,7 @@ impl Projector<'_, '_> {
             .nodes()
             .kind(semantic.scoping().symbol_declaration(symbol))
             .span();
+        let usage = semantic.nodes().kind(reference).span();
         for node in semantic.nodes().ancestors(reference) {
             if !self.take() {
                 return false;
@@ -21,6 +22,10 @@ impl Projector<'_, '_> {
                         return false;
                     }
                 }
+                // The iterable is evaluated once, before the first iteration.
+                // An enclosing loop or closure can still repeat this read.
+                AstKind::ForOfStatement(statement)
+                    if statement.right.span().contains_inclusive(usage) => {}
                 AstKind::ForStatement(_)
                 | AstKind::ForInStatement(_)
                 | AstKind::ForOfStatement(_)

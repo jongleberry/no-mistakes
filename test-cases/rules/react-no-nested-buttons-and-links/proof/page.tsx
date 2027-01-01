@@ -13,13 +13,25 @@ const WithDefault = ({ children = <button /> }) => <div>{children}</div>;
 const Optional = () => <span>{data?.name}</span>;
 function Guard() {
   if (hidden) return null;
-  return <label>Show</label>;
+  return <label><a href="/">Show</a></label>;
 }
 export const safe = (
   <button>
     <h2><time>{active && alias}</time></h2>
     <Caption><Copy />{active ? value : "empty"}</Caption>
     <Discard><button /></Discard>
+    <details />
+    <select />
+    <textarea />
+    <audio controls />
+    <video controls={true} />
+    <span tabIndex={-1} />
+    <p role="button" />
+    <em contentEditable />
+    <span role={role} />
+    <audio controls={enabled} />
+    <div tabIndex={index} />
+    <div contentEditable={enabled} />
     <audio controls={false} />
     <video />
     <div contentEditable="false" role="img" />
@@ -33,14 +45,6 @@ export const unsafe = (
     <Caption children={<Toggle />} />
     <Mixed />
     <Guard />
-    <details />
-    <select />
-    <textarea />
-    <audio controls />
-    <video controls={true} />
-    <span tabIndex={-1} />
-    <p role="button" />
-    <em contentEditable />
     <WithDefault />
     {[1].map(() => <a href="/">Home</a>)}
     <div {...props}><button /></div>
@@ -54,10 +58,6 @@ export const uncertain = (
     <Opaque />
     <Optional />
     <Loop />
-    <span role={role} />
-    <audio controls={enabled} />
-    <div tabIndex={index} />
-    <div contentEditable={enabled} />
     <custom-element />
     <svg {...props} />
     {values.map(() => <span />)}

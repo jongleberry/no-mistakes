@@ -2,8 +2,8 @@
 //! attribute values, unused JSX) are still visited by the ordinary file walk.
 
 use super::bindings::{module_symbol, Body};
-use super::native::{self, Status};
-use super::props::{self, ChildrenProp};
+use super::native;
+use super::props::{self, Ancestor, ChildrenProp};
 use super::Collector;
 use oxc_ast::ast::{
     Expression, FunctionBody, JSXAttributeValue, JSXChild, JSXElement, JSXElementName,
@@ -175,13 +175,11 @@ impl Collector<'_, '_, '_> {
             );
         }
         let tag = props::tag_name(opening);
-        let Some(tag) = native::html(tag).or_else(|| native::svg(tag)) else {
-            return Unknown;
-        };
-        match native::status(opening, tag) {
-            Status::Active(tag) => Control(tag, Box::new(self.content(el, item))),
-            Status::Plain => self.content(el, item),
-            Status::Unknown => Many(vec![Unknown, self.content(el, item)]),
+        match props::classify_control(tag, opening) {
+            Some(Ancestor::Definite(name)) => Control(name, Box::new(self.content(el, item))),
+            Some(_) => Many(vec![Unknown, self.content(el, item)]),
+            None if native::html(tag) || native::svg(tag) => self.content(el, item),
+            None => Unknown,
         }
     }
 }

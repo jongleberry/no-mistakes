@@ -16,12 +16,13 @@ impl<'a> Visit<'a> for Collector<'_, '_, 'a> {
         let ancestor = self.ancestor.take();
         let prev_wrapped = self.wrapped_in_control;
         let tag = props::tag_name(opening);
-        let reported_opening = ancestor.is_some_and(|outer| self.check_inner(element, outer));
+        let control = props::classify_control(tag, opening);
+        let reported_opening =
+            ancestor.is_some_and(|outer| self.check_inner(element, outer, control));
         if matches!(tag, Some("svg" | "math")) {
             self.ancestor = ancestor;
             return;
         }
-        let control = props::classify_control(tag, opening);
         let used = self.component_use(opening, ancestor);
         let through = props::is_allowed_wrapper(tag)
             .then(|| props::next_ancestor(control, ancestor))

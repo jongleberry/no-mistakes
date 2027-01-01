@@ -18,7 +18,7 @@ fn check_json_reports_native_control_nesting() {
     let findings = report["rules"].as_array().unwrap();
     let advisories = report["advisories"].as_array().unwrap();
     assert_eq!(findings.len(), 9, "{report}");
-    assert_eq!(advisories.len(), 14, "{report}");
+    assert_eq!(advisories.len(), 12, "{report}");
     assert!(
         advisories
             .iter()
@@ -62,7 +62,7 @@ fn check_json_reports_native_control_nesting() {
     .unwrap();
     assert_eq!(
         reported["rules"].as_array().unwrap().len(),
-        23,
+        21,
         "{reported}"
     );
     assert_eq!(
@@ -72,7 +72,7 @@ fn check_json_reports_native_control_nesting() {
             .iter()
             .filter(|finding| finding["target"] == "unanalyzable")
             .count(),
-        14,
+        12,
         "{reported}"
     );
     assert!(

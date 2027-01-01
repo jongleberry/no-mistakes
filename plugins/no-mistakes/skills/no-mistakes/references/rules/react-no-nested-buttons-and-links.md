@@ -1,7 +1,7 @@
 # `react-no-nested-buttons-and-links`
 
-Reports interactive descendants of native buttons and statically linked anchors
-in JSX or TSX.
+Reports native buttons and statically linked anchors nested inside another
+button or linked anchor in JSX or TSX.
 
 ```yaml
 version: 2
@@ -31,17 +31,16 @@ literal `href` preserves the literal, and `href={null}` clears a preceding
 through fragments and standard HTML elements. For example, a paragraph passes
 on its own, but a link inside the paragraph still counts.
 
-A nested button or linked anchor is a finding. So are interactive elements
-such as `details`, `label`, visible input controls and media with controls,
-and elements with a static `tabIndex`, button or link role, or enabled
-`contentEditable`. A spread can change these attributes even when JSX
-children override the spread's `children`.
+Only a nested button or linked anchor is a finding. Other native elements
+such as `input`, `label` and `span` pass on their own, including those with
+`role`, `tabIndex` or `contentEditable`. The check still follows their children,
+so `<button><label><a href="/">Home</a></label></button>` reports the link.
 
 The check follows simple function components through stable bindings,
 imports and explicit re-exports. It looks at the returned markup, including
 branches and forwarded children. A component that returns only SVG shapes can
-pass. A component that returns an interactive element produces a finding at
-the use inside the outer control.
+pass. A component that returns a button or linked anchor produces a finding
+at the use inside the outer control.
 
 ```tsx
 const Frame = ({ children }) => <time>{children}</time>;
@@ -65,7 +64,7 @@ when the check cannot establish what renders. This includes the following cases.
 
 - An anchor with a dynamic or spread-overwritten `href` inside a control or
   around a possible control.
-- Unknown interactive attributes, spreads that can supply children, unresolved
+- Spreads that can supply children, unresolved
   components, recursive calls, and children such as `{format(value)}` or
   `{items?.map(render)}` whose result is unknown.
 - A dynamic `import()` or `require()` call with a non-literal specifier (such as

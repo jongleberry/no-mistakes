@@ -65,9 +65,6 @@ impl Link<'_> {
         let Render::Control(tag, content) = self.component(key)?.output.as_ref()? else {
             return None;
         };
-        if !matches!(*tag, "button" | "a") {
-            return None;
-        }
         let marker = Evidence {
             forwards: true,
             ..Default::default()

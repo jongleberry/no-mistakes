@@ -289,14 +289,14 @@ fn check_json_snapshot_native_button_and_link_nesting() {
     assert!(findings.iter().all(|finding| finding["rule"] == RULE));
     assert_eq!(
         configured["report"]["advisories"].as_array().unwrap().len(),
-        14
+        12
     );
     assert_eq!(
         reports["unanalyzable_report"]["report"]["rules"]
             .as_array()
             .unwrap()
             .len(),
-        23
+        21
     );
     assert_eq!(
         reports["unanalyzable_report"]["report"]["advisories"],
@@ -314,7 +314,7 @@ fn check_json_snapshot_native_button_and_link_nesting() {
             .as_array()
             .unwrap()
             .len(),
-        14
+        12
     );
     assert_eq!(
         reports["unanalyzable_ignore"]["report"]["rules"]

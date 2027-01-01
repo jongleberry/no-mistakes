@@ -57,9 +57,10 @@ impl<'a> Visit<'a> for CallsiteVisitor<'a> {
                 walk::walk_jsx_opening_element(self, elem);
                 return;
             }
-            let loaded = loader.map(|entry| (entry.module.clone(), entry.exported_name.clone()));
+            let target_export =
+                loader.map(|entry| (entry.module.clone(), entry.exported_name.clone()));
             let member = if namespace { properties.next() } else { first };
-            let mut targets = local.into_iter().chain(loaded);
+            let mut targets = local.into_iter().chain(target_export);
             if let Some((module, exported_name)) = targets.next() {
                 let line = crate::codebase::ts_source::line_number(self.source, elem.span.start);
                 let mut props = Vec::new();

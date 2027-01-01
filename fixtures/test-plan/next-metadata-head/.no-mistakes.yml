@@ -1,0 +1,20 @@
+version: 2
+projects:
+  web:
+    type: nextjs
+    root: .
+  api:
+    type: server
+    root: server
+    routes: ["*.ts"]
+tests:
+  playwright:
+    frontendRoot: app
+    projects:
+      chromium:
+        include: ['e2e/**/*.spec.ts']
+    httpClientHelpers:
+      - module: './client'
+        export: serverApi
+        method: head
+    coverage: { routes: true }

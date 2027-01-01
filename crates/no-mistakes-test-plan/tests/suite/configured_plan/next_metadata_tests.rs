@@ -45,3 +45,28 @@ fn generated_metadata_routes_use_the_next_base_path() {
     assert_eq!(selected_files(&plan), vec!["e2e/bot.spec.ts"], "{plan:?}");
     assert!(plan.unaccounted_changed_files.is_empty(), "{plan:?}");
 }
+
+#[test]
+fn head_client_change_selects_the_metadata_spec() {
+    let robots = run_fixture_plan("next-metadata-head", "app/robots.ts");
+    assert!(!robots.fallback_triggered, "{robots:?}");
+    assert_eq!(
+        selected_files(&robots),
+        vec!["e2e/head.spec.ts"],
+        "{robots:?}"
+    );
+    assert!(robots.unaccounted_changed_files.is_empty(), "{robots:?}");
+
+    let health_head = run_fixture_plan("next-metadata-head", "server/health-head.ts");
+    assert_eq!(
+        selected_files(&health_head),
+        vec!["e2e/health-head.spec.ts"],
+        "{health_head:?}"
+    );
+
+    let health_get = run_fixture_plan("next-metadata-head", "server/health-get.ts");
+    assert!(
+        !selected_files(&health_get).contains(&"e2e/health-head.spec.ts"),
+        "{health_get:?}"
+    );
+}

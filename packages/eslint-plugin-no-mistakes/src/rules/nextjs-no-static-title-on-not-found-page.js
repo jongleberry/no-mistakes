@@ -1,0 +1,107 @@
+"use strict";
+
+const { ruleSuppression } = require("../rule-suppression");
+const { unwrapExpression } = require("./async-ast");
+const { resolveRuntimeVariable } = require("./async-target-bindings");
+const { literalString, propertyName } = require("./ast-property-name");
+const { directImport } = require("./direct-import");
+
+function staticTitle(value, context, helpers) {
+  let object = unwrapExpression(value);
+  if (object?.type === "CallExpression") {
+    const callee = unwrapExpression(object.callee);
+    if (callee.type !== "Identifier" || !helpers.includes(callee.name)) return null;
+    const def = resolveRuntimeVariable(callee, context)?.defs[0];
+    if (def?.type !== "ImportBinding") return null;
+    object = unwrapExpression(object.arguments[0]);
+  }
+  if (object?.type !== "ObjectExpression") return null;
+  // A later spread or computed key could replace an earlier title.
+  for (let i = object.properties.length - 1; i >= 0; i--) {
+    const prop = object.properties[i];
+    if (prop.type !== "Property") return null;
+    const key = prop.computed ? literalString(prop.key) : propertyName(prop.key);
+    if (key === null) return null;
+    if (key === "title") return literalString(prop.value);
+  }
+  return null;
+}
+
+function inPage(node, context) {
+  const owner = context.sourceCode
+    .getAncestors(node)
+    .reverse()
+    .find((parent) =>
+      ["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"].includes(
+        parent.type,
+      ),
+    );
+  if (!owner) return false;
+  if (owner.parent.type === "ExportDefaultDeclaration") return true;
+  const id =
+    owner.type === "FunctionDeclaration"
+      ? owner.id
+      : owner.parent.type === "VariableDeclarator" && owner.parent.id;
+  return (
+    id?.type === "Identifier" &&
+    context.sourceCode.ast.body.some(
+      (statement) =>
+        statement.type === "ExportDefaultDeclaration" &&
+        statement.declaration.type === "Identifier" &&
+        resolveRuntimeVariable(statement.declaration, context)?.defs[0]?.name === id,
+    )
+  );
+}
+
+module.exports = {
+  meta: {
+    type: "problem",
+    docs: {
+      description: "Keep static page titles out of Next.js notFound responses",
+      recommended: false,
+    },
+    schema: [
+      {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          helpers: { type: "array", items: { type: "string" } },
+          publicTitle: { type: "string" },
+        },
+      },
+    ],
+    messages: {
+      exposed:
+        "A static title can appear on the 404 response. Use generateMetadata, repeat the page's access check and return {} when it fails.",
+    },
+  },
+  create(context) {
+    if (!/(?:^|[/\\])app[/\\](?:.*[/\\])?page\.[jt]sx?$/.test(context.filename)) return {};
+    const { helpers = [], publicTitle } = context.options[0] ?? {};
+    const suppressed = ruleSuppression(context, "nextjs-no-static-title-on-not-found-page");
+    let metadata;
+    let gated = false;
+    return {
+      ExportNamedDeclaration(node) {
+        const declaration = node.declaration;
+        if (declaration?.kind !== "const") return;
+        for (const item of declaration.declarations) {
+          if (item.id.name !== "metadata") continue;
+          const title = staticTitle(item.init, context, helpers);
+          if (title && title !== publicTitle) metadata = item.id;
+        }
+      },
+      CallExpression(node) {
+        if (
+          directImport(node.callee, context, "next/navigation") === "notFound" &&
+          inPage(node, context)
+        )
+          gated = true;
+      },
+      "Program:exit"() {
+        if (gated && metadata && !suppressed(metadata))
+          context.report({ node: metadata, messageId: "exposed" });
+      },
+    };
+  },
+};

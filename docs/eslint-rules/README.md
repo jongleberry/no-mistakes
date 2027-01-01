@@ -26,6 +26,7 @@ The [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/do
 | Rule                                                                                  | Purpose                                                      |
 | ------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | [`nextjs-metadata-exports-location`](nextjs-metadata-exports-location.md)             | Keep Next.js metadata exports in route segment modules.      |
+| [`nextjs-no-static-title-on-not-found-page`](nextjs-no-static-title-on-not-found-page.md) | Keep gated titles off 404 pages. |
 | [`nextjs-no-manual-script-tags`](nextjs-no-manual-script-tags.md)                     | Prefer `next/script` to raw JSX script tags.                 |
 | [`nextjs-static-fetch-method`](nextjs-static-fetch-method.md)                         | Require statically visible fetch methods.                    |
 | [`nextjs-static-fetch-url`](nextjs-static-fetch-url.md)                               | Require statically visible fetch URLs.                       |

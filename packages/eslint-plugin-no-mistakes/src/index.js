@@ -25,6 +25,7 @@ const rules = {
   "module-mock-boundary": require("./rules/module-mock-boundary"),
   "module-mock-preserve-exports": require("./rules/module-mock-preserve-exports"),
   "nextjs-metadata-exports-location": require("./rules/nextjs-metadata-exports-location"),
+  "nextjs-no-static-title-on-not-found-page": require("./rules/nextjs-no-static-title-on-not-found-page"),
   "nextjs-no-manual-script-tags": require("./rules/nextjs-no-manual-script-tags"),
   "no-banned-import-outside-allowed-paths": require("./rules/no-banned-import-outside-allowed-paths"),
   "no-global-fetch-outside-helper": require("./rules/no-global-fetch-outside-helper"),

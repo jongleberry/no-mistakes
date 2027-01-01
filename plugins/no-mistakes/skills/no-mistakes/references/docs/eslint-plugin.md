@@ -953,3 +953,9 @@ Opt-in, single-file JSX element and component prop policy; scope files with norm
 ### `no-eager-promise-fanout`
 
 Select declarations, variable-bound functions and methods by name in `functions`. Use lint overrides to select files. Global Promise `combinators` default to all, allSettled, any and race. Eager `methods` default to map, flatMap and forEach. Both lists replace their defaults. Immediate argument evaluation includes spreads and inline invocations. Anonymous callbacks can start their own aggregate within a serial function. Set `message` to customize the diagnostic. See [examples](eslint-rules/no-eager-promise-fanout.md).
+
+### `nextjs-no-static-title-on-not-found-page`
+
+Opt in on gated App Router pages with ESLint `files` globs. Public missing-item pages can otherwise match too.
+`helpers` lists local import names that take a metadata object first (default empty).
+`publicTitle` exempts the exact public 404 text when supplied.

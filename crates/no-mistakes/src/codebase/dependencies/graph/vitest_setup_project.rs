@@ -28,7 +28,7 @@ pub struct VitestSetupProject {
     #[doc(hidden)]
     pub needs_confirmation: bool,
     pub(crate) module_name_mapper: Vec<crate::integration_tests::test_config::jest::mapper::BoundMapper>,
-    pub(crate) alias_resource_sites: Vec<crate::integration_tests::types::AliasResourceSite>,
+    pub(crate) alias_replacements: Vec<(usize, no_mistakes_testing_engine::vitest_project_merge::AliasReplacement)>,
     pub(crate) linked_tests: BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
 }
 impl VitestSetupProject {

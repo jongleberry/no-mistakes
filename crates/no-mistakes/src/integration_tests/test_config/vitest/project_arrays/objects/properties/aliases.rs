@@ -65,7 +65,7 @@ fn read_object(
         let value = tracked(&property.value, ctx, sources);
         let raw_target = super::super::config_root::config_root(value, ctx)?.ok_or(())?;
         let target = no_mistakes_invocation::RepoPath::slash_os_display(&raw_target);
-        let resource_site = module_url_site(&property.value, &raw_target, ctx);
+        let resource_site = module_url_site(&property.value, ctx);
         // Object assignment replaces the value without moving the key past
         // overlapping prefixes. Separate alias maps still use runner precedence.
         if let Some(previous) = entries
@@ -140,7 +140,7 @@ fn read_array_entry(
                 let value = tracked(&property.value, ctx, sources);
                 let raw_target = super::super::config_root::config_root(value, ctx)?.ok_or(())?;
                 let target = no_mistakes_invocation::RepoPath::slash_os_display(&raw_target);
-                let resource_site = module_url_site(&property.value, &raw_target, ctx);
+                let resource_site = module_url_site(&property.value, ctx);
                 replacement = Some((target, resource_site));
             }
             _ => return Err(()),

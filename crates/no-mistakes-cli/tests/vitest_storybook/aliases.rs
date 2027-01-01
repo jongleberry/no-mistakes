@@ -61,10 +61,15 @@ fn vite_final_alias_replacements_select_only_importing_stories() {
         ("mocks/card-stub.tsx", "src/Card.stories.tsx"),
         ("src/components/BannerDetail.tsx", "src/Banner.stories.tsx"),
         ("mocks/banner-stub.tsx", "src/Banner.stories.tsx"),
-        ("src/components/TagDetail.tsx", "src/Tag.stories.tsx"),
-        ("mocks/tag-stub.tsx", "src/Tag.stories.tsx"),
     ] {
         assert_project_selection(VITE_FIXTURE, changed, &[story]);
+    }
+}
+
+#[test]
+fn alias_coverage_requires_both_entries_generated_by_one_map_call() {
+    for changed in ["mocks/tag-stub.tsx", "src/components/TagDetail.tsx"] {
+        assert_project_selection(VITE_FIXTURE, changed, ALL_STORIES);
     }
 }
 

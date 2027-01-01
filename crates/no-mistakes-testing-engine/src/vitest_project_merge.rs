@@ -6,7 +6,7 @@ mod run_config;
 pub use run_config::{RunConfig, TestTransformMap, TransformInputs};
 
 mod mapping;
-pub use mapping::{AliasResourceSite, ModuleNameMapping};
+pub use mapping::{AliasReplacement, AliasResourceSite, ModuleNameMapping};
 mod extensions;
 pub use extensions::ModuleExtensions;
 

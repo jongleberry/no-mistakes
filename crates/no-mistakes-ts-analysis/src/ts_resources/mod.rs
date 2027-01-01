@@ -87,6 +87,8 @@ pub struct ResourceCall {
     pub path: ResourcePath,
     pub cwd: Option<ResourcePath>,
     pub line: usize,
+    /// Byte offset distinguishes module URLs sharing a source line.
+    pub url_start: Option<u32>,
     pub function_scope: Option<String>,
     pub function_scope_id: Option<CallableId>,
 }

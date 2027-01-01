@@ -1,6 +1,6 @@
 use super::options::{AliasEntry, AliasFind};
 use crate::codebase::ts_resolver::normalize_path;
-use crate::codebase::ts_source::{line_number, unwrap_ts_wrappers};
+use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::jest::mapper::slash_path;
 use crate::integration_tests::test_config::shared_project_arrays::Context as Ctx;
 use crate::integration_tests::types::{AliasResourceSite, ModuleNameMapping};
@@ -34,6 +34,20 @@ pub(super) fn entry_mapping(
     raw_path: Option<String>,
     resource_site: Option<AliasResourceSite>,
 ) -> ModuleNameMapping {
+    use no_mistakes_testing_engine::vitest_project_merge::AliasReplacement;
+    // Installed dependencies are outside the walk. A package alias can
+    // have consumers there even when a story imports it directly.
+    let local = match find {
+        AliasFind::Prefix(key) => key.starts_with("@/") || key.starts_with(['.', '/']),
+        AliasFind::Regex(pattern) => {
+            !pattern.contains('|') && (pattern.starts_with(r"^@\/") || pattern.starts_with("^@/"))
+        }
+    };
+    let alias = raw_path.as_ref().map(|path| AliasReplacement {
+        target: normalize_path(Path::new(path)),
+        site: resource_site,
+        package_like: !local,
+    });
     match find {
         AliasFind::Prefix(key) => ModuleNameMapping {
             pattern: format!("^{}(/.*)?$", regex::escape(key)),
@@ -42,7 +56,7 @@ pub(super) fn entry_mapping(
                 .into_iter()
                 .collect(),
             require_from: None,
-            resource_site,
+            alias,
         },
         AliasFind::Regex(pattern) if !ends_with_unescaped_dollar(pattern) => {
             let groups = count_capturing_groups(pattern);
@@ -61,14 +75,14 @@ pub(super) fn entry_mapping(
                 pattern: format!("(?:{pattern})(.*)$"),
                 replacements,
                 require_from: None,
-                resource_site,
+                alias,
             }
         }
         AliasFind::Regex(pattern) => ModuleNameMapping {
             pattern: pattern.clone(),
             replacements: raw_path.into_iter().collect(),
             require_from: None,
-            resource_site,
+            alias,
         },
     }
 }
@@ -134,7 +148,6 @@ fn count_capturing_groups(pattern: &str) -> usize {
 /// read alias target so setup traversal can withdraw only that resource edge.
 pub(super) fn module_url_site(
     value: &Expression<'_>,
-    target: &Path,
     ctx: &Ctx<'_, '_>,
 ) -> Option<AliasResourceSite> {
     let url = match unwrap_ts_wrappers(value) {
@@ -156,8 +169,7 @@ pub(super) fn module_url_site(
     };
     Some(AliasResourceSite {
         source: normalize_path(ctx.path),
-        target: normalize_path(target),
-        line: line_number(ctx.source, url.span().start),
+        start: url.span().start,
     })
 }
 

@@ -89,3 +89,48 @@ fn declared_exported_vite_final_tracks_config_param_and_narrows() {
         &["src/Card.stories.tsx"],
     );
 }
+
+const SHARED_STORIES: &[&str] = &[
+    "src/Direct.stories.tsx",
+    "src/Indirect.stories.tsx",
+    "src/Other.stories.tsx",
+];
+
+#[test]
+fn alias_coverage_requires_each_inline_url_to_have_an_importer() {
+    assert_stories("vitest-storybook-alias-shared-urls", "mocks/stub.js", SHARED_STORIES);
+}
+
+#[test]
+fn alias_coverage_includes_plain_path_replacements() {
+    assert_stories("vitest-storybook-alias-shared-path", "mocks/stub.js", SHARED_STORIES);
+}
+
+#[test]
+fn alias_coverage_does_not_credit_a_workspace_condition() {
+    assert_stories("vitest-storybook-alias-workspace-override", "mocks/stub.js", SHARED_STORIES);
+}
+
+#[test]
+fn alias_coverage_keeps_package_imports_hidden_inside_dependencies() {
+    assert_stories("vitest-storybook-alias-package-consumer", "mocks/stub.js", SHARED_STORIES);
+}
+
+#[test]
+fn alias_coverage_distinguishes_unread_urls_on_the_same_line() {
+    assert_stories("vitest-storybook-alias-shared-line", "mocks/stub.js", SHARED_STORIES);
+}
+
+#[test]
+fn alias_coverage_map_parameter_shadows_outer_find_and_both_entries_narrow() {
+    assert_stories("vitest-storybook-alias-map-shadow", "mocks/stub.js", &SHARED_STORIES[..2]);
+}
+
+#[test]
+fn alias_coverage_keeps_an_ambiguous_relative_replacement() {
+    assert_stories(
+        "vitest-storybook-alias-relative-path",
+        "mocks/stub.js",
+        SHARED_STORIES,
+    );
+}

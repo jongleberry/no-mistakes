@@ -70,7 +70,7 @@ fn resolve_target<'a>(
     let target = config_root(value, scope.ctx).ok().flatten()?;
     // Record a site only for inline `new URL(...)` replacements; a `const`
     // binding may be shared with an unread alias or a non-alias consumer.
-    let site = module_url_site(expr, &target, scope.ctx);
+    let site = module_url_site(expr, scope.ctx);
     Some((target, site))
 }
 
@@ -100,9 +100,10 @@ fn parse_find<'a>(
     scope: &Scope<'a, '_, '_>,
     env: &BTreeMap<String, String>,
 ) -> Option<AliasFind> {
-    let resolved = scope.resolve_expr(expr);
-    match resolved {
-        Expression::Identifier(id) => env.get(id.name.as_str()).cloned().map(AliasFind::Prefix),
-        other => parse_find_literal(other),
+    if let Expression::Identifier(id) = crate::codebase::ts_source::unwrap_ts_wrappers(expr) {
+        if let Some(value) = env.get(id.name.as_str()) {
+            return Some(AliasFind::Prefix(value.clone()));
+        }
     }
+    parse_find_literal(scope.resolve_expr(expr))
 }

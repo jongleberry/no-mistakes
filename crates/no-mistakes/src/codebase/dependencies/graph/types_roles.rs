@@ -86,7 +86,7 @@ impl SetupTraversal {
         );
         let removed = graph.superseded_alias_resource_edges(
             &materialized.setup_targets,
-            &materialized.emitted_mapped_targets,
+            &materialized.emitted_aliases,
         );
         if !removed.is_empty() {
             overlay.remove_base_edges(&graph.edges, removed);

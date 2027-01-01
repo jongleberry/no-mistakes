@@ -1,47 +1,60 @@
+// A workspace condition or a sibling alias can emit the same file edge.
+type EmittedAliases = FxHashSet<(usize, PathBuf)>;
+type AliasSites = FxHashMap<(PathBuf, PathBuf), FxHashSet<u32>>;
+
 struct SetupMaterialization {
     edges: Vec<CanonicalEdge<NodeId, EdgeKind>>,
     setup_targets: Vec<FxHashSet<PathBuf>>,
-    emitted_mapped_targets: Vec<FxHashSet<PathBuf>>,
+    emitted_aliases: Vec<EmittedAliases>,
 }
 
 struct AliasWithdrawalCtx<'a> {
-    project_lines: &'a [FxHashMap<(PathBuf, PathBuf), FxHashSet<usize>>],
+    project_sites: &'a [AliasSites],
     all_tests: &'a FxHashSet<PathBuf>,
     setup_targets: &'a [FxHashSet<PathBuf>],
-    emitted_mapped_targets: &'a [FxHashSet<PathBuf>],
 }
 
 impl DepGraph {
     /// Withdraw a base `module-url` resource edge only when every call site is
     /// `module-url`, no test reaches `source`, every setup/config project that
-    /// reaches `source` covers all call-site lines AND emitted a mapped import
-    /// edge to `target`, and no non-covered base-graph consumer reaches `source`.
+    /// reaches `source` covers all URL sites and emitted an import for every
+    /// alias to `target`, and no non-covered base-graph consumer reaches `source`.
     fn superseded_alias_resource_edges(
         &self,
         setup_targets: &[FxHashSet<PathBuf>],
-        emitted_mapped_targets: &[FxHashSet<PathBuf>],
+        emitted_aliases: &[EmittedAliases],
     ) -> Vec<CanonicalEdge<NodeId, EdgeKind>> {
         use crate::codebase::ts_resolver::normalize_path;
-        let mut project_lines = Vec::with_capacity(self.vitest_setup_projects.len());
+        let mut project_sites = Vec::with_capacity(self.vitest_setup_projects.len());
         let mut candidates = FxHashSet::default();
         let mut all_tests = FxHashSet::default();
-        for project in &self.vitest_setup_projects {
+        for (project, emitted) in self.vitest_setup_projects.iter().zip(emitted_aliases) {
             all_tests.extend(project.tests.iter().map(|test| normalize_path(test)));
-            let mut lines: FxHashMap<(PathBuf, PathBuf), FxHashSet<usize>> = fx_map();
-            if !project.module_name_mapper.is_empty() {
-                for site in &project.alias_resource_sites {
-                    let key = (normalize_path(&site.source), normalize_path(&site.target));
+            // A relative Storybook replacement can resolve from different
+            // importers. We cannot exclude it from any shared stub.
+            if project.alias_replacements.iter().any(|(_, alias)| !alias.target.is_absolute()) {
+                project_sites.push(fx_map());
+                continue;
+            }
+            let mut sites: AliasSites = fx_map();
+            let mut uncovered = FxHashSet::default();
+            for (index, alias) in &project.alias_replacements {
+                if alias.package_like || !emitted.contains(&(*index, alias.target.clone())) {
+                    uncovered.insert(&alias.target);
+                }
+                if let Some(site) = &alias.site {
+                    let key = (site.source.clone(), alias.target.clone());
                     candidates.insert(key.clone());
-                    lines.entry(key).or_default().insert(site.line);
+                    sites.entry(key).or_default().insert(site.start);
                 }
             }
-            project_lines.push(lines);
+            sites.retain(|(_, target), _| !uncovered.contains(target));
+            project_sites.push(sites);
         }
         let ctx = AliasWithdrawalCtx {
-            project_lines: &project_lines,
+            project_sites: &project_sites,
             all_tests: &all_tests,
             setup_targets,
-            emitted_mapped_targets,
         };
         let mut removed = Vec::new();
         for (source, target) in candidates {
@@ -69,12 +82,11 @@ impl DepGraph {
         if details.is_empty() || details.iter().any(|site| site.call_kind != "module-url") {
             return false;
         }
-        let required_lines: FxHashSet<usize> = details.iter().map(|site| site.line).collect();
         let reverse = self.reverse_file_closure(source);
         if reverse.iter().any(|file| ctx.all_tests.contains(file)) {
             return false;
         }
-        let Some(roots) = self.covered_roots(source, target, &required_lines, &reverse, ctx) else {
+        let Some(roots) = self.covered_roots(source, target, details, &reverse, ctx) else {
             return false;
         };
         !roots.is_empty() && self.forward_closure_within(&roots, &reverse).len() == reverse.len()
@@ -84,16 +96,15 @@ impl DepGraph {
         &self,
         source: &PathBuf,
         target: &PathBuf,
-        required_lines: &FxHashSet<usize>,
+        details: &[ResourceCallSite],
         reverse: &FxHashSet<PathBuf>,
         ctx: &AliasWithdrawalCtx<'_>,
     ) -> Option<FxHashSet<PathBuf>> {
         let key = (source.clone(), target.clone());
         let covers = |idx: usize| {
-            ctx.emitted_mapped_targets[idx].contains(target)
-                && ctx.project_lines[idx]
-                    .get(&key)
-                    .is_some_and(|lines| required_lines.iter().all(|l| lines.contains(l)))
+            ctx.project_sites[idx].get(&key).is_some_and(|sites| {
+                details.iter().all(|site| site.url_start.is_some_and(|start| sites.contains(&start)))
+            })
         };
         let mut roots = FxHashSet::default();
         for (idx, targets) in ctx.setup_targets.iter().enumerate() {

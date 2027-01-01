@@ -51,6 +51,7 @@ impl ResourceVisitor<'_> {
             FilePath::Parameter(index, path) => (path, Some(index)),
         };
         let read = ResourceCall {
+            url_start: None,
             kind,
             path,
             cwd,

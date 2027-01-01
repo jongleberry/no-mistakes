@@ -2,6 +2,9 @@
 // importers. Keep only the lookups whose targets differ from the graph.
 type VitestOverrides<'a> = FxHashMap<(&'a Path, &'a str), Vec<PathBuf>>;
 
+// Keep distinct mappings to the same file separate until each reaches a test.
+type MappedTarget = (PathBuf, EdgeKind, Option<usize>);
+
 impl DepGraph {
     fn vitest_overrides<'a>(
         &'a self,
@@ -55,36 +58,36 @@ impl DepGraph {
         &self,
         tests: &[PathBuf],
         parents: &FxHashMap<PathBuf, Vec<PathBuf>>,
-        mut mappings: Vec<(PathBuf, PathBuf, EdgeKind)>,
+        mut mappings: Vec<(PathBuf, PathBuf, EdgeKind, Option<usize>)>,
         edges: &mut Vec<CanonicalEdge<NodeId, EdgeKind>>,
-    ) -> FxHashSet<PathBuf> {
-        let mut reachable: FxHashMap<PathBuf, FxHashSet<(PathBuf, EdgeKind)>> = fx_map();
-        while let Some((source, target, kind)) = mappings.pop() {
+    ) -> EmittedAliases {
+        let mut reachable: FxHashMap<PathBuf, FxHashSet<MappedTarget>> = fx_map();
+        while let Some((source, target, kind, mapping)) = mappings.pop() {
             if reachable
                 .entry(source.clone())
                 .or_default()
-                .insert((target.clone(), kind))
+                .insert((target.clone(), kind, mapping))
             {
                 mappings.extend(
                     parents
                         .get(&source)
                         .into_iter()
                         .flatten()
-                        .map(|parent| (parent.clone(), target.clone(), kind)),
+                        .map(|parent| (parent.clone(), target.clone(), kind, mapping)),
                 );
             }
         }
-        let mut emitted_targets = FxHashSet::default();
+        let mut emitted_aliases = FxHashSet::default();
         for test in tests {
-            for (target, kind) in reachable.remove(test).into_iter().flatten() {
+            for (target, kind, mapping) in reachable.remove(test).into_iter().flatten() {
                 if self.include_mapped_imports || kind == EdgeKind::Resource {
-                    if kind == EdgeKind::Import {
-                        emitted_targets.insert(crate::codebase::ts_resolver::normalize_path(&target));
+                    if let Some(index) = mapping {
+                        emitted_aliases.insert((index, crate::codebase::ts_resolver::normalize_path(&target)));
                     }
                     edges.push(CanonicalEdge::new(NodeId::file(test), NodeId::file(target), kind));
                 }
             }
         }
-        emitted_targets
+        emitted_aliases
     }
 }

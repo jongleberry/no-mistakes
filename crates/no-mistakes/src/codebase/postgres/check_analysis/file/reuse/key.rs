@@ -147,6 +147,21 @@ pub(super) fn derive_non_tx(tx_facts: &EmbeddedSqlFileFacts) -> EmbeddedSqlFileF
     facts
 }
 
+pub(super) fn has_object_queries(facts: &EmbeddedSqlFileFacts) -> bool {
+    !facts.object_queries.is_empty()
+        || facts
+            .pending_relative
+            .typed
+            .named_text
+            .values()
+            .any(|text| text.has_object())
+        || facts
+            .pending_relative
+            .export_trust
+            .as_ref()
+            .is_some_and(|trust| has_object_queries(&trust.facts))
+}
+
 pub(super) fn has_explain_calls(facts: &EmbeddedSqlFileFacts) -> bool {
     !facts.calls.is_empty()
         || !facts.pending_relative.calls.is_empty()

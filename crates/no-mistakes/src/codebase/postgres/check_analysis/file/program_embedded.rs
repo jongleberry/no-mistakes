@@ -121,3 +121,7 @@ fn assign_unproven_rules(
     comments.mark_suppressed(facts);
     crate::codebase::postgres::retain_unproven_spans(facts);
 }
+
+#[cfg(test)]
+#[path = "program_embedded_tests.rs"]
+mod tests;

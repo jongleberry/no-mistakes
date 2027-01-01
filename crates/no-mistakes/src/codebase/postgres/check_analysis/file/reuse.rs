@@ -6,7 +6,10 @@ use crate::codebase::postgres::embedded::{
 };
 use crate::codebase::postgres::{EmbeddedSqlFileFacts, EmbeddedSqlOptions};
 use crate::codebase::postgres_analysis::FileInput;
-use key::{derive_non_tx, has_explain_calls, imported_names, is_tx_inert, store_rep, PreWalkKey};
+use key::{
+    derive_non_tx, has_explain_calls, has_object_queries, imported_names, is_tx_inert, store_rep,
+    PreWalkKey,
+};
 use std::collections::BTreeMap;
 use walk::{walk_profile, WalkCtx};
 
@@ -124,7 +127,7 @@ pub(super) fn collect_multiple(
             let reuse = !options.track_transaction_helpers
                 && phase2_base
                     .as_ref()
-                    .is_some_and(|(base, saw)| !*saw && base.object_queries.is_empty());
+                    .is_some_and(|(base, saw)| !*saw && !has_object_queries(base));
             let facts = if reuse {
                 let mut derived = phase2_base.as_ref().expect("base").0.clone();
                 if !rep.head_calls_only && has_explain_calls(&derived) {

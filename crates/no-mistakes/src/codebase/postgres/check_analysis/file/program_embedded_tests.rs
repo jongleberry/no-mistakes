@@ -1,5 +1,6 @@
-use super::{CheckFactPlan, EmbeddedSqlOptions};
-use crate::codebase::postgres::check_analysis::file::embedded::prepared_embedded_sql;
+use super::prepared_embedded_sql;
+use crate::codebase::check_facts::CheckFactPlan;
+use crate::codebase::postgres::EmbeddedSqlOptions;
 use std::path::PathBuf;
 
 fn fixture_dir() -> PathBuf {
@@ -161,6 +162,22 @@ fn explain_profile_reuses_base_walk_only_without_member_query_object() {
         Some(1),
     );
     assert!(!object[1].1.explain_write_rollback.is_empty());
+}
+
+#[test]
+fn explain_profile_stays_separate_for_named_import_object_call() {
+    let base = base_profile();
+    let mut explain = base.clone();
+    explain.track_explain_write_rollback = true;
+    explain.track_explain_factory_handles = true;
+    explain.track_explain_factory_disposal = true;
+    run_and_verify(
+        "explain-named-object.ts",
+        vec![base, explain],
+        false,
+        Some(2),
+        Some(1),
+    );
 }
 
 #[test]

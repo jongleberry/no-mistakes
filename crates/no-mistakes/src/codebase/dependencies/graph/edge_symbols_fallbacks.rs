@@ -76,48 +76,6 @@ fn fallback_namespace_symbols(
     nodes
 }
 
-// A runtime read with no matching binding visit is outside the symbol
-// walk. Follow aliases backwards so their initializers also escape.
-fn statement_reads<'a>(input: &ExportedValueEdgeInputs<'a>) -> FxHashSet<&'a str> {
-    let refs = input.file_facts.symbol_references();
-    let scoped: FxHashSet<_> = refs
-        .iter()
-        .filter(|r| r.caller.is_some())
-        .map(|r| (r.offset, &r.callee))
-        .collect();
-    let objects = &input.file_facts.receiver_dispatch.objects;
-    let mut pending: Vec<_> = refs
-        .iter()
-        .enumerate()
-        .filter(|(index, r)| {
-            r.caller.is_none()
-                && !scoped.contains(&(r.offset, &r.callee))
-                && objects.binary_search(index).is_err()
-        })
-        .map(|(_, r)| split_member(&r.callee).0)
-        .collect();
-    // Anonymous callbacks and IIFEs have call edges but no identifier read.
-    let calls = input.file_facts.function_calls();
-    pending.extend(
-        calls
-            .iter()
-            .filter(|call| call.caller.is_none() && call.is_callback)
-            .map(|call| call.callee.as_str()),
-    );
-    let mut reads = FxHashSet::default();
-    while let Some(name) = pending.pop() {
-        if !reads.insert(name) {
-            continue;
-        }
-        for graph in [input.refs_by_caller, input.calls_by_caller] {
-            if let Some(deps) = graph.get(name) {
-                pending.extend(deps.iter().map(String::as_str));
-            }
-        }
-    }
-    reads
-}
-
 fn collect_top_level_imported_edges(
     input: &ExportedValueEdgeInputs<'_>,
     reached: &FxHashSet<&str>,
@@ -141,7 +99,8 @@ fn collect_top_level_imported_edges(
     let mut owned = HashMap::new();
     for call in imported_calls.clone() {
         if let Some(owner) = &call.caller {
-            let tracked = reached.contains(owner.as_str()) && !reads.contains(owner.as_str());
+            let tracked = reached.contains(owner.as_str())
+                && reads.as_ref().is_some_and(|names| !names.contains(owner));
             *owned.entry((call.offset, &call.callee)).or_insert(true) &= tracked;
         }
     }

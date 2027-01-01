@@ -1,5 +1,6 @@
 mod inferred;
 mod initializer;
+mod local;
 mod static_imports;
 use super::csharp_declarations::Visibility;
 use std::collections::{BTreeSet, HashMap};
@@ -80,7 +81,7 @@ fn record_var_decl<'a>(
 ) {
     let explicit_type = node
         .child_by_field_name("type")
-        .and_then(|n| extract_type_name(n, source));
+        .and_then(|n| extract_type_name(n, source).map(|ty| (n, ty)));
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
         if child.kind() != "variable_declarator" {
@@ -93,12 +94,21 @@ fn record_var_decl<'a>(
         if name.is_empty() {
             continue;
         }
-        if let Some(ty) = &explicit_type {
+        if let Some((decl, ty)) = &explicit_type {
+            factories.declaration(child, &source[name_node.byte_range()], *decl);
             inferred::field(node, &name, ty, visibility);
             bindings.entry(name).or_default().insert(ty.clone());
         } else {
             let values = initializer::values(child, source);
-            factories.initializer(child, &source[name_node.byte_range()], values.candidates);
+            let mut candidates = values.candidates;
+            candidates.extend(
+                values
+                    .types
+                    .iter()
+                    .cloned()
+                    .map(initializer::Candidate::Branch),
+            );
+            factories.initializer(child, &source[name_node.byte_range()], candidates);
             if !values.types.is_empty() {
                 bindings.entry(name).or_default().extend(values.types);
             }

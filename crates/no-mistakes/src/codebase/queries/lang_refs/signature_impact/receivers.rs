@@ -28,6 +28,7 @@ pub(super) fn inferred_callers(
     }
     // A field can only supply a receiver in the same compilation and the
     // same namespace, enclosing type chain and generic arity.
+    let mut generic = HashSet::new();
     let mut returns = HashSet::new();
     let mut fields = HashSet::new();
     for file in facts.files.values() {
@@ -35,8 +36,14 @@ pub(super) fn inferred_callers(
             continue;
         };
         for (owner, method, ty) in &file.visibility.static_returns {
-            if owners.contains(ty) {
-                returns.insert((project, owner, method));
+            match ty {
+                None => {
+                    generic.insert((project, owner, method));
+                }
+                Some(ty) if owners.contains(ty) => {
+                    returns.insert((project, owner, method));
+                }
+                _ => {}
             }
         }
         for (id, name, ty) in &file.visibility.fields {
@@ -61,12 +68,13 @@ pub(super) fn inferred_callers(
                     .as_ref()
                     .is_some_and(|project| fields.contains(&(project, &v.parts[id], receiver)))
         });
-        let qualified = v.factory_reads.iter().any(|(owner, method, name)| {
+        let qualified = v.factory_reads.iter().any(|(owner, method, name, args)| {
             name == symbol
-                && file
-                    .project
-                    .as_ref()
-                    .is_some_and(|project| returns.contains(&(project, owner, method)))
+                && file.project.as_ref().is_some_and(|project| {
+                    let key = (project, owner, method);
+                    returns.contains(&key)
+                        || (generic.contains(&key) && args.iter().any(|arg| owners.contains(arg)))
+                })
         });
         if (factory || partial || qualified)
             && target

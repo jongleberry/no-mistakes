@@ -91,3 +91,69 @@ fn native_receiver_impact_follows_initializer_values_only() {
         .unwrap()
         .contains("branches"));
 }
+
+#[test]
+fn native_receiver_values_cover_class_interface_and_top_level_statements() {
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/symbols/receiver-values",
+    );
+    let check = |file: &str, symbol: &str, possible: bool| {
+        let report = impact_val(&root, file, symbol);
+        let callers = &report["productionCallers"];
+        let mut expected = vec!["Shop/IWorker.cs", "Shop/Worker.cs"];
+        if !matches!(symbol, "Instance" | "Same") {
+            expected.insert(1, "Shop/Program.cs");
+        }
+        assert_eq!(caller_files(callers), expected, "{file} {symbol}");
+        for caller in callers.as_array().unwrap() {
+            assert_eq!(
+                caller["possible"] == true,
+                possible,
+                "{file} {symbol} {caller}"
+            );
+        }
+    };
+    for name in [
+        "DefaultValue",
+        "Choose",
+        "Copy",
+        "Assign",
+        "Check",
+        "Uncheck",
+    ] {
+        check("Shop/Bowl.cs", name, false);
+    }
+    for name in [
+        "Generic",
+        "Pattern",
+        "Awaited",
+        "Compound",
+        "Same",
+        "Fluent",
+        "Optional",
+        "Index",
+        "Property",
+        "Operator",
+        "Unary",
+        "Array",
+        "Tuple",
+        "Anonymous",
+        "Lambda",
+        "Query",
+        "Unknown",
+        "Qualified",
+        "Nullable",
+        "CoalesceAssign",
+        "Instance",
+    ] {
+        check("Shop/Bowl.cs", name, true);
+    }
+    for name in ["Conditional", "Fallback", "Local", "Typed", "Select"] {
+        check("Shop/Bowl.cs", name, true);
+        check("Shop/Cup.cs", name, true);
+    }
+    check("Shop/Cup.cs", "OtherResult", true);
+    let other = impact_val(&root, "Shop/Bowl.cs", "OtherResult");
+    assert!(caller_files(&other["productionCallers"]).is_empty());
+}

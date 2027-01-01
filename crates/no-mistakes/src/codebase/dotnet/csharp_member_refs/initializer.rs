@@ -1,10 +1,13 @@
 // Only follow operands which supply the value. A constructor in a condition,
-// a lambda body or an arbitrary call argument cannot type the result.
+// a guard or an arbitrary call argument cannot prove the result type.
+pub(super) mod possible;
 use super::{extract_type_name, BTreeSet, Node};
+use possible::parameter_type;
 
 pub(super) enum Candidate<'a> {
     Factory(Node<'a>, bool),
     Branch(String),
+    Local(Node<'a>, bool),
 }
 
 #[derive(Default)]
@@ -16,8 +19,12 @@ pub(super) struct Values<'a> {
 pub(super) fn values<'a>(binding: Node<'a>, source: &str) -> Values<'a> {
     let mut result = Values::default();
     let mut stack = Vec::new();
-    let mut branched = false;
-    if let Some(value) = binding.named_child(1) {
+    let mut uncertain = false;
+    if let Some(value) = binding
+        .named_children(&mut binding.walk())
+        .filter(|n| !n.is_extra())
+        .nth(1)
+    {
         stack.push((value, false));
     }
     while let Some((node, awaited)) = stack.pop() {
@@ -25,9 +32,12 @@ pub(super) fn values<'a>(binding: Node<'a>, source: &str) -> Values<'a> {
         let operator = |op| field("operator").is_some_and(|n| n.kind() == op);
         let child = match node.kind() {
             "object_creation_expression" | "cast_expression" => {
-                result
-                    .types
-                    .extend(field("type").and_then(|ty| value_type(ty, source, awaited)));
+                if let Some(ty) = field("type").and_then(|ty| value_type(ty, source, awaited)) {
+                    result.types.insert(ty);
+                } else {
+                    uncertain = true;
+                    possible::constructed(node, source, &mut result.candidates);
+                }
                 None
             }
             "as_expression" => {
@@ -36,17 +46,36 @@ pub(super) fn values<'a>(binding: Node<'a>, source: &str) -> Values<'a> {
                     .extend(field("right").and_then(|ty| value_type(ty, source, awaited)));
                 None
             }
-            "parenthesized_expression" => node.named_child(0),
+            "parenthesized_expression"
+            | "checked_expression"
+            | "with_expression"
+            | "ref_expression" => node.named_child(0),
+            "assignment_expression" => {
+                if operator("??=") {
+                    stack.extend(field("left").map(|n| (n, awaited)));
+                } else if !operator("=") {
+                    uncertain = true;
+                }
+                field("right")
+            }
+            "switch_expression" => {
+                possible::switch_arms(node, source, awaited, &mut stack, &mut result.candidates);
+                None
+            }
+            "default_expression" | "refvalue_expression" => {
+                result
+                    .types
+                    .extend(field("type").and_then(|ty| value_type(ty, source, awaited)));
+                None
+            }
             "postfix_unary_expression" if node.child(1).is_some_and(|n| n.kind() == "!") => {
                 node.named_child(0)
             }
             "conditional_expression" => {
-                branched = true;
                 stack.extend(field("alternative").map(|n| (n, awaited)));
                 field("consequence")
             }
             "binary_expression" if operator("??") => {
-                branched = true;
                 stack.extend(field("right").map(|n| (n, awaited)));
                 field("left")
             }
@@ -54,19 +83,28 @@ pub(super) fn values<'a>(binding: Node<'a>, source: &str) -> Values<'a> {
                 stack.extend(node.named_child(0).map(|n| (n, true)));
                 None
             }
-            "identifier" if awaited || branched => {
-                result.types.extend(parameter_type(node, source, awaited));
+            "identifier" => {
+                if let Some(ty) = parameter_type(node, source, awaited) {
+                    result.types.insert(ty);
+                } else {
+                    result.candidates.push(Candidate::Local(node, awaited));
+                }
                 None
             }
             "invocation_expression" => {
                 result.call(node, source, awaited, &mut stack);
                 None
             }
-            _ => None,
+            "throw_expression" => None,
+            _ => {
+                uncertain = true;
+                possible::constructed(node, source, &mut result.candidates);
+                None
+            }
         };
         stack.extend(child.map(|n| (n, awaited)));
     }
-    if result.types.len() > 1 || !result.candidates.is_empty() {
+    if uncertain || result.types.len() > 1 || !result.candidates.is_empty() {
         result.candidates.extend(
             std::mem::take(&mut result.types)
                 .into_iter()
@@ -100,7 +138,8 @@ impl<'a> Values<'a> {
             {
                 stack.push((argument, false));
             }
-        } else if matches!(method.kind(), "identifier" | "member_access_expression") {
+        } else {
+            possible::constructed(method, source, &mut self.candidates);
             self.candidates.push(Candidate::Factory(method, awaited));
         }
     }
@@ -134,24 +173,4 @@ fn is_completed_task(method: Node<'_>, source: &str) -> bool {
         .and_then(|n| extract_type_name(n, source))
         .as_deref()
         == Some("FromResult")
-}
-
-fn parameter_type(node: Node<'_>, source: &str, awaited: bool) -> Option<String> {
-    let mut current = node.parent()?;
-    while !matches!(
-        current.kind(),
-        "method_declaration"
-            | "local_function_statement"
-            | "lambda_expression"
-            | "constructor_declaration"
-    ) {
-        current = current.parent()?;
-    }
-    let parameters = current.child_by_field_name("parameters")?;
-    let mut cursor = parameters.walk();
-    let param = parameters.named_children(&mut cursor).find(|p| {
-        p.child_by_field_name("name")
-            .is_some_and(|n| source[n.byte_range()] == source[node.byte_range()])
-    })?;
-    value_type(param.child_by_field_name("type")?, source, awaited)
 }

@@ -1,6 +1,9 @@
 use super::{
     clean_ident,
-    initializer::{value_type, Candidate},
+    initializer::{
+        possible::{arguments, generic_return},
+        value_type, Candidate,
+    },
     HashMap, Node, Visibility,
 };
 
@@ -23,7 +26,8 @@ pub(super) fn field(node: Node<'_>, name: &str, ty: &str, visibility: &mut Visib
 #[derive(Default)]
 pub(super) struct Factories<'a> {
     methods: HashMap<(usize, &'a str), Vec<Node<'a>>>,
-    locals: HashMap<&'a str, Vec<(Node<'a>, Candidate<'a>)>>,
+    pub(super) declared: HashMap<&'a str, Vec<(Node<'a>, Node<'a>)>>,
+    pub(super) locals: HashMap<&'a str, Vec<(Node<'a>, Candidate<'a>)>>,
 }
 
 impl<'a> Factories<'a> {
@@ -35,16 +39,18 @@ impl<'a> Factories<'a> {
             node.child_by_field_name("name"),
             node.child_by_field_name("returns"),
         ) {
-            if ty.kind() == "identifier"
-                && node.named_children(&mut node.walk()).any(|child| {
-                    child.kind() == "modifier" && &source[child.byte_range()] == "static"
-                })
+            if node
+                .named_children(&mut node.walk())
+                .any(|child| child.kind() == "modifier" && &source[child.byte_range()] == "static")
             {
-                if let Some(owner_name) = owner.child_by_field_name("name") {
+                if let (Some(owner_name), Some(result)) = (
+                    owner.child_by_field_name("name"),
+                    value_type(ty, source, false),
+                ) {
                     visibility.static_returns.push((
                         clean_ident(owner_name, source),
                         clean_ident(name, source),
-                        clean_ident(ty, source),
+                        (!generic_return(ty, &result, source)).then_some(result),
                     ));
                 }
             }
@@ -53,6 +59,10 @@ impl<'a> Factories<'a> {
                 .or_default()
                 .push(ty);
         }
+    }
+
+    pub(super) fn declaration(&mut self, node: Node<'a>, name: &'a str, ty: Node<'a>) {
+        self.declared.entry(name).or_default().push((node, ty));
     }
 
     pub(super) fn initializer(
@@ -88,38 +98,29 @@ impl<'a> Factories<'a> {
         while let Some(parent) = cursor.parent() {
             if matches!(
                 parent.kind(),
-                "class_declaration" | "struct_declaration" | "record_declaration"
+                "class_declaration"
+                    | "struct_declaration"
+                    | "record_declaration"
+                    | "interface_declaration"
+                    | "compilation_unit"
             ) {
                 let owner = parent.start_byte();
+                if parent.kind() == "compilation_unit" {
+                    scope = parent;
+                }
                 if visibility.parts.contains_key(&owner) {
                     visibility
                         .reads
                         .push((owner, clean_ident(expr, source), member.into()));
                 }
-                for (binding, method) in locals.into_iter().flatten() {
-                    if !scope.byte_range().contains(&binding.start_byte())
-                        || binding.end_byte() > expr.start_byte()
-                    {
-                        continue;
-                    }
-                    match method {
-                        Candidate::Branch(ty) => {
-                            visibility.inferred.insert((ty.clone(), member.into()));
-                        }
-                        Candidate::Factory(method, awaited) => {
-                            self.record_return(
-                                *method, *awaited, owner, source, member, visibility,
-                            );
-                        }
-                    }
-                }
+                self.follow(expr, scope, owner, source, member, visibility);
                 break;
             }
             scope = cursor;
             cursor = parent;
         }
     }
-    fn record_return(
+    pub(super) fn record_return(
         &self,
         method: Node<'a>,
         awaited: bool,
@@ -128,6 +129,15 @@ impl<'a> Factories<'a> {
         member: &str,
         visibility: &mut Visibility,
     ) {
+        let call = method;
+        let method = if method
+            .child_by_field_name("expression")
+            .is_some_and(|q| q.kind() == "this")
+        {
+            method.child_by_field_name("name").unwrap_or(method)
+        } else {
+            method
+        };
         if method.kind() == "member_access_expression" {
             if awaited {
                 return;
@@ -141,6 +151,7 @@ impl<'a> Factories<'a> {
                         clean_ident(qualifier, source),
                         clean_ident(name, source),
                         member.into(),
+                        arguments(call, source),
                     ));
                 }
             }
@@ -153,7 +164,15 @@ impl<'a> Factories<'a> {
             .flatten()
         {
             if let Some(name) = value_type(*ty, source, awaited) {
-                visibility.inferred.insert((name, member.into()));
+                if generic_return(*ty, &name, source) {
+                    visibility.inferred.extend(
+                        arguments(call, source)
+                            .into_iter()
+                            .map(|ty| (ty, member.into())),
+                    );
+                } else {
+                    visibility.inferred.insert((name, member.into()));
+                }
             }
         }
     }

@@ -16,6 +16,7 @@ struct CommandMergeFlags {
 pub(super) fn command_needs_config(request: &AnalyzeReportRequest) -> bool {
     match request.report_type.as_str() {
         // These modes read project settings even though they take no config option.
+        "sqlRelations" => true,
         "importers" => request.options.get("tests").and_then(Value::as_bool) == Some(true),
         "callSites" | "deadExports" => request
             .options

@@ -1,4 +1,6 @@
-use super::next_metadata::collect_metadata_routes;
+use super::next_metadata::{
+    collect_metadata_routes, MetadataExportCheck, MetadataExportUnverified, MetadataRouteOmission,
+};
 use super::next_metadata_classification::{classify, static_parent_pattern};
 use std::path::{Path, PathBuf};
 
@@ -39,10 +41,20 @@ fn collector_separates_static_dynamic_hash_and_omitted_routes() {
         "/repo/app/@modal/icon.tsx",
         "/repo/app/shop/[slug]/icon.png",
         "/repo/app/blog/sitemap.ts",
+        "/repo/app/alias/icon.ts",
         "/repo/app/nested/robots.ts",
     ]);
     let routes = collect_metadata_routes(Path::new("/repo/app"), &files, |path, export| {
-        path.ends_with("sitemap.ts") && export == "generateSitemaps"
+        if path.ends_with("sitemap.ts") && export == "generateSitemaps" {
+            MetadataExportCheck::Found
+        } else if path.ends_with("alias/icon.ts") && export == "generateImageMetadata" {
+            MetadataExportCheck::Unverified(MetadataExportUnverified::UnresolvedStar {
+                importer: path.to_path_buf(),
+                specifier: "@/lib/icons".to_string(),
+            })
+        } else {
+            MetadataExportCheck::Absent
+        }
     });
     let by_file = routes
         .iter()
@@ -64,8 +76,17 @@ fn collector_separates_static_dynamic_hash_and_omitted_routes() {
         "/blog/sitemap.xml"
     );
     assert_eq!(
-        by_file["/repo/app/blog/sitemap.ts"].omitted_generated_export,
-        Some("generateSitemaps")
+        by_file["/repo/app/blog/sitemap.ts"].omission,
+        Some(MetadataRouteOmission::GeneratedExport("generateSitemaps"))
+    );
+    assert_eq!(
+        by_file["/repo/app/alias/icon.ts"].omission,
+        Some(MetadataRouteOmission::Unverified(
+            MetadataExportUnverified::UnresolvedStar {
+                importer: PathBuf::from("/repo/app/alias/icon.ts"),
+                specifier: "@/lib/icons".to_string(),
+            }
+        ))
     );
     assert!(!by_file.contains_key("/repo/app/nested/robots.ts"));
 }
@@ -73,7 +94,9 @@ fn collector_separates_static_dynamic_hash_and_omitted_routes() {
 #[test]
 fn collector_accepts_unnormalized_file_paths() {
     let files = paths(&["/repo/./app/icon.png"]);
-    let routes = collect_metadata_routes(Path::new("/repo/app"), &files, |_, _| false);
+    let routes = collect_metadata_routes(Path::new("/repo/app"), &files, |_, _| {
+        MetadataExportCheck::Absent
+    });
     assert_eq!(routes.len(), 1);
     assert_eq!(routes[0].path, "/icon.png");
 }

@@ -1,0 +1,7 @@
+diff --git a/playwright.config.ts b/playwright.config.ts
+--- a/playwright.config.ts
++++ b/playwright.config.ts
+@@ -5,2 +5,3 @@
+ export default defineConfig({
++  read() { return this.projects[2].workers },
+   testDir: './tests',

@@ -1,0 +1,15 @@
+diff --git a/playwright.config.ts b/playwright.config.ts
+--- a/playwright.config.ts
++++ b/playwright.config.ts
+@@ -1,2 +1,3 @@
+-import { defineConfig, devices } from '@playwright/test'
++import { defineConfig } from '@playwright/test'
++import { devices } from './profiles'
+ // Shared across Chromium runs.
+@@ -12,3 +13,5 @@
+     { name: 'chromium', dependencies: ['setup'], timeout },
+-    { name: 'firefox', use: devices['Desktop Firefox'] },
++    { name: 'firefox',
++      use: { ...devices['Desktop Firefox'] },
++    },
+   ],

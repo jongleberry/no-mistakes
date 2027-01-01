@@ -61,6 +61,11 @@ impl HelperResolver {
         })
     }
 
+    pub(super) fn shared_pool(&self, first: CallableKey, next: CallableKey) -> bool {
+        let pool = |key| self.factories.definition_value(key)?.pool.as_deref();
+        pool(first).is_some_and(|name| pool(next) == Some(name))
+    }
+
     pub(super) fn resolve_factory(
         &self,
         project: &ProjectProjection,

@@ -1,0 +1,7 @@
+diff --git a/playwright.config.ts b/playwright.config.ts
+--- a/playwright.config.ts
++++ b/playwright.config.ts
+@@ -12,2 +12,2 @@
+     { name: 'chromium', dependencies: ['setup'], timeout },
+-    { name: 'firefox',
++    { name: 'firefox', workers: 1,

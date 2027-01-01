@@ -14,6 +14,7 @@ struct SelectorImportSites {
     unknown_sites: FxHashMap<(PathBuf, NodeId), Vec<SelectorImportSite>>,
     unknown_symbol_targets: FxHashSet<(FileNode, FileNode)>,
     side_effect_imports: FxHashSet<(FileNode, FileNode)>,
+    named_dynamic_imports: FxHashSet<(FileNode, FileNode)>,
     vitest_initialization: VitestInitialization,
     star_reexport_relays: FxHashSet<(FileNode, FileNode)>,
     star_intermediate_relays: FxHashSet<(FileNode, NodeId)>,
@@ -33,6 +34,8 @@ impl SelectorImportSites {
         self.unknown_symbol_targets
             .extend(other.unknown_symbol_targets);
         self.side_effect_imports.extend(other.side_effect_imports);
+        self.named_dynamic_imports
+            .extend(other.named_dynamic_imports);
         self.star_reexport_relays.extend(other.star_reexport_relays);
         self.star_intermediate_relays
             .extend(other.star_intermediate_relays);
@@ -155,8 +158,10 @@ fn collect_selector_relay_edges(
         if let NodeId::Symbol { file, symbol, .. } = &to {
             // Each relay edge already says whether its own export (or star) is
             // type-only; a type-only `export type *` must not retag value relays.
-            let type_only = matches!(relay_kind, EdgeKind::TypeImport | EdgeKind::WorkspaceTypeImport)
-                || relays_only_a_type(inputs.symbols, export_name, symbol);
+            let type_only = matches!(
+                relay_kind,
+                EdgeKind::TypeImport | EdgeKind::WorkspaceTypeImport
+            ) || relays_only_a_type(inputs.symbols, export_name, symbol);
             if !exported.contains(&to, type_only) {
                 for site in relay_sites
                     .get(export_name.as_ref())

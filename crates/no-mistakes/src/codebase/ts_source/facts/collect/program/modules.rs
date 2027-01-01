@@ -21,7 +21,10 @@ pub(super) fn collect(
     parsed: bool,
 ) -> (Option<Arc<TypeScriptModuleFacts>>, Reads) {
     let arguments = plan.call_arguments && parsed;
-    if !(full || plan.module_reads && module_facts::may_load_module(program)) {
+    // Barrel consumers need the names read by import(), even when the
+    // request does not need the complete binding table for every file.
+    let loads = plan.module_reads || plan.module_initialization;
+    if !(full || loads && module_facts::may_load_module(program)) {
         return (None, Reads::default());
     }
     let facts = match semantic {
@@ -46,7 +49,8 @@ pub(super) fn collect(
     } else {
         Reads::default()
     };
-    (full.then(|| Arc::new(facts)), reads)
+    let lazy = plan.module_initialization && !facts.dynamic_import_selectors.is_empty();
+    ((full || lazy).then(|| Arc::new(facts)), reads)
 }
 
 /// The receiver writes that forward to an import, taken from the module facts

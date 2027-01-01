@@ -8,13 +8,10 @@ use oxc_span::GetSpan;
 impl<'a> QueueVisitor<'a> {
     pub(super) fn instance(&mut self, expr: &Expression<'_>) -> Option<Owner> {
         match expr.get_inner_expression() {
-            Expression::ObjectExpression(obj) => Some(
-                self.fields
-                    .owners
-                    .indices
-                    .get(&obj.span.start)
-                    .map_or(Owner::Uncertain, |&index| Owner::Local(index, false)),
-            ),
+            Expression::ObjectExpression(obj) => {
+                let index = self.fields.owners.indices.get(&obj.span.start);
+                Some(index.map_or(Owner::Uncertain, |&i| Owner::Local(i, false)))
+            }
             // Static require calls belong to the CommonJS resolver, which
             // also excludes shadowed and reassigned loaders.
             Expression::CallExpression(call)
@@ -60,6 +57,14 @@ impl<'a> QueueVisitor<'a> {
                 }
                 let init = binding.init?;
                 return match init.get_inner_expression() {
+                    // A parameter alias still belongs to the wrapper's argument analysis.
+                    Expression::Identifier(alias)
+                        if self
+                            .lexical_binding(&alias.name, alias.span.start)
+                            .is_some_and(|source| source.init.is_none()) =>
+                    {
+                        None
+                    }
                     Expression::Identifier(_) | Expression::ConditionalExpression(_) => {
                         Some(Owner::Uncertain)
                     }
@@ -126,12 +131,8 @@ impl<'a> QueueVisitor<'a> {
         let owner = self.owner(base, false)?;
         let id = FIELD_ID | at;
         if let Owner::Local(index, is_static) = owner {
-            match self
-                .facts
-                .class_fields
-                .members
-                .field(index, is_static, key.as_deref())
-            {
+            let members = &self.facts.class_fields.members;
+            match members.field(index, is_static, key.as_deref()) {
                 Some(Member::Other) => return None,
                 Some(Member::Candidate(field)) if !self.fields.reassigned.contains(&field) => {
                     return Some(field);

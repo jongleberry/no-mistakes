@@ -12,7 +12,18 @@ use oxc_syntax::scope::ScopeFlags;
 pub(super) enum State {
     Inline,
     Path(String),
+    UncertainPath(String),
     Unknown,
+}
+
+pub(super) fn mark_uncertain(states: Vec<State>) -> Vec<State> {
+    states
+        .into_iter()
+        .map(|state| match state {
+            State::Path(path) => State::UncertainPath(path),
+            other => other,
+        })
+        .collect()
 }
 
 fn returned(value: &Expression<'_>, source: &str) -> State {
@@ -82,12 +93,21 @@ pub(super) fn body(body: &FunctionBody<'_>, ctx: &mut Ctx<'_, '_>) -> Result<Vec
     if !always_returns(&body.statements) {
         returns.states.push(State::Unknown);
     }
-    Ok(returns.states)
+    Ok(if ctx.functions.is_non_sync(body) {
+        mark_uncertain(returns.states)
+    } else {
+        returns.states
+    })
 }
 
 pub(super) fn arrow(f: &ArrowFunctionExpression<'_>, ctx: &mut Ctx<'_, '_>) -> Result<Vec<State>> {
-    match &f.body {
-        ArrowFunctionBody::FunctionBody(block) => body(block, ctx),
-        expr => Ok(vec![returned(expr.to_expression(), ctx.source)]),
-    }
+    let states = match &f.body {
+        ArrowFunctionBody::FunctionBody(block) => body(block, ctx)?,
+        expr => vec![returned(expr.to_expression(), ctx.source)],
+    };
+    Ok(if f.r#async {
+        mark_uncertain(states)
+    } else {
+        states
+    })
 }

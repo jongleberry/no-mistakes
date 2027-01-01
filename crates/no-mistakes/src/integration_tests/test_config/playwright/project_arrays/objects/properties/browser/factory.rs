@@ -14,7 +14,7 @@ use crate::integration_tests::test_config::{
 };
 use anyhow::Result;
 use oxc_ast::ast::{CallExpression, ExportDefaultDeclarationKind, Expression, Program};
-use returns::{arrow, body, State};
+use returns::{arrow, body, mark_uncertain, State};
 use std::path::Path;
 
 mod returns;
@@ -91,6 +91,10 @@ fn collect_call(
                     _ => Some(None),
                 };
             }
+            State::UncertainPath(path) => {
+                options.storage_state.paths.insert(path.clone());
+                certain_path = Some(None);
+            }
             State::Unknown => {
                 known = false;
                 certain_path = Some(None);
@@ -112,10 +116,17 @@ fn collect_call(
 fn expression(value: &Expression<'_>, ctx: &mut Ctx<'_, '_>) -> Result<Vec<State>> {
     match unwrap_ts_wrappers(value) {
         Expression::ArrowFunctionExpression(f) => arrow(f, ctx),
-        Expression::FunctionExpression(f) => f
-            .body
-            .as_deref()
-            .map_or_else(|| Ok(vec![]), |b| body(b, ctx)),
+        Expression::FunctionExpression(f) => f.body.as_deref().map_or_else(
+            || Ok(vec![]),
+            |b| {
+                let states = body(b, ctx)?;
+                Ok(if f.r#async || f.generator {
+                    mark_uncertain(states)
+                } else {
+                    states
+                })
+            },
+        ),
         _ => Ok(vec![]),
     }
 }
@@ -143,10 +154,17 @@ fn exported(
         import_bindings,
         default_options: |export, ctx| match export {
             ExportDefaultDeclarationKind::ArrowFunctionExpression(f) => arrow(f, ctx),
-            ExportDefaultDeclarationKind::FunctionDeclaration(f) => f
-                .body
-                .as_deref()
-                .map_or_else(|| Ok(vec![]), |b| body(b, ctx)),
+            ExportDefaultDeclarationKind::FunctionDeclaration(f) => f.body.as_deref().map_or_else(
+                || Ok(vec![]),
+                |b| {
+                    let states = body(b, ctx)?;
+                    Ok(if f.r#async || f.generator {
+                        mark_uncertain(states)
+                    } else {
+                        states
+                    })
+                },
+            ),
             ExportDefaultDeclarationKind::Identifier(id) => {
                 let name = id.name.as_str();
                 if let Some(value) = ctx.bindings.get(name).copied() {

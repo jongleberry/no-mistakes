@@ -230,3 +230,23 @@ fn use_factories_unreadable_return_stays_uncertain() {
     let planned = graph_plan("unreadable", "session.data");
     assert_plan_row(&planned, "e2e/one.spec.ts", "low", "playwright-storage-state");
 }
+
+#[test]
+fn use_factories_async_and_generator_stay_uncertain() {
+    for case in [
+        "async-declaration",
+        "generator-declaration",
+        "async-expression",
+        "generator-expression",
+        "async-arrow",
+        "imported-async",
+        "imported-generator",
+    ] {
+        let graph = dependents(case, "session.data");
+        assert_eq!(graph["files"], json!([]), "{case}: {graph}");
+        let planned = graph_plan(case, "session.data");
+        assert_eq!(planned["warnings"], json!([]), "{case}: {planned}");
+        assert_eq!(planned["fallback_triggered"], false, "{case}: {planned}");
+        assert_plan_row(&planned, "e2e/one.spec.ts", "low", "playwright-storage-state");
+    }
+}

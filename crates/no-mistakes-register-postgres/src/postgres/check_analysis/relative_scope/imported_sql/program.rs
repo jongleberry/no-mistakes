@@ -22,6 +22,7 @@ mod filled;
 mod frame;
 mod settle;
 mod settle_calls;
+mod static_append;
 mod summary_text;
 
 mod frozen;
@@ -37,6 +38,7 @@ pub(super) struct Shared<'a, R> {
     pub(super) locator: Locator<'a, R>,
     cache: FxHashMap<Key, (Option<Vec<Outcome>>, FailedSqlSources, bool)>,
     pub(super) failures: FailedSqlSources,
+    static_fragments: Option<static_append::StaticFragments>,
     pub(super) record_poison: super::constants::RecordPoison,
     /// Whether helpers run strictly (see [`run_helper_program`]).
     ///
@@ -51,6 +53,7 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
             locator,
             cache: FxHashMap::default(),
             failures: FailedSqlSources::default(),
+            static_fragments: None,
             record_poison: Default::default(),
             strict: true,
         }

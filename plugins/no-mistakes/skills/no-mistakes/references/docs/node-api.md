@@ -879,6 +879,7 @@ and `importers` stay TypeScript.
 | `dynamodb budgets` | `dynamodbBudgets(options)` evaluates sanitized DynamoDB metrics against cost, amplification, capacity, and fault budgets into `DynamodbBudgetsReport`. |
 | `postgres catalog --output <path>` | `generatePostgresCatalog({ ...options, output: path })` returns the [catalog](cli/postgres-catalog.md#complete-coverage), including row-security metadata in complete coverage. |
 | `postgres catalog --format markdown --output <path>` | `generatePostgresCatalog({ ...options, format: "markdown", output: path })` returns the [schema reference](cli/postgres-catalog.md#markdown-schema-reference) as a string. |
+| Top-level CREATE TABLE source inventory | `postgresTableInventory(sources)` |
 | `postgres parse-sql` | `parsePostgresSql(sourceOrSources)` |
 | Source-only `postgres-idempotent-insert` batch check | `postgresIdempotentInsert({ inputs, catalog, replaySafeTriggerFunctions, triggerWrittenColumns })` evaluates ordered `{ fileName, sql }` text against a `PostgresCompleteCatalogInput` without executing SQL or caller code, returning `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`). |
 | Source-only TS/JS executor SQL extraction | `extractExecutedPostgresSql({ sources, importSpecifier, includeDiagnostics: true })` |
@@ -1021,6 +1022,7 @@ TypeScript `@deprecated` annotation.
 | `postgresIdempotentInsert` | `postgresIdempotentInsert(options)` (`PostgresIdempotentInsertBatchOptions`) evaluates `postgres-idempotent-insert` over ordered `{ fileName, sql }` inputs (`PostgresIdempotentInsertSqlInput[]`) and a `PostgresCompleteCatalogInput`, returning `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`) with `PostgresIdempotentInsertDiagnostic[]` for unparseable SQL. `PostgresIdempotentInsertOptions` types YAML rule configuration including `schemaCatalogPath`. |
 | `postgresLockInventory` | `postgresLockInventory(options)` |
 | `generatePostgresCatalog` | `generatePostgresCatalog(options)` |
+| `postgresTableInventory` | `postgresTableInventory(sources)` returns `PostgresTableInventory[]` with per-file declarations and diagnostics. |
 | `parsePostgresSql` | `parsePostgresSql(sourceOrSources)` |
 | `extractExecutedPostgresSql` | `extractExecutedPostgresSql({ sources, importSpecifier })` |
 | `analyzeTypeScriptModules` | `analyzeTypeScriptModules({ root, files, sources, sourceFacts })` |

@@ -98,6 +98,10 @@ export function collectDiagnostics(
   options: Api.WithInvocationOptions<Api.ConfigResolveOptions>,
 ): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.ResolvedConfig | Api.DeclaredConfig>>>;
 export function collectDiagnostics(
+  operation: "postgresTableInventory",
+  sources: Api.PostgresSqlSource[],
+): Promise<DiagnosticsResult<Api.PostgresTableInventory[]>>;
+export function collectDiagnostics(
   operation: "parsePostgresSql",
   source: Api.PostgresSqlSource,
 ): Promise<DiagnosticsResult<Api.PostgresSqlFacts>>;

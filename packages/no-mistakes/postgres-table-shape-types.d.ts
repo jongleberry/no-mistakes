@@ -36,6 +36,11 @@ export interface PostgresTableShape {
   matchColumnPattern?: string;
   /** Primary key column default function required before this shape applies. */
   matchPrimaryKeyDefaultFunction?: string;
+  /** Source mode only. Allowed or forbidden types for each matchColumnPattern match. */
+  allowedTypes?: string[];
+  forbiddenTypes?: string[];
+  /** Source mode only. Restrict the default function selector to this exact primary-key column. */
+  matchPrimaryKeyColumn?: string;
   /** Ignore generated columns when evaluating `matchColumns`, `matchColumnPattern`, and `forbiddenColumns`. */
   storedColumnsOnly?: boolean;
   /** Require one exact, whitespace-delimited token in the table comment. */
@@ -52,6 +57,7 @@ export interface PostgresTableShape {
 
 /** Options for the `postgres-table-shape` catalog rule. */
 export interface PostgresTableShapeOptions {
+  mode?: "catalog" | "source";
   schemaCatalogPath?: string;
   sqlInclude?: string[];
   reportUnreferencedObjects?: boolean;

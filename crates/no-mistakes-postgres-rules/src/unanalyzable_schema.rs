@@ -48,7 +48,10 @@ pub fn append_diagnostics(
     for (line, head, advisory_by_default) in statements_with_gaps(
         file,
         gaps,
-        rule_id == "postgres-generated-column-predicates",
+        matches!(
+            rule_id,
+            "postgres-generated-column-predicates" | "postgres-table-shape"
+        ),
         |site| moves.contains(&site) || applied.is_some_and(|sites| sites.contains(&site)),
     ) {
         let line = line.max(1);

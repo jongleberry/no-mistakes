@@ -37,6 +37,23 @@ json_binding!(
     pure
 );
 
+fn postgres_table_inventory_json_impl(value: serde_json::Value) -> napi::Result<String> {
+    let sources = super::options::parse_options_value::<Vec<PostgresSqlSource>>(value)?;
+    let files = try_parse_postgres_sources(&sources).map_err(super::async_task::to_napi_error)?;
+    let inventories: Vec<_> = files
+        .into_iter()
+        .map(|file| file.into_table_inventory())
+        .collect();
+    serde_json::to_string(&inventories).map_err(super::async_task::to_napi_error)
+}
+
+json_binding!(
+    postgres_table_inventory_json,
+    "postgresTableInventoryJson",
+    postgres_table_inventory_json_impl,
+    pure
+);
+
 mod sql_outputs;
 
 #[derive(Deserialize)]

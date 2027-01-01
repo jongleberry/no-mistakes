@@ -1,5 +1,13 @@
 # Node/N-API Guide
 
+`postgresTableInventory(sources)` is an asynchronous CommonJS and ESM export.
+It returns one `PostgresTableInventory` per input, retaining file names,
+diagnostics and `PostgresTableDeclaration` spans, column types, defaults and
+generated expressions. Reviewers can see a table that a later migration
+drops. The inventory selects top-level declarations from the same SQL
+source facts as `parsePostgresSql` and excludes query-derived tables and
+dynamic SQL. It needs no database or repository lock.
+
 For Cargo, `testsPlan()` keeps one `selectedTests` entry per file. When a
 library root has both library tests and doctests, that entry carries both
 reasons and both targets. The doctest execution target is a separate

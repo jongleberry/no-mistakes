@@ -130,6 +130,8 @@ pub struct SqlSchemaFileFacts {
     /// Table events rolled back within the migration alongside their rollback position.
     #[doc(hidden)]
     pub rolled_back_table_events: Vec<(SqlTableSchemaEvent, (usize, usize))>,
+    /// Explicit declarations kept for source checks even when replay rolls them back.
+    pub rolled_back_creates: Vec<crate::schema_state::SqlSchemaEvent>,
     /// Renames visible only until their transaction or savepoint rolls back.
     pub rolled_back_renames: Vec<(crate::schema_state::SqlSchemaEvent, (usize, usize))>,
     /// Ordered schema-state replay events extracted during the shared schema-facts pass.

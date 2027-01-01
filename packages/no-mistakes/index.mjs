@@ -32,6 +32,7 @@ export const {
   postgresIdempotentInsert,
   postgresLockInventory,
   parsePostgresSql,
+  postgresTableInventory,
   impactedChecks,
   importUsages,
   importers,

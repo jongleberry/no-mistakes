@@ -52,3 +52,18 @@ fn postgres_group_a_supplement_fills_unknown_shapes_only() {
     assert_eq!(supplemented[1]["line"], 6);
     assert_eq!(report["no_audit"], report["supplemented"]);
 }
+
+#[test]
+fn postgres_table_shape_column_origin_snapshot() {
+    let root = rules_path("postgres-table-shape", "fixture", "column-origin");
+    assert_saved_fixture_report(
+        "postgres_table_shape_column_origin",
+        &[
+            ("replay", root.clone(), root.join(".no-mistakes.yml")),
+            ("unreadable", root.clone(), root.join("unreadable.yml")),
+            ("missing", root.clone(), root.join("missing.yml")),
+        ],
+        &[],
+        &["--skip", "requires:schemaCatalogPath"],
+    );
+}

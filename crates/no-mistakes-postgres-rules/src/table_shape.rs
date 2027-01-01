@@ -6,6 +6,16 @@ mod compile;
 mod expr;
 mod name;
 mod scan;
+mod source;
+pub use source::evaluate_source;
+
+#[derive(Default, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+enum Mode {
+    #[default]
+    Catalog,
+    Source,
+}
 mod usage;
 
 pub use compile::{compile, Compiled};
@@ -24,6 +34,7 @@ pub const RULE_ID: &str = "postgres-table-shape";
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Options {
+    mode: Mode,
     schema_catalog_path: String,
     shapes: Vec<ShapeOptions>,
     sql_include: Vec<String>,
@@ -55,6 +66,9 @@ struct ShapeOptions {
     match_columns: Vec<String>,
     match_column_pattern: Option<String>,
     match_primary_key_default_function: Option<String>,
+    match_primary_key_column: Option<String>,
+    allowed_types: Option<Vec<String>>,
+    forbidden_types: Option<Vec<String>>,
     stored_columns_only: bool,
     comment_reason_tokens: Vec<String>,
     match_default_only_range_partition: bool,

@@ -1,5 +1,7 @@
-use super::analyze_project;
-use crate::server_routes::tests::fixture;
+use crate::server_routes::model::{FileFacts, FileFactsMap, RouteSite};
+use crate::server_routes::tests::{fixture, root_fixture};
+use crate::server_routes::*;
+use std::path::PathBuf;
 
 #[test]
 fn hono_books_keeps_middleware_and_uncertain_calls_but_stops_at_path_builders() {
@@ -204,4 +206,123 @@ fn fastify_opaque_plugins_warn_even_without_route_bindings() {
             .iter()
             .any(|d| d.affected_files.contains(file)));
     }
+}
+
+#[test]
+fn stored_client_calls_match_braced_and_literal_server_routes() {
+    let root = PathBuf::from("/repo");
+    let server = root.join("server.ts");
+    let client = root.join("client.dart");
+    let route_site = |raw_path: &str| RouteSite {
+        file: server.clone(),
+        line: 1,
+        binding: String::new(),
+        method: "*".to_string(),
+        raw_path: raw_path.to_string(),
+        path: raw_path.to_string(),
+        query_params: Vec::new(),
+        framework: Framework::Heuristic,
+        implicit_head: false,
+    };
+    let routes = vec![route_site("/users/{id}"), route_site("/health")];
+    let mut facts = FileFactsMap::from_iter([
+        (
+            server,
+            FileFacts {
+                routes,
+                ..Default::default()
+            },
+        ),
+        (
+            client,
+            FileFacts {
+                client_calls: vec!["/users/42".to_string(), "/health".to_string()],
+                ..Default::default()
+            },
+        ),
+    ]);
+    let tsconfig = crate::codebase::ts_resolver::TsConfig {
+        dir: root.clone(),
+        paths_dir: root.clone(),
+        paths: Vec::new(),
+        base_url: None,
+    };
+    let resolver = crate::codebase::ts_resolver::ImportResolver::new(&tsconfig);
+    let report = graph::build_report_with_resolver(&root, &mut facts, None, &resolver);
+    assert!(report.edges.contains(&Edge {
+        calls: Vec::new(),
+        from: "client.dart".to_string(),
+        to: "/users/{id}".to_string(),
+        kind: EdgeKind::ClientCall,
+    }));
+    assert!(report.edges.contains(&Edge {
+        calls: Vec::new(),
+        from: "client.dart".to_string(),
+        to: "/health".to_string(),
+        kind: EdgeKind::ClientCall,
+    }));
+}
+
+#[test]
+fn msw_handlers_leave_shadowed_router_visible() {
+    let report = analyze_project(&fixture("msw-handlers"), None, &[]).unwrap();
+    let mut paths: Vec<_> = report.routes.iter().map(|r| r.route.as_str()).collect();
+    paths.sort_unstable();
+    assert_eq!(paths, ["/direct", "/live", "/nested"]);
+}
+
+#[test]
+fn configured_clients_keep_sites_through_both_directions() {
+    let root = root_fixture("configured-clients");
+    let indexed = analyze_project_indexed(&root, None, &[]).unwrap();
+    let report = indexed.report();
+    assert_eq!(report.diagnostics.len(), 1);
+    assert_eq!(report.diagnostics[0].file, "src/unknown.ts");
+    assert_eq!(report.diagnostics[0].line, 2);
+    assert_eq!(indexed.edge_view(&[], None), report.edges);
+    let roots = ["api/items.ts".to_owned()];
+    let both = indexed.related(&roots, RelatedDirection::Both);
+    assert_eq!(both, related(report, &roots, RelatedDirection::Both));
+    let mut sites = Vec::new();
+    for edge in report
+        .edges
+        .iter()
+        .filter(|edge| edge.kind == EdgeKind::ClientCall)
+    {
+        assert_eq!(edge.to, "/items/*");
+        assert!(!edge.calls.is_empty());
+        for call in &edge.calls {
+            sites.push((
+                edge.from.as_str(),
+                call.line,
+                call.method.as_str(),
+                call.path.as_str(),
+            ));
+        }
+    }
+    assert_eq!(
+        &sites[..2],
+        &[
+            ("src/page.tsx", 3, "POST", "/items/7"),
+            ("src/page.tsx", 4, "POST", "/items/8")
+        ]
+    );
+    assert_eq!(sites.len(), 4);
+    assert_eq!(sites[2].0, "src/use-item.ts");
+    assert_eq!(sites[2].2, "GET");
+    assert_eq!(sites[2].3, "/items/*");
+    assert_eq!(
+        sites[3],
+        ("src/verbs.ts", 3, "unknown", "/items/42?view=card")
+    );
+    let contracts = analyze_contracts(&root, None, report, &[]).unwrap();
+    assert!(contracts
+        .client_refs
+        .iter()
+        .any(|site| site.file == "src/verbs.ts"
+            && site.line == 3
+            && site.query_params == ["view"]));
+    assert!(both
+        .iter()
+        .any(|e| e.to == "src/page.tsx" && e.calls.len() == 2));
 }

@@ -159,6 +159,14 @@ or contributes a name to paths output.
   keeps methods whose names appear in that file's lexical facts uncertain
   (`uncertain: true`, `reason: "go-interface"`). A method named `Less` alone
   is insufficient.
+- C# and Swift declarations can have zero importers and still be unsafe to
+  delete. A possible reference in the declaring file (`same-file`), a C#
+  override invoked through a base type (`csharp-override`), or a stored
+  instance property on a Swift type declaring `Codable`, `Encodable` or
+  `Decodable` (`swift-codable`) makes an otherwise dead result uncertain.
+  A matching identifier may refer to a different binding, and custom coding
+  logic can omit a field. Static and computed properties do not qualify
+  for the serialization reason.
 - A bound C# extension call counts its file (`importerCount`) once for the
   method and the declaring static class (`csharp-extension`) only for
   primitive receiver and argument types (`string`, `int`, `bool`, or `char`),

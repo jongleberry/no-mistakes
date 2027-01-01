@@ -76,3 +76,28 @@ pub(super) fn has_modifier(node: Node<'_>, source: &str, expected: &str) -> bool
         .any(|child| child.kind() == "modifier" && &source[child.byte_range()] == expected);
     found
 }
+
+// A member access also stores its selected identifier in the name field.
+pub(super) fn possible_use(node: Node<'_>) -> bool {
+    node.kind() == "identifier"
+        && node.parent().is_some_and(|parent| {
+            parent.child_by_field_name("name") != Some(node)
+                || parent.kind() == "member_access_expression"
+        })
+}
+
+impl super::Visibility {
+    pub(super) fn retain_local_uses(
+        &mut self,
+        records: &super::DeclarationRecords,
+        uses: &crate::fx::FxHashSet<&str>,
+    ) {
+        self.local_uses.extend(
+            records
+                .keys()
+                .map(|(name, _)| name)
+                .filter(|name| uses.contains(name.as_str()))
+                .cloned(),
+        );
+    }
+}

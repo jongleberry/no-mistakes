@@ -2,6 +2,7 @@
 //! the Swift frontend already parsed for each file.
 pub mod calls;
 mod helpers;
+mod retention;
 mod refs;
 mod scope;
 
@@ -48,6 +49,8 @@ pub struct SwiftTypeAlias {
 
 #[derive(Clone, Debug, Default)]
 pub struct SwiftExportFacts {
+    pub(crate) serialized: BTreeSet<String>,
+    pub(crate) local_uses: BTreeSet<String>,
     pub imports: Vec<SwiftImport>,
     pub decls: Vec<SwiftDecl>,
     pub typealiases: Vec<SwiftTypeAlias>,
@@ -135,6 +138,7 @@ impl Collector<'_> {
         if Some(node.id()) == skip_id {
             return;
         }
+        self.out.record_possible_use(node, self.src);
         let scoped = is_scope(node.kind());
         if scoped {
             self.scopes.push(collect_binders(node, self.src));

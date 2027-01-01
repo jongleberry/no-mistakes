@@ -198,3 +198,27 @@ fn go_test_partial_sort_wrapper_keeps_only_embedded_sort_method() {
         assert_dead(row(&spare, name));
     }
 }
+
+#[test]
+fn native_implicit_and_local_uses_keep_zero_importers() {
+    let root = root().with_file_name("native-uses");
+    let cs = report(&root, "Harbor.cs", &[]);
+    let swift = report(&root, "Sources/Harbor/Tide.swift", &[]);
+    for (rows, name, reason) in [
+        (&cs, "ToString", "csharp-override"),
+        (&cs, "Signal", "same-file"),
+        (&cs, "Buoy", "same-file"),
+        (&swift, "Tide", "same-file"),
+        (&swift, "doubled", "same-file"),
+        (&swift, "depth", "swift-codable"),
+        (&swift, "phase", "swift-codable"),
+    ] {
+        let result = row(rows, name);
+        assert_eq!(result.reason, Some(reason), "{name}");
+        assert!(result.uncertain && !result.referenced, "{name}");
+        assert_eq!(result.importer_count, 0);
+    }
+    assert_dead(row(&cs, "Spare"));
+    assert_dead(row(&swift, "spare"));
+    assert_dead(row(&swift, "preview"));
+}

@@ -162,6 +162,10 @@ or contributes a name to paths output.
   keeps methods whose names appear in that file's lexical facts uncertain
   (`uncertain: true`, `reason: "go-interface"`). A method named `Less` alone
   is insufficient.
+- When `uncertain` is true with zero importers, inspect the declaring file
+  for C# or Swift reads (`same-file`), the virtual dispatch contract
+  (`csharp-override`), or Swift encoding and decoding (`swift-codable`).
+  Check custom coding keys and implementations before removing a field.
 - A bound C# extension call counts its file (`importerCount`) once for the
   method and the declaring static class (`csharp-extension`) only for
   primitive receiver and argument types (`string`, `int`, `bool`, or `char`),

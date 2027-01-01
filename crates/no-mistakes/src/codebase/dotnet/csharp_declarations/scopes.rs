@@ -8,6 +8,8 @@ type Owners = BTreeMap<String, BTreeSet<usize>>;
 /// the enclosing partial types and the private names they can see.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Visibility {
+    pub(crate) overrides: BTreeSet<String>,
+    pub(crate) local_uses: BTreeSet<String>,
     // The walk visits a container before its children. Share its qualified
     // identity across all private declarations using its source offset.
     pub(crate) parts: BTreeMap<usize, String>,

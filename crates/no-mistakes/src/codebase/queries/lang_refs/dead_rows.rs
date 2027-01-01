@@ -105,6 +105,13 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> Result<DeadExportRows
             } else {
                 (None, false)
             };
+            let (reason, possible) =
+                if users.is_empty() && reason.is_none() && declared.contains(&name) {
+                    let hint = native_hint(view, &name);
+                    (hint, hint.is_some())
+                } else {
+                    (reason, possible)
+                };
             let more = unread.add(&view.abs_file, &name, &users);
             DeadExportRow {
                 referenced: !users.is_empty(),
@@ -141,4 +148,25 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> Result<DeadExportRows
         rows,
         diagnostics,
     })
+}
+
+// Same-file syntax and implicit dispatch cannot identify an importing file.
+fn native_hint(view: &view::View, name: &str) -> Option<&'static str> {
+    match &view.facts {
+        view::Facts::Dotnet(facts) => {
+            let visibility = &facts.files.get(&view.abs_file)?.visibility;
+            if visibility.overrides.contains(name) {
+                return Some("csharp-override");
+            }
+            visibility.local_uses.contains(name).then_some("same-file")
+        }
+        view::Facts::Swift(facts) => {
+            let exports = &facts.files.get(&view.abs_file)?.exports;
+            if exports.serialized.contains(name) {
+                return Some("swift-codable");
+            }
+            exports.local_uses.contains(name).then_some("same-file")
+        }
+        _ => None,
+    }
 }

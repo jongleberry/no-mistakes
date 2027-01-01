@@ -107,7 +107,10 @@ export type DeadExportReason =
   | "angular-server"
   | "go-interface"
   | "go-test"
-  | "csharp-extension";
+  | "csharp-extension"
+  | "csharp-override"
+  | "swift-codable"
+  | "same-file";
 
 export interface DeadExportResult {
   name: string;

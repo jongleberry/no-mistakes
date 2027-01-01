@@ -74,68 +74,9 @@ pub(crate) fn binding_queue_library<R: ImportResolverFacade>(
         .map(|receiver| receiver.library)
 }
 
-// An unreadable relative import or configured factory can still hide a Broadcast.
-fn plausible<R: ImportResolverFacade>(
-    facts: &HashMap<PathBuf, FileFacts>,
-    resolver: &R,
-    remapper: &dyn crate::PathRemapper,
-    path: &Path,
-    binding: &ProducerBinding,
-) -> bool {
-    use crate::export_origin::{follow_export_candidates, ExportEnd, FollowKind};
-    let file = &facts[path];
-    let name = match binding {
-        ProducerBinding::Named(name) => name,
-        ProducerBinding::Local(at) if file.broadcast_types.contains(at) => return true,
-        ProducerBinding::Local(at) if file.publish_results.contains_key(at) => {
-            return possible_result(facts, resolver, remapper, path, *at, false);
-        }
-        ProducerBinding::Local(at) => match file.queue_declarations.get(at) {
-            Some(LocalQueue::ImportedQueue(name)) => name,
-            Some(_) => return true,
-            None => return file.unnamed_factory_queues.contains_key(at),
-        },
-        _ => return false,
-    };
-    let Some((source, imported)) = crate::export_origin::imported_binding(file, name) else {
-        return false;
-    };
-    let Some(target) = resolver
-        .resolve(source, path)
-        .and_then(|file| remapper.remap(&file))
-    else {
-        return source.starts_with("./") || source.starts_with("../");
-    };
-    let followed = follow_export_candidates(
-        facts,
-        resolver,
-        remapper,
-        &target,
-        imported,
-        FollowKind::Value,
-    );
-    match followed.followed.end {
-        Some(ExportEnd::Origin(origin)) => {
-            let file = &facts[&origin.file];
-            file.publishers
-                .exports
-                .get(&origin.binding)
-                .is_some_and(|id| file.broadcast_types.contains(id))
-                || file
-                    .queue_binding_declarations
-                    .contains_key(&origin.binding)
-                || file
-                    .exported_publish_results
-                    .get(&origin.binding)
-                    .is_some_and(|&(at, part)| {
-                        possible_result(facts, resolver, remapper, &origin.file, at, part)
-                    })
-        }
-        Some(ExportEnd::NoFacts { .. }) => true,
-        None => followed.unresolved,
-    }
-}
-
+#[path = "publisher.rs"]
+mod publisher;
+use publisher::plausible;
 pub(super) fn sites<'a, R: ImportResolverFacade>(
     facts: &'a HashMap<PathBuf, FileFacts>,
     resolver: &'a R,
@@ -143,11 +84,17 @@ pub(super) fn sites<'a, R: ImportResolverFacade>(
     path: &'a Path,
     file: &'a FileFacts,
 ) -> impl Iterator<Item = (&'a ProducerSite, Option<QueueLibrary>, &'a ProducerBinding)> + 'a {
+    // Multiple publish calls on one receiver share the same value-flow walk.
+    let mut publishers = HashMap::new();
     file.producers.iter().filter_map(move |site| {
         let receiver = binding_receiver(facts, resolver, remapper, path, file, &site.binding);
         if site.broadcast_publish
             && !receiver.as_ref().map_or_else(
-                || plausible(facts, resolver, remapper, path, &site.binding),
+                || {
+                    *publishers.entry(&site.binding).or_insert_with(|| {
+                        plausible(facts, resolver, remapper, path, &site.binding)
+                    })
+                },
                 |found| found.broadcast,
             )
         {
@@ -172,29 +119,4 @@ pub(super) fn sites<'a, R: ImportResolverFacade>(
         };
         Some((site, library, binding))
     })
-}
-
-fn possible_result<R: ImportResolverFacade>(
-    facts: &HashMap<PathBuf, FileFacts>,
-    resolver: &R,
-    remapper: &dyn crate::PathRemapper,
-    path: &Path,
-    at: u32,
-    destructured: bool,
-) -> bool {
-    let file = &facts[path];
-    let (source, export) = &file.publish_results[&at];
-    let Some(source) = source else {
-        // A factory returning a container need not return a Broadcast itself.
-        return destructured || file.broadcast_factories.contains(export);
-    };
-    crate::publishers::possible_imported_result(
-        facts,
-        resolver,
-        remapper,
-        path,
-        source,
-        export,
-        destructured,
-    )
 }

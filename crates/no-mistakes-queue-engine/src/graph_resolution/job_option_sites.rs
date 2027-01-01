@@ -57,6 +57,9 @@ pub(crate) fn resolve_job_option_sites<R: ImportResolverFacade>(
                 gaps.push((path.clone(), *line));
             }
         }
+        if file.job_option_sites.is_empty() {
+            continue;
+        }
         let local = local_queues(path, file, queue_defs, definitions, resolver, remapper);
         for (index, site) in file.job_option_sites.iter().enumerate() {
             if let Some(resolved) = ctx.resolve_site(path, file, site, &local) {

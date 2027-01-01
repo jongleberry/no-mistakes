@@ -1,5 +1,4 @@
-//! A publisher may flow through multiple bindings and factory returns. Propagate
-//! possibility monotonically, without inventing a stream name for those paths.
+//! Trace only dependencies reachable from a publish receiver.
 use crate::extract_model::{FileFacts, LocalQueue, QueueLibrary};
 use crate::{ExportEnd, FollowKind, PathRemapper};
 use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
@@ -27,59 +26,81 @@ impl<R: ImportResolverFacade> Project<'_, R> {
             .resolve(source, path)
             .and_then(|p| self.remapper.remap(&p))
     }
+}
 
-    fn imported(
-        &self,
-        path: &Path,
-        source: &str,
-        name: &str,
-        call: bool,
-        destructured: bool,
-    ) -> bool {
-        let Some(target) = self.target(path, source) else {
-            return source.starts_with('.') || self.resolver.matches_paths_alias(source, path);
-        };
-        let result = crate::export_origin::follow_export_candidates(
-            self.files,
-            self.resolver,
-            self.remapper,
-            &target,
-            name,
-            FollowKind::Value,
-        );
-        destructured
-            || result.unresolved
-            || !result.unread.is_empty()
-            || matches!(result.followed.end, Some(ExportEnd::NoFacts { .. }))
-            || result.candidates.iter().any(|o| {
-                let file = &self.files[&o.file];
-                if call {
-                    file.broadcast_factories.contains(&o.binding)
-                } else {
-                    file.publishers
-                        .exports
-                        .get(&o.binding)
-                        .is_some_and(|id| file.broadcast_types.contains(id))
-                }
-            })
-    }
-
-    fn possible(&self, path: &Path, value: &Source) -> bool {
-        let file = &self.files[path];
-        match value {
-            Source::Broadcast | Source::Unknown => true,
+pub(crate) fn possible<R: ImportResolverFacade>(
+    files: &HashMap<PathBuf, FileFacts>,
+    resolver: &R,
+    remapper: &dyn PathRemapper,
+    path: &Path,
+    root: Source,
+) -> bool {
+    let project = Project {
+        files,
+        resolver,
+        remapper,
+    };
+    let mut pending = vec![(path.to_owned(), root)];
+    let mut seen = std::collections::HashSet::new();
+    while let Some(item) = pending.pop() {
+        if !seen.insert(item.clone()) {
+            continue;
+        }
+        let (path, value) = item;
+        let file = &files[&path];
+        let values = match value {
+            Source::Broadcast | Source::Unknown => return true,
             Source::Binding(id) => {
-                file.broadcast_types.contains(id) || file.broadcast_declarations.contains(id)
+                if file.broadcast_types.contains(&id) || file.broadcast_declarations.contains(&id) {
+                    return true;
+                }
+                file.publishers.values.get(&id)
             }
-            Source::Factory(name) => file.broadcast_factories.contains(name),
+            Source::Factory(name) => file.publishers.returns.get(&name),
             Source::Constructor(import) => {
-                self.constructor(path, import, "Broadcast").unwrap_or(true)
+                if project.constructor(&path, &import, "Broadcast") != Some(false) {
+                    return true;
+                }
+                continue;
             }
             Source::Imported((source, name), call) => {
-                self.imported(path, source, name, *call, false)
+                let Some(target) = project.target(&path, &source) else {
+                    if source.starts_with('.') || resolver.matches_paths_alias(&source, &path) {
+                        return true;
+                    }
+                    continue;
+                };
+                let result = crate::export_origin::follow_export_candidates(
+                    files,
+                    resolver,
+                    remapper,
+                    &target,
+                    &name,
+                    FollowKind::Value,
+                );
+                if result.unresolved
+                    || !result.unread.is_empty()
+                    || matches!(result.followed.end, Some(ExportEnd::NoFacts { .. }))
+                {
+                    return true;
+                }
+                for origin in result.candidates {
+                    if call {
+                        pending.push((origin.file, Source::Factory(origin.binding)));
+                    } else if let Some(id) =
+                        files[&origin.file].publishers.exports.get(&origin.binding)
+                    {
+                        pending.push((origin.file, Source::Binding(*id)));
+                    }
+                }
+                continue;
             }
+        };
+        if let Some(values) = values {
+            pending.extend(values.iter().cloned().map(|v| (path.clone(), v)));
         }
     }
+    false
 }
 
 pub(crate) fn resolve<R: ImportResolverFacade>(
@@ -87,6 +108,17 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
     resolver: &R,
     remapper: &dyn PathRemapper,
 ) {
+    // Only a package re-export can make a local constructor a Glide class.
+    if !facts.values().any(|file| {
+        let glide = |source: &str, name: &str| {
+            source == "glide-mq" && matches!(name, "Broadcast" | "BroadcastWorker")
+        };
+        file.export_from.values().any(|(s, n)| glide(s, n))
+            || file.star_exports.iter().any(|s| s == "glide-mq")
+            || file.imports.iter().any(|i| glide(&i.source, &i.imported))
+    }) {
+        return;
+    }
     let project = Project {
         files: facts,
         resolver,
@@ -133,65 +165,4 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
     for (path, worker) in workers {
         facts.get_mut(&path).unwrap().workers.push(worker);
     }
-    if !facts
-        .values()
-        .any(|file| file.producers.iter().any(|p| p.broadcast_publish))
-    {
-        return;
-    }
-    loop {
-        let project = Project {
-            files: facts,
-            resolver,
-            remapper,
-        };
-        let mut bindings = Vec::new();
-        let mut functions = Vec::new();
-        for (path, file) in facts.iter() {
-            for (id, values) in &file.publishers.values {
-                if !file.broadcast_types.contains(id)
-                    && values.iter().any(|v| project.possible(path, v))
-                {
-                    bindings.push((path.clone(), *id));
-                }
-            }
-            for (name, values) in &file.publishers.returns {
-                if !file.broadcast_factories.contains(name)
-                    && values.iter().any(|v| project.possible(path, v))
-                {
-                    functions.push((path.clone(), name.clone()));
-                }
-            }
-        }
-        if bindings.is_empty() && functions.is_empty() {
-            break;
-        }
-        for (path, id) in bindings {
-            facts.get_mut(&path).unwrap().broadcast_types.insert(id);
-        }
-        for (path, name) in functions {
-            facts
-                .get_mut(&path)
-                .unwrap()
-                .broadcast_factories
-                .insert(name);
-        }
-    }
-}
-
-pub(crate) fn possible_imported_result<R: ImportResolverFacade>(
-    files: &HashMap<PathBuf, FileFacts>,
-    resolver: &R,
-    remapper: &dyn PathRemapper,
-    path: &Path,
-    source: &str,
-    export: &str,
-    destructured: bool,
-) -> bool {
-    Project {
-        files,
-        resolver,
-        remapper,
-    }
-    .imported(path, source, export, true, destructured)
 }

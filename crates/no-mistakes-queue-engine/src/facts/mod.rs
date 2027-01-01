@@ -68,7 +68,6 @@ pub struct FileData {
     pub queue_binding_declarations: HashMap<String, u32>,
     pub queue_declarations: HashMap<u32, LocalQueue>,
     pub(crate) broadcast_types: no_mistakes_ts_facts::fx::FxHashSet<u32>,
-    pub(crate) broadcast_factories: HashSet<String>,
     pub(crate) publishers: crate::publishers::Evidence,
     /// Module value to the initializer whose factory must be checked at a publish site.
     /// Call position and whether the export selects part of the return value.

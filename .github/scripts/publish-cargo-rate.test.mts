@@ -68,10 +68,31 @@ test("existing names keep their dependency batches without any rate wait or extr
   assert.deepEqual(reads, [...names, "seed"]);
 });
 
-test("a release with only existing names still returns a Cargo failure immediately", () => {
-  const { result, sleeps, batches } = simulate({
+test("a rate limit on existing names waits and publishes only the crates still missing", () => {
+  const { result, sleeps, batches, accepted } = simulate({
+    existing: names,
+    published: ["seed"],
+    failures: [{ message: fixture.updateLimited, accepted: names.slice(1, -1) }],
+  });
+  assert.equal(result.exitCode, 0);
+  assert.deepEqual(sleeps, [120_000]);
+  assert.deepEqual(batches[1], { elapsed: 120_000, batch: [names.at(-1)] });
+  assert.equal(accepted.size, names.length);
+});
+
+test("a rate limit on existing names without a retry time waits one minute", () => {
+  const { result, sleeps } = simulate({
     existing: names,
     failures: [{ message: fixture.limited }],
+  });
+  assert.equal(result.exitCode, 0);
+  assert.deepEqual(sleeps, [60_000]);
+});
+
+test("a release with only existing names returns any other Cargo failure immediately", () => {
+  const { result, sleeps, batches } = simulate({
+    existing: names,
+    failures: [{ message: "error: failed to verify the package" }],
   });
   assert.equal(result.exitCode, 101);
   assert.deepEqual(sleeps, []);

@@ -115,3 +115,21 @@ async function earlyReturn() {
   return;
   await count();
 }
+
+new Session(async (connection) => {
+  await list(connection);
+  await page(connection);
+  await count(connection);
+});
+
+async function uncertain(id) {
+  await list();
+  await page();
+  return { ...extras, rows: await count(id) };
+}
+
+async function destructured() {
+  await list();
+  const { rows } = await page();
+  await count(rows);
+}

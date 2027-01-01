@@ -19,7 +19,9 @@ function safeArgument(expression, context, handles) {
       return (
         def.name.type === "Identifier" &&
         def.node.params.includes(def.name) &&
-        unwrapTransparentParent(def.node).parent.type !== "CallExpression" &&
+        !["CallExpression", "NewExpression"].includes(
+          unwrapTransparentParent(def.node).parent.type,
+        ) &&
         !variable.references.some((ref) => ref.isWrite())
       );
     }
@@ -104,7 +106,9 @@ function checkReads(statements, context, ignored, report) {
         } else finish();
       }
     } else if (node?.type === "ArrayExpression") {
-      for (const item of node.elements) returned(item, statement);
+      for (const item of node.elements) {
+        if (item) returned(item, statement);
+      }
     } else if (!plainValue(node, context)) {
       read(node, statement);
     }

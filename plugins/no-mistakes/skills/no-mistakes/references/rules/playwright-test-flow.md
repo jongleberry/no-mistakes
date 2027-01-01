@@ -361,8 +361,8 @@ evaluate the body without capturing suite-local state.
   its properties are unknown, not their defaults.
 
 These stay `incomplete`: a namespace or object member (`nav.open(page)`), a
-wrapped function (`retry(async (page) => {})`), a function declared inside a
-`describe` or a test, a generator, a destructured rest parameter or an
+wrapped function (`retry(async (page) => {})`), a nested function that captures
+suite-local state or is reassigned, a generator, a destructured rest parameter or an
 unresolved spread argument, a reassigned parameter, a
 parameter default that is not a literal, a body with `let`, destructuring with
 rest or nesting, or a

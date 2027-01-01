@@ -107,6 +107,10 @@ impl Candidates {
                         || !bindings.identifier_chain(receiver, &links)
                     {
                         links.clear();
+                    } else {
+                        // We parse this first use as part of the base itself.
+                        // Only a later append can extend its final identifier.
+                        self.continued.extended.remove(&base.quasi.span.start);
                     }
                     return Some((base, links));
                 }

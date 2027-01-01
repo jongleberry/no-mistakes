@@ -405,7 +405,10 @@ fn memoized_fragment_fanout_and_empty_string_binds_behave_accurately() {
     let units = super::super::units::collect(
         &parsed.program,
         &source,
-        &tags,
+        &TemplateRelationOptions {
+            tags: tags.into(),
+            ..Default::default()
+        },
         None,
         &call_starts,
         &mut unresolved,

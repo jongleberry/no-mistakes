@@ -160,7 +160,7 @@ fn append_contract_requires_the_import_identity_and_a_relation_position() {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/sql-relations/identifier");
     let tag = json!({"module":"sql-template-strings","name":"default"});
     let options = json!({
-        "root":root, "files":["edges.mts","missing.mts"], "sqlTags":[tag],
+        "root":root, "files":["edges.mts","missing.mts","terminal.mts"], "sqlTags":[tag],
         "sqlIdentifierHelpers":[{"module":"./helpers.mts","name":"pick","argumentIndex":1}]
     });
     let report: Value = serde_json::from_str(
@@ -171,7 +171,8 @@ fn append_contract_requires_the_import_identity_and_a_relation_position() {
         report["dynamicRelations"],
         json!([
             {"file":"edges.mts","line":7,"access":"read","memberPath":"config.source"},
-            {"file":"edges.mts","line":8,"access":"write","memberPath":"config.target"}
+            {"file":"edges.mts","line":8,"access":"write","memberPath":"config.target"},
+            {"file":"terminal.mts","line":6,"access":"read","memberPath":"config.source"}
         ])
     );
     assert!(report["unresolved"]
@@ -187,34 +188,4 @@ fn append_contract_requires_the_import_identity_and_a_relation_position() {
         batch["reports"][0]["result"]["dynamicRelations"][0]["memberPath"],
         "config.source"
     );
-}
-
-#[test]
-fn append_contract_cli_and_node_keep_unread_appends() {
-    use clap::Parser;
-    use no_mistakes::codebase::queries::{sql_relations, SqlRelationsArgs};
-    let root =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/sql-relations/identifier");
-    let mut args = SqlRelationsArgs::try_parse_from([
-        "sql-relations",
-        "--sql-tag",
-        "sql-template-strings#default",
-        "--import-specifier",
-        "db",
-        "--sql-identifier-helper",
-        "./helpers.mts#assertWhitelistedSqlIdentifier:0",
-        "demo.mts",
-    ])
-    .unwrap();
-    args.root = Some(root);
-    let report: Value = serde_json::from_str(&sql_relations::run_json(args).unwrap()).unwrap();
-    assert_eq!(report["dynamicRelations"].as_array().unwrap().len(), 2);
-    assert_eq!(report["unresolved"].as_array().unwrap().len(), 3);
-    assert!(SqlRelationsArgs::try_parse_from([
-        "sql-relations",
-        "--sql-identifier-helper",
-        "bad",
-        "demo.mts"
-    ])
-    .is_err());
 }

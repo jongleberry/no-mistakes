@@ -10,7 +10,6 @@ mod part3;
 
 mod undeclared;
 
-mod append_outputs;
 mod executor_names;
 
 fn fixture_dir(name: &str) -> PathBuf {

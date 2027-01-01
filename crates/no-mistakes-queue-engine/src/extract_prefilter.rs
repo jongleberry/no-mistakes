@@ -48,7 +48,9 @@ pub fn source_may_have_queue_facts(
         b"RateLimitError",
         b"export *",
     ];
-    crate::enqueue_wrapper::returned::candidate(source)
+    // Both aggregate check and Playwright seed callers before following
+    // imports. A sender can take any argument, including none.
+    (contains_bytes(haystack, b"import") && haystack.contains(&b'('))
         || commonjs_barrel_candidate(source)
         || STATIC_NEEDLES
             .iter()

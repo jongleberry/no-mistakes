@@ -134,13 +134,16 @@ fn record<'a>(
         return;
     };
     let references = scope.get_resolved_reference_ids(symbol).len();
+    let tokens = super::context::tokens(v, inner, call);
     let returned = &mut v.facts.returned;
     returned.definitions.insert(
         id.span.start,
         Factory {
             queue,
             job,
-            options: call.arguments.len() > 2,
+            tokens,
+            options: Default::default(),
+            checks: Vec::new(),
             coverage: super::coverage::Coverage::new(references),
         },
     );

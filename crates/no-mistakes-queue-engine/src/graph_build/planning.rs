@@ -24,7 +24,7 @@ pub fn visit_jobs(
             let site = &producer.site;
             in_scope(crate::QueueSide::Enqueues, &site.file)
                 && site.job.as_ref().is_some_and(|job| {
-                    facts[&site.file].returned.resolved.contains(&(
+                    facts[&site.file].returned.resolved.contains_key(&(
                         site.line,
                         site.binding.clone(),
                         job.clone(),

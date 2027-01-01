@@ -1,7 +1,7 @@
 use super::{Field, HashMap, Name, ProducerBinding, Reference};
 use crate::extract_model::{
     wrapper::{Queue, WrapperSite},
-    FileFacts, JobOptionEvidence,
+    FileFacts,
 };
 use crate::factory_resolve::follow::{lookup_export, Want};
 use crate::{follow_export, ExportEnd, FollowKind, PathRemapper};
@@ -51,6 +51,7 @@ pub(in crate::enqueue_wrapper) fn target<R: ImportResolverFacade>(
     let factory = definition.returned.definitions.get(&key)?;
 
     let fallback = |field: &Field| call.closed && !call.properties.contains_key(&field.key);
+    let mut library = None;
     let queue = if fallback(&factory.queue) {
         factory
             .queue
@@ -61,6 +62,9 @@ pub(in crate::enqueue_wrapper) fn target<R: ImportResolverFacade>(
                 if owner == path {
                     return Some(binding);
                 }
+                library = crate::graph_resolution::binding_queue_library(
+                    files, resolver, remapper, &owner, definition, &binding,
+                );
                 let name = super::senders::queue_name(files, resolver, remapper, &owner, &binding);
                 name.map(ProducerBinding::QueueName)
             })
@@ -100,7 +104,9 @@ pub(in crate::enqueue_wrapper) fn target<R: ImportResolverFacade>(
     if job.is_none() {
         queue = Queue::Unknown;
     }
-    let wrapper = WrapperSite {
+    let mut wrapper = WrapperSite {
+        library,
+        tokens: factory.tokens.clone(),
         target: crate::extract_model::wrapper::Target { queue, job },
         options: crate::extract_model::JobOptionSite {
             line: call.line,
@@ -111,23 +117,24 @@ pub(in crate::enqueue_wrapper) fn target<R: ImportResolverFacade>(
             ambiguous_defaults: false,
             unnamed_queue: None,
             job: None,
-            evidence: if factory.options {
-                JobOptionEvidence::open()
-            } else {
-                JobOptionEvidence::default()
-            },
+            source: crate::facts::wrapper::OptionSource::Sender,
+            evidence: factory.options.clone(),
         },
-        checks: Vec::new(),
+        checks: factory.checks.clone(),
         worker_index: call.worker_index,
-        raw_job: factory.job.key.clone(),
-        priority: if factory.options {
-            crate::extract_model::EnqueuePriority::Dynamic
-        } else {
-            crate::extract_model::EnqueuePriority::Unprioritized
-        },
+        raw_job: factory
+            .coverage
+            .raw_job
+            .clone()
+            .unwrap_or_else(|| factory.job.key.clone()),
+        priority: factory
+            .coverage
+            .priority
+            .unwrap_or(crate::facts::EnqueuePriority::Dynamic),
         ordering_key: factory.coverage.ordering_key.clone(),
-        dedup: false,
-        current_case: call.current_case.clone(),
+        dedup: factory.coverage.dedup,
+        current_case: None,
     };
+    super::context::apply(&mut wrapper, call.context.as_deref());
     Some(wrapper)
 }

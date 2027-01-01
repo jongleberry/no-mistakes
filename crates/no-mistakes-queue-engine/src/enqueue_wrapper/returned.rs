@@ -8,6 +8,7 @@ use oxc_ast::ast::{CallExpression, Expression, ObjectPropertyKind};
 use std::collections::HashMap;
 
 mod body;
+mod context;
 mod coverage;
 mod field;
 pub(crate) use coverage::{finish as settle_bodies, hold};
@@ -19,13 +20,14 @@ pub(super) use link::target;
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Returned {
-    pub(crate) resolved: std::collections::HashSet<(usize, ProducerBinding, String)>,
+    pub(crate) resolved:
+        HashMap<(usize, ProducerBinding, String), Option<crate::facts::QueueLibrary>>,
     definitions: HashMap<u32, Factory>,
     exports: HashMap<String, u32>,
     bodies: HashMap<u32, u32>,
     pub(crate) type_only: std::collections::HashSet<String>,
     pub(super) enabled: bool,
-    pub(super) senders: senders::Senders,
+    pub(crate) senders: senders::Senders,
     pub(crate) calls: Vec<Invocation>,
 }
 
@@ -33,7 +35,9 @@ pub(crate) struct Returned {
 struct Factory {
     queue: Field,
     job: Field,
-    options: bool,
+    tokens: Vec<crate::facts::wrapper::Token>,
+    options: crate::facts::JobOptionEvidence,
+    checks: Vec<crate::facts::LocalCheck>,
     coverage: coverage::Coverage,
 }
 
@@ -55,7 +59,7 @@ pub(crate) struct Invocation {
     pub(super) export: Option<String>,
     line: usize,
     pub(crate) worker_index: Option<usize>,
-    current_case: Option<crate::dedup_case::DedupCase>,
+    context: Option<Box<context::Context>>,
     properties: HashMap<String, Value>,
     closed: bool,
 }
@@ -134,7 +138,7 @@ pub(super) fn capture<'a>(
         export: export.map(str::to_owned),
         line: crate::source::line_number(visitor.source, call.unwrap_or(factory).span.start),
         worker_index: None,
-        current_case: visitor.current_case.clone(),
+        context: call.and_then(|call| context::Context::read(visitor, call)),
         properties: HashMap::new(),
         closed: false,
     };
@@ -168,6 +172,22 @@ pub(super) fn capture<'a>(
 }
 
 impl Returned {
+    pub(crate) fn body_checks(&mut self, start: u32) -> &mut Vec<crate::facts::LocalCheck> {
+        &mut self
+            .definitions
+            .get_mut(&self.bodies[&start])
+            .expect("indexed factory")
+            .checks
+    }
+
+    pub(crate) fn body_options(
+        &mut self,
+    ) -> impl Iterator<Item = &mut crate::facts::JobOptionEvidence> {
+        self.definitions
+            .values_mut()
+            .map(|factory| &mut factory.options)
+    }
+
     pub(crate) fn is_body(&self, at: u32) -> bool {
         self.bodies.contains_key(&at)
     }

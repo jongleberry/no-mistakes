@@ -87,8 +87,11 @@ fn record<'a>(
     let wrapper = visitor.facts.enqueue_wrappers.len();
     let job_id = options::effective_property(visitor, layers, "jobId").expr();
     visitor.facts.enqueue_wrappers.push(WrapperSite {
+        library: None,
+        tokens: Vec::new(),
         target,
         options: JobOptionSite {
+            source: crate::facts::wrapper::OptionSource::Direct,
             line,
             binding: None,
             queue_name: None,

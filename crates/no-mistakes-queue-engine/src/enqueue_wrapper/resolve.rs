@@ -83,10 +83,31 @@ pub(super) fn publish(
     inferred: bool,
 ) {
     if inferred {
+        if wrapper.priority == crate::facts::EnqueuePriority::Dynamic {
+            file.policy_notes.push((
+                wrapper.options.line,
+                "mixed-priority was not judged because a returned sender has an unknown priority",
+                crate::types::DiagnosticKind::PolicyAbstention,
+            ));
+        }
+        if wrapper.worker_index.is_some()
+            && !wrapper.dedup
+            && wrapper
+                .tokens
+                .iter()
+                .any(|t| matches!(t, crate::facts::wrapper::Token::Unknown))
+        {
+            file.policy_notes.push((
+                wrapper.options.line,
+                "self-dedup-enqueue was not judged because a returned sender has an unknown deduplication key",
+                crate::types::DiagnosticKind::PolicyAbstention,
+            ));
+        }
         if let Some(name) = &job {
-            file.returned
-                .resolved
-                .insert((wrapper.options.line, binding.clone(), name.clone()));
+            file.returned.resolved.insert(
+                (wrapper.options.line, binding.clone(), name.clone()),
+                wrapper.library,
+            );
         }
     }
     file.producers.push(ProducerSite {
@@ -108,12 +129,12 @@ pub(super) fn publish(
     });
     wrapper.options.binding = Some(binding.clone());
     wrapper.options.job = job.clone();
-    // For inferred senders with a third argument the actual add site
-    // already owns the options. Do not judge an invented open copy.
-    if !inferred || !wrapper.options.evidence.open {
-        file.job_option_sites.push(wrapper.options);
-    }
+    let line = wrapper.options.line;
+    file.job_option_sites.push(wrapper.options);
     for mut check in wrapper.checks {
+        if inferred {
+            check.line = line;
+        }
         check.job = job.clone();
         file.job_id_sites.push((
             crate::extract_model::JobIdQueue::Named(binding.clone()),

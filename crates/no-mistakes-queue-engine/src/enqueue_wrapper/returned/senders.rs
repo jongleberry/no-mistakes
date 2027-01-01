@@ -12,7 +12,15 @@ use std::path::{Path, PathBuf};
 
 #[derive(Default, Clone, Debug)]
 pub(crate) struct Senders {
-    calls: Vec<(String, usize)>,
+    pub(crate) calls: Vec<Call>,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct Call {
+    local: String,
+    line: usize,
+    pub(crate) worker_index: Option<usize>,
+    context: Option<Box<super::context::Context>>,
 }
 
 pub(crate) fn note(v: &mut QueueVisitor<'_>, call: &CallExpression<'_>) -> bool {
@@ -23,10 +31,15 @@ pub(crate) fn note(v: &mut QueueVisitor<'_>, call: &CallExpression<'_>) -> bool 
     if !demand::imported(v, &call.callee) {
         return false;
     }
-    v.facts.returned.senders.calls.push((
-        local.to_owned(),
-        crate::source::line_number(v.source, call.span.start),
-    ));
+    v.workers
+        .own_imported_sender(v.facts.returned.senders.calls.len());
+    let context = super::context::Context::read(v, call);
+    v.facts.returned.senders.calls.push(Call {
+        local: local.to_owned(),
+        line: crate::source::line_number(v.source, call.span.start),
+        worker_index: None,
+        context,
+    });
     true
 }
 
@@ -87,11 +100,11 @@ pub(crate) fn publish<R: ImportResolverFacade>(
     }
     let mut pending = Vec::new();
     for (path, file) in files.iter() {
-        for (local, line) in &file.returned.senders.calls {
+        for call in &file.returned.senders.calls {
             let Some(import) = file
                 .imports
                 .iter()
-                .find(|i| &i.local == local && names.contains(i.imported.as_str()))
+                .find(|i| i.local == call.local && names.contains(i.imported.as_str()))
             else {
                 continue;
             };
@@ -119,7 +132,19 @@ pub(crate) fn publish<R: ImportResolverFacade>(
                 continue;
             };
             let mut wrapper = template.clone();
-            wrapper.options.line = *line;
+            wrapper.options.line = call.line;
+            wrapper.worker_index = call.worker_index;
+            super::context::apply(&mut wrapper, call.context.as_deref());
+            wrapper.library = wrapper.library.or_else(|| {
+                crate::graph_resolution::binding_queue_library(
+                    files,
+                    resolver,
+                    remapper,
+                    &origin.file,
+                    files.get(&origin.file)?,
+                    binding,
+                )
+            });
             let queue = queue_name(files, resolver, remapper, &origin.file, binding)
                 .map_or(ProducerBinding::Unknown, ProducerBinding::QueueName);
             pending.push((path.clone(), wrapper, queue, job.clone()));

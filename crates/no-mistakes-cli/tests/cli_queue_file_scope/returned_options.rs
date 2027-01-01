@@ -134,3 +134,138 @@ fn returned_options_expose_both_unmatched_jobs() {
     assert_eq!(findings[1]["job"], "resize");
     assert_eq!(check["diagnostics"], serde_json::json!([]));
 }
+
+#[test]
+fn returned_options_preserve_plain_literal_and_unknown_priority() {
+    let root = saved("returned-priorities");
+    let check = run(&root, &["queues", "check", "--include-diagnostics"]);
+    let findings = check["findings"].as_array().unwrap();
+    assert_eq!(findings.len(), 3, "{check}");
+    for job in ["cut", "blend", "print"] {
+        assert!(
+            findings
+                .iter()
+                .any(|f| f["kind"] == "mixed-priority" && f["job"] == job),
+            "{check}"
+        );
+    }
+    assert!(
+        check["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["line"] == 15 && d["message"].as_str().unwrap().contains("priority")),
+        "{check}"
+    );
+}
+
+#[test]
+fn returned_options_check_matches_queue_check_for_variable_argument() {
+    let root = saved("returned-scope");
+    let single = run(&root, &["queues", "check"]);
+    let all = run(&root, &["check"]);
+    assert_eq!(single.as_array().unwrap().len(), 1);
+    assert_eq!(single[0]["kind"], "unmatched-producer");
+    assert_eq!(single[0]["file"], "caller.ts");
+    assert_eq!(all["queues"].as_array().unwrap().len(), 1, "{all}");
+    for field in ["kind", "file", "line", "job", "message"] {
+        assert_eq!(single[0][field], all["queues"][0][field], "{field}");
+    }
+}
+
+#[test]
+fn returned_options_imported_senders_connect_their_enclosing_workers() {
+    let check = run(&saved("returned-cycle"), &["queues", "check"]);
+    assert_eq!(check.as_array().unwrap().len(), 1, "{check}");
+    assert_eq!(check[0]["kind"], "queue-cycle");
+    assert!(check[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("draft -> proof -> draft"));
+}
+
+#[test]
+fn returned_options_check_required_keys_even_with_a_priority() {
+    let check = run(&saved("returned-required"), &["queues", "check"]);
+    let missing: Vec<_> = check
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|f| f["kind"] == "missing-job-option")
+        .collect();
+    assert_eq!(missing.len(), 1, "{check}");
+    assert_eq!(missing[0]["job"], "fold");
+    assert_eq!(missing[0]["line"], 5);
+}
+
+#[test]
+fn returned_options_check_job_ids_and_active_job_reuse_at_invocation() {
+    let check = run(
+        &saved("returned-evidence"),
+        &["queues", "check", "--include-diagnostics"],
+    );
+    assert!(
+        check["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["line"] == 8
+                && d["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("self-dedup-enqueue")),
+        "{check}"
+    );
+    let findings = check["findings"].as_array().unwrap();
+    assert_eq!(findings.len(), 3, "{check}");
+    for (line, kind) in [
+        (3, "invalid-job-id"),
+        (5, "self-dedup-enqueue"),
+        (6, "self-dedup-enqueue"),
+    ] {
+        assert!(
+            findings
+                .iter()
+                .any(|f| f["line"] == line && f["kind"] == kind && f["file"] == "workers.ts"),
+            "{check}"
+        );
+    }
+}
+
+#[test]
+fn returned_options_respect_queue_defaults_static_spreads_and_open_options() {
+    let check = run(
+        &saved("returned-defaults"),
+        &["queues", "check", "--include-diagnostics"],
+    );
+    assert_eq!(check["findings"], serde_json::json!([]), "{check}");
+    assert!(
+        check["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["line"] == 10 && d["message"].as_str().unwrap().contains("job options")),
+        "{check}"
+    );
+}
+
+#[test]
+fn returned_options_seed_playwright_imported_sender_outside_the_route_closure() {
+    let root = saved("returned-scope");
+    let plan = run(
+        &root,
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            "factory.ts",
+            "--config",
+            "routes.yml",
+        ],
+    );
+    // Both construct.ts and caller.ts must be explicit inputs. Neither is
+    // imported by the route, and caller.ts only calls send(data).
+    assert_eq!(plan["inventory"]["sources"]["explicit_inputs"], 2, "{plan}");
+}

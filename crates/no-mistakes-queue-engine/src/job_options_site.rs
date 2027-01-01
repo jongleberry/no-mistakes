@@ -32,7 +32,15 @@ pub(super) fn push_site(
     job: Option<String>,
     evidence: JobOptionEvidence,
 ) {
+    use crate::facts::wrapper::OptionSource;
+    let source = if visitor.facts.returned.is_body(start) {
+        visitor.facts.returned.record_options(start, &evidence);
+        OptionSource::Body
+    } else {
+        OptionSource::Direct
+    };
     visitor.facts.job_option_sites.push(JobOptionSite {
+        source,
         line: line_number(visitor.source, start),
         binding,
         queue_name,
@@ -77,10 +85,7 @@ pub(super) fn note_add(
     call: &CallExpression<'_>,
     binding: Option<ProducerBinding>,
 ) {
-    let mut evidence = evidence_at(call, 2, &visitor.object_bindings);
-    // A returned sender has no fixed receiver here. Explicit retention
-    // still applies, but missing options may come from queue defaults.
-    evidence.open |= binding.is_none();
+    let evidence = evidence_at(call, 2, &visitor.object_bindings);
     let job = binding.as_ref().and_then(|_| job_at(visitor, call, 0));
     push_site(visitor, call.span.start, binding, None, job, evidence);
 }

@@ -10,6 +10,9 @@ pub(super) struct Coverage {
     pub(super) references: usize,
     uses: HashMap<u32, (usize, usize)>,
     body: Option<usize>,
+    pub(super) priority: Option<crate::facts::EnqueuePriority>,
+    pub(super) dedup: bool,
+    pub(super) raw_job: Option<String>,
     pub(super) ordering_key: Option<OrderingKey>,
 }
 
@@ -24,6 +27,20 @@ impl Coverage {
         self.references > 0
             && self.references == self.uses.len()
             && self.uses.values().all(|(seen, expected)| seen == expected)
+    }
+}
+
+impl super::Returned {
+    pub(crate) fn record_options(
+        &mut self,
+        start: u32,
+        evidence: &crate::facts::JobOptionEvidence,
+    ) {
+        let factory = self
+            .definitions
+            .get_mut(&self.bodies[&start])
+            .expect("indexed factory");
+        factory.options.clone_from(evidence);
     }
 }
 
@@ -91,9 +108,11 @@ pub(crate) fn finish(v: &mut QueueVisitor<'_>) {
             || v.facts.reexports.iter().any(|(_, local)| local == name)
             || v.facts.default_export_alias.as_ref() == Some(name);
         if let Some(index) = coverage.body {
-            coverage
-                .ordering_key
-                .clone_from(&v.facts.producers[index].ordering_key);
+            let site = &v.facts.producers[index];
+            coverage.priority = Some(site.priority);
+            coverage.dedup = site.self_dedup;
+            coverage.raw_job.clone_from(&site.raw_job);
+            coverage.ordering_key.clone_from(&site.ordering_key);
             if !exposed && coverage.complete() {
                 covered.insert(index);
             }

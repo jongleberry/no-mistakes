@@ -10,7 +10,9 @@ pub(super) fn seed_explicit_queue_route_inputs(
     server_route_projects: &super::scope_server_routes::ServerRouteProjects,
     backend_route_seed_globset: Option<&globset::GlobSet>,
 ) {
-    if !matches!(request.args.framework, Some(TestFramework::Playwright)) {
+    if !matches!(request.args.framework, Some(TestFramework::Playwright))
+        || !request.prepared_graph_config.plans_project_queues()
+    {
         return;
     }
     let roles = request.config.queue_factory_roles();

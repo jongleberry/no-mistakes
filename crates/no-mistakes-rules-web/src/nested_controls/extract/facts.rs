@@ -1,17 +1,21 @@
 //! What one parsed file contributes to the nesting check.
 
 use super::props::{Kind, Location, UnanalyzableReason};
+use super::Render;
 use no_mistakes_core::fx::{FxHashMap, FxHashSet};
 
 #[derive(Default)]
 pub(crate) struct FileControls {
     /// Nesting that the file proves or cannot prove on its own.
+    pub(crate) rendered: Vec<(usize, Item, super::props::Ancestor)>,
     pub(crate) locations: Vec<Location>,
     pub(crate) components: FxHashMap<String, Component>,
     /// Local binding to `(specifier, imported name)`; `*` is a namespace.
     pub(crate) imports: FxHashMap<String, (String, String)>,
     pub(crate) exports: FxHashMap<String, Export>,
-    /// `const A = memo(B)`: rendering `A` renders `B`.
+    /// A factory call cannot prove what the resulting component returns.
+    pub(crate) opaque: FxHashSet<String>,
+    /// `const A = memo(B)`: rendering `A` may render `B`.
     pub(crate) aliases: FxHashMap<String, String>,
     pub(crate) stars: Vec<String>,
     pub(crate) uses: Vec<Use>,
@@ -44,6 +48,8 @@ pub(crate) enum Export {
 /// Where one component renders its own `children`.
 #[derive(Default)]
 pub(crate) struct Component {
+    pub(crate) output: Option<Render>,
+    pub(crate) default: Option<Render>,
     pub(crate) control: Option<&'static str>,
     pub(crate) uncertain: bool,
     pub(crate) outside: bool,
@@ -68,7 +74,9 @@ pub(crate) struct Use {
     pub(crate) items: Vec<(usize, Item)>,
 }
 
+#[derive(Clone)]
 pub(crate) enum Item {
+    Rendered(Render, UnanalyzableReason),
     Control(&'static str),
     Unanalyzable(UnanalyzableReason),
 }
@@ -78,7 +86,9 @@ impl Item {
     pub(crate) fn inside(&self, outer: &'static str) -> Kind {
         match self {
             Self::Control(inner) => Kind::Nested { inner, outer },
-            Self::Unanalyzable(reason) => Kind::Unanalyzable(reason.clone()),
+            Self::Rendered(_, reason) | Self::Unanalyzable(reason) => {
+                Kind::Unanalyzable(reason.clone())
+            }
         }
     }
 
@@ -86,7 +96,9 @@ impl Item {
     pub(crate) fn possible(&self) -> Kind {
         match self {
             Self::Control(_) => Kind::Unanalyzable(UnanalyzableReason::UncertainPlacement),
-            Self::Unanalyzable(reason) => Kind::Unanalyzable(reason.clone()),
+            Self::Rendered(_, reason) | Self::Unanalyzable(reason) => {
+                Kind::Unanalyzable(reason.clone())
+            }
         }
     }
 }

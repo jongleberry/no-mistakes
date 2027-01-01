@@ -1,6 +1,6 @@
 //! The findings of one selected file.
 
-use super::extract::{FileControls, Kind, Location, UnanalyzableReason};
+use super::extract::{Ancestor, FileControls, Kind, Location, UnanalyzableReason};
 use super::link::{EscapeCause, Link, Slot};
 use super::RULE_ID;
 use anyhow::{Context, Result};
@@ -16,20 +16,27 @@ use std::path::{Path, PathBuf};
 /// What each JSX use in `file` passes into a component's control.
 fn used(link: &Link<'_>, path: &Path, file: &FileControls) -> Vec<Location> {
     let mut locations = Vec::new();
+    for (line, item, outer) in &file.rendered {
+        for item in link.expand(path, item, false) {
+            let kind = match outer {
+                Ancestor::Definite(tag) => item.inside(tag),
+                _ => item.possible(),
+            };
+            locations.push(Location { line: *line, kind });
+        }
+    }
     for found in file.uses.iter().filter(|found| !found.items.is_empty()) {
-        match link.slot(path, &found.target) {
-            Slot::Open => {}
-            Slot::Inside(outer) => {
-                locations.extend(found.items.iter().map(|(line, item)| Location {
-                    line: *line,
-                    kind: item.inside(outer),
-                }));
-            }
-            Slot::Possible => {
-                locations.extend(found.items.iter().map(|(line, item)| Location {
-                    line: *line,
-                    kind: item.possible(),
-                }));
+        let slot = link.slot(path, &found.target);
+        if matches!(slot, Slot::Open) {
+            continue;
+        }
+        for (line, item) in &found.items {
+            for item in link.expand(path, item, true) {
+                let kind = match slot {
+                    Slot::Inside(outer) => item.inside(outer),
+                    _ => item.possible(),
+                };
+                locations.push(Location { line: *line, kind });
             }
         }
     }

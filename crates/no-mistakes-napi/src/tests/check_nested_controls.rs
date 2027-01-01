@@ -17,8 +17,8 @@ fn check_json_reports_native_control_nesting() {
     let report: Value = serde_json::from_str(&output).unwrap();
     let findings = report["rules"].as_array().unwrap();
     let advisories = report["advisories"].as_array().unwrap();
-    assert_eq!(findings.len(), 8, "{report}");
-    assert_eq!(advisories.len(), 15, "{report}");
+    assert_eq!(findings.len(), 9, "{report}");
+    assert_eq!(advisories.len(), 14, "{report}");
     assert!(
         advisories
             .iter()
@@ -72,7 +72,7 @@ fn check_json_reports_native_control_nesting() {
             .iter()
             .filter(|finding| finding["target"] == "unanalyzable")
             .count(),
-        15,
+        14,
         "{reported}"
     );
     assert!(
@@ -119,7 +119,7 @@ fn rust_checks_native_control_nesting_from_supplied_files() {
     let files = no_mistakes::codebase::ts_source::discover_files(&root, &[]);
     let direct = nested_controls::check_with_files(&root, &config, &files).unwrap();
     let dispatched = run_filesystem_rules_with_config(&root, &config, &files).unwrap();
-    assert_eq!(direct.len(), 8);
+    assert_eq!(direct.len(), 9);
     assert_eq!(direct, dispatched);
 }
 

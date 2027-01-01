@@ -6,20 +6,24 @@ mod facts;
 mod lines;
 mod loads;
 mod module;
+mod native;
+mod parameters;
 mod props;
+mod render;
 mod uses;
+mod values;
 mod visit;
 
 use bindings::OwnChildren;
 use oxc_ast::ast::{Expression, JSXAttribute, JSXAttributeValue, JSXChild, JSXExpression, Program};
 use oxc_ast_visit::Visit;
 use oxc_semantic::{Scoping, Semantic, SemanticBuilder};
-use props::Ancestor;
 
-use no_mistakes_core::fx::FxHashSet;
+use no_mistakes_core::fx::{FxHashMap, FxHashSet};
 
 pub(crate) use facts::{Component, DynamicLoad, Export, FileControls, Item, Loaded, Target};
-pub(crate) use props::{Kind, Location, UnanalyzableReason};
+pub(crate) use props::{Ancestor, Kind, Location, UnanalyzableReason};
+pub(crate) use render::{Render, Supply};
 
 struct Owner<'p, 'a> {
     name: String,
@@ -28,6 +32,10 @@ struct Owner<'p, 'a> {
 
 struct Collector<'s, 'p, 'a> {
     scoping: &'s Scoping,
+    primitives: FxHashSet<oxc_semantic::SymbolId>,
+    arrays: FxHashSet<oxc_semantic::SymbolId>,
+    fields: FxHashMap<oxc_semantic::SymbolId, FxHashSet<String>>,
+    held: FxHashMap<oxc_semantic::SymbolId, Render>,
     ancestor: Option<Ancestor>,
     matches: Vec<(u32, Kind)>,
     facts: FileControls,
@@ -66,6 +74,10 @@ pub(super) fn collect(
     };
     let mut collector = Collector {
         scoping: semantic.scoping(),
+        primitives: FxHashSet::default(),
+        arrays: FxHashSet::default(),
+        fields: FxHashMap::default(),
+        held: FxHashMap::default(),
         ancestor: None,
         matches: Vec::new(),
         facts: FileControls::default(),
@@ -82,6 +94,7 @@ pub(super) fn collect(
             &mut collector.facts,
             &mut collector.followed,
         );
+        let body = definition.as_ref().map(|d| d.body);
         collector.owner = definition
             .filter(|found| {
                 found.name == "default" || found.name.starts_with(|c: char| c.is_uppercase())
@@ -91,6 +104,30 @@ pub(super) fn collect(
                 name: found.name,
             });
         collector.visit_statement(statement);
+        if let (Some(owner), Some(body)) = (&collector.owner, body) {
+            if collector
+                .scoping
+                .get_root_binding(owner.name.as_str().into())
+                .is_some_and(|id| {
+                    collector.scoping.symbol_is_mutated(id)
+                        || !collector.scoping.symbol_redeclarations(id).is_empty()
+                })
+            {
+                continue;
+            }
+            let output = collector.output(body);
+            let default = owner
+                .own
+                .default_children
+                .map(|(expr, _)| collector.render(expr, None));
+            let component = collector
+                .facts
+                .components
+                .entry(owner.name.clone())
+                .or_default();
+            component.output = Some(output);
+            component.default = default;
+        }
     }
     collector.finish(source)
 }
@@ -155,28 +192,5 @@ impl<'a> Collector<'_, '_, 'a> {
                 }
             }
         }
-    }
-
-    fn check_nested(
-        &mut self,
-        span_start: u32,
-        tag: Option<&str>,
-        control: Option<Ancestor>,
-        ancestor: Option<Ancestor>,
-    ) -> bool {
-        let Some(outer) = ancestor else {
-            return false;
-        };
-        let item = match control {
-            Some(Ancestor::Definite(inner)) => Item::Control(inner),
-            Some(_) => Item::Unanalyzable(UnanalyzableReason::UncertainHref),
-            None if !props::is_allowed_wrapper(tag) => {
-                let reason = UnanalyzableReason::WrapperTag(tag.map(str::to_owned));
-                Item::Unanalyzable(reason)
-            }
-            None => return false,
-        };
-        self.record(span_start, item, outer);
-        true
     }
 }

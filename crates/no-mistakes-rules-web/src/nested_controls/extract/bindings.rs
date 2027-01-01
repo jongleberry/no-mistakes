@@ -10,7 +10,7 @@ use oxc_span::GetSpan;
 #[derive(Clone, Copy)]
 pub(super) enum Body<'s, 'a> {
     Block(&'s oxc_ast::ast::FunctionBody<'a>),
-    Expression,
+    Expression(&'s Expression<'a>),
     Missing,
 }
 
@@ -108,8 +108,9 @@ impl<'p, 'a> OwnChildren<'p, 'a> {
         };
         let mut takes_children = false;
         for property in &object.properties {
-            if no_mistakes_core::ast::property_key_name(&property.key).as_deref()
-                != Some("children")
+            if property.key.as_expression().is_some()
+                || no_mistakes_core::ast::property_key_name(&property.key).as_deref()
+                    != Some("children")
             {
                 continue;
             }
@@ -137,8 +138,9 @@ impl<'p, 'a> OwnChildren<'p, 'a> {
         };
         let mut takes_children = false;
         for property in &object.properties {
-            if no_mistakes_core::ast::property_key_name(&property.key).as_deref()
-                != Some("children")
+            if property.key.as_expression().is_some()
+                || no_mistakes_core::ast::property_key_name(&property.key).as_deref()
+                    != Some("children")
             {
                 continue;
             }

@@ -16,19 +16,12 @@ impl<'a> Visit<'a> for Collector<'_, '_, 'a> {
         let ancestor = self.ancestor.take();
         let prev_wrapped = self.wrapped_in_control;
         let tag = props::tag_name(opening);
-        // SVG and MathML use a different native element namespace.
+        let reported_opening = ancestor.is_some_and(|outer| self.check_inner(element, outer));
         if matches!(tag, Some("svg" | "math")) {
             self.ancestor = ancestor;
             return;
         }
         let control = props::classify_control(tag, opening);
-        // An image with no child source cannot introduce a nested control.
-        // Keep walking its attributes for independent JSX expressions.
-        let childless_image = tag == Some("img")
-            && element.children.is_empty()
-            && matches!(props::children_prop(opening), ChildrenProp::Absent);
-        let reported_opening =
-            !childless_image && self.check_nested(opening.span.start, tag, control, ancestor);
         let used = self.component_use(opening, ancestor);
         let through = props::is_allowed_wrapper(tag)
             .then(|| props::next_ancestor(control, ancestor))
@@ -107,8 +100,33 @@ impl<'a> Visit<'a> for Collector<'_, '_, 'a> {
         }
     }
 
+    fn visit_formal_parameter(&mut self, param: &oxc_ast::ast::FormalParameter<'a>) {
+        self.parameter(param);
+        walk::walk_formal_parameter(self, param);
+    }
+
     fn visit_variable_declarator(&mut self, declarator: &VariableDeclarator<'a>) {
         self.record_require_declarator(declarator);
+        if let (oxc_ast::ast::BindingPattern::BindingIdentifier(id), Some(expr)) =
+            (&declarator.id, &declarator.init)
+        {
+            let sym = id.symbol_id();
+            if self.scoping.symbol_flags(sym).is_const_variable()
+                && self.scoping.symbol_redeclarations(sym).is_empty()
+            {
+                if self.primitive(expr, None) {
+                    self.primitives.insert(sym);
+                }
+                self.hold_jsx(sym, expr);
+                // Only one read: the array cannot have escaped before the map call.
+                if self.scoping.get_resolved_reference_ids(sym).len() == 1
+                    && !self.facts.exports.contains_key(id.name.as_str())
+                    && self.primitive_array(expr)
+                {
+                    self.arrays.insert(sym);
+                }
+            }
+        }
         let tracked = self.owner.as_ref().is_some_and(|owner| {
             matches!(&declarator.init, Some(Expression::Identifier(init))
                 if owner.own.props.is_some() && symbol(self.scoping, init) == owner.own.props)

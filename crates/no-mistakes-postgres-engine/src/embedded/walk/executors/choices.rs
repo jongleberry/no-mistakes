@@ -92,9 +92,7 @@ impl ScopeVisitor<'_> {
         reason: &'static str,
         absent_ok: bool,
     ) -> Option<Choice> {
-        let Some((start, mut path)) = self.parameter_path(object) else {
-            return None;
-        };
+        let (start, mut path) = self.parameter_path(object)?;
         path.push(key.to_owned());
         let Some(mut request) = self.scoped.parameters.requirement(start, path) else {
             return Some(Choice::known(Some(reason)));

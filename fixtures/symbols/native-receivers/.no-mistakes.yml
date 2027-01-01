@@ -3,5 +3,8 @@ tests:
     projects:
       kiln:
         project: Kiln/Kiln.csproj
+      checks:
+        project: Checks/Checks.csproj
+        test: true
   swift:
     packages: [Forge]

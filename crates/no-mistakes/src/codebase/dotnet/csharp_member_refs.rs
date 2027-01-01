@@ -20,7 +20,7 @@ pub(super) fn extract_csharp_member_refs(
             "member_access_expression" => accesses.push(node),
             "method_declaration" => factories.method(node, source, visibility),
             "variable_declaration" => {
-                record_var_decl(node, source, &mut bindings, visibility, &mut factories)
+                record_var_decl(node, source, &mut bindings, visibility, &mut factories);
             }
             "parameter" | "property_declaration" | "declaration_pattern" => {
                 if let (Some(ty), Some(name)) = (

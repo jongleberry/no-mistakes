@@ -1,6 +1,6 @@
 use super::{shared, Ctx, ExprMap, Options};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use oxc_ast::ast::{Expression, LogicalOperator, ObjectPropertyKind};
+use oxc_ast::ast::{CallExpression, Expression, LogicalOperator, ObjectPropertyKind};
 use oxc_span::GetSpan;
 
 /// An opaque spread may leave the last written storageState intact.
@@ -10,7 +10,8 @@ pub(super) fn retain_written<'a>(
     value: &'a Expression<'a>,
     ctx: &Ctx<'_, '_>,
     bindings: &ExprMap<'a>,
-) {
+) -> Vec<&'a CallExpression<'a>> {
+    let mut calls = Vec::new();
     let mut pending = vec![value];
     let mut seen = std::collections::BTreeSet::new();
     while let Some(value) = pending.pop() {
@@ -41,6 +42,10 @@ pub(super) fn retain_written<'a>(
                     true,
                     &mut Default::default(),
                 ) {
+                    if let Expression::CallExpression(call) = value {
+                        calls.push(call.as_ref());
+                        continue;
+                    }
                     options.storage_state.unread_line = Some(super::byte_offset_to_line(
                         ctx.source,
                         value.span().start as usize,
@@ -82,6 +87,7 @@ pub(super) fn retain_written<'a>(
             }
         }
     }
+    calls
 }
 
 /// Unlike a literal storageState, a join on __dirname is config-relative.

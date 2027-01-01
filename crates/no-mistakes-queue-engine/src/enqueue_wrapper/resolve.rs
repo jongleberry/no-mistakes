@@ -16,11 +16,25 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
         .map(|(path, file)| (path.clone(), std::mem::take(&mut file.enqueue_wrappers)))
         .collect::<Vec<_>>();
     for (path, wrappers) in extracted {
-        for wrapper in wrappers {
+        for (index, mut wrapper) in wrappers.into_iter().enumerate() {
+            if super::returned::target(facts, resolver, remapper, &path, index, &mut wrapper)
+                .is_none()
+            {
+                continue;
+            }
             let (binding, job) = target(facts, resolver, remapper, &path, &wrapper.target);
             let file = facts
                 .get_mut(&path)
                 .expect("wrapper source has queue facts");
+            if file.returned.calls.contains_key(&index) {
+                if let Some(name) = &job {
+                    file.returned.resolved.insert((
+                        wrapper.options.line,
+                        binding.clone(),
+                        name.clone(),
+                    ));
+                }
+            }
             publish(file, &path, wrapper, binding, job);
         }
     }

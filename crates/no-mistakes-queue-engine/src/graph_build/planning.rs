@@ -4,16 +4,35 @@ use crate::types::QueueKey;
 use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
 use std::collections::HashSet;
 
+type DependencyScope<'a> = &'a dyn Fn(crate::QueueSide, &Path) -> bool;
+
 /// Keep uncertain matches in the planning projection. Checks need evidence
 /// that a job is handled, whereas a test needs only a possible route.
 pub fn visit_jobs(
     root: &Path,
     mut facts: HashMap<PathBuf, FileFacts>,
     resolver: &impl ImportResolverFacade,
+    dependency_scope: Option<DependencyScope<'_>>,
     mut visit: impl FnMut(&JobKey, &[&Path], &[&Path], bool),
 ) {
-    let (producers, mut workers) =
+    let (mut producers, mut workers) =
         crate::resolve::resolve_project(root, &mut facts, resolver, &crate::EmptyTestScope);
+    // Dependency queries already have their own dashboard projection. Add
+    // only proven calls of returned senders, within the declared file scope.
+    if let Some(in_scope) = dependency_scope {
+        producers.retain(|producer| {
+            let site = &producer.site;
+            in_scope(crate::QueueSide::Enqueues, &site.file)
+                && site.job.as_ref().is_some_and(|job| {
+                    facts[&site.file].returned.resolved.contains(&(
+                        site.line,
+                        site.binding.clone(),
+                        job.clone(),
+                    ))
+                })
+        });
+        workers.retain(|worker| in_scope(crate::QueueSide::Workers, &worker.site.file));
+    }
     let mut dynamic = HashMap::<_, Vec<_>>::new();
     let mut dynamic_glide = HashSet::new();
     for producer in &producers {
@@ -35,7 +54,9 @@ pub fn visit_jobs(
                 dynamic_glide.insert(queue.clone());
             }
         }
-        include_unreadable_dispatch(worker);
+        if dependency_scope.is_none() {
+            include_unreadable_dispatch(worker);
+        }
         let Some(queue) = &worker.queue else { continue };
         if dynamic.contains_key(queue) {
             let targets = destinations.entry(queue).or_default();

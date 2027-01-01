@@ -22,6 +22,9 @@ impl<'a> QueueVisitor<'a> {
                 self.note_namespace_source(source);
             }
         }
+        if self.facts.returned.bodies.contains(&call.span.start) {
+            return;
+        }
         crate::single_flight::note(self, call);
         crate::job_options::note_call(self, call);
         self.note_wait_call(call);

@@ -262,6 +262,14 @@ queues:
         optionsOnReturnedCall: 1
 ```
 
+For a local or imported factory such as
+`const make = ({ channel: q, task = "proof" }) => data => q.add(task, data)`,
+use `const send = make({ channel: printer })` and call `send(data)`. No selector
+is needed. The factory must directly return the enqueue function. Put known
+properties after any spread. A missing property can use a destructuring
+default only when the object is closed. Inspect uncertain calls with
+`queues check --include-diagnostics`.
+
 For `makeObjectEnqueue({ queueName: "background", jobName: "send", defaults })`,
 selectors read the named properties of argument zero. `defaults` and `options`
 can select an argument or property. Effective job options combine wrapper

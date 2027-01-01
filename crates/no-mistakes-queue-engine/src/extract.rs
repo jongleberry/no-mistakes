@@ -79,7 +79,6 @@ fn extract_queue_facts<'a>(
     record_waits: bool,
     scoping: Option<&'a Scoping>,
 ) -> QueueVisitor<'a> {
-    let scoped_scheduler = scoping.is_some() && needs_scheduler_scoping(source, roles);
     let index = super::extract_factory::queue_index(program, roles);
     let fields = super::class_fields::FieldQueues::plan(
         index.class_fields,
@@ -89,7 +88,7 @@ fn extract_queue_facts<'a>(
         &index.object_bindings,
         scoping,
     );
-    let scheduler_factories = if scoped_scheduler {
+    let scheduler_factories = if scoping.is_some() && needs_scheduler_scoping(source, roles) {
         super::extract_factory::scheduler_factories(program, roles)
     } else {
         Default::default()
@@ -97,7 +96,8 @@ fn extract_queue_facts<'a>(
     let wrapper_mutations = super::enqueue_wrapper::Mutations::collect(
         program,
         &index.object_bindings,
-        !index.processor_consts.enums.is_empty()
+        scoping.is_some()
+            || !index.processor_consts.enums.is_empty()
             || roles.enqueue.iter().any(|role| role.positional().is_none()),
     );
     let mut visitor = QueueVisitor {
@@ -154,6 +154,7 @@ fn extract_queue_facts<'a>(
     super::number_scope::seed_program(&mut visitor, program);
     super::extract_processor::exports::index(&mut visitor, program);
     visitor.note_wrapper_replacements(program);
+    super::enqueue_wrapper::returned::index(&mut visitor, program);
     visitor.visit_program(program);
     visitor.publish_commonjs(program);
     super::extract_factory::resolve_default_function(&mut visitor.facts, program);
@@ -192,7 +193,6 @@ fn extract_queue_facts<'a>(
     super::job_state::collect(&mut visitor, program);
     visitor
 }
-
 #[cfg(test)]
 mod tests;
 #[path = "wait_scope.rs"]

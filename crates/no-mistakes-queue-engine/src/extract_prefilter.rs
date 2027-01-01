@@ -48,7 +48,8 @@ pub fn source_may_have_queue_facts(
         b"RateLimitError",
         b"export *",
     ];
-    commonjs_barrel_candidate(source)
+    crate::enqueue_wrapper::returned::candidate(source)
+        || commonjs_barrel_candidate(source)
         || STATIC_NEEDLES
             .iter()
             .any(|needle| contains_bytes(haystack, needle))

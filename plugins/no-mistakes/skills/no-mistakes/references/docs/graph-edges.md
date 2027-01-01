@@ -537,6 +537,12 @@ await emailQueue.add("sendWelcome", payload);
 new Worker("email", processor);
 ```
 
+A function returned by a factory can capture both ends of an enqueue.
+For example, `const make = ({ queue, name }) => data => queue.add(name, data)`
+and `const send = make({ queue: q, name: "poster" })` attach the producer to
+`send(payload)`. Creating the function alone submits no job. A test that calls
+the sender can therefore be selected when its GlideMQ worker changes.
+
 Dynamic queue or job names are not guessed:
 
 ```ts

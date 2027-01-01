@@ -29,7 +29,6 @@ pub use job_options::{
 pub use rate_limit::{RateLimitExport, RateLimitSite, RateLimitSiteKind};
 pub use worker::{ProcessorModule, SweepCall, WorkerSite};
 pub use worker_rate_limit::{ExportedWorkerBinding, WorkerRateLimitCall, WorkerRateLimitTarget};
-
 #[derive(Debug, Clone)]
 pub struct ImportBinding {
     pub local: String,
@@ -104,6 +103,7 @@ pub struct FileData {
     pub(crate) forwarding: crate::factory_coverage::ForwardingSites,
     pub imports: Vec<ImportBinding>,
     pub namespace_imports: HashMap<String, String>,
+    pub(crate) returned: crate::enqueue_wrapper::returned::Returned,
     pub enqueue_wrappers: Vec<wrapper::WrapperSite>,
     pub stable_exported_strings: HashMap<String, String>,
     pub explicit_enqueue_exports: HashSet<String>,

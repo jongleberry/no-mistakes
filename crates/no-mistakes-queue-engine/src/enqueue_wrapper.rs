@@ -11,6 +11,7 @@ mod mutations;
 mod options;
 pub(crate) use mutations::Mutations;
 mod resolve;
+pub(crate) mod returned;
 mod selection;
 pub(crate) use selection::closed_property;
 mod targets;
@@ -21,9 +22,6 @@ pub(crate) use resolve::resolve;
 use selection::{const_value, Selected};
 
 pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &'a CallExpression<'a>) {
-    if visitor.wrapper_factories.is_empty() {
-        return;
-    }
     let (factory, role) = if let Some(role) = role_for(visitor, call) {
         if role.options_on_returned_call.is_some() {
             return;
@@ -40,6 +38,18 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &'a CallExpres
             return;
         };
         let Some(role) = role_for(visitor, factory) else {
+            if returned::capture(visitor, factory).is_some() {
+                record(
+                    visitor,
+                    call,
+                    Target {
+                        queue: Queue::Unknown,
+                        job: None,
+                    },
+                    String::new(),
+                    &[],
+                );
+            }
             return;
         };
         if role.options_on_returned_call.is_none() {
@@ -54,10 +64,20 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &'a CallExpres
         role.options_on_returned_call
             .map_or(Selected::Missing, |index| Selected::argument(call, index)),
     ];
+    record(visitor, call, target, raw_job, &layers);
+}
+
+fn record<'a>(
+    visitor: &mut QueueVisitor<'a>,
+    call: &'a CallExpression<'a>,
+    target: Target,
+    raw_job: String,
+    layers: &[Selected<'a>],
+) {
     let line = line_number(visitor.source, call.span.start);
-    let options = options::evidence(visitor, &layers);
-    let priority = options::priority(visitor, &layers);
-    let (dedup, checks, dedup_abstained) = options::dedup(visitor, &layers, line);
+    let options = options::evidence(visitor, layers);
+    let priority = options::priority(visitor, layers);
+    let (dedup, checks, dedup_abstained) = options::dedup(visitor, layers, line);
     if dedup_abstained {
         let binding = match &target.queue {
             Queue::Binding(binding) => binding.clone(),
@@ -68,7 +88,7 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &'a CallExpres
         });
     }
     let wrapper = visitor.facts.enqueue_wrappers.len();
-    let job_id = options::effective_property(visitor, &layers, "jobId").expr();
+    let job_id = options::effective_property(visitor, layers, "jobId").expr();
     visitor.facts.enqueue_wrappers.push(WrapperSite {
         target,
         options: JobOptionSite {

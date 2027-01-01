@@ -39,7 +39,7 @@ impl OrdinaryCallSitesPlan {
         for target in &targets {
             ensure_module_target(target, "call-sites")?;
         }
-        let catalog = targets[0].prepare_reverse_base()?;
+        let catalog = targets[0].prepare_call_sites_base()?;
         let mut by_universe = FxHashMap::default();
         let mut projection_by_target = FxHashMap::default();
         let mut projections = Vec::new();

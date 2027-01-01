@@ -3,6 +3,7 @@
 use super::*;
 
 mod batch_independence_checks;
+mod batch_independence_server;
 
 type SeparateCall = fn(Value) -> napi::Result<String>;
 

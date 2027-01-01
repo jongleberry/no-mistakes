@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import childProcess, { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { compare, download, main, parse, render } from "./outside-check.mts";
+import { compare, download, main, parse, release, render } from "./outside-check.mts";
 import projects from "./outside-projects.json" with { type: "json" };
 import { readWorkflow } from "./workflow-contract.mts";
 
@@ -120,6 +120,65 @@ test("archives both versions and distinguishes download failures without network
   main([cli, output], [project], fetchFile);
   assert.match(read(join(output, "summary.md")), /unavailable.*release download.*checksum/);
   assert.throws(() => download(pathToFileURL(join(dir, "missing")).href, join(dir, "file")));
+});
+
+test("retries a release asset checksum mismatch up to the download retry limit", (t) => {
+  const { dir, cli } = setup(t);
+  const bytes = read(cli);
+  const asset = {
+    name: "no-mistakes-v1-x86_64-unknown-linux-gnu",
+    browser_download_url: "https://example.invalid/no-mistakes",
+    digest: "sha256:" + createHash("sha256").update(bytes).digest("hex"),
+  };
+  const metadata = JSON.stringify({ tag_name: "v1", assets: [asset] });
+
+  const downloadDir = join(dir, "download");
+  const outputDir = join(dir, "output");
+  mkdirSync(downloadDir);
+  mkdirSync(outputDir);
+  let metadataCalls = 0;
+  let assetCalls = 0;
+  const fetchRecover = (url, path) => {
+    if (url.includes("api.github.com")) {
+      metadataCalls++;
+      writeFileSync(path, metadata);
+    } else {
+      assetCalls++;
+      writeFileSync(path, assetCalls === 1 ? "corrupt" : bytes);
+    }
+  };
+  const downloaded = release(downloadDir, fetchRecover, outputDir);
+  assert.equal(metadataCalls, 1);
+  assert.equal(assetCalls, 2);
+  assert.equal(read(downloaded), bytes);
+  assert.deepEqual(JSON.parse(read(join(outputDir, "release.json"))), {
+    tag_name: "v1",
+    digest: asset.digest,
+  });
+
+  rmSync(downloaded, { force: true });
+  rmSync(join(outputDir, "release.json"), { force: true });
+  metadataCalls = 0;
+  assetCalls = 0;
+  const corrupt = [read(join(fixtures, "before.json")), read(join(fixtures, "after.json"))];
+  const fetchCorrupt = (url, path) => {
+    if (url.includes("api.github.com")) {
+      metadataCalls++;
+      writeFileSync(path, metadata);
+    } else {
+      assetCalls++;
+      writeFileSync(path, corrupt[assetCalls - 1]);
+    }
+  };
+  const hashes = corrupt.map((data) => "sha256:" + createHash("sha256").update(data).digest("hex"));
+  assert.throws(() => release(downloadDir, fetchCorrupt, outputDir), {
+    name: "Error",
+    message: `release checksum mismatch: expected ${asset.digest}, received ${hashes.join(" then ")}`,
+  });
+  assert.equal(metadataCalls, 1);
+  assert.equal(assetCalls, 2);
+  assert.equal(existsSync(join(downloadDir, "published")), false);
+  assert.equal(existsSync(join(outputDir, "release.json")), false);
 });
 
 test("shares the deadline across downloads and several hanging projects", (t) => {

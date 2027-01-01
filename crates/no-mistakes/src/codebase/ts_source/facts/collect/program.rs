@@ -43,7 +43,6 @@ pub fn collect_file_facts_from_program_with_semantic(
         parsed && context.json_key_uses.is_some(),
     );
     let semantic = semantic.or(additional_semantic.as_ref());
-    let cross_module = super::super::cross_module::collect(plan, source, program, semantic);
     if parsed {
         context.record_plan_observations(path, source, program, semantic);
     }
@@ -97,6 +96,8 @@ pub fn collect_file_facts_from_program_with_semantic(
     let handler = plan.next_mappings && path.file_stem().is_some_and(|stem| stem == "route");
     let symbols = (plan.symbols || handler)
         .then(|| Arc::new(extract_planned_symbols(program, source, plan.member_reads)));
+    let cross_module =
+        super::super::cross_module::collect(plan, source, program, semantic, symbols.as_deref());
     let mut facts = TsFileFacts {
         route_lists: if plan.server_routes && parsed {
             no_mistakes_ts_analysis::server_routes_extract::lists::exports(program)

@@ -73,6 +73,7 @@ fn release_tooling_is_relocated_outside_the_tagged_source_inventory() {
         .join("crates/no-mistakes/tests/docs_coverage.rs")
         .is_file());
 
+    let expected_source = std::fs::canonicalize(&source).unwrap();
     for phase in [
         "Run Rust tests (unit)",
         "Run Rust tests (integration, PostgreSQL)",
@@ -81,10 +82,11 @@ fn release_tooling_is_relocated_outside_the_tagged_source_inventory() {
     ] {
         let validation = run(step_command(phase));
         assert!(validation.status.success(), "{phase}: {validation:?}");
-        assert_eq!(
-            String::from_utf8(validation.stdout).unwrap().trim(),
-            source.to_str().unwrap()
-        );
+        let actual_stdout = String::from_utf8(validation.stdout).unwrap();
+        let actual_source = std::fs::canonicalize(actual_stdout.trim()).unwrap_or_else(|err| {
+            panic!("{phase}: canonicalize {:?}: {err}", actual_stdout.trim())
+        });
+        assert_eq!(actual_source, expected_source);
     }
 }
 

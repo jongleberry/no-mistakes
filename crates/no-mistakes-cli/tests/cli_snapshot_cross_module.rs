@@ -95,3 +95,20 @@ fn cross_module_type_reexports_keep_their_own_load_kind_target() {
         );
     }
 }
+
+#[test]
+fn imported_component_factories_check_json_snapshot() {
+    let root = rules_path("cross-module", "imported", "");
+    let config = rules_path("cross-module", "configs", "imported.yml");
+    assert_saved_fixture(
+        "imported_component_factories",
+        &[("imported", root, config)],
+    );
+}
+
+#[test]
+fn component_spread_sources_check_json_snapshot() {
+    let root = rules_path("cross-module", "spreads", "");
+    let config = root.join("cases.yml");
+    assert_saved_fixture("component_spread_sources", &[("sources", root, config)]);
+}

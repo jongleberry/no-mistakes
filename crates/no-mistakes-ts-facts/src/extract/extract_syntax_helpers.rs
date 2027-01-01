@@ -150,7 +150,7 @@ fn visit_jsx_opening_element_with_value_reference(
         {
             collector.record_callable_name_value_use(&name);
             let index = collector.symbol_references.len();
-            collector.push_value_symbol_reference(name);
+            collector.push_value_symbol_reference(name, opening.name.span().start);
             if collector.collect_value_flow && collector.symbol_references.len() > index {
                 // Ordinary value references are unresolved. JSX needs the
                 // same lexical target classification as an explicit call.

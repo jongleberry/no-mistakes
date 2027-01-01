@@ -41,13 +41,20 @@ fn file_matches(
 ) -> (Vec<Callsite>, Option<String>) {
     // Every import is followed, so `incompleteFiles` does not depend on which
     // import matched first.
+    // One resolution per source in this file, shared by import and JSX matches.
+    let mut modules = crate::fx::FxHashMap::default();
     let mut imports_target = false;
     for (specifier, name) in &facts.imports {
-        imports_target |= linker.imports(specifier, name, file);
+        let module = modules
+            .entry(specifier.as_str())
+            .or_insert_with(|| linker.lookup.module(specifier, file));
+        if let Some(path) = module {
+            imports_target |= linker.answer(path.clone(), name, None, true).is_some();
+        }
     }
     let mut callsites = Vec::new();
     for callsite in &facts.callsites {
-        if let Some(component) = component(file, callsite, linker) {
+        if let Some(component) = component(file, callsite, linker, &modules) {
             callsites.push(Callsite {
                 file: relative_string(root, file),
                 line: callsite.line,
@@ -62,7 +69,12 @@ fn file_matches(
 }
 
 /// The export of the target that a render site names, when it renders it.
-fn component(file: &Path, callsite: &RawCallsite, linker: &Linker<'_>) -> Option<String> {
+fn component(
+    file: &Path,
+    callsite: &RawCallsite,
+    linker: &Linker<'_>,
+    modules: &crate::fx::FxHashMap<&str, Option<PathBuf>>,
+) -> Option<String> {
     let name = &callsite.exported_name;
     if callsite.module == file {
         let local = super::helpers::same_path(file, linker.target)
@@ -71,7 +83,11 @@ fn component(file: &Path, callsite: &RawCallsite, linker: &Linker<'_>) -> Option
     }
     let specifier = callsite.module.to_str()?;
     let member = callsite.member.as_deref();
-    let through_namespace = linker.renders(specifier, name, member, file)?;
+    let module = modules
+        .get(specifier)
+        .cloned()
+        .unwrap_or_else(|| linker.lookup.module(specifier, file))?;
+    let through_namespace = linker.answer(module, name, member, false)?;
     Some(match member {
         Some(member) if through_namespace => member.to_string(),
         _ => name.clone(),

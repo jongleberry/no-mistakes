@@ -40,8 +40,23 @@ pub fn dependency_triggers(
     let plan = framework_plan(config, framework);
     dep_triggers_validate::validate_targeted_targets(config, framework, prepared)?;
     dep_triggers_validate::validate_targeted_tests(root, config, framework, prepared)?;
+    // Native analysis removes handled inputs from traversal. Restore them for
+    // explicit triggers only when the cached revisions could not be compared.
+    let unclassified = prepared.collected.files.iter().filter(|path| {
+        let handled = match framework {
+            TestFramework::Swift => {
+                prepared.swift_manifest_analysis.handles(path)
+                    || prepared.swift_resolved_analysis.handles(path)
+            }
+            TestFramework::Dotnet => prepared.dotnet_dependency_analysis.handles(path),
+            _ => false,
+        };
+        handled
+            && (prepared.revisions.is_diff_only() || prepared.revisions.read_base(path).is_none())
+    });
     let dependency_only_changed_files: Vec<PathBuf> = changed_files
         .iter()
+        .chain(unclassified)
         .filter(|path| !prepared.is_dependency_only_manifest(path, Some(framework)))
         .cloned()
         .collect();

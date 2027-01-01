@@ -142,3 +142,52 @@ pub fn expect_call_expression<'a>(
         _ => None,
     }
 }
+
+/// Route coverage and flow use the same positional contract. A lone destination
+/// may be relative. With multiple arguments scan for the first URL, retaining
+/// uncertainty from any earlier argument that could itself be a URL.
+pub(crate) enum Destination {
+    Slot(usize),
+    Search(usize),
+    Missing,
+}
+
+pub(crate) fn destination_slot(index: Option<usize>, page_first: bool, len: usize) -> Destination {
+    let start = usize::from(page_first);
+    match index {
+        Some(i) => Destination::Slot(i),
+        None if len == start + 1 => Destination::Slot(start),
+        None if len > start => Destination::Search(start),
+        None => Destination::Missing,
+    }
+}
+
+/// Visit possible targets until every alternative in one argument is a URL.
+/// Earlier unreadable values remain candidates even when a later URL is known.
+pub(crate) fn search_targets<T: Copy>(
+    slots: impl IntoIterator<Item = impl IntoIterator<Item = T>>,
+    classify: impl Fn(T) -> Option<bool>,
+    mut record: impl FnMut(T),
+) -> bool {
+    for slot in slots {
+        let mut found = false;
+        let mut certain = true;
+        for value in slot {
+            match classify(value) {
+                Some(true) => {
+                    found = true;
+                    record(value);
+                }
+                Some(false) => certain = false,
+                None => {
+                    certain = false;
+                    record(value);
+                }
+            }
+        }
+        if found && certain {
+            return true;
+        }
+    }
+    false
+}

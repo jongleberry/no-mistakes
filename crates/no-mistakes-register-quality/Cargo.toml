@@ -35,7 +35,7 @@ anyhow = "1"
 globset = "0.4"
 ignore = "0.4"
 # Merman 0.8 requires explicit diagram selection; validation supports every family.
-merman-analysis = { version = "=0.13.1", optional = true, features = ["all-diagrams"] }
+merman-analysis = { version = "0.13.1", optional = true, features = ["all-diagrams"] }
 no-mistakes-core.workspace = true
 no-mistakes-invocation.workspace = true
 no-mistakes-lockfile.workspace = true
@@ -53,8 +53,8 @@ serde_json = "1"
 serde_yaml.workspace = true
 syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
 toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
-tree-sitter = "=0.27.3"
-tree-sitter-swift = "=0.7.4"
+tree-sitter = "0.27.3"
+tree-sitter-swift = "0.7.4"
 
 [dev-dependencies]
 no-mistakes-core = { workspace = true, features = ["test-support"] }

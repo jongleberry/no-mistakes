@@ -23,6 +23,17 @@ For a conditional spread, both branches must agree about the test ID.
 For example, `flag && { title }` cannot add a legacy key, while
 `flag && { "data-testid": id }` remains uncertain.
 
+The rule can also follow a helper result stored in a local constant.
+Reading a property such as `labels.title` does not change the keys spread
+from `labels`. Passing the whole object to another function can.
+
+For local components, the rule checks whether every known caller omits
+the key. If a caller supplies the key and the component spreads it through
+another component to the DOM, the finding points to that caller.
+Destructuring the key out of rest props removes it. A rest parameter type
+can also explicitly forbid a key with `"data-testid"?: never`. Leaving it
+out of a structural type alone still allows extra properties.
+
 ## Counterexample
 
 ```tsx
@@ -50,6 +61,13 @@ export const Save = () => <Button {...props} />;
 
 A component can consume a prop itself or omit it from the rest object it
 spreads. The rule follows the keys forwarded to an intrinsic element.
+
+For `<Button {...labels()} />`, the rule also follows imported functions
+and constant arrows through re-exports, path aliases and workspace packages.
+A return of `{ title }` rules out a legacy key. A return of
+`{ "data-testid": id }` supplies one. Both arms of a conditional return or
+spread must agree. Computed keys, parameter spreads in imported helpers,
+reassigned functions and unresolved imports leave the result uncertain.
 
 ## Related rules
 

@@ -107,7 +107,14 @@ export type DeadExportReason =
   | "angular-server"
   | "go-interface"
   | "go-test"
-  | "csharp-extension";
+  | "csharp-extension"
+  | "csharp-override"
+  | "swift-codable"
+  | "swift-override"
+  | "swift-protocol"
+  | "csharp-interface"
+  | "unresolved-base"
+  | "same-file";
 
 export interface DeadExportResult {
   name: string;
@@ -160,6 +167,8 @@ export interface CallSite {
   args: ArgShape[];
   /** A name reference with empty argument fields gives no evidence about call arity. */
   referenceOnly?: boolean;
+  /** The receiver may resolve to this member. */
+  possible?: boolean;
 }
 
 export interface CallSitesResult extends QueryDiagnostics {

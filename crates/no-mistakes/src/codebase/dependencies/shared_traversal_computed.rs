@@ -6,6 +6,7 @@ fn import_source_diagnostics(
     direction: Direction,
     roots: &[NodeId],
     entries: &[graph::NodeEntry],
+    existing: &[crate::codebase::ts_resolver::TsConfigDiagnostic],
 ) -> Result<Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>> {
     let wants = |kind| allowed.is_none_or(|kinds| kinds.contains(&kind));
     let computed = wants(EdgeKind::DynamicImport)
@@ -17,7 +18,7 @@ fn import_source_diagnostics(
     // Use this traversal's fact demand, not the union prepared for a batch.
     // Workspace links, renders and other source edges need no ordinary imports.
     let scripts = !graph::GraphBuildPlan::from_allowed(allowed).ts_fact_plan().is_empty();
-    if args.depth == Some(0) || !(computed || jsdoc || scripts) {
+    if args.depth == Some(0) || !(computed || jsdoc || scripts || wants(EdgeKind::AssetImport)) {
         return Ok(Vec::new());
     }
     let expanded = roots
@@ -45,7 +46,7 @@ fn import_source_diagnostics(
     let mut type_graph = None;
     let lazy_walk = matches!(direction, Direction::Deps) && !args.include_symbols
         && relationships_are_import_only(&args.relationships);
-    gaps.extend(asset_gaps(args, shared, allowed, direction, &expanded)?);
+    gaps.extend(asset_gaps(args, shared, allowed, direction, &expanded, existing)?);
     for file in files {
         let eager = shared.facts.as_ref().and_then(|map| map.get(file));
         let lazy = eager

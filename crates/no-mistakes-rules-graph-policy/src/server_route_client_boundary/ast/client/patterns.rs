@@ -127,3 +127,23 @@ fn module_export_name(name: &ModuleExportName<'_>) -> String {
         ModuleExportName::StringLiteral(value) => no_mistakes_core::ast::js_literal(value).into_owned(),
     }
 }
+
+impl ClientHttpVisitor<'_> {
+    pub(super) fn mark_binding_pattern_shadowed(&mut self, pattern: &BindingPattern<'_>) {
+        for name in binding_names(pattern) {
+            self.shadow_name(name);
+        }
+    }
+
+    pub(super) fn mark_parameters_shadowed(&mut self, params: &oxc_ast::ast::FormalParameters<'_>) {
+        for param in &params.items {
+            if binding_names(&param.pattern).iter().any(|n| n == "require") {
+                self.scopes.require_parameter();
+            }
+            self.mark_binding_pattern_shadowed(&param.pattern);
+        }
+        if let Some(rest) = &params.rest {
+            self.mark_binding_pattern_shadowed(&rest.rest.argument);
+        }
+    }
+}

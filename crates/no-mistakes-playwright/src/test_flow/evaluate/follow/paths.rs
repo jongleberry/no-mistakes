@@ -6,11 +6,8 @@ use crate::test_flow::evaluate::helpers;
 use crate::test_flow::{
     evaluate::policy, BindingTarget, ContainerReferences, Statement, SwitchCase, Value,
 };
-
+mod tail;
 impl<'a> Frame<'a> {
-    /// Runs a helper body. Statements from the first branch, loop or `try` on
-    /// may not run, so the helper is only followed if none of them navigates or
-    /// confirms a destination.
     pub(super) fn run_helper(
         &mut self,
         body: &[Statement],
@@ -29,7 +26,8 @@ impl<'a> Frame<'a> {
             .map_err(|(_, reason)| reason)?;
         let mut paths = effects.clone();
         let mut returned_opaque = false;
-        let outcome = self.run_paths(&body[split..], modules, &mut paths, &mut returned_opaque);
+        let (branches, tail) = tail::common_tail(&body[split..]);
+        let outcome = self.run_paths(branches, modules, &mut paths, &mut returned_opaque);
         let conditional = self.call_line.filter(|_| paths.acts && !effects.acts);
         let conditional = conditional.map(|line| {
             let reason = "could not establish whether a user action inside the helper runs";
@@ -44,6 +42,9 @@ impl<'a> Frame<'a> {
         }
         if pending_changed {
             return Err("could not establish whether an assertion inside the helper runs");
+        }
+        if !tail.is_empty() {
+            return self.run(tail, modules, effects).map_err(|(_, r)| r);
         }
         Ok(if returned_opaque {
             Runtime::OpaqueFixture

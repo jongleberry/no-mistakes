@@ -16,7 +16,12 @@ impl From<RelatedDirection> for crate::edge_index::EdgeDirection {
 
 impl From<(String, String, crate::server_routes::types::EdgeKind)> for Edge {
     fn from((from, to, kind): (String, String, crate::server_routes::types::EdgeKind)) -> Self {
-        Self { from, to, kind }
+        Self {
+            from,
+            to,
+            kind,
+            calls: Vec::new(),
+        }
     }
 }
 
@@ -25,6 +30,24 @@ pub fn related(report: &ProjectReport, roots: &[String], direction: RelatedDirec
 }
 
 impl PreparedProjectReport {
+    fn project(&self, from: &str, to: &str, kind: EdgeKind) -> Edge {
+        let mut edge: Edge = crate::cli::project_relationship_edge(from, to, &kind);
+        if kind == EdgeKind::ClientCall {
+            let (file, route) = if from.starts_with('/') {
+                (to, from)
+            } else {
+                (from, to)
+            };
+            let edges = &self.report.edges;
+            if let Ok(i) = edges.binary_search_by(|e| {
+                (e.from.as_str(), e.to.as_str(), e.kind).cmp(&(file, route, kind))
+            }) {
+                edge.calls.clone_from(&edges[i].calls);
+            }
+        }
+        edge
+    }
+
     pub fn resolve_roots(
         &self,
         root: &std::path::Path,
@@ -36,12 +59,9 @@ impl PreparedProjectReport {
     }
 
     pub fn edge_view(&self, roots: &[String], depth: Option<usize>) -> Vec<Edge> {
-        crate::cli::prepared_edge_view(
-            &self.relationships,
-            roots,
-            depth,
-            crate::cli::project_relationship_edge,
-        )
+        crate::cli::prepared_edge_view(&self.relationships, roots, depth, |from, to, kind| {
+            self.project(from, to, *kind)
+        })
     }
 
     pub fn related(&self, roots: &[String], direction: RelatedDirection) -> Vec<Edge> {
@@ -49,7 +69,7 @@ impl PreparedProjectReport {
             &self.relationships,
             roots,
             direction.into(),
-            crate::cli::project_relationship_edge,
+            |from, to, kind| self.project(from, to, *kind),
         )
     }
 }
@@ -76,6 +96,7 @@ impl IndexedTraversableEdge for Edge {
             from: self.to.clone(),
             to: self.from.clone(),
             kind: self.kind,
+            calls: self.calls.clone(),
         }
     }
 }

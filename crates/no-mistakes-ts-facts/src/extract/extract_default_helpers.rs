@@ -29,9 +29,9 @@ fn walk_default_expression(
         );
         record_object_resource_scopes(collector, "default", object);
     }
+    collector.note_eager_initializer(export.span.start, export.declaration.as_expression());
     let saved_module_owner = collector.module_evaluation_owner;
-    // The export keyword starts before every real callable in this expression,
-    // so its synthetic ID cannot equal a nested callable's parser span start.
+    // The export keyword precedes all nested callable spans.
     collector.module_evaluation_owner = collector
         .current_function_id()
         .is_none()

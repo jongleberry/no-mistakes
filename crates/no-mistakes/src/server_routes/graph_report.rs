@@ -125,7 +125,9 @@ fn build_report_and_relationships(
     }
     routes.sort();
     routes.dedup_by(|route, retained| retained.merge_matching_paths(route));
+    let mut calls = std::collections::BTreeMap::new();
     if let Some(inputs) = client_inputs {
+        configured_clients(&inputs, &routes, &mut diagnostics, &mut relationships, &mut calls);
         relationships.extend(client_call_relationships(inputs, &routes, &mut diagnostics));
     }
     relationships.extend(stored_client_call_relationships(facts, native_calls, &routes));
@@ -136,6 +138,7 @@ fn build_report_and_relationships(
         .map(|relationship| Edge {
             from: public_node(root, &relationship.from),
             to: public_node(root, &relationship.to),
+            calls: calls.remove(relationship).unwrap_or_default(),
             kind: relationship.kind,
         })
         .collect::<Vec<_>>();
@@ -160,6 +163,7 @@ fn build_report_and_relationships(
 }
 
 include!("graph_client_calls.rs");
+include!("configured_clients.rs");
 
 fn expand_site(
     root: &Path,

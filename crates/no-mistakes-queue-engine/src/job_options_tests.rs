@@ -33,6 +33,7 @@ fn unresolved_queue_uses_the_global_list_when_no_queue_overrides_exist() {
         by_queue: BTreeMap::new(),
     });
     file.job_option_sites = vec![JobOptionSite {
+        source: crate::facts::wrapper::OptionSource::Direct,
         line: 3,
         binding: None,
         queue_name: None,
@@ -74,6 +75,7 @@ fn declaration_miss_and_imported_queue_default_still_report_the_global_key() {
         evidence: JobOptionEvidence::default(),
     }];
     file.job_option_sites = vec![JobOptionSite {
+        source: crate::facts::wrapper::OptionSource::Direct,
         line: 9,
         binding: None,
         queue_name: None,
@@ -105,6 +107,7 @@ fn unresolved_receiver_abstains_without_queue_overrides() {
         by_queue: BTreeMap::new(),
     });
     file.job_option_sites = vec![JobOptionSite {
+        source: crate::facts::wrapper::OptionSource::Direct,
         line: 4,
         binding: Some(ProducerBinding::Named("tags".to_string())),
         queue_name: None,

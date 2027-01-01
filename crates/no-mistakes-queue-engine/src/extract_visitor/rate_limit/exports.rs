@@ -20,6 +20,18 @@ pub(super) struct ExportIndex {
 
 impl QueueVisitor<'_> {
     pub(crate) fn collect_rate_limit_exports(&mut self, program: &Program<'_>) {
+        if !program.body.iter().any(|statement| {
+            matches!(
+                statement,
+                Statement::ExportDeclaration(_)
+                    | Statement::ExportDefaultDeclaration(_)
+                    | Statement::ExportNamedDeclaration(_)
+                    | Statement::ExportAllDeclaration(_)
+                    | Statement::ExportFromDeclaration(_)
+            )
+        }) {
+            return;
+        }
         let mut index = ExportIndex {
             named_imports: HashMap::new(),
             ns_imports: HashMap::new(),

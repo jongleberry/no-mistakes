@@ -35,3 +35,6 @@ function Local() {
   const First = other
   return <First shadowed />
 }
+
+function preview(View) { return <View preview /> }
+preview(Second)

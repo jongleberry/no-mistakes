@@ -8,7 +8,6 @@ use oxc_span::Span;
 #[path = "extract_factory_index_candidates.rs"]
 mod candidates;
 use candidates::Candidate;
-
 #[derive(Clone, Copy)]
 pub(super) enum Binding {
     Other,
@@ -20,6 +19,7 @@ pub(super) enum Binding {
 
 #[derive(Default)]
 pub(super) struct Index {
+    pub enabled: bool,
     pub queue_require: bool,
     pub scopes: Vec<FxHashMap<String, Binding>>,
     pub factories: FxHashMap<String, Binding>,
@@ -27,7 +27,7 @@ pub(super) struct Index {
     pub var_scopes: Vec<bool>,
     pub scope: usize,
     pub immutable: bool,
-    pub writes: Vec<(usize, String)>,
+    writes: Vec<(usize, String)>,
     workers: Vec<Candidate>,
     choices: Vec<candidates::Choice>,
 }
@@ -89,7 +89,16 @@ impl Index {
         spans
     }
 
+    pub fn note_write(&mut self, name: &str) {
+        if self.enabled {
+            self.writes.push((self.scope, name.to_owned()));
+        }
+    }
+
     pub fn insert(&mut self, name: &str, binding: Binding) {
+        if !self.enabled {
+            return;
+        }
         let bindings = &mut self.scopes[self.scope];
         let binding = if matches!(bindings.get(name), Some(Binding::Callable(_))) {
             Binding::Other
@@ -162,6 +171,9 @@ impl Index {
         let init = init.get_inner_expression();
         if let Some(symbol) = id.symbol_id.get() {
             values.insert(symbol, init);
+        }
+        if !self.enabled {
+            return;
         }
         if crate::extract_visitor::arms(init).is_some() {
             self.insert(id.name.as_str(), Binding::Choice(self.choices.len()));

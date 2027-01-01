@@ -117,7 +117,13 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
     let mut streams = Vec::new();
     let mut workers = Vec::new();
     for (path, file) in facts.iter() {
+        // A local stream can only be published in this file. Module bindings
+        // may be receivers in another file, and workers stand on their own.
+        let publishes = file.producers.iter().any(|site| site.broadcast_publish);
         for stream in &file.publishers.streams {
+            if !publishes && stream.binding.is_none() {
+                continue;
+            }
             if project.constructor(path, &stream.import) == Constructor::Stream {
                 streams.push((
                     path.clone(),

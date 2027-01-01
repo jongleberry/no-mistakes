@@ -141,6 +141,8 @@ fn publisher_resolution_only_visits_reachable_imports() {
     };
     let path = PathBuf::from("/publisher.ts");
     let mut file = FileFacts::default();
+    // Even a barrel supplying Broadcast cannot expose a function-local value.
+    file.star_exports.push("glide-mq".into());
     let import = ("./unrelated".to_owned(), "make".to_owned());
     file.publishers.streams.push(Stream {
         id: 1,

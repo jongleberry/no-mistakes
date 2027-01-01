@@ -31,16 +31,23 @@ pub fn collect_usage_file_facts(
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
 ) -> UsageFileFacts {
-    let mut import_table = build_import_table(program);
-    dynamic::add_bindings(program, &mut import_table);
+    let import_table = build_import_table(program);
+    let loaders = dynamic::bindings(program, &import_table);
     let imports = import_table
         .values()
+        .chain(loaders.values())
         .filter_map(|entry| {
             let specifier = entry.module.to_str()?;
             Some((specifier.to_string(), entry.exported_name.clone()))
         })
         .collect();
-    let callsites = collect_jsx_callsites(program, &import_table, &file.to_path_buf(), source);
+    let callsites = collect_jsx_callsites(
+        program,
+        &import_table,
+        &loaders,
+        &file.to_path_buf(),
+        source,
+    );
     UsageFileFacts { imports, callsites }
 }
 

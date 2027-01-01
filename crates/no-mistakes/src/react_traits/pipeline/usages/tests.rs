@@ -424,4 +424,13 @@ fn dynamic_named_exports_keep_jsx_props_and_spreads() {
     assert!(!sites[0].has_spread);
     assert_eq!(sites[1].line, 12);
     assert!(sites[1].has_spread);
+
+    for target in ["screen.tsx#Second", "screen.tsx"] {
+        let wrapper = run_usages(&root, None, target, &[], &UsagesInclude::all()).unwrap();
+        assert_eq!(wrapper.callsites.len(), 1, "{target}");
+        let site = &wrapper.callsites[0];
+        assert_eq!(site.component, "Second");
+        assert_eq!(site.line, 12);
+        assert!(site.has_spread);
+    }
 }

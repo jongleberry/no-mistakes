@@ -6,7 +6,8 @@ use crate::react_traits::analyze::same_file::loaded;
 use oxc_ast::ast::{Declaration, Expression, Program, Statement, VariableDeclarationKind};
 use std::path::Path;
 
-pub(super) fn add_bindings(program: &Program<'_>, imports: &mut ImportTable) {
+pub(super) fn bindings(program: &Program<'_>, imports: &ImportTable) -> ImportTable {
+    let mut bindings = ImportTable::new();
     for statement in &program.body {
         let declaration = match statement {
             Statement::VariableDeclaration(decl) => decl,
@@ -26,10 +27,11 @@ pub(super) fn add_bindings(program: &Program<'_>, imports: &mut ImportTable) {
                 continue;
             };
             if let Some(entry) = binding(init, imports) {
-                imports.insert(id.name.to_string(), entry);
+                bindings.insert(id.name.to_string(), entry);
             }
         }
     }
+    bindings
 }
 
 fn binding(init: &Expression<'_>, imports: &ImportTable) -> Option<ImportEntry> {

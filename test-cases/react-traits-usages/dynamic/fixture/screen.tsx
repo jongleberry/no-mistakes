@@ -26,3 +26,12 @@ const Foreign = defer(() => import('./panel').then(m => other.ui.Panel))
 const { Child } = other()
 const Factory = other.create()
 function select(m) { return m.Panel }
+
+function Preview(First) {
+  return <First shadowed />
+}
+
+function Local() {
+  const First = other
+  return <First shadowed />
+}

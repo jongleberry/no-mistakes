@@ -19,6 +19,8 @@ use std::path::PathBuf;
 
 struct CallsiteVisitor<'a> {
     import_table: &'a ImportTable,
+    loaders: &'a ImportTable,
+    scope: Option<oxc_semantic::Scoping>,
     local_components: &'a HashMap<String, String>,
     file_path: &'a PathBuf,
     source: &'a str,
@@ -37,13 +39,28 @@ impl<'a> Visit<'a> for CallsiteVisitor<'a> {
                 .import_table
                 .get(&root)
                 .is_some_and(|entry| entry.exported_name == "*");
-            if let Some((resolved_path, exported_name)) = resolve_target(
+            let local = resolve_target(
                 &root,
                 first.as_deref(),
                 self.import_table,
                 self.local_components,
                 self.file_path,
-            ) {
+            );
+            // Keep the local export and the loaded export as independent targets.
+            let loader = self.loaders.get(&root);
+            if loader.is_some()
+                && !self
+                    .scope
+                    .as_ref()
+                    .is_some_and(|scope| module_reference(scope, &elem.name))
+            {
+                walk::walk_jsx_opening_element(self, elem);
+                return;
+            }
+            let loaded = loader.map(|entry| (entry.module.clone(), entry.exported_name.clone()));
+            let member = if namespace { properties.next() } else { first };
+            let mut targets = local.into_iter().chain(loaded);
+            if let Some((module, exported_name)) = targets.next() {
                 let line = crate::codebase::ts_source::line_number(self.source, elem.span.start);
                 let mut props = Vec::new();
                 let mut has_spread = false;
@@ -53,14 +70,22 @@ impl<'a> Visit<'a> for CallsiteVisitor<'a> {
                         JSXAttributeItem::SpreadAttribute(_) => has_spread = true,
                     }
                 }
-                self.callsites.push(RawCallsite {
-                    module: resolved_path,
+                let site = RawCallsite {
+                    module,
                     exported_name,
-                    member: if namespace { properties.next() } else { first },
+                    member,
                     line,
                     props,
                     has_spread,
-                });
+                };
+                if let Some((module, exported_name)) = targets.next() {
+                    self.callsites.push(RawCallsite {
+                        module,
+                        exported_name,
+                        ..site.clone()
+                    });
+                }
+                self.callsites.push(site);
             }
         }
         walk::walk_jsx_opening_element(self, elem);
@@ -85,12 +110,20 @@ fn properties(name: &JSXElementName<'_>) -> Vec<String> {
 pub(crate) fn collect_jsx_callsites(
     program: &Program<'_>,
     import_table: &ImportTable,
+    loaders: &ImportTable,
     file_path: &PathBuf,
     source: &str,
 ) -> Vec<RawCallsite> {
     let local_components = collect_local_components(program);
     let mut visitor = CallsiteVisitor {
         import_table,
+        loaders,
+        scope: (!loaders.is_empty()).then(|| {
+            oxc_semantic::SemanticBuilder::new()
+                .build(program)
+                .semantic
+                .into_scoping()
+        }),
         local_components: &local_components,
         file_path,
         source,
@@ -98,4 +131,13 @@ pub(crate) fn collect_jsx_callsites(
     };
     visitor.visit_program(program);
     visitor.callsites
+}
+
+fn module_reference(scope: &oxc_semantic::Scoping, name: &JSXElementName<'_>) -> bool {
+    name.get_identifier().is_some_and(|id| {
+        scope
+            .get_reference(id.reference_id())
+            .symbol_id()
+            .is_some_and(|symbol| scope.get_root_binding(id.name) == Some(symbol))
+    })
 }

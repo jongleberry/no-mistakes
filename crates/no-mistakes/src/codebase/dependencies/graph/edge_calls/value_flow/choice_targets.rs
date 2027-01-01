@@ -1,8 +1,21 @@
+use crate::codebase::analysis_session::PathInterner;
 use super::{ResolvedCallSite, ResolvedCallTarget, KnownCallTargetRef, KnownCallTarget, ResolvedCallCandidate, ResolvedCallAlternatives};
 
 // Preserve #2071's branch metadata while sharing its callable nodes with the
 // existing occurrence edge-replacement projection (not a second graph).
-pub(super) fn target(interner: &crate::codebase::analysis_session::PathInterner, sites: &[ResolvedCallSite]) -> ResolvedCallTarget {
+pub(super) fn target(interner: &PathInterner, sites: &[ResolvedCallSite]) -> ResolvedCallTarget {
+    combine(interner, sites)
+}
+
+impl ResolvedCallSite {
+    /// Keep one occurrence and all its canonical targets across compilations.
+    pub(crate) fn merge_compilation(&mut self, interner: &PathInterner, other: &Self) {
+        self.target = combine(interner, [&*self, other]);
+        self.target_node = None;
+    }
+}
+
+fn combine<'a>(interner: &PathInterner, sites: impl IntoIterator<Item = &'a ResolvedCallSite>) -> ResolvedCallTarget {
     let mut known = Vec::new();
     let mut unknown = false;
     for site in sites {

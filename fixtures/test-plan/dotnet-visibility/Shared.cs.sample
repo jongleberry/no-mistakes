@@ -1,0 +1,4 @@
+public class Shared {
+    public Hook? Value { get; set; }
+    public void Configure(WebApplication app) { app.MapGet("/check", Serve); }
+}

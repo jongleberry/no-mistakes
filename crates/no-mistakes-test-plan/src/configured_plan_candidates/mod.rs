@@ -1,5 +1,6 @@
 #[doc(hidden)]
 pub mod dotnet_inputs;
+mod dotnet_links;
 mod kotlin_extensions;
 use crate::plan::{
     impact_reason_label, path_confidence, relative_path, slash_node_name, PathParents,

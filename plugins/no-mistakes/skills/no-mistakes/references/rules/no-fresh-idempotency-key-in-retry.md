@@ -11,7 +11,7 @@ rules:
     scope: repository
     options:
       retries:
-        - module: ./src/retry
+        - module: "@sample/retry"
           export: retry
           callbackArgument: 0
       producers:
@@ -80,7 +80,7 @@ same prepared fact pass and report.
 ## Valid example
 
 ```ts
-import { retry } from "./retry";
+import { retry } from "@sample/retry";
 
 declare function createItem(input: Record<string, unknown>): Promise<void>;
 
@@ -93,7 +93,7 @@ export async function submit(draft: Record<string, unknown>) {
 ## Counterexample
 
 ```ts
-import { retry } from "./retry";
+import { retry } from "@sample/retry";
 
 declare function createItem(input: Record<string, unknown>): Promise<void>;
 

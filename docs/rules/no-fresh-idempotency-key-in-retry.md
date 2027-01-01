@@ -68,7 +68,7 @@ depth limit — routes through `options.unanalyzable` (`advise` by default, or
 ## Valid example
 
 ```ts
-import { retry } from "./retry";
+import { retry } from "@sample/retry";
 
 declare function createItem(input: Record<string, unknown>): Promise<void>;
 
@@ -81,7 +81,7 @@ export async function submit(draft: Record<string, unknown>) {
 ## Counterexample
 
 ```ts
-import { retry } from "./retry";
+import { retry } from "@sample/retry";
 
 declare function createItem(input: Record<string, unknown>): Promise<void>;
 

@@ -9,7 +9,7 @@ pub(crate) fn text_may(
     prefix: Option<&str>,
     embedded: &EmbeddedSqlFileFacts,
     span: (u32, u32),
-    test: impl Fn(&str, bool) -> bool,
+    mut test: impl FnMut(&str, bool) -> bool,
 ) -> bool {
     if let Some(query) = embedded.object_queries.get(&span) {
         let mut arms = query.arms.iter().map(|arm| Known {
@@ -20,7 +20,7 @@ pub(crate) fn text_may(
             grows: query.may_grow(),
             span,
         });
-        if arms.any(|arm| arm.may(&test)) {
+        if arms.any(|arm| arm.may(&mut test)) {
             return true;
         }
         if query.object {
@@ -38,7 +38,7 @@ pub(crate) fn text_may(
         grows: false,
         span,
     };
-    known.may(&test)
+    known.may(&mut test)
 }
 
 /// What is known of one query, or of one arm of a choice.
@@ -53,7 +53,7 @@ struct Known<'a> {
 }
 
 impl Known<'_> {
-    fn may(&self, test: &impl Fn(&str, bool) -> bool) -> bool {
+    fn may(&self, test: &mut impl FnMut(&str, bool) -> bool) -> bool {
         if !self.starts.is_empty() {
             let mut starts = self.starts.iter();
             return starts.any(|start| test(&start.sql, self.grows || start.open));

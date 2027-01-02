@@ -77,6 +77,7 @@ fn collect_timed_resource_edges(
                     module_closure,
                     key: resource_resolution_key(root, consumer, call, resolvers.module_urls),
                     site: ResourceCallSite {
+                        url_start: call.url_start,
                         call_kind: match call.kind {
                             ResourceCallKind::HtmlBundle => "html-module-script",
                             ResourceCallKind::ReadFile => "read-file",

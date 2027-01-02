@@ -103,8 +103,25 @@ pub(super) fn exempt(table: &str, exemptions: &[PartitionExemption]) -> bool {
         .any(|entry| table_matches(table, &entry.table))
 }
 
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Proof {
+    Missing,
+    NeedsCatalog,
+    Present,
+}
+
+impl Proof {
+    fn known(present: bool) -> Self {
+        if present {
+            Self::Present
+        } else {
+            Self::Missing
+        }
+    }
+}
+
 mod required;
-pub(super) use required::{contains_predicate, textual_require, Read};
+pub(super) use required::{predicate_proof, textual_require, Read};
 
 pub(super) fn import_for(relation: &SqlRelationPredicateFact, column: &str) -> String {
     match &relation.alias {

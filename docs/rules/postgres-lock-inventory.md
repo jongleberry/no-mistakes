@@ -17,6 +17,10 @@ list of values alongside the query preserves the site. A getter, computed key,
 possible spread override or intervening write prevents that proof and leaves
 the executor call unanalyzed.
 
+When a loop calls one helper to append the elements of a short literal
+array, the inventory can see a lock added on the last iteration. A helper
+that stores the statement for later mutation leaves the query unproven.
+
 A TypeScript parameter such as `options: QueryOptions & { signedAt?: Date }`
 keeps the configured executor identity of `QueryOptions`. When both
 `options.query` and the imported `write` are proven executors, a call through

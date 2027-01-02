@@ -1,0 +1,1 @@
+CREATE MATERIALIZED VIEW totals AS SELECT 1 AS quantity;

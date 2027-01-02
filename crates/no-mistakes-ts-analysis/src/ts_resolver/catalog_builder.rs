@@ -13,6 +13,7 @@ pub struct CatalogBuilder<'a> {
     // Parsed configs retain lexical paths because they define relative TypeScript semantics.
     states: BTreeMap<PathBuf, LoadedConfig>,
     by_folder: ByConfigFolder,
+    direct_inputs: ConfigInputMap,
     // Canonical identities only guard recursive extends cycles across symlink spellings.
     loading: HashSet<PathBuf>,
     diagnostics: BTreeSet<TsConfigDiagnostic>,
@@ -20,7 +21,6 @@ pub struct CatalogBuilder<'a> {
     held: Vec<HeldConfig>,
     covering_ownership: bool,
 }
-
 impl<'a> CatalogBuilder<'a> {
     #[doc(hidden)]
     pub fn new(
@@ -82,6 +82,7 @@ impl<'a> CatalogBuilder<'a> {
             candidate_roots,
             sources,
             states: BTreeMap::new(),
+            direct_inputs: BTreeMap::new(),
             by_folder: ByConfigFolder::default(),
             loading: HashSet::new(),
             diagnostics: BTreeSet::new(),
@@ -180,6 +181,7 @@ impl<'a> CatalogBuilder<'a> {
         let indexes = ownership_indexes(&configs);
         TsConfigCatalog {
             configs,
+            direct_inputs: self.direct_inputs,
             ownership_by_dir: indexes.ownership_by_dir,
             fallback_by_dir: indexes.fallback_by_dir,
             unrestricted_ownership: indexes.unrestricted_ownership,

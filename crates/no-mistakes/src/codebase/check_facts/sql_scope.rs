@@ -8,23 +8,25 @@ use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
-#[cfg(not(test))]
+#[cfg(not(any(test, feature = "test-support")))]
 macro_rules! reject_broad_control {
     () => {};
 }
-#[cfg(not(test))]
+#[cfg(not(any(test, feature = "test-support")))]
 macro_rules! record_seed_check {
     () => {};
 }
-#[cfg(not(test))]
+#[cfg(not(any(test, feature = "test-support")))]
 macro_rules! record_sql_delegation {
     () => {};
 }
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 #[macro_use]
-mod work_tests;
+#[doc(hidden)]
+pub mod work_tests;
 
-pub(super) fn eligible(plan: &CheckFactPlan, playwright: Option<&PlaywrightFactPlan>) -> bool {
+#[doc(hidden)]
+pub fn eligible(plan: &CheckFactPlan, playwright: Option<&PlaywrightFactPlan>) -> bool {
     reject_broad_control!();
     plan.embedded_sql
         && !plan.embedded_sql_options.is_empty()
@@ -189,8 +191,5 @@ pub(super) fn collect(
 }
 
 mod literal_support;
-#[cfg(test)]
-mod record_list_tests;
-pub(super) mod seeds;
-#[cfg(test)]
-mod tests;
+#[doc(hidden)]
+pub mod seeds;

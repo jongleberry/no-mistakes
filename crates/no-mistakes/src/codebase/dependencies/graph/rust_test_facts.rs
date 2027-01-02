@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 pub(crate) type RouteScopes = std::collections::BTreeMap<PathBuf, Vec<(PathBuf, Vec<String>)>>;
 mod cargo_config;
 pub(crate) mod default_features;
+pub(crate) mod doctests;
 pub(crate) mod invocations;
 mod links;
 mod literal_includes;
@@ -36,10 +37,12 @@ use resolution::Resolver;
 #[doc(hidden)]
 pub use target_roots::{cargo_target_roots, CargoTargetRoots};
 pub use test_modules::RustTestModuleTarget;
-pub(crate) use test_modules::{materialize_rust_fixture_edges, RustFixtureSeeds};
+#[doc(hidden)]
+pub use test_modules::{materialize_rust_fixture_edges, RustFixtureSeeds};
 
 #[derive(Default)]
 pub struct RustTestFacts {
+    pub doctests: doctests::Libraries,
     crates: FxHashMap<PathBuf, Package>,
     target_owners: owners::TargetOwners,
     explicit_tests: PathSet,
@@ -51,6 +54,7 @@ pub struct RustTestFacts {
     added_links: FxHashMap<PathBuf, PathSet>,
     inline: FxHashMap<PathBuf, Vec<InlineTest>>,
     pub(crate) excluded_dirs: Vec<PathBuf>,
+    pub macro_module_users: PathSet,
     pub failed: PathSet,
     pub failed_manifests: PathSet,
     #[doc(hidden)]
@@ -64,6 +68,7 @@ pub struct RustTestFacts {
     pub computed_fixture_readers: FxHashMap<PathBuf, PathSet>,
     pub(crate) deferred_fixture_readers: Option<test_modules::DeferredFixtureReaders>,
     pub harness_containers: PathSet,
+    pub disabled_features: FxHashMap<PathBuf, String>,
     pub test_module_targets: FxHashMap<PathBuf, Vec<RustTestModuleTarget>>,
     compiled: test_modules::compiled::Compiled,
     stand_ins: PathSet,
@@ -74,21 +79,16 @@ pub struct RustTestFacts {
     unread_includes: Vec<UnreadInclude>,
 }
 
-impl RustTestFacts {
-    pub fn owner<'a>(&'a self, path: &'a Path) -> Option<&'a Path> {
-        owners::find_owner(path, &self.target_owners, &self.crates)
-    }
-}
-
 pub(super) fn collect(
     root: &Path,
-    files: &[PathBuf],
+    files: &std::sync::Arc<Vec<PathBuf>>,
     sources: &SourceStore,
     interner: &PathInterner,
     plan_mode: bool,
     defer_fixtures: bool,
-    links: Option<&super::LinkedInputs>,
+    shared_links: Option<&std::sync::Arc<super::LinkedInputs>>,
 ) -> (RustTestFacts, Vec<Edge>) {
+    let links = shared_links.map(AsRef::as_ref);
     let mut facts = RustTestFacts::default();
     let mut prep = manifest_files::prepare(root, files, sources, plan_mode, &mut facts);
     let workspace_deps = prep.dependencies(root, sources);
@@ -110,12 +110,11 @@ pub(super) fn collect(
     let inventory: PathSet = parsed.iter().map(|(file, _, _)| (*file).clone()).collect();
     let mut test_roots = facts.explicit_tests.clone();
     manifests::include_inferred_targets(&prep.crates, &parsed, &mut prep.roots, &mut test_roots);
-    let build_files = facts.target_owners.build_files();
     let modules = Modules::new(
         &parsed,
         &inventory,
         &prep.roots,
-        &build_files,
+        &facts.target_owners.build_files(),
         plan_mode,
         links,
     );
@@ -180,7 +179,7 @@ pub(super) fn collect(
         root,
         files,
         fragments: &proven,
-        links,
+        links: shared_links,
     };
     facts.workspace_deps = workspace_deps;
     test_modules::populate(
@@ -192,6 +191,7 @@ pub(super) fn collect(
         interner,
         defer_fixtures,
     );
+    facts.doctests = doctests::libraries(&prep, &modules, sources);
     facts.crates = prep.crates;
     (facts, edges)
 }

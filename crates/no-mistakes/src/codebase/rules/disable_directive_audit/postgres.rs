@@ -4,22 +4,27 @@ use super::{
     DirectiveStatus, DisableDirectivePolicy, NoMistakesConfig, Path, PathBuf, PreparedComment,
     PreparedDisableDirectives, Result, SourceStore,
 };
-use crate::codebase::check_facts::{CheckFactMap, SqlFactContext};
-use crate::codebase::postgres::EmbeddedSqlKind;
-mod locations;
-mod low;
+use crate::codebase::check_facts::CheckFactMap;
+#[doc(hidden)]
+pub mod locations;
 use crate::codebase::ts_source::{
     disable_directives, has_disable_comment, project_directive as project, DisableDirective,
 };
 use locations::{collect, SqlText};
 use rayon::prelude::*;
 
-struct AuditScope<'a> {
-    root: &'a Path,
-    rule: &'a str,
-    selected: &'a BTreeSet<PathBuf>,
-    sources: &'a SourceStore,
-    selector_skipped: &'a BTreeMap<PathBuf, super::SharedRules>,
+#[doc(hidden)]
+pub struct AuditScope<'a> {
+    #[doc(hidden)]
+    pub root: &'a Path,
+    #[doc(hidden)]
+    pub rule: &'a str,
+    #[doc(hidden)]
+    pub selected: &'a BTreeSet<PathBuf>,
+    #[doc(hidden)]
+    pub sources: &'a SourceStore,
+    #[doc(hidden)]
+    pub selector_skipped: &'a BTreeMap<PathBuf, super::SharedRules>,
 }
 
 impl PreparedDisableDirectives {
@@ -55,11 +60,8 @@ impl PreparedDisableDirectives {
                     rules: vec![rule.clone()],
                     ..config.clone()
                 };
-                let profiles = crate::codebase::postgres::configured_embedded_sql_options(
-                    &scoped,
-                    &[*rule_id],
-                )?;
-                let context = facts.for_sql_application_with_advice(ordinal, None);
+                let pg = crate::codebase::postgres_analysis::hooks();
+                let profiles = (pg.configured_embedded_sql_options)(&scoped, &[*rule_id])?;
                 let selected = super::super::selected_rule_files(&self.root, config, rule, files)?;
                 let selected: BTreeSet<_> = selected.into_iter().collect();
                 let scope = AuditScope {
@@ -73,46 +75,19 @@ impl PreparedDisableDirectives {
                     .par_iter()
                     .flat_map_iter(|path| {
                         let mut comments = Vec::new();
-                        if let Some(file) = facts.ts.get(path) {
-                            for key in file
-                                .postgres()
-                                .sql_identifier_syntax
-                                .application_keys()
-                                .iter()
-                                .filter(|key| key.rule == *rule_id && key.index == ordinal)
-                            {
-                                low::collect(&mut comments, &scope, facts, path, key);
-                            }
-                        }
-                        for profile in &profiles {
-                            let Ok(embedded) = context.embedded_sql(path, profile) else {
-                                continue;
-                            };
-                            for call in &embedded.calls {
-                                if !call.sql_text.as_deref().is_some_and(has_directive)
-                                    && !call
-                                        .variants
-                                        .iter()
-                                        .any(|variant| has_directive(&variant.sql_text))
-                                {
-                                    continue;
-                                }
-                                for call in call.statement_calls() {
-                                    collect(
-                                        &mut comments,
-                                        &scope,
-                                        path,
-                                        SqlText {
-                                            sql: call.sql_text.as_deref().unwrap_or_default(),
-                                            positions: &call.sql_source_positions,
-                                            base: match call.kind {
-                                                EmbeddedSqlKind::Inline => call.line,
-                                                _ => call.declaration_line.unwrap_or(call.line),
-                                            },
-                                        },
-                                    );
-                                }
-                            }
+                        for site in (pg.collect_directive_sql_sites)(
+                            facts, path, rule_id, ordinal, &profiles, sources,
+                        ) {
+                            collect(
+                                &mut comments,
+                                &scope,
+                                path,
+                                SqlText {
+                                    sql: &site.sql,
+                                    positions: &site.positions,
+                                    base: site.base,
+                                },
+                            );
                         }
                         comments
                     })
@@ -156,10 +131,3 @@ impl PreparedDisableDirectives {
         Ok(audit)
     }
 }
-
-fn has_directive(sql: &str) -> bool {
-    sql.contains("no-mistakes-disable-")
-}
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod tests;

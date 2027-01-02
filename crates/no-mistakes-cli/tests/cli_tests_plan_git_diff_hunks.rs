@@ -4,7 +4,7 @@
 //! diagnostics — all backed by the exact fixture shape the issue specifies.
 //! `cli_tests_plan_from_git_diff.rs` covers refspec desugaring; the streaming
 //! producer's own error-classification and byte-level behavior are unit
-//! tested in `src/tests/git_diff.rs` and `src/invocation/child/stream.rs`.
+//! tested in `crates/no-mistakes-test-plan/src/git_diff.rs` and `crates/no-mistakes-invocation/src/invocation/child/stream.rs`.
 
 use std::path::PathBuf;
 use std::process::{Command, Output};
@@ -452,3 +452,4 @@ fn shallow_clone_missing_the_merge_base_reports_shallow_history_and_is_nonzero()
 
 include!("cli_tests_plan_git_diff_hunks/detached_config.rs");
 include!("cli_tests_plan_git_diff_hunks/checkout.rs");
+include!("cli_tests_plan_git_diff_hunks/project_entry.rs");

@@ -84,7 +84,8 @@ impl DepGraph {
 }
 
 impl DepGraph {
-    pub(crate) fn runtime_import_sources_with_root_mocks(
+    #[doc(hidden)]
+    pub fn runtime_import_sources_with_root_mocks(
         &self,
         roots: &[NodeId],
         max_depth: Option<usize>,

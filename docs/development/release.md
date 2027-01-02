@@ -1,4 +1,4 @@
-<!-- cspell:ignore Sigstore TLOG packument unpromoted ECONNRESET ECONNREFUSED ETIMEDOUT vouchington Zpublish codegen cdylib rlib LINKEDIT monomorphizations granit cssparser -->
+<!-- cspell:ignore Sigstore TLOG packument unpromoted ECONNRESET ECONNREFUSED ETIMEDOUT vouchington funraise Zpublish codegen cdylib rlib LINKEDIT monomorphizations granit cssparser -->
 
 # Release stages
 
@@ -64,11 +64,12 @@ before releasing the next batch.
 
 A missing index entry counts as a new name. Five new names can go out at
 once across batches, then one more every ten minutes. Existing names can
-ship as soon as their dependencies are ready. A release with only existing
-names keeps its usual batches and error handling.
+ship as soon as their dependencies are ready.
 
-When a release includes new names and Cargo reports HTTP 429, the helper
-waits until the registry's retry time, or ten minutes without a usable hint.
+crates.io also limits updates to existing crates. A release of every workspace
+crate can reach that limit before its last batch. When Cargo reports HTTP 429,
+the helper waits until the registry's retry time. Without a usable hint it
+waits ten minutes if the release includes new names, and one minute otherwise.
 After a rate limit or Cargo index timeout it checks confirmed uploads and
 refreshes pending versions before retrying. Each indexing wait allows five
 minutes. Five consecutive failed attempts stop the release. A successful
@@ -90,12 +91,10 @@ partial publication, resume the same tagged version.
 Pushes to `main` trigger the `Consumer check` workflow
 (`.github/workflows/consumer-check.yml`), which checks the newest `main` tip
 of each merge burst so regressions do not break the repositories that depend
-on `no-mistakes`, replacing local pre-release validation. The consumer
+on `no-mistakes`, replacing local pre-release validation. The check and plugin
 repositories are listed in the
 `CONSUMER_REPOS` repository variable, a JSON array of public `owner/repo`
-strings, so the matrix list lives outside the workflow source; only
-repository-specific preparation (currently `vouchington/vouchington`) names a
-consumer in the workflow. An empty or malformed
+strings. An empty or malformed
 variable, or a repository that is not public, fails the workflow instead of
 passing with fewer consumers.
 
@@ -169,6 +168,17 @@ Yarn 2 consumer is skipped because its package swap cannot disable builds. A
 `source_ref` that predates that script also skips the plugin check, so a green
 run for an older tag does not cover plugin diagnostics.
 
+A CLI release also requires a green `Consumer test plans` job. A clean
+`check` can miss a planner regression that runs every test on an ordinary
+change or drops a test the release selected. The job compares the candidate
+and latest published CLI on the same Vouchington and funraise.me checkouts.
+It disables the selection size threshold so large targeted plans stay distinct
+from fallbacks. The reviewed cases in `.github/scripts/consumer-plans.json`
+set the full-suite expectation independently of the release, which may itself
+have regressed. Even when the release falls back, its named tests remain the
+baseline. Each accepted loss needs a reason. Missing inputs and CLI failures
+block release because they leave the comparison incomplete.
+
 The consumers require `no-mistakes check` to pass before merging, so a red leg
 means `main` has a regression a consumer would hit. The workflow is advisory:
 it is not a required check and does not run on pull requests. A red run blocks
@@ -178,7 +188,47 @@ fix `main` and confirm a green run before dispatching `Release`. The run must be
 the new tip's run. A `resume_version` dispatch publishes an older tag, so
 confirm a green run for that tag first: dispatch `Consumer check` from `main`
 with `source_ref` set to the tag. It builds and checks that source with the
-current workflow, so it works for tags that predate the workflow. Reproduce a failure with the consumer SHA printed in the leg's log.
+current workflow. The plans job cannot check tags before `v0.120.0`, including
+`v0.119.1`, because their CLI lacks `--full-suite-threshold off`. `v0.121.0` runs
+but fails it, because it predates the fixes some cases cover. Reproduce a
+failure with the consumer SHA printed in the leg's log.
+
+### Outside project diagnostics
+
+Only setup, the CLI build, and the consumer, plugin and test plan checks
+decide the release gate. On pushes to `main`, a separate job compares the
+same optimized CLI with the latest published Linux release on public source
+archives. It runs alongside the blocking consumers. No outside result or
+download failure blocks a release. Manual dispatches skip this comparison.
+
+Downloads and commands share a 270-second limit across all projects. The
+summary lists `problem` rows first and warns about each one. If the published
+and candidate CLIs both time out, each gets its own `problem` row. Other
+matching failures count as a `known failure`. A command that finished without
+a comparison is `completed`. Commands that never started appear last as
+`not run`. A change shows added and removed rows, including duplicates. An
+unavailable comparison means the job could not prepare its inputs.
+The `outside-project-reports` artifact
+keeps the manifest and raw output for seven days. Within each repository
+directory, the number after `main-` or `published-` is the zero-based command
+index in the manifest.
+
+To add a project or move a pin, edit
+[`outside-projects.json`](../../.github/scripts/outside-projects.json) in a
+pull request. Use a public repository and a full commit SHA. Check the saved
+configuration, runner, changed file and any queue or route commands against
+that revision. Use space-separated arguments without shell quoting. The
+script writes the configuration as `.no-mistakes.yml` in a fresh archive
+and appends `--root . --format json`. It never installs dependencies or runs
+project scripts. Omit projects that need a build tool or exceed two minutes
+per version. Each command has a 30-second limit.
+
+On Linux x64 with Node 24, run
+`node .github/scripts/outside-check.mts /path/to/candidate reports /path/to/published`
+and review the timings and `reports/summary.md`. Omit the last argument to
+download the latest release and verify its digest. To repeat one row, unpack
+the pinned archive, save its `config` object as `.no-mistakes.yml` at the
+root and run the displayed command there with each binary.
 
 ## Recover validation after preparation
 
@@ -329,9 +379,11 @@ The first command excludes browser cases and skips coverage gates on resumed
 tags. The second skips older tags without the browser script. A failure in
 an existing script still fails validation.
 
-The Rust execution budget is split into four steps of 15 minutes each: unit
-targets (`--lib --bins`), then three integration phases for the PostgreSQL
-suite, the rules suite, and every other integration target. All keep four test
+The Rust execution budget is split into six steps of 15 minutes each: unit
+targets (`--lib --bins`), then five integration steps for PostgreSQL, rules,
+two query shards and the remaining targets. The query suite took 630 seconds
+of the 907-second remainder in run 53046448719. Matching and skipping the
+same `cli_test_plan_` substring splits it into roughly 290 and 341 seconds. All keep four test
 threads, one Rayon worker, and the serial compiler setting. The full workspace
 is built once first, and documentation tests keep their separate step.
 
@@ -339,7 +391,7 @@ The last phase is a remainder, not a list: each phase reads the target names
 from the validated source's own Cargo metadata, so a new test target runs there
 without a workflow change, and a resumed older tag is selected by what it
 contains. A contract test requires the phases to cover every target name exactly
-once and the two dedicated suites to keep their names. Unit execution resets a
+once and the three dedicated suites to keep their names. Unit execution resets a
 job-local snapshot reference inventory, each integration phase appends to it,
 and the last phase audits the whole inventory. A test failure or an orphan
 snapshot still fails validation.

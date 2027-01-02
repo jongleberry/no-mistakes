@@ -1,9 +1,10 @@
+use crate::CheckFactMapPostgresExt as _;
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_postgres_rules::required_predicates as evaluator;
 mod verdicts;
 
 use super::{CompiledOptions, RULE_ID};
-use no_mistakes_core::codebase::ts_source::relative_slash_path;
+use no_mistakes_core::codebase::ts_source::{relative_slash_path, written_disable_directive};
 use std::path::{Path, PathBuf};
 
 pub(super) fn scan(
@@ -26,7 +27,7 @@ pub(super) fn scan(
         .as_deref()
         .map(|path| prepared.postgres_schema_catalog(path))
         .transpose()?;
-    let sql_paths = no_mistakes_core::codebase::postgres::postgres_sql_paths(root, files, schema)?;
+    let sql_paths = crate::postgres::postgres_sql_paths(root, files, schema)?;
     let mut statements = Vec::new();
     let mut embedded = Vec::new();
     for path in &sql_paths {
@@ -98,13 +99,26 @@ pub(super) fn scan(
                 );
             }
         }
+        let disabled = |site, line| {
+            let owner = dedup.attributed_advice_source(file, site, RULE_ID);
+            let (source, line) = owner
+                .as_ref()
+                .map_or((source.as_deref(), line), |(_, line, text)| {
+                    (Some(text.as_ref()), *line)
+                });
+            source.is_some_and(|source| {
+                source.contains("no-mistakes-disable")
+                    && written_disable_directive(source, u32::try_from(line).ok(), RULE_ID)
+                        .is_some()
+            })
+        };
         for (
             site,
             evaluator::Finding {
                 mut finding,
                 uncertain_subcheck,
             },
-        ) in evaluator::statement_findings(&rel, file, opts, catalog)
+        ) in evaluator::statement_findings(&rel, file, opts, catalog, disabled)
         {
             if uncertain_subcheck.as_deref().is_some_and(|subcheck| {
                 !apply_uncertainty(
@@ -129,7 +143,7 @@ pub(super) fn scan(
 
 fn append_unrecoverable_embedded(
     root: &Path,
-    embedded: &[&no_mistakes_core::codebase::postgres::EmbeddedSqlFileFacts],
+    embedded: &[&crate::postgres::EmbeddedSqlFileFacts],
     context: &dyn SqlFactContext,
     findings: &mut no_mistakes_core::codebase::rules::PostgresFindings,
 ) {

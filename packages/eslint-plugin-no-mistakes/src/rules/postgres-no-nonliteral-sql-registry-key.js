@@ -8,7 +8,6 @@ const {
   executorOptionDefaults,
   executorOptionSchema,
   firstCallArgument,
-  isDatabaseCall,
 } = require("./postgres-executor");
 const { childNodes, resolveVariable, unwrapTs } = require("./postgres-query-text");
 const { reportUnanalyzable, unanalyzablePolicy } = require("./postgres-unanalyzable");
@@ -134,13 +133,14 @@ module.exports = rule(
 
     return {
       CallExpression(node) {
-        if (callDisposition(node, bindings) === "unresolved") {
+        const disposition = callDisposition(node, bindings);
+        if (disposition === "unresolved") {
           const argument = firstCallArgument(node, bindings);
           if (!argument || suppressed(node) || stringText(argument) != null) return;
           reportUnanalyzable(context, node, unanalyzablePolicy(context.options?.[0]));
           return;
         }
-        if (!isDatabaseCall(node, bindings)) return;
+        if (disposition !== "call") return;
         const argument = firstCallArgument(node, bindings);
         if (!argument || suppressed(node)) return;
         visitSql(sqlArgument(argument, context), (piece) => {

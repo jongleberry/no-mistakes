@@ -1,16 +1,14 @@
 use super::{
     changes, global_config, warning_key, HashSet, Path, PlanArgs, Result, TestPlan, WarningKey,
 };
-use no_mistakes_core::perf_trace::trace;
-use no_mistakes_core::tests::configured_plan::{
+use crate::configured_plan::{
     discover_framework_tests_from_prepared, generate_configured_plan_with_prepared,
     generate_direct_test_owner_plan_with_prepared, CargoPlanView, ConfiguredPlanInputs,
 };
-use no_mistakes_core::tests::lockfile_changes;
-use no_mistakes_core::tests::prepared_plan::{
-    javascript_dependency_framework, PreparedTestPlanRequest,
-};
-use no_mistakes_core::tests::timing::TimingTracker;
+use crate::prepared_plan::{javascript_dependency_framework, PreparedTestPlanRequest};
+use crate::timing::TimingTracker;
+use no_mistakes_core::perf_trace::trace;
+use no_mistakes_core::tests::lockfile_changes::native_framework;
 use no_mistakes_core::tests::TestFramework;
 mod junit;
 pub(super) fn generate_framework_plan(
@@ -29,7 +27,7 @@ pub(super) fn generate_framework_plan(
     }
     // Configuration triggers still require the effective global fallback opt-in.
     let javascript_dependencies = javascript_dependency_framework(Some(framework));
-    let accepts = |file: &str| lockfile_changes::applies(file, Some(framework));
+    let accepts = |file: &str| crate::lockfile_changes::applies(file, Some(framework));
     let forced_fallback = trace("tests_plan.fallback", || {
         prepared
             .framework_config_trigger(framework)
@@ -42,9 +40,10 @@ pub(super) fn generate_framework_plan(
                 )
             })
             .or_else(|| {
-                let warning = lockfile_analysis.warnings.iter().find(|w| {
-                    lockfile_changes::native_framework(&w.file).is_none() && accepts(&w.file)
-                })?;
+                let warning = lockfile_analysis
+                    .warnings
+                    .iter()
+                    .find(|w| native_framework(&w.file).is_none() && accepts(&w.file))?;
                 Some((
                     warning.message.clone(),
                     no_mistakes_core::config::resolve(root, Path::new(&warning.file)),

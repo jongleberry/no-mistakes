@@ -4,7 +4,6 @@ use crate::check_parallel::DomainResults;
 use domain_tasks::{
     err_codebase, err_filesystem_rules, err_integration, err_queues, err_react, err_rules,
 };
-use no_mistakes::codebase::rules::RuleFinding;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -12,7 +11,6 @@ mod architecture;
 mod config_path;
 mod consumers;
 mod domain_tasks;
-mod graph_scope;
 mod integration_gitignore;
 mod nextjs_raw_source_scope;
 mod parse_cache;
@@ -28,83 +26,6 @@ fn run_all(
     tsconfig_path: Option<PathBuf>,
 ) -> anyhow::Result<CheckResults> {
     super::run_all_with_evidence(root, config_path, tsconfig_path, false, false)
-}
-
-fn aggregate_html_id_rule_composition(name: &str) -> Vec<RuleFinding> {
-    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/playwright/html-id-rule-composition")
-        .join(name);
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
-    let root = fixture.path().canonicalize().unwrap();
-
-    run_all(root, None, None).unwrap().rules
-}
-
-#[test]
-fn aggregate_html_id_uniqueness_does_not_enable_coverage() {
-    let findings = aggregate_html_id_rule_composition("html-disabled-unique");
-    assert!(findings.is_empty(), "{findings:?}");
-
-    let findings = aggregate_html_id_rule_composition("html-disabled-duplicate");
-    assert!(
-        findings.iter().any(|finding| {
-            finding.rule == no_mistakes::playwright::rules::PLAYWRIGHT_UNIQUE_HTML_IDS
-                && finding.target.as_deref() == Some("id=duplicate-disabled")
-        }),
-        "{findings:?}"
-    );
-    assert!(
-        findings.iter().all(|finding| {
-            finding.rule == no_mistakes::playwright::rules::PLAYWRIGHT_UNIQUE_HTML_IDS
-        }),
-        "{findings:?}"
-    );
-
-    let findings = aggregate_html_id_rule_composition("html-enabled-unique");
-    assert!(
-        findings.iter().any(|finding| {
-            finding.rule == no_mistakes::playwright::rules::PLAYWRIGHT_COVERAGE
-                && finding.target.as_deref() == Some("id=unique-enabled")
-        }),
-        "{findings:?}"
-    );
-
-    for (fixture, target) in [
-        ("explicit-id-test-attribute", "id=explicit-test-id"),
-        ("explicit-id-component-mapping", "id=explicit-component-id"),
-    ] {
-        let findings = aggregate_html_id_rule_composition(fixture);
-        assert!(
-            findings.iter().any(|finding| {
-                finding.rule == no_mistakes::playwright::rules::PLAYWRIGHT_COVERAGE
-                    && finding.target.as_deref() == Some(target)
-            }),
-            "{fixture}: {findings:?}"
-        );
-    }
-}
-
-#[test]
-fn aggregate_html_id_rule_targets_keep_coverage_isolated() {
-    let findings = aggregate_html_id_rule_composition("multi-project-isolation");
-
-    assert!(findings.is_empty(), "{findings:?}");
-}
-
-#[test]
-fn run_all_contextualizes_playwright_fact_plan_preparation_failures() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/check-runner/invalid-playwright-fact-plan");
-
-    let report = run_all(root, None, None).unwrap();
-    assert!(!report.incomplete.is_empty());
-    assert!(report.incomplete.iter().any(|failure| {
-        failure.consumer == "playwright-coverage"
-            && failure
-                .file
-                .as_ref()
-                .is_some_and(|file| file.ends_with("playwright.config.ts"))
-    }));
 }
 
 #[test]
@@ -157,51 +78,6 @@ fn run_all_rejects_timed_out_facts_before_running_rules() {
 }
 
 #[test]
-fn run_all_includes_playwright_coverage_rules() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/nextjs-coverage/uncovered/fixture");
-
-    let results = run_all(root, None, None).unwrap();
-
-    assert!(!results.rules.is_empty());
-    assert!(results
-        .rules
-        .iter()
-        .any(|finding| finding.rule == no_mistakes::playwright::rules::PLAYWRIGHT_COVERAGE));
-}
-
-#[test]
-fn run_all_includes_playwright_unique_test_id_rules() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/check-runner/playwright-unique-test-ids/fixture");
-
-    let results = run_all(root, None, None).unwrap();
-
-    assert!(results.rules.iter().any(|finding| {
-        finding.rule == no_mistakes::playwright::rules::PLAYWRIGHT_UNIQUE_TEST_IDS
-            && finding.target.as_deref() == Some("data-testid=save")
-    }));
-}
-
-#[test]
-fn run_all_shares_visible_candidates_across_check_phases() {
-    let dir = crate::test_support::materialize_gitignore_fixture("check-runner-snapshot");
-
-    let results = run_all(dir.path().to_path_buf(), None, None).unwrap();
-    let targets = results
-        .rules
-        .iter()
-        .filter_map(|finding| finding.target.as_deref())
-        .collect::<Vec<_>>();
-
-    assert!(targets.contains(&"data-testid=visible-only"), "{targets:?}");
-    assert!(
-        !targets.contains(&"data-testid=ignored-only"),
-        "{targets:?}"
-    );
-}
-
-#[test]
 fn run_all_constructs_one_canonical_root_snapshot() {
     let source = concat!(
         include_str!("prepared.rs"),
@@ -211,42 +87,6 @@ fn run_all_constructs_one_canonical_root_snapshot() {
     assert_eq!(source.matches("session.visible_paths(root)").count(), 1);
     assert_eq!(source.matches("VisiblePathSnapshot::new").count(), 0);
     assert_eq!(source.matches("discover_visible_paths").count(), 0);
-}
-
-#[test]
-fn run_all_includes_playwright_unique_html_id_rules() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/nextjs-html-ids/unique-html-ids/fixture");
-
-    let results = run_all(root, None, None).unwrap();
-
-    assert!(results.rules.iter().any(|finding| {
-        finding.rule == no_mistakes::playwright::rules::PLAYWRIGHT_UNIQUE_HTML_IDS
-            && finding.target.as_deref() == Some("id=save")
-    }));
-}
-
-#[test]
-fn run_all_includes_playwright_prefer_test_id_locator_rules() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/check-runner/playwright-prefer-test-id-locators/fixture");
-
-    let results = run_all(root, None, None).unwrap();
-    let targets = results
-        .rules
-        .iter()
-        .filter(|finding| {
-            finding.rule == no_mistakes::playwright::rules::PLAYWRIGHT_PREFER_TEST_ID_LOCATORS
-        })
-        .map(|finding| finding.target.as_deref())
-        .collect::<Vec<_>>();
-
-    assert_eq!(targets.len(), 5, "{targets:?}");
-    assert!(targets.contains(&Some("data-pw=save-button")));
-    assert!(targets.contains(&Some("data-pw=email-input")));
-    assert!(targets.contains(&Some("data-pw=search-input")));
-    assert!(targets.contains(&Some("data-pw=logo-image")));
-    assert!(targets.contains(&Some("data-pw=help-button")));
 }
 
 #[test]
@@ -274,24 +114,6 @@ fn run_all_surfaces_react_enabled_config_errors() {
     let message = err.to_string();
     assert!(message.contains(".no-mistakes.yml"), "{message}");
     assert!(message.contains("reactTraits.assertNoFetch"), "{message}");
-}
-
-#[test]
-fn run_all_surfaces_invalid_rule_option_types() {
-    let root =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check/invalid-rule-options");
-
-    let error = run_all(root, None, None)
-        .err()
-        .expect("invalid configured rule options must fail the check");
-    let message = format!("{error:#}");
-
-    assert!(message.contains(
-        "invalid options for rule `postgres-no-add-column` application `strict SQL migrations`"
-    ));
-    assert!(message.contains("options.sqlInclude"));
-    assert!(message.contains("boolean"));
-    assert!(message.contains("expected a sequence"));
 }
 
 #[test]
@@ -352,6 +174,26 @@ fn integration_configured_covers_vitest_and_playwright_suites() {
     assert!(integration_configured(&playwright));
 }
 
-mod domain_errors;
+#[test]
+fn empty_analysis_keeps_requested_report_evidence() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/check-runner/empty");
+    let report = super::run_all_with_sql_verdicts(root, None, None, true, true, true).unwrap();
+    assert!(report.rules.is_empty());
+    assert!(report.incomplete.is_empty());
+    let evidence = report.runner_config_deadlines.as_ref().unwrap();
+    assert_eq!(evidence.len(), 2);
+    assert!(evidence.iter().all(|runner| runner.configs.is_empty()));
+    let json = super::results::json_value(&report);
+    assert_eq!(
+        json["runnerConfigDeadlines"],
+        serde_json::json!([
+            {"framework": "playwright", "status": "notRequested", "configs": []},
+            {"framework": "vitest", "status": "notRequested", "configs": []},
+        ])
+    );
+    for key in ["sqlVerdicts", "suppressed"] {
+        assert_eq!(json[key], serde_json::json!([]), "{key}");
+    }
+}
 
-mod prerequisite_failures;
+mod domain_errors;

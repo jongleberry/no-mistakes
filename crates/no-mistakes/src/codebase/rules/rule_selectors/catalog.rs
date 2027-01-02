@@ -2,7 +2,8 @@ use crate::config::v2::schema::RuleOptions as Value;
 use crate::config::v2::schema::{NoMistakesConfig, RuleDef};
 use std::path::{Path, PathBuf};
 
-pub(super) fn application_requires_schema_catalog(
+#[doc(hidden)]
+pub fn application_requires_schema_catalog(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,
@@ -10,9 +11,8 @@ pub(super) fn application_requires_schema_catalog(
 ) -> bool {
     use crate::codebase::rules::catalog_rule::{catalog_rule_spec, CatalogCoverageRequirement};
 
-    if crate::codebase::postgres::is_shape_rule(&rule.rule)
-        && crate::codebase::postgres::has_migration_scope(config, rule)
-    {
+    let pg = crate::codebase::postgres_analysis::hooks();
+    if (pg.is_shape_rule)(&rule.rule) && (pg.has_migration_scope)(config, rule) {
         return false;
     }
     let options = &rule.options;
@@ -21,7 +21,7 @@ pub(super) fn application_requires_schema_catalog(
         .and_then(Value::as_str)
         .unwrap_or_default();
     if catalog_rule_spec(&rule.rule).coverage == CatalogCoverageRequirement::MigrationObjects
-        && crate::codebase::postgres::has_migration_scope(config, rule)
+        && (pg.has_migration_scope)(config, rule)
     {
         let path = path.trim();
         return !path.is_empty()

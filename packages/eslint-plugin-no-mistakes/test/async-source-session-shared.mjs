@@ -29,6 +29,21 @@ export function withArgv(entry, args, run) {
   }
 }
 
+export function withBunLint(args, run, main = "") {
+  const previousVersion = process.versions.bun;
+  const previousBun = globalThis.Bun;
+  process.versions.bun = "1.5.0";
+  globalThis.Bun = { main };
+  try {
+    return withArgv("lint", args, run);
+  } finally {
+    if (previousVersion === undefined) delete process.versions.bun;
+    else process.versions.bun = previousVersion;
+    if (previousBun === undefined) delete globalThis.Bun;
+    else globalThis.Bun = previousBun;
+  }
+}
+
 export function instrumentSources() {
   const load = Module._load;
   const stats = { reads: new Map(), parses: 0, resolutions: 0 };

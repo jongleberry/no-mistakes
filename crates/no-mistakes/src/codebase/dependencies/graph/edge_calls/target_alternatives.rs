@@ -2,17 +2,17 @@
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum KnownCallTarget {
     Global {
-        name: String,
+        name: Arc<str>,
     },
     ModuleExport {
-        specifier: String,
-        export_path: String,
-        repository_target: Option<(std::path::PathBuf, String)>,
+        specifier: Arc<str>,
+        export_path: Arc<str>,
+        repository_target: Option<Box<(Arc<Path>, Arc<str>)>>,
         callable_id: Option<crate::codebase::dependencies::extract::CallableId>,
     },
     RepositoryFunction {
-        file: std::path::PathBuf,
-        scope: String,
+        file: Arc<Path>,
+        scope: Arc<str>,
     },
 }
 
@@ -70,8 +70,8 @@ impl KnownCallTarget {
                 export_path,
                 callable_id: *callable_id,
                 repository_target: repository_target
-                    .as_ref()
-                    .map(|(file, scope)| (file.as_path(), scope.as_str())),
+                    .as_deref()
+                    .map(|(file, scope)| (file.as_ref(), scope.as_ref())),
             },
             Self::RepositoryFunction { file, scope } => {
                 KnownCallTargetRef::RepositoryFunction { file, scope }
@@ -94,8 +94,8 @@ impl ResolvedCallTarget {
                 export_path,
                 callable_id: *callable_id,
                 repository_target: repository_target
-                    .as_ref()
-                    .map(|(file, scope)| (file.as_path(), scope.as_str())),
+                    .as_deref()
+                    .map(|(file, scope)| (file.as_ref(), scope.as_ref())),
             },
             Self::RepositoryFunction { file, scope } => {
                 KnownCallTargetRef::RepositoryFunction { file, scope }
@@ -150,7 +150,7 @@ impl ResolvedCallSite {
                     .as_known()
                     .map(|target| ResolvedCallCandidateRef {
                         target,
-                        node: self.target_node.as_ref(),
+                        node: self.target_node.as_deref(),
                     }),
                 alternatives: [].iter(),
             }

@@ -34,6 +34,11 @@ pub(crate) fn defer(collected: &mut CollectedCalls) {
 }
 
 impl NamedQueryText {
+    #[doc(hidden)]
+    pub fn has_object(&self) -> bool {
+        self.object.is_some()
+    }
+
     pub(crate) fn apply(
         self,
         facts: &mut EmbeddedSqlFileFacts,

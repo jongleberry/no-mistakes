@@ -10,7 +10,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 impl PlaywrightFactPlan {
-    pub(crate) fn add_file(&mut self, selection: PlaywrightFactSelection<'_>) {
+    #[doc(hidden)]
+    pub fn add_file(&mut self, selection: PlaywrightFactSelection<'_>) {
         let key = PlaywrightOccurrenceKey::new(
             selection.navigation_helpers,
             selection.selector_wrappers,
@@ -31,11 +32,13 @@ impl PlaywrightFactPlan {
         entry.merge(&selection, key, selector_regexes);
     }
 
-    pub(crate) fn file(&self, path: &Path) -> Option<&PlaywrightFileFactPlan> {
+    #[doc(hidden)]
+    pub fn file(&self, path: &Path) -> Option<&PlaywrightFileFactPlan> {
         self.files.get(path)
     }
 
-    pub(crate) fn paths(&self) -> impl Iterator<Item = &PathBuf> {
+    #[doc(hidden)]
+    pub fn paths(&self) -> impl Iterator<Item = &PathBuf> {
         self.files.keys()
     }
 
@@ -84,6 +87,23 @@ impl PlaywrightFileFactPlan {
         &self,
     ) -> impl Iterator<Item = (&PlaywrightOccurrenceKey, &VariantPlan)> {
         self.variants.iter()
+    }
+
+    #[cfg(any(test, feature = "test-support"))]
+    #[doc(hidden)]
+    pub fn merged_test_id_attributes(&self) -> Vec<String> {
+        self.variants
+            .keys()
+            .flat_map(|key| key.test_id_attributes.iter().cloned())
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect()
+    }
+
+    #[cfg(any(test, feature = "test-support"))]
+    #[doc(hidden)]
+    pub fn selector_extraction_count(&self) -> usize {
+        self.variants.len()
     }
 }
 

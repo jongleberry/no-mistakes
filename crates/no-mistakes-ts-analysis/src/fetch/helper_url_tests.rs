@@ -14,6 +14,8 @@ fn resolves_template_literals_and_const_bindings_and_skips_unprefixed() {
         module: "@app/client".into(),
         export: "serverApi".into(),
         method: "get".into(),
+        function: false,
+        method_argument: None,
         url_argument: 0,
     }];
     no_mistakes_ts_facts::ast::with_program(
@@ -42,7 +44,11 @@ fn resolves_template_literals_and_const_bindings_and_skips_unprefixed() {
                     "https://example.test/v1/orders",
                 ]
             );
-            let skipped: Vec<_> = visitor.skipped_helpers.iter().map(|s| s.reason).collect();
+            let skipped: Vec<_> = visitor
+                .skipped_helpers
+                .into_iter()
+                .map(|s| s.reason)
+                .collect();
             assert_eq!(
                 skipped,
                 vec![

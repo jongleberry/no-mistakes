@@ -66,29 +66,48 @@ fn strip_shebang(content: &str) -> &str {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum ReferenceDirective {
+    Path(String),
+    Types(String),
+    Other,
+}
+
 /// TypeScript consumes triple-slash references even in otherwise empty declarations.
-fn is_reference_directive(line: &str) -> bool {
-    let Some(tag) = line.strip_prefix("///").map(str::trim_start) else {
-        return false;
-    };
+pub(crate) fn parse_reference_directive(after_slashes: &str) -> Option<ReferenceDirective> {
+    let tag = after_slashes.trim_start();
     if !tag.starts_with("<reference") {
-        return false;
+        return None;
     }
     // TypeScript stops at the self-closing tag. Let the XML reader locate
     // its end, then validate just that element and its attributes.
     let mut reader = quick_xml::Reader::from_str(tag);
     if !matches!(reader.read_event(), Ok(quick_xml::events::Event::Empty(_))) {
-        return false;
+        return None;
     }
     let reference = &tag[..reader.buffer_position() as usize];
-    roxmltree::Document::parse(reference).is_ok_and(|doc| {
-        let element = doc.root_element();
-        element.has_tag_name("reference")
-            && (["types", "path", "lib"]
-                .iter()
-                .any(|key| element.has_attribute(*key))
-                || element.attribute("no-default-lib") == Some("true"))
-    })
+    let doc = roxmltree::Document::parse(reference).ok()?;
+    let element = doc.root_element();
+    if !element.has_tag_name("reference") {
+        return None;
+    }
+    if let Some(path) = element.attribute("path").filter(|v| !v.is_empty()) {
+        return Some(ReferenceDirective::Path(path.to_owned()));
+    }
+    if let Some(types) = element.attribute("types").filter(|v| !v.is_empty()) {
+        return Some(ReferenceDirective::Types(types.to_owned()));
+    }
+    (["types", "path", "lib"]
+        .iter()
+        .any(|key| element.has_attribute(*key))
+        || element.attribute("no-default-lib") == Some("true"))
+    .then_some(ReferenceDirective::Other)
+}
+
+fn is_reference_directive(line: &str) -> bool {
+    line.strip_prefix("///")
+        .and_then(parse_reference_directive)
+        .is_some()
 }
 
 /// C-style (`/* */` with `//`, or SQL's `--`) comments.

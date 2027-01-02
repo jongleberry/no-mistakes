@@ -17,19 +17,21 @@ pub(super) fn embedded_sql_scopes(
             [
                 (
                     annotation_head_profile_id(profile),
-                    (profile.clone(), heads),
+                    (profile.as_ref().clone(), heads),
                 ),
-                (profile_id(profile, false), (profile.clone(), full)),
+                (profile_id(profile, false), (profile.as_ref().clone(), full)),
             ]
         })
         .collect()
 }
 
-pub(crate) fn profile_id(profile: &EmbeddedSqlOptions, low_effort: bool) -> String {
+#[doc(hidden)]
+pub fn profile_id(profile: &EmbeddedSqlOptions, low_effort: bool) -> String {
     projection_id(profile, if low_effort { "low" } else { "max" })
 }
 
-pub(crate) fn annotation_head_profile_id(profile: &EmbeddedSqlOptions) -> String {
+#[doc(hidden)]
+pub fn annotation_head_profile_id(profile: &EmbeddedSqlOptions) -> String {
     projection_id(profile, "annotation-head")
 }
 

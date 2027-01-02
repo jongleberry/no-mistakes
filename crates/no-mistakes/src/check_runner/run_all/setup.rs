@@ -7,22 +7,29 @@ use no_mistakes::codebase::check_facts::{CheckFactPlan, PlaywrightFactPlan};
 use no_mistakes::codebase::dependencies::graph::{GraphBuildPlan, PreparedGraphConfig};
 use std::path::Path;
 
-pub(super) struct CheckPlan {
+#[doc(hidden)]
+pub struct CheckPlan {
     pub(super) queues_enabled: bool,
     pub(super) unique_exports_enabled: bool,
-    pub(super) filesystem_rules_enabled: bool,
+    #[doc(hidden)]
+    pub filesystem_rules_enabled: bool,
     pub(super) dynamic_import_rules: bool,
     pub(super) graph_requires_full_file_universe: bool,
-    pub(super) playwright_fact_plan: Option<PlaywrightFactPlan>,
+    #[doc(hidden)]
+    pub playwright_fact_plan: Option<PlaywrightFactPlan>,
     pub(super) integration_enabled: bool,
     pub(super) react_enabled: bool,
-    pub(super) plan: CheckFactPlan,
+    #[doc(hidden)]
+    pub plan: CheckFactPlan,
     pub(super) canonical_graph_plan: Option<GraphBuildPlan>,
-    pub(super) prepared_graph: Option<PreparedGraphConfig>,
-    pub(super) fact_demand: finite_set_plan::PreparedFactDemand,
+    #[doc(hidden)]
+    pub prepared_graph: Option<PreparedGraphConfig>,
+    #[doc(hidden)]
+    pub fact_demand: finite_set_plan::PreparedFactDemand,
 }
 
-pub(super) fn build(
+#[doc(hidden)]
+pub fn build(
     session: &no_mistakes::codebase::analysis_session::AnalysisSession,
     root: &Path,
     prepared: &PreparedCheckInputs,
@@ -111,21 +118,11 @@ pub(super) fn build(
         &prepared.inferred_roots,
         &mut plan,
     );
-    no_mistakes::codebase::postgres::configure_prepared_postgres_plan(root, config, &mut plan)?;
-    no_mistakes::codebase::postgres::configure_lock_inventory_helper_call_sites(
-        root,
-        config,
-        &prepared.visible_paths,
-        &mut plan,
-    )?;
-    (no_mistakes::codebase::postgres_analysis::hooks().configure_profiles)(
-        root, config, &mut plan,
-    )?;
-    no_mistakes::codebase::postgres::configure_catalog_supplement_plan(
-        config,
-        &mut plan,
-        live_catalog,
-    )?;
+    let pg_hooks = no_mistakes::codebase::postgres_analysis::hooks();
+    (pg_hooks.configure_plan)(root, config, &mut plan)?;
+    (pg_hooks.configure_helper_scope)(root, config, &prepared.visible_paths, &mut plan)?;
+    (pg_hooks.configure_profiles)(root, config, &mut plan)?;
+    (pg_hooks.configure_catalog_supplement)(config, &mut plan, live_catalog)?;
     no_mistakes::check_ratchet::prepare_legacy_ownerless_plan(
         root,
         config,
@@ -163,6 +160,11 @@ pub(super) fn build(
         &mut plan,
     );
     let prepared_graph = prepared_graph_result?;
+    // Aggregate queue checks also need Kafka facts when the graph only requests imports.
+    if queues_enabled && plan.graph_context.kafka_ts_glob.is_none() {
+        plan.graph_context.kafka_ts_glob =
+            no_mistakes::codebase::lang_frontends::kafka_ts_glob_from_v2(config);
+    }
     let fact_demand_result = finite_set_plan::prepare(
         root,
         config,
@@ -186,6 +188,3 @@ pub(super) fn build(
         fact_demand,
     })
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod tests;

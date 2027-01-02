@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: [pkg/vitest.workspace.json]

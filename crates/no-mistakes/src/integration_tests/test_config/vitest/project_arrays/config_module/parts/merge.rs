@@ -54,6 +54,12 @@ impl Config {
         self.projects.options.extend(next.projects.options);
         let base = &mut self.options;
         let next = next.options;
+        base.plugins_declared |= next.plugins_declared;
+        base.storybook = crate::integration_tests::test_config::vitest::storybook::join(
+            base.storybook.take(),
+            next.storybook,
+        );
+        base.unread_storybook = next.unread_storybook.or(base.unread_storybook.take());
         base.conditions = std::mem::take(&mut base.conditions).merged(next.conditions);
         base.aliases = combined_aliases(next.aliases, std::mem::take(&mut base.aliases));
         base.test_aliases =
@@ -76,6 +82,7 @@ impl Config {
             }
             base.unread_root = next.unread_root;
         }
+        base.discovery_dir = next.discovery_dir.or(base.discovery_dir.take());
         base.include = joined(base.include.take(), next.include);
         base.include_gap.merge(next.include_gap);
         base.exclude = joined(base.exclude.take(), next.exclude);

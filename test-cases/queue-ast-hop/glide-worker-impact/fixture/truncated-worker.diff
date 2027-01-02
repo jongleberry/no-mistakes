@@ -1,0 +1,9 @@
+diff --git a/src/dispatch-worker.ts b/src/dispatch-worker.ts
+--- a/src/dispatch-worker.ts
++++ b/src/dispatch-worker.ts
+@@ -1,5 +1,5 @@
+ import { Worker } from "glide-mq";
+ new Worker("alpha", async (job) => {
+-  if (job.name === "legacy") return job.data;
++  if (job.name === "replacement") return job.data;
+ });

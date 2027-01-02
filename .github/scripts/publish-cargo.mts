@@ -63,13 +63,14 @@ const INDEX_POLL_DELAYS_MS = [1000, 2000, 4000, 8000, 15000, 30000];
 const INDEX_POLL_WAIT_BUDGET_MS = 5 * 60 * 1000;
 const MAX_PUBLISH_ATTEMPTS = 5;
 
-// https://crates.io/docs/rate-limits — only first publications share this bucket.
+// https://crates.io/docs/rate-limits — first publications and updates have separate buckets.
 const NEW_NAME_BURST = 5;
 const NEW_NAME_INTERVAL_MS = 10 * 60 * 1000;
+const UPDATE_INTERVAL_MS = 60 * 1000;
 // Leave ten of the workflow's fifty minutes for Cargo and sparse-index reads.
 const MAX_RATE_WAIT_MS = 40 * 60 * 1000;
 
-function retryDelay(output, wallNow) {
+function retryDelay(output, wallNow, fallback) {
   const plain = output.replace(ANSI_STYLE_RE, "");
   if (!/\b(?:status |HTTP(?:\/\S+)?\s+|got )429\b|\b429 Too Many Requests\b/i.test(plain))
     return null;
@@ -80,7 +81,7 @@ function retryDelay(output, wallNow) {
       : Date.parse(hint[1] + " GMT") - wallNow();
     if (Number.isFinite(delay)) return Math.max(1000, delay);
   }
-  return NEW_NAME_INTERVAL_MS;
+  return fallback;
 }
 
 function newNamePacer(newNames, indexed, now) {
@@ -350,7 +351,11 @@ function publishCargo(
         continue;
       }
       const output = `${publish.stdout ?? ""}\n${publish.stderr ?? ""}`;
-      const retry = newNames.size ? retryDelay(output, wallNow) : null;
+      const retry = retryDelay(
+        output,
+        wallNow,
+        newNames.size ? NEW_NAME_INTERVAL_MS : UPDATE_INTERVAL_MS,
+      );
       if (retry !== null && publishAttempts < MAX_PUBLISH_ATTEMPTS) {
         acceptedUploads = reportedUploads(output, version, ready);
         timeoutStatus = publish.status ?? 1;

@@ -3,7 +3,7 @@
 use super::super::Expr;
 use super::alias::repeats_builder;
 use super::applied::{apply, noted};
-use super::bind::primitive;
+use super::bind_args::primitive;
 use super::call_arg::call_args;
 use super::val::{Obj, Path, Val};
 use super::{Callee, Machine};
@@ -18,7 +18,7 @@ fn site_arg(value: &Val, path: &Path, seen: &mut Memo<Option<SiteArg>>) -> Optio
             Val::Bool(value) => SiteArg::Bool(*value),
             Val::Null => SiteArg::Null,
             Val::Undef => SiteArg::Undefined,
-            Val::Scalar | Val::Num(_) => SiteArg::ProvenScalar,
+            Val::Scalar | Val::TypeName | Val::Typed(_) | Val::Num(_) => SiteArg::ProvenScalar,
             Val::Unknown | Val::ScalarArray => SiteArg::Scalar,
             Val::Plain => SiteArg::Plain,
             Val::Hidden(_) => SiteArg::Hidden,
@@ -117,7 +117,13 @@ impl Machine<'_> {
                 && values.iter().all(|v| {
                     matches!(
                         v,
-                        Val::Free | Val::Scalar | Val::Str(_) | Val::Num(_) | Val::Bool(_)
+                        Val::Free
+                            | Val::Scalar
+                            | Val::TypeName
+                            | Val::Typed(_)
+                            | Val::Str(_)
+                            | Val::Num(_)
+                            | Val::Bool(_)
                     )
                 })
             {

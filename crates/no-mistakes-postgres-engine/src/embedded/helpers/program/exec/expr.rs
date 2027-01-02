@@ -19,19 +19,10 @@ impl Machine<'_> {
             | Expr::Number(_)
             | Expr::Ident(_) => return self.eval_leaf(expr, path),
             Expr::Template(pieces, holes) => self.eval_template(pieces, holes, path),
-            Expr::RawSql(pieces, holes) => {
-                let mut values = self.eval_template(pieces, holes, path)?;
-                for (path, value) in &mut values {
-                    let Val::Str(Text {
-                        prov: Some(text), ..
-                    }) = value
-                    else {
-                        return None;
-                    };
-                    *value = path.new_builder(text.clone(), None);
-                }
-                Some(values)
-            }
+            Expr::HasKey(name, key) => has_key(path, name, key),
+            Expr::RawSql(pieces, holes) => self
+                .eval_template(pieces, holes, path)
+                .and_then(raw_builders),
             Expr::Sql(pieces, holes, parameterizes_all) => {
                 self.eval_sql(pieces, holes, path, *parameterizes_all)
             }
@@ -60,6 +51,7 @@ impl Machine<'_> {
                         .collect()
                 })
             }
+            Expr::Typeof(inner) => self.eval_typeof(inner, path),
             Expr::ReadOnly(..)
             | Expr::Await(..)
             | Expr::Callback(..)
@@ -143,4 +135,27 @@ impl Machine<'_> {
             _ => self.eval(expr, path),
         }
     }
+}
+
+fn has_key(path: Path, name: &str, key: &str) -> Option<Forks> {
+    let value = match path.lookup(name)? {
+        Val::Obj(obj) if obj.props.iter().any(|(field, _)| field == key) => Val::Bool(true),
+        // A missing own property says nothing about the prototype.
+        Val::Unknown | Val::Plain => Val::Plain,
+        _ => return None,
+    };
+    Some(vec![(path, value)])
+}
+
+fn raw_builders(mut values: Forks) -> Option<Forks> {
+    for (path, value) in &mut values {
+        let Val::Str(Text {
+            prov: Some(text), ..
+        }) = value
+        else {
+            return None;
+        };
+        *value = path.new_builder(text.clone(), None);
+    }
+    Some(values)
 }

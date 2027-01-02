@@ -1,0 +1,169 @@
+use super::super::program::Shared;
+use crate::postgres::embedded::walk::inventory_helpers::{
+    EffectResolution, ExecutorSlot, HelperCallee, InventoryEffect, InventoryHelper,
+    InventoryHelperCall,
+};
+use crate::postgres::{EmbeddedSqlCall, EmbeddedSqlFileFacts, EmbeddedSqlOptions};
+use no_mistakes_core::fx::FxHashSet;
+use std::path::{Path, PathBuf};
+
+const MAX_DEPTH: usize = 32;
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+pub(super) enum HelperKey {
+    Top(String),
+    Scoped(u32),
+}
+
+pub(super) struct ResolveCtx<'a> {
+    pub options: &'a EmbeddedSqlOptions,
+    pub template: &'a EmbeddedSqlCall,
+    pub visited: &'a mut FxHashSet<(PathBuf, HelperKey, ExecutorSlot)>,
+    pub seen_sql: &'a mut FxHashSet<(PathBuf, (u32, u32))>,
+    pub out: &'a mut Vec<InventoryHelperCall>,
+    pub route: &'a mut super::GapPath,
+    pub gaps: &'a mut Vec<super::GapPath>,
+    pub unread: &'a mut Vec<super::GapPath>,
+    pub receiver_escaped: &'a mut bool,
+}
+
+pub(super) fn walk_helper(
+    shared: &mut Shared<'_, impl FnMut(&str, &Path) -> Option<PathBuf>>,
+    from: &Path,
+    callee: &HelperCallee,
+    slot: &ExecutorSlot,
+    depth: usize,
+    ctx: &mut ResolveCtx<'_>,
+) {
+    if depth >= MAX_DEPTH {
+        *ctx.receiver_escaped = true;
+        ctx.gaps.push(ctx.route.clone());
+        return;
+    }
+    if let HelperCallee::CollectionMethod(name, _) = callee {
+        if slot.arg_index() != 0 || !super::imports::is_collection(shared, from, ctx.options, name)
+        {
+            *ctx.receiver_escaped = true;
+            ctx.gaps.push(ctx.route.clone());
+        }
+        return;
+    }
+    if let HelperCallee::Statement(span) = callee {
+        if let Some(embedded) = super::embedded_sql(shared, from, ctx.options) {
+            super::deferred::record_direct_sql(embedded, from, *span, ctx);
+        }
+        return;
+    }
+    let (target_path, key, helper, embedded) =
+        match lookup_helper(shared, from, callee, ctx.options) {
+            Some(found) => found,
+            None => {
+                *ctx.receiver_escaped = true;
+                ctx.gaps.push(ctx.route.clone());
+                return;
+            }
+        };
+    if !ctx.visited.insert((target_path.clone(), key, slot.clone())) {
+        return;
+    }
+    if let Some(alias) = &helper.alias {
+        walk_helper(shared, &target_path, alias, slot, depth + 1, ctx);
+        return;
+    }
+    if helper.reads_arguments {
+        *ctx.receiver_escaped = true;
+    }
+    if helper
+        .rest_param
+        .is_some_and(|rest| slot.arg_index() >= rest)
+    {
+        *ctx.receiver_escaped = true;
+        for &span in &helper.rest_uses {
+            ctx.route.push((target_path.clone(), span));
+            ctx.gaps.push(ctx.route.clone());
+            ctx.route.pop();
+        }
+    }
+    for effect in &helper.effects {
+        // Passing the whole options object to an executor is not invoking it.
+        // Reuse the recorded query or gap before attempting helper resolution.
+        let recorded = matches!(effect, InventoryEffect::ForwardCall { call_span, .. }
+            if super::recorded_call(embedded,*call_span)
+                .is_some_and(|call| !call.lock_helper_origin));
+        let resolution = effect.resolve_for_slot(slot, recorded);
+        ctx.route
+            .push((target_path.clone(), effect.place(&resolution)));
+        match resolution {
+            EffectResolution::Unrelated => {}
+            EffectResolution::DirectSql { call_span } => {
+                super::deferred::record_direct_sql(embedded, &target_path, call_span, ctx);
+            }
+            EffectResolution::ForwardCall {
+                callee: next_callee,
+                target_slot,
+            } => walk_helper(
+                shared,
+                &target_path,
+                next_callee,
+                &target_slot,
+                depth + 1,
+                ctx,
+            ),
+            EffectResolution::Unresolved => {
+                *ctx.receiver_escaped = true;
+                ctx.gaps.push(ctx.route.clone());
+            }
+            EffectResolution::Unread => {
+                if super::imports::passes_sql(shared, &target_path, ctx.options, effect) {
+                    *ctx.receiver_escaped = true;
+                    ctx.unread.push(ctx.route.clone());
+                }
+            }
+        }
+        ctx.route.pop();
+    }
+}
+
+pub(super) fn lookup_helper<'a>(
+    shared: &mut Shared<'a, impl FnMut(&str, &Path) -> Option<PathBuf>>,
+    from: &Path,
+    callee: &HelperCallee,
+    options: &EmbeddedSqlOptions,
+) -> Option<(
+    PathBuf,
+    HelperKey,
+    &'a InventoryHelper,
+    &'a EmbeddedSqlFileFacts,
+)> {
+    let (target_path, key) = match callee {
+        HelperCallee::Imported(module, name) => {
+            let target = shared.locator.target(module, from)?;
+            let super::super::locate::Located::Found(path, local) =
+                shared.locator.locate(&target, name)
+            else {
+                return None;
+            };
+            (path, HelperKey::Top(local))
+        }
+        HelperCallee::LocalFn(start) => (from.to_path_buf(), HelperKey::Scoped(*start)),
+        HelperCallee::Name(name) => {
+            let (origin, local) = shared.find(from, name, None)?;
+            (origin, HelperKey::Top(local))
+        }
+        HelperCallee::Member(ns, prop) => {
+            let (origin, local) = shared.find(from, ns, Some(prop))?;
+            (origin, HelperKey::Top(local))
+        }
+        HelperCallee::CollectionMethod(..) | HelperCallee::Statement(_) => return None,
+    };
+    let file = shared.files.get(&target_path)?;
+    if file.ts.parse_error.is_some() || file.ts.operational_error.is_some() {
+        return None;
+    }
+    let embedded = super::embedded_sql(shared, &target_path, options)?;
+    let helper = match &key {
+        HelperKey::Top(name) => embedded.inventory_helpers.top_level.get(name)?,
+        HelperKey::Scoped(start) => embedded.inventory_helpers.scoped.get(start)?,
+    };
+    Some((target_path, key, helper, embedded))
+}

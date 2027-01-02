@@ -1,7 +1,9 @@
 mod declarations;
+mod loops;
 mod patterns;
 use super::hono::builders::{collect_constants, hoisted, lookup, Callable, Constants};
 use crate::server_routes_extract::model::HonoExport;
+pub(super) use loops::Values;
 mod express;
 use oxc_ast::ast::Expression;
 use std::collections::HashMap;
@@ -14,8 +16,11 @@ pub(super) enum ExpressPath {
 }
 
 enum LocalValue {
+    List(crate::server_routes_extract::lists::List),
+    Iteration(Values),
     Text(String),
     SearchParams,
+    MockHttp,
     Receiver(String),
     DynamicPath,
     Router,
@@ -32,6 +37,7 @@ enum LocalValue {
 
 pub(super) struct ConstStringScopes {
     pub(super) constants: Constants,
+    pending: HashMap<u32, Vec<(String, Values)>>,
     scopes: Vec<HashMap<String, LocalValue>>,
 }
 
@@ -39,6 +45,7 @@ impl ConstStringScopes {
     pub(super) fn new(program: &oxc_ast::ast::Program<'_>) -> Self {
         Self {
             constants: collect_constants(&program.body),
+            pending: HashMap::new(),
             scopes: vec![HashMap::new()],
         }
     }
@@ -173,7 +180,19 @@ impl ConstStringScopes {
         }
     }
 
-    pub(super) fn is_search_params(&self, name: &str) -> bool {
-        matches!(self.lookup(name), Some(LocalValue::SearchParams))
+    pub(super) fn bind_mock_http(&mut self, source: &str, imported: &str, name: &str) {
+        if source != "msw" || !matches!(imported, "http" | "rest") {
+            return;
+        }
+        if let Some(scope) = self.scopes.last_mut() {
+            scope.insert(name.to_owned(), LocalValue::MockHttp);
+        }
+    }
+
+    pub(super) fn is_non_router(&self, name: &str) -> bool {
+        matches!(
+            self.lookup(name),
+            Some(LocalValue::SearchParams | LocalValue::MockHttp)
+        )
     }
 }

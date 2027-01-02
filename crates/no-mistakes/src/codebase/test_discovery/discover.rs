@@ -6,7 +6,7 @@ impl<'a> DiscoveryRequest<'a> {
         visible_paths: &'a [PathBuf],
         tsconfig: &'a crate::codebase::ts_resolver::TsConfig,
     ) -> Self {
-        Self { root, config, runner, visible_paths, tsconfig, swift_facts: None, sources: None, linked_tests: None, retain_lang_facts: false }
+        Self { root, config, runner, visible_paths, tsconfig, swift_facts: None, sources: None, linked_tests: None, retain_lang_facts: false, go_module_boundaries: None }
     }
 
     fn with_sources(mut self, sources: Option<&'a crate::codebase::ts_source::SourceStore>) -> Self {
@@ -23,11 +23,8 @@ impl<'a> DiscoveryRequest<'a> {
         self.linked_tests = linked_tests;
         self
     }
-
-    fn with_lang_facts(mut self, retain: bool) -> Self {
-        self.retain_lang_facts = retain;
-        self
-    }
+    fn with_lang_facts(mut self, retain: bool) -> Self { self.retain_lang_facts = retain; self }
+    fn with_go_module_boundaries(mut self, boundaries: Option<&'a crate::codebase::lang_frontends::GoModuleBoundaries>) -> Self { self.go_module_boundaries = boundaries; self }
 }
 
 fn discover_from_projects_from_visible(
@@ -88,21 +85,18 @@ fn discover_from_projects_from_files(
     let files = candidates.as_ref();
     let mut targets_by_path: BTreeMap<PathBuf, BTreeSet<TestExecutionTarget>> = BTreeMap::new();
     let mut matcher_fallback_projects_by_path: BTreeMap<PathBuf, Vec<usize>> = BTreeMap::new();
-    // An inferred default cannot rule out tests run by another config or
-    // package script. Keep the same filename candidates as an unconfigured run.
+    // An inferred default cannot rule out other configs; keep filename fallback.
     let vitest = &request.config.tests.vitest;
     let inferred = request.runner == TestRunner::Vitest
         && vitest.configs.is_none()
         && !vitest.working_directories.is_empty();
+    let swift_fallback = (request.runner == TestRunner::Swift)
+        .then(|| swift_projects::fallback::SwiftFallbackScope::for_request(&request, &projects));
     let authoritative_projects = match request.runner {
         TestRunner::Vitest => !projects.is_empty() && !inferred,
         TestRunner::Playwright | TestRunner::Dotnet => !projects.is_empty(),
-        // Jest never auto-discovers `jest.config.*`. Recovered configs, an
-        // explicit empty `tests.jest.configs` list, and filename fallback
-        // must not invent a default-on suite.
-        TestRunner::Bun => true,
-        TestRunner::Node => true,
-        TestRunner::Jest => true,
+        // Jest never auto-discovers `jest.config.*` or invents a default suite.
+        TestRunner::Bun | TestRunner::Node | TestRunner::Jest => true,
         _ => false,
     };
     let compiled = compile_discovery_projects(request.runner, &projects)?;
@@ -119,19 +113,21 @@ fn discover_from_projects_from_files(
     })?;
     let mut additional_configs = BTreeMap::<PathBuf, Vec<_>>::new();
     let mut project_scoped_paths = BTreeSet::new();
+    let mut swift_target_root_paths = BTreeSet::new();
     let linked_tests = request.linked_tests.filter(|m| !m.is_empty());
+    let go_scope = go_commands::ProjectScope::new(&request, &projects);
     for path in files {
         let rel = crate::codebase::ts_source::relative_slash_path(request.root, path);
         if crate::codebase::testing_analysis::snapshot_files::is_snapshot_path(&rel) {
             continue;
         }
+        let go_file = go_scope.for_path(path);
         let mut matched = Vec::new();
         for (index, (project, filters)) in compiled.iter().enumerate() {
-            let (scoped, is_match, confirmed) =
-                match_compiled_project(request.runner, project, filters, &rel);
-            if scoped && !inferred {
-                project_scoped_paths.insert(path.clone());
-            }
+            if !go_scope.in_project(go_file.as_ref(), index) { continue; }
+            let (scoped, swift_root, is_match, confirmed) = match_compiled_project(request.runner, project, filters, &rel);
+            if scoped && !inferred { project_scoped_paths.insert(path.clone()); }
+            else if swift_root && !inferred { swift_target_root_paths.insert(path.clone()); }
             if is_match {
                 matched.push((index, *project, confirmed));
             } else if linked_tests.is_some_and(|m| m.contains_key(&(request.runner, index, path.clone()))) {
@@ -151,7 +147,8 @@ fn discover_from_projects_from_files(
             }
             if let Some(command) = project.command_config() {
                 use crate::codebase::testing_analysis::discovered_tests::AdditionalConfig;
-                for input in project.additional_configs() {
+                let transforms = project.jest.as_ref().and_then(|j| j.transform_inputs.get(path)).map(|inputs| &inputs.files);
+                for input in project.additional_configs().into_iter().chain(transforms.into_iter().flatten().map(String::as_str)) {
                     additional_configs
                         .entry(path.clone())
                         .or_default()
@@ -179,10 +176,7 @@ fn discover_from_projects_from_files(
     let mut discovered = discover_with_fallback(
         request,
         ProjectDiscoveryState {
-            files,
-            targets_by_path,
-            project_scoped_paths,
-            authoritative_projects,
+            files, targets_by_path, project_scoped_paths, swift_target_root_paths, authoritative_projects, swift_fallback,
         },
         prepared_reserved_projects,
     );

@@ -2,20 +2,43 @@
 //! The unresolved worker remains evidence for unmatched-producer abstentions.
 use crate::extract::FileFacts;
 use crate::file_scope::file_in_scope;
+use crate::namespace_lookup::NamespaceLookup;
 use crate::{InternalProducer, InternalWorker, PathRemapper, QueueSide, TestScopeMatcher};
 use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
+// A file can call a sender without forwarding a configured factory.
+// Allocate the forwarding maps only when the visitor records such evidence.
 #[derive(Clone, Debug, Default)]
-pub(crate) struct ForwardingSites {
+pub(crate) struct ForwardingSites(Option<Box<ForwardingData>>);
+
+impl std::ops::Deref for ForwardingSites {
+    type Target = ForwardingData;
+
+    fn deref(&self) -> &Self::Target {
+        static EMPTY: std::sync::LazyLock<ForwardingData> =
+            std::sync::LazyLock::new(Default::default);
+        self.0.as_deref().unwrap_or(&EMPTY)
+    }
+}
+
+impl std::ops::DerefMut for ForwardingSites {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        self.0.get_or_insert_default()
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+pub(crate) struct ForwardingData {
     pub(crate) producers: HashMap<usize, String>,
     pub(crate) workers: HashMap<usize, String>,
     // These modules can expose factories without a named binding.
     pub(crate) namespace_sources: Vec<String>,
+    pub(crate) ordinary_exports: HashSet<String>,
     pub(crate) namespace_exports: HashMap<String, String>,
     pub(crate) queue_namespaces: HashSet<String>,
-    pub(crate) namespace_calls: Vec<(usize, String, Option<String>)>,
+    pub(crate) namespace_calls: Vec<(usize, String, NamespaceLookup)>,
     pub(crate) namespace_aliases: Vec<(oxc_span::Span, String, String)>,
     pub(crate) uses: HashMap<String, Uses>,
 }
@@ -129,7 +152,7 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
         if file.forwarding.workers.is_empty() && file.forwarding.producers.is_empty() {
             continue;
         }
-        let mut sites = std::mem::take(&mut file.forwarding);
+        let mut sites = std::mem::take(&mut *file.forwarding);
         let proven = |name: &str, calls: Option<&HashSet<String>>| {
             !blocked.contains(path)
                 && !sites.uses.contains_key(name)
@@ -147,7 +170,7 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
             file.producers.iter().map(|p| p.line),
             |name| proven(name, enqueue_calls.get(path)),
         );
-        file.forwarding = sites;
+        *file.forwarding = sites;
     }
 }
 

@@ -1,5 +1,6 @@
 use super::*;
 use no_mistakes_core::codebase::check_facts::{CheckFactPlan, CheckFileFacts};
+use no_mistakes_core::codebase::rules::analysis_policy::unanalyzable_or_advise;
 use no_mistakes_core::codebase::rules::nested_controls::{check_with_files, required_files};
 use no_mistakes_core::codebase::rules::source_store_for_files;
 use no_mistakes_core::config::v2::Unanalyzable;
@@ -68,8 +69,8 @@ fn native_control_nesting_merges_disjoint_fact_demands() {
         .iter()
         .filter(|finding| finding.target.as_deref() == Some("unanalyzable"))
         .count();
-    assert_eq!(definite, 7);
-    assert_eq!(unanalyzable, 15);
+    assert_eq!(definite, 8);
+    assert_eq!(unanalyzable, 12);
 
     let variants_advise = check_file(
         &root,
@@ -80,8 +81,8 @@ fn native_control_nesting_merges_disjoint_fact_demands() {
         Unanalyzable::Advise,
     )
     .unwrap();
-    assert_eq!(variants_advise.findings.len(), 7);
-    assert_eq!(variants_advise.advisories.len(), 15);
+    assert_eq!(variants_advise.findings.len(), 8);
+    assert_eq!(variants_advise.advisories.len(), 12);
 
     let variants_ignore = check_file(
         &root,
@@ -92,7 +93,7 @@ fn native_control_nesting_merges_disjoint_fact_demands() {
         Unanalyzable::Ignore,
     )
     .unwrap();
-    assert_eq!(variants_ignore.findings.len(), 7);
+    assert_eq!(variants_ignore.findings.len(), 8);
     assert!(variants_ignore.advisories.is_empty());
 }
 

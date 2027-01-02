@@ -99,7 +99,7 @@ fn resolve_browser_value<'a>(
     (current, false)
 }
 
-pub(super) fn merge_use(options: &mut Options, value: &Expression<'_>, ctx: &Ctx<'_, '_>) {
+pub(super) fn merge_use(options: &mut Options, value: &Expression<'_>, ctx: &mut Ctx<'_, '_>) {
     let (value, in_module) = resolve_browser_value(value, ctx);
     let object = match crate::codebase::ts_source::unwrap_ts_wrappers(value) {
         Expression::ObjectExpression(object) => Some(object),
@@ -159,10 +159,11 @@ pub(super) fn merge_use(options: &mut Options, value: &Expression<'_>, ctx: &Ctx
     };
     let state = read("storageState");
     options.storage_state.set(state.clone());
-    if state.is_unknown() {
-        storage::retain_written(options, value, ctx, bindings.as_ref());
-    }
     options.browser_use = Some((read("baseURL"), read("testIdAttribute")));
+    if state.is_unknown() {
+        let calls = storage::retain_written(options, value, ctx, bindings.as_ref(), written);
+        factory::collect(calls, ctx, options, in_module);
+    }
 }
 
 pub(super) fn merge_direct(
@@ -193,4 +194,5 @@ pub(super) fn merge_direct(
     }
 }
 
+mod factory;
 mod storage;

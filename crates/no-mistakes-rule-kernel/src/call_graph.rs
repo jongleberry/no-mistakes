@@ -1,5 +1,6 @@
 use no_mistakes_ts_facts::extract::{CallableId, InvocationKind};
 use std::path::Path;
+use std::sync::Arc;
 
 /// Top-level classification of a resolved call site's target.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -70,7 +71,7 @@ pub trait CallSiteView: Sync {
         Self: Sized;
     fn has_unknown_target(&self) -> bool;
     fn targets(&self) -> Self::TargetsIter<'_>;
-    fn returned_from(&self) -> &[(String, String)];
-    fn typed_from(&self) -> &[(String, String)];
-    fn returned_member_from(&self) -> &[(String, String, String)];
+    fn returned_from(&self) -> &[(Arc<str>, Arc<str>)];
+    fn typed_from(&self) -> &[(Arc<str>, Arc<str>)];
+    fn returned_member_from(&self) -> &[(Arc<str>, Arc<str>, Arc<str>)];
 }

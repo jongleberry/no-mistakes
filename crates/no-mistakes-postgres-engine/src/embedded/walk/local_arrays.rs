@@ -16,7 +16,7 @@ mod length;
 mod lists;
 mod numbers;
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct LocalArrays {
     /// The separator every `join` of a list uses, by the span of the list's
     /// declared name and of each call that pushes to it.

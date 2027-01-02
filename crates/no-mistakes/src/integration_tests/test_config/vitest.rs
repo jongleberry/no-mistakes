@@ -12,11 +12,14 @@ pub(crate) mod defaults;
 mod json_projects;
 mod mappings;
 mod merge;
+mod merge_setups;
 mod modules;
 mod options;
 mod patterns;
 mod project_arrays;
-pub(crate) mod setup_resolution;
+#[doc(hidden)]
+pub mod setup_resolution;
+mod storybook;
 mod suites;
 #[cfg(test)]
 pub(in crate::integration_tests) mod tests;
@@ -46,7 +49,16 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
             }
             return Ok(options
                 .into_iter()
-                .map(|options| to_project(config_dir, root, options.validated(path), resolver))
+                .map(|options| {
+                    to_project(
+                        path,
+                        config_dir,
+                        root,
+                        mapped.unwrap_or(root),
+                        options.validated(path),
+                        resolver,
+                    )
+                })
                 .collect());
         }
         Some(config) => config,
@@ -76,14 +88,30 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     };
     Ok(options
         .into_iter()
-        .map(|options| to_project(config_dir, root, options.validated(path), resolver))
+        .map(|options| {
+            to_project(
+                path,
+                config_dir,
+                root,
+                mapped.unwrap_or(root),
+                options.validated(path),
+                resolver,
+            )
+        })
         .collect())
 }
 
 /// An unread config can own unmatched tests in any folder because its root is unknown.
 pub(in crate::integration_tests) fn unread_project(input: ConfigProjectInput<'_>) -> ConfigProject {
     let options = project_arrays::unread_config();
-    let mut project = to_project(input.config_dir, input.root, options, input.resolver);
+    let mut project = to_project(
+        input.path,
+        input.config_dir,
+        input.root,
+        input.root,
+        options,
+        input.resolver,
+    );
     project.config = Some(input.raw.to_string());
     project.workspace = is_vitest_project_array_path(input.path);
     project
@@ -98,8 +126,16 @@ pub(in crate::integration_tests) fn parse_json_with_resolver(
     config_dir: &Path,
     root: &Path,
     resolver: &dyn ImportResolution,
+    mapped: Option<&Path>,
 ) -> Result<Vec<ConfigProject>> {
-    json_projects::parse(source, path, config_dir, root, resolver)
+    json_projects::parse(
+        source,
+        path,
+        config_dir,
+        root,
+        mapped.unwrap_or(root),
+        resolver,
+    )
 }
 
 include!("vitest/materialize.rs");

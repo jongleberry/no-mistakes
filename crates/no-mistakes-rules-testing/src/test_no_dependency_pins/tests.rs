@@ -361,6 +361,7 @@ fn custom_patterns_replace_defaults() {
 
 #[test]
 fn invalid_custom_regex_and_include_glob_error() {
+    super::validate_options(&Options::default()).unwrap();
     let invalid_regex = Options {
         include: Vec::new(),
         patterns: vec![PatternOption {
@@ -368,10 +369,13 @@ fn invalid_custom_regex_and_include_glob_error() {
             regex: "[".to_string(),
         }],
     };
+    assert!(scan(&fixture("pass"), &invalid_regex, &[]).is_err());
+    let validation = super::validate_options(&invalid_regex).unwrap_err();
     let error = compile_options(&invalid_regex)
         .err()
         .expect("invalid regex")
         .to_string();
+    assert_eq!(validation.to_string(), error);
     assert!(error.contains(RULE_ID), "{error}");
     assert!(error.contains("invalid pattern"), "{error}");
 
@@ -379,10 +383,12 @@ fn invalid_custom_regex_and_include_glob_error() {
         include: vec!["[".to_string()],
         patterns: Vec::new(),
     };
+    let validation = super::validate_options(&invalid_glob).unwrap_err();
     let error = compile_options(&invalid_glob)
         .err()
         .expect("invalid include glob")
         .to_string();
+    assert_eq!(validation.to_string(), error);
     assert!(error.contains("invalid glob"), "{error}");
 }
 
@@ -471,4 +477,18 @@ fn no_pins_skip_comment_parsing() {
         assert!(!check_file_with_sources(&fail, &file, &opts, &sources).is_empty());
         assert_eq!(request_parse_cache_len(), 1);
     });
+}
+
+#[test]
+fn default_patterns_compile_only_when_a_test_is_selected() {
+    let root = fixture("pass");
+    let opts = Options::default();
+    let files = [
+        root.join("src/not-a-test.ts"),
+        root.join("src/comparison.test.js"),
+    ];
+    assert!(compile_for_scan(&root, &opts, &files[..1])
+        .unwrap()
+        .is_none());
+    assert!(compile_for_scan(&root, &opts, &files).unwrap().is_some());
 }

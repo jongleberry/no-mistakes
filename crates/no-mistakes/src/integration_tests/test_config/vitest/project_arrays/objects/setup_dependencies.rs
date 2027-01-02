@@ -160,7 +160,7 @@ pub(super) fn setup_dependency(
         declaration_line,
         trigger_paths,
         resolver_candidate_paths: BTreeSet::new(),
-        conservative_specifiers: BTreeSet::new(),
+        conservative_specifiers: super::config_root::setup_candidates(expression, ctx),
         transitive_trigger_paths: BTreeSet::new(),
     }
 }

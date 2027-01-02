@@ -370,17 +370,19 @@ below controls low-effort setup diagnostics and unreadable Jest matchers.
   setup files: their mocks may not apply to the tests that config names.
 - When the config is only partly read, such as an async function with several
   statements, `mergeConfig(base, {...})`, a spread or project from a call,
-  `Object.assign(config, {...})`, or assigned `projects` or `roots`, the `testMatch`,
-  `testRegex`, `rootDir` and setup files of every object in the config file apply
-  together. Two different `rootDir` values in it are reported.
+  nested `Object.assign(config, {...})`, or assigned `projects` or `roots`, the
+  `testMatch`, `testRegex`, `rootDir` and setup files of every object in the
+  config file apply together. Two different `rootDir` values in it are reported.
+  Top-level `Object.assign(config, {...})` statements are read in place.
 - When `roots` cannot be read, or the config is only partly read, a matcher without
   `<rootDir>` names tests anywhere in the analyzed root.
 - Setup files next to `projects` (inline, path, or glob) do not run in those
   projects, as in Jest. Write them in each project's config.
-- A matcher that comes from a `preset`, an object loaded with `require`, a config that
-  is loaded whole (`module.exports = require("./jest.base")` or `export default base`)
-  or built in another file (`makeConfig()`), or a `package.json` that is not listed in
-  `tests.jest.configs` is not read and not reported. Write `testMatch` in the Jest config.
+- A matcher that comes from a `preset`, an external/`node_modules` factory, an
+  unreadable factory return, or a `package.json` that is not listed in
+  `tests.jest.configs` is not read and not reported. Local imported configs and
+  local factories with readable returns are followed. Write `testMatch` in the
+  Jest config when a matcher cannot be read statically.
 
 - Inputs this rule cannot prove (at low effort, a non-literal `vi.mock` specifier, an aliased or computed mock call, `vi.doMock`, `module.require()`, or a runtime `import()` in setup) follow `options.unanalyzable`:
   - `report` (default): fails as a finding, e.g. `src/setup.mts:12: setup reachability is unanalyzable at effort low`.

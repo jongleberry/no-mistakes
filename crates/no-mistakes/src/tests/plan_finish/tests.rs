@@ -302,3 +302,31 @@ fn linked_vitest_target_groups_into_one_execution_target_with_linked_test_file()
     assert_eq!(groups[0].runner_args, ["--config", "vitest.config.ts"]);
     assert_eq!(groups[0].test_files, ["packages/linked/src/index.test.ts"]);
 }
+
+#[test]
+fn go_execution_targets_keep_package_runner_args_per_package() {
+    let mut alpha_one = target("go", None, &["go", "test"]);
+    alpha_one.config = Some(".".into());
+    alpha_one.runner_args = vec!["./pkg/alpha".into()];
+    let alpha_two = alpha_one.clone();
+    let mut beta = alpha_one.clone();
+    beta.runner_args = vec!["./pkg/beta".into()];
+
+    let groups = grouped_execution_targets(
+        &[
+            selected("pkg/alpha/one_test.go", vec![alpha_one]),
+            selected("pkg/alpha/two_test.go", vec![alpha_two]),
+            selected("pkg/beta/beta_test.go", vec![beta]),
+        ],
+        &[],
+    );
+
+    assert_eq!(groups.len(), 2, "{groups:#?}");
+    assert_eq!(groups[0].runner_args, ["./pkg/alpha"]);
+    assert_eq!(
+        groups[0].test_files,
+        ["pkg/alpha/one_test.go", "pkg/alpha/two_test.go"]
+    );
+    assert_eq!(groups[1].runner_args, ["./pkg/beta"]);
+    assert_eq!(groups[1].test_files, ["pkg/beta/beta_test.go"]);
+}

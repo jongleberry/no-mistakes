@@ -27,6 +27,10 @@ impl ImportResolver<'_> {
         kind: ImportKind,
         cache: Option<&ImportResolutionCache>,
     ) -> ImportClassification {
+        if kind == ImportKind::RequireResolve && self.module_suffixes.is_some() {
+            return self.clone().with_module_suffix_list(None)
+                .classify_with_cache(specifier, importing_file, workspace, visible_files, kind, cache);
+        }
         let emitted = if kind == ImportKind::Static
             && matches!(
                 self.module_resolution,

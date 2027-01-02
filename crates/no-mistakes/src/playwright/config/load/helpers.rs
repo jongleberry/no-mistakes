@@ -89,9 +89,7 @@ fn find_default_playwright_configs(
     Ok(configs)
 }
 
-pub(in crate::playwright::config) fn is_playwright_config_name(
-    file_name_os: &std::ffi::OsStr,
-) -> bool {
+pub(crate) fn is_playwright_config_name(file_name_os: &std::ffi::OsStr) -> bool {
     let name = match file_name_os.to_str() {
         Some(name) => name,
         None => return false,

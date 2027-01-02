@@ -87,9 +87,17 @@ export interface DeadExportsOptions extends QueryFileOptions {
 }
 
 export type DeadExportReason =
+  | "vscode-extension"
+  | "wxt-background"
   | "next-page"
   | "next-config"
   | "next-route"
+  | "react-router-route"
+  | "react-router-root"
+  | "react-router-server-entry"
+  | "react-router-unknown"
+  | "tanstack-route"
+  | "tanstack-start-entry"
   | "sveltekit-route"
   | "astro-endpoint"
   | "astro-content"
@@ -99,7 +107,14 @@ export type DeadExportReason =
   | "angular-server"
   | "go-interface"
   | "go-test"
-  | "csharp-extension";
+  | "csharp-extension"
+  | "csharp-override"
+  | "swift-codable"
+  | "swift-override"
+  | "swift-protocol"
+  | "csharp-interface"
+  | "unresolved-base"
+  | "same-file";
 
 export interface DeadExportResult {
   name: string;
@@ -108,6 +123,8 @@ export interface DeadExportResult {
   importerCount: number;
   /** Implicit use, or a possible use when uncertain. Excluded from anyDead. */
   reason?: DeadExportReason;
+  /** Other retention reasons when an extension check overlaps a framework check. */
+  additionalReasons?: DeadExportReason[];
   /** A use cannot be ruled out. Excluded from anyDead. */
   uncertain?: boolean;
   /** Set when the file is a declared generated output or carries a recognized generator header marker. Does not change anyDead or exit status. */
@@ -150,6 +167,8 @@ export interface CallSite {
   args: ArgShape[];
   /** A name reference with empty argument fields gives no evidence about call arity. */
   referenceOnly?: boolean;
+  /** The receiver may resolve to this member. */
+  possible?: boolean;
 }
 
 export interface CallSitesResult extends QueryDiagnostics {
@@ -230,11 +249,23 @@ export interface ResolveCheckImport {
   ignoredBy?: ResolveCheckIgnoredBy;
 }
 
+/**
+ * Structured warning emitted when ambient module discovery could not fully
+ * inspect part of a tsconfig's scope.
+ */
+export interface ResolveCheckWarning {
+  type: "ambient-declaration-incomplete";
+  /** Root-relative path of the file, directory, or tsconfig that left ambient discovery incomplete. */
+  file: string;
+  message: string;
+}
+
 export interface ResolveCheckResult {
   file: string;
   allResolve: boolean;
   imports: ResolveCheckImport[];
   unresolved: string[];
+  warnings?: ResolveCheckWarning[];
 }
 
 export interface ResolveCheckBatchResult {

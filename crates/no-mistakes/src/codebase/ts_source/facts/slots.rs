@@ -57,6 +57,12 @@ impl TsFileFacts {
         Some((&import.specifier, &import.imported))
     }
 
+    pub fn defines_queue_sender_factory(&self) -> bool {
+        self.queue_project
+            .as_ref()
+            .is_some_and(|facts| facts.defines_sender_factory())
+    }
+
     pub fn has_jsdoc_imports(&self) -> bool {
         !self.jsdoc.imports.is_empty()
     }

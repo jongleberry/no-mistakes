@@ -22,9 +22,12 @@ pub struct PlaywrightFactPlan {
     config_files: Arc<crate::fx::PathSet>,
     source_plans: Vec<PlaywrightSourceFactPlan>,
     test_files_by_project: super::PlaywrightTestFilesByProject,
-    pub(crate) flow_packages: BTreeMap<PathBuf, std::collections::BTreeSet<String>>,
-    pub(crate) flow_policies:
-        BTreeMap<PathBuf, no_mistakes_playwright::test_flow::evaluate::FlowPolicy>,
+    #[doc(hidden)]
+    pub flow_navigation_helpers: Vec<String>,
+    #[doc(hidden)]
+    pub flow_packages: BTreeMap<PathBuf, std::collections::BTreeSet<String>>,
+    #[doc(hidden)]
+    pub flow_policies: BTreeMap<PathBuf, no_mistakes_playwright::test_flow::evaluate::FlowPolicy>,
     flow_tests: Arc<crate::fx::PathSet>,
     test_files_by_settings: super::map::PlaywrightTestFilesBySettings,
     matcher_warnings: Arc<std::collections::BTreeMap<Option<String>, Vec<String>>>,
@@ -33,7 +36,8 @@ pub struct PlaywrightFactPlan {
     /// When true, skip identifier/helper/cross-file test-id recovery.
     /// Default is false so existing Default plans keep today's analysis.
     pub skip_dynamic_recovery: bool,
-    pub(crate) skip_suite_bindings: bool,
+    #[doc(hidden)]
+    pub skip_suite_bindings: bool,
     pub(crate) navigation_closure: bool,
 }
 

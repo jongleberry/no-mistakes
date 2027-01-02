@@ -41,11 +41,11 @@ impl Owners<'_> {
                 callable_id: Some(id),
                 ..
             },
-        ) = &call.target_node
+        ) = call.target_node.as_deref()
         else {
             return false;
         };
-        if !call.alternatives.is_empty()
+        if !call.alternatives().is_empty()
             || !self.parameter_proven(target)
             || self.closure_unknown(file)
         {

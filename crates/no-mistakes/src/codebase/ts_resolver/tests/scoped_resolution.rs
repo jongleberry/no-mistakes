@@ -318,6 +318,33 @@ fn automatic_root_catalog_reuses_one_resolver_without_becoming_forced() {
         Some(normalize_path(&value.canonicalize().unwrap()))
     );
     assert_eq!(resolver.resolve("@root/value", &external), None);
+
+    let observer = crate::diagnostics::InvocationObserver::new(true);
+    let session = crate::codebase::analysis_session::AnalysisSession::new(Some(observer.clone()));
+    // Start with no visible paths so only importer selection can populate the alias.
+    let empty = crate::fx::PathSet::default();
+    let cold = ScopedImportResolver::new_in_session(&catalog, &empty, &session);
+    for _ in 0..2 {
+        assert_eq!(cold.resolve("@root/value", &entry), None);
+    }
+    assert_eq!(
+        observer
+            .snapshot()
+            .work
+            .get("resolver.visible_canonicalize_calls"),
+        Some(&1)
+    );
+
+    let warm = ScopedImportResolver::new_in_session(&catalog, &visible, &session);
+    assert_eq!(
+        warm.resolve("@root/value", &entry),
+        Some(normalize_path(&value.canonicalize().unwrap()))
+    );
+    assert_eq!(warm.resolve("@root/value", &external), None);
+    assert_eq!(
+        warm.resolve("@root/value", &root.join("src/../src/entry.ts")),
+        warm.resolve("@root/value", &entry)
+    );
 }
 
 #[test]

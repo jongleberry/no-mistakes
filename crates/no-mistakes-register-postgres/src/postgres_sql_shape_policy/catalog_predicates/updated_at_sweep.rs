@@ -1,8 +1,8 @@
 use super::locations::CatalogSite;
 use super::{Checks, PreparedSqlFragment, ShapeAdvice, SqlFactSite, SqlStatementFileFacts};
+use crate::postgres::{SqlVerdictStatus, TriggerColumnWrite};
 use crate::postgres_sql_shape_policy::scan::finding;
 use crate::postgres_sql_shape_policy::UPDATED_AT_SWEEP;
-use no_mistakes_core::codebase::postgres::{SqlVerdictStatus, TriggerColumnWrite};
 
 use no_mistakes_rule_kernel::finding::RuleFinding;
 

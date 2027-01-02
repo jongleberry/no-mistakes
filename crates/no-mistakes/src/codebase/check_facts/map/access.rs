@@ -2,7 +2,8 @@ use super::CheckFactMap;
 use std::path::PathBuf;
 
 impl CheckFactMap {
-    pub(crate) fn playwright_test_selection(
+    #[doc(hidden)]
+    pub fn playwright_test_selection(
         &self,
         settings: &crate::codebase::playwright_facts::Settings,
     ) -> Option<&super::PreparedPlaywrightTests> {

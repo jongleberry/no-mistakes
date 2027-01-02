@@ -1,10 +1,11 @@
-use super::{FileFacts, HashMap, ImportBinding, ImportResolution, Path, PathBuf};
+use super::{FileFacts, ImportBinding, ImportResolution, Path, PathBuf};
+use crate::server_routes::model::FileFactsMap;
 
 pub(super) fn resolve_child(
     path: &Path,
     file_facts: &FileFacts,
     child: &str,
-    facts: &HashMap<PathBuf, FileFacts>,
+    facts: &FileFactsMap,
     resolver: &dyn ImportResolution,
 ) -> Option<(PathBuf, String)> {
     if file_facts.bindings.contains_key(child) {
@@ -82,7 +83,7 @@ pub(super) fn emits_prefix(
 pub(super) fn pathless_require(
     source: &str,
     path: &Path,
-    facts: &HashMap<PathBuf, FileFacts>,
+    facts: &FileFactsMap,
     resolver: &dyn ImportResolution,
 ) -> bool {
     resolver

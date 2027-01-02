@@ -39,14 +39,12 @@ impl SkipDirMatcher {
     }
 
     pub(crate) fn matches(&self, root: &Path, path: &Path, include_builtin: bool) -> bool {
-        let Ok(rel) = path.strip_prefix(root) else {
+        let Some(rel) = no_mistakes_invocation::platform::path::strip_os_path_prefix(path, root)
+        else {
             return false;
         };
-        if rel.components().any(|component| {
-            component.as_os_str().to_str().is_some_and(|name| {
-                (include_builtin && SKIP_DIRS.contains(&name))
-                    || self.single_segments.contains(name)
-            })
+        if has_skipped_component(rel, include_builtin, |name| {
+            self.single_segments.contains(name)
         }) {
             return true;
         }
@@ -123,15 +121,11 @@ pub(crate) fn is_under_skipped_dir_within_preserved(
 
 #[doc(hidden)]
 pub fn is_under_skipped_dir(root: &Path, path: &Path, extra_skip: &HashSet<&str>) -> bool {
-    let Ok(rel) = path.strip_prefix(root) else {
+    let Some(rel) = no_mistakes_invocation::platform::path::strip_os_path_prefix(path, root)
+    else {
         return false;
     };
-    if rel.components().any(|component| {
-        component
-            .as_os_str()
-            .to_str()
-            .is_some_and(|name| SKIP_DIRS.contains(&name) || extra_skip.contains(name))
-    }) {
+    if has_skipped_component(rel, true, |name| extra_skip.contains(name)) {
         return true;
     }
     let Ok(repo_rel) = no_mistakes_invocation::RepoPath::from_relative_os_path(rel) else {
@@ -156,7 +150,8 @@ pub fn is_under_configured_skip_directories(
     SkipDirMatcher::from_slice(extra_skip).matches(&root, &path, false)
 }
 
-pub(crate) fn filter_paths_by_configured_skip_directories(
+#[doc(hidden)]
+pub fn filter_paths_by_configured_skip_directories(
     root: &Path,
     extra_skip: &[String],
     paths: &[PathBuf],

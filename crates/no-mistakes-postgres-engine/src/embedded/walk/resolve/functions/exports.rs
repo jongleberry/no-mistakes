@@ -82,6 +82,10 @@ impl LocalFunctions {
             summaries.insert(name.clone(), HelperSummary::Static(sql.clone()));
         }
         for (name, builder) in &self.parameter_builders {
+            // A fixed exported suffix cannot represent caller-supplied fields.
+            if builder.has_guards() {
+                continue;
+            }
             let suffix = compose(builder.fragments.iter().map(|fragment| RecoveredSql {
                 invocations: Default::default(),
                 sql: fragment.sql.clone(),

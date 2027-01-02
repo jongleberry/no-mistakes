@@ -20,7 +20,7 @@ pub(super) fn refine_callbacks(
     for (index, site) in pass.sites.iter().enumerate() {
         if let Some(id) = site.caller_id {
             by_owner
-                .entry((site.file.clone(), id))
+                .entry((site.file.to_path_buf(), id))
                 .or_default()
                 .push(index);
         }

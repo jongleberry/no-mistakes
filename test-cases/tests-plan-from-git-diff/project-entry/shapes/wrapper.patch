@@ -1,0 +1,9 @@
+diff --git a/playwright.config.ts b/playwright.config.ts
+--- a/playwright.config.ts
++++ b/playwright.config.ts
+@@ -4,3 +4,4 @@
+ // Browser settings
+-export default defineConfig({
++const wrap = config => config
++export default wrap({
+   testDir: './tests',

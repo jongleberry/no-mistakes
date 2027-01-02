@@ -27,7 +27,7 @@ pub(super) enum Binding<'a> {
 type ExportKey<'a> = (&'a Path, &'a str);
 
 impl<'a> Modules<'a> {
-    fn file(&self, path: &Path) -> Option<(&'a FileSymbols, &'a FileFacts)> {
+    pub(super) fn file(&self, path: &Path) -> Option<(&'a FileSymbols, &'a FileFacts)> {
         let file = &self.facts.ts.get(path)?.ts;
         if file.parse_error.is_some() || file.operational_error.is_some() {
             return None;

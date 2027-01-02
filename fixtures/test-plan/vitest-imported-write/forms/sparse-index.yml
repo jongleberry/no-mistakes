@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: sparse-index.config.ts

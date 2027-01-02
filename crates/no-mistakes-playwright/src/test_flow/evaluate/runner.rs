@@ -83,19 +83,32 @@ pub(super) fn check_body<'a>(
             }
         }
     }
-    if let Err((statement, reason)) = result {
-        let full = effects.failure_reason(statement, reason);
-        report_failure(test.line, &full, findings);
-        reported_failure = Some(full);
-    } else if effects.cross_file
+    let needs_action = effects.cross_file
         && effects.navigations > 0
         && !effects.acts
         && !test.smoke
         && !test
             .smoke_suites
             .iter()
-            .any(|suite| modules.registrar(file, suite) == Ok(true))
-    {
+            .any(|suite| modules.registrar(file, suite) == Ok(true));
+    if let Err((statement, reason)) = result {
+        let full = if reason == super::effects::UNKNOWN_CONFIRMATION {
+            let reason = if needs_action {
+                "could not establish whether the navigation helper confirms the destination or performs a user action"
+            } else {
+                reason
+            };
+            failures::describe(
+                statement,
+                reason,
+                effects.opaque_helpers.get(&statement).map(AsRef::as_ref),
+            )
+        } else {
+            effects.failure_reason(statement, reason)
+        };
+        report_failure(test.line, &full, findings);
+        reported_failure = Some(full);
+    } else if needs_action {
         if let Some((line, reason, call)) = &effects.uncertain_action {
             let full = failures::describe(*line, reason, call.as_deref());
             report_failure(test.line, &full, findings);

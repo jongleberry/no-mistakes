@@ -26,7 +26,7 @@ pub(crate) struct ForwardedSummary {
     pub(crate) inner: Span,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) struct ForwardedFunctions {
     pub(crate) functions: FxHashMap<String, ForwardedSummary>,
     pub(crate) inner_calls: FxHashMap<Span, String>,

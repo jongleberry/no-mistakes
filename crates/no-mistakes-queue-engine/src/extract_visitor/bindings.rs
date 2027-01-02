@@ -6,11 +6,13 @@ use super::QueueVisitor;
 use crate::extract_helpers::{binding_name, literal_expr, static_string};
 use crate::extract_job_id;
 use no_mistakes_ts_facts::ast::js_literal;
-use oxc_ast::ast::{Argument, Expression, VariableDeclarator};
+use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
+use oxc_ast::ast::{Argument, Expression, ObjectPropertyKind, VariableDeclarator};
 use oxc_ast_visit::walk;
 
 impl<'a> QueueVisitor<'a> {
     pub(super) fn note_const_declaration(&mut self, decl: &oxc_ast::ast::VariableDeclaration<'a>) {
+        self.requires.register(decl);
         let previous = self.binding_is_const;
         self.binding_is_const = decl.kind == oxc_ast::ast::VariableDeclarationKind::Const;
         self.note_wait_aliases(decl);
@@ -23,7 +25,10 @@ impl<'a> QueueVisitor<'a> {
             walk::walk_variable_declarator(self, decl);
             return;
         };
-        if let Some(init) = &decl.init {
+        let declaration = decl.span.end.saturating_sub(1);
+        // Keep receiver identity for traversal. A reassigned string is not a constant.
+        let stable = self.binding_is_const || !self.object_bindings.is_mutated(declaration);
+        if let Some(init) = decl.init.as_ref().filter(|_| stable) {
             if let Some(value) = static_string(init) {
                 self.const_strings.insert(name.clone(), value);
             } else if self.binding_is_const {
@@ -47,7 +52,6 @@ impl<'a> QueueVisitor<'a> {
                 }
             }
         }
-        let declaration = decl.span.end.saturating_sub(1);
         if self.binding_is_const
             && decl
                 .init
@@ -77,7 +81,7 @@ impl<'a> QueueVisitor<'a> {
 }
 
 impl QueueVisitor<'_> {
-    fn is_builtin_non_queue_init(&self, expr: &Expression<'_>) -> bool {
+    pub(super) fn is_builtin_non_queue_init(&self, expr: &Expression<'_>) -> bool {
         match expr.get_inner_expression() {
             Expression::NewExpression(new_expr) => {
                 let Expression::Identifier(id) = new_expr.callee.get_inner_expression() else {
@@ -100,6 +104,10 @@ impl QueueVisitor<'_> {
                     && !self.namespace_imports.contains_key(name)
                     && self.lexical_binding(name, id.span.start).is_none()
             }
+            Expression::ObjectExpression(object) => object.properties.iter().any(|property| {
+                matches!(property, ObjectPropertyKind::MethodProperty(prop)
+                    if static_property_key_name(&prop.key).is_some_and(|key| key == "add"))
+            }),
             Expression::ArrayExpression(_)
             | Expression::StringLiteral(_)
             | Expression::NumericLiteral(_)

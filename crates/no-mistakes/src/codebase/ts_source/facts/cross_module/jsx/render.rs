@@ -6,30 +6,38 @@ use super::{
 
 impl Collector<'_, '_> {
     pub(super) fn function_component(&mut self, function: &Function<'_>) -> Component {
-        let body = function
-            .body
-            .as_ref()
-            .and_then(|body| return_expression(body));
-        self.component(&function.params, body)
+        let body = function.body.as_ref();
+        self.component(
+            &function.params,
+            body.and_then(|body| final_return(body)),
+            body.is_some_and(|body| return_expression(body).is_some()),
+        )
     }
 
     pub(super) fn arrow_component(&mut self, function: &ArrowFunctionExpression<'_>) -> Component {
-        let body = match &function.body {
-            ArrowFunctionBody::FunctionBody(body) => return_expression(body),
-            _ => function.get_expression(),
+        let (body, direct) = match &function.body {
+            ArrowFunctionBody::FunctionBody(body) => {
+                (final_return(body), return_expression(body).is_some())
+            }
+            _ => (function.get_expression(), true),
         };
-        self.component(&function.params, body)
+        self.component(&function.params, body, direct)
     }
 
     fn component(
         &mut self,
         params: &FormalParameters<'_>,
         body: Option<&Expression<'_>>,
+        direct: bool,
     ) -> Component {
-        let (parameter, known_parameter) = self.parameter(params);
+        let (mut parameter, simple) = self.parameter(params);
+        // Setup code can mutate the props object without naming the parameter.
+        if !(direct && simple) && self.indirect_access() {
+            parameter = None;
+        }
         let mut sites = Vec::new();
         let mut complete = body.is_some_and(|body| self.render_expression(body, &mut sites));
-        if let Some(parameter) = &parameter {
+        if let Some(parameter) = parameter.as_ref().filter(|_| direct && simple) {
             for site in &sites {
                 for attribute in &site.attrs {
                     if let Attribute::Spread { offset, .. } = attribute {
@@ -44,7 +52,7 @@ impl Collector<'_, '_> {
         Component {
             parameter,
             sites,
-            complete: complete && known_parameter,
+            complete: direct && complete && simple,
         }
     }
 
@@ -77,11 +85,11 @@ impl Collector<'_, '_> {
             }
             _ => return (None, false),
         };
+        let simple = binding.is_some_and(|binding| self.spread_only_binding(binding, false));
         let param = binding
-            .filter(|binding| self.spread_only_binding(*binding, false))
+            .filter(|binding| simple || self.stable_object(*binding))
             .map(|binding| Parameter { binding, omitted });
-        let known = param.is_some();
-        (param, known)
+        (param, simple)
     }
 
     fn render_expression(&self, expr: &Expression<'_>, sites: &mut Vec<Site>) -> bool {
@@ -132,9 +140,22 @@ impl Collector<'_, '_> {
     }
 }
 
-fn return_expression<'a, 'b>(body: &'b FunctionBody<'a>) -> Option<&'b Expression<'a>> {
+pub(super) fn return_expression<'a, 'b>(body: &'b FunctionBody<'a>) -> Option<&'b Expression<'a>> {
     let [Statement::ReturnStatement(statement)] = body.statements.as_slice() else {
         return None;
     };
     statement.argument.as_ref()
+}
+
+pub(super) fn final_return<'a, 'b>(body: &'b FunctionBody<'a>) -> Option<&'b Expression<'a>> {
+    let (Statement::ReturnStatement(ret), setup) = body.statements.split_last()? else {
+        return None;
+    };
+    setup
+        .iter()
+        .all(|statement| {
+            matches!(statement, Statement::VariableDeclaration(decl) if decl.kind.is_const())
+                || matches!(statement, Statement::FunctionDeclaration(_))
+        })
+        .then_some(ret.argument.as_ref()?)
 }

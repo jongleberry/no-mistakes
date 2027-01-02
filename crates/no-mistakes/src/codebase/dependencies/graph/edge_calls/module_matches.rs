@@ -38,7 +38,11 @@ impl DepGraph {
         candidate: ResolvedCallCandidateRef<'_>,
     ) -> bool {
         files.any(|file| {
-            match self.callable_export_resolutions.get(&(file.clone(), export.to_string())) {
+            match self
+                .callable_export_resolutions
+                .get(file.as_path())
+                .and_then(|exports| exports.get(export))
+            {
                 Some(ExportedCallableResolution::Callable(producer, scope, id)) => {
                     let target = id.map_or_else(
                         || NodeId::symbol(producer, scope.clone()),

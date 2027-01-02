@@ -8,7 +8,8 @@ use no_mistakes_playwright::playwright_config::{ast_nav, writes::exclude_config_
 use oxc_ast::ast::{Expression, Program};
 use std::path::{Path, PathBuf};
 
-pub(crate) fn is_config(path: &Path) -> bool {
+#[doc(hidden)]
+pub fn is_config(path: &Path) -> bool {
     path.file_name()
         .and_then(|name| name.to_str())
         .is_some_and(|name| NEXT_CONFIG_NAMES.contains(&name))

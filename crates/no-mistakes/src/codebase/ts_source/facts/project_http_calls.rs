@@ -11,6 +11,7 @@ pub(crate) enum ProjectHttpCall {
     /// outermost enclosing function when nothing else in the module references
     /// it. `None` means the call may run whenever the module is evaluated.
     Route {
+        line: usize,
         method: String,
         path: String,
         owner: Option<String>,
@@ -19,6 +20,21 @@ pub(crate) enum ProjectHttpCall {
 }
 
 pub(super) fn collect(
+    program: &Program<'_>,
+    source: &str,
+    file: &str,
+    context: &TsFactContext,
+    scoping: Option<&Scoping>,
+    configured: bool,
+) -> Vec<ProjectHttpCall> {
+    if configured {
+        configured_calls(program, source, file, context, scoping)
+    } else {
+        Vec::new()
+    }
+}
+
+fn configured_calls(
     program: &Program<'_>,
     source: &str,
     file: &str,
@@ -59,6 +75,7 @@ pub(super) fn collect(
                     .then_some(name)
                 });
                 ProjectHttpCall::Route {
+                    line: fetch.line,
                     method: fetch.method,
                     path: fetch.path,
                     owner,

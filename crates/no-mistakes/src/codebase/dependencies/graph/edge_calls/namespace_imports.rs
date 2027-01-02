@@ -52,7 +52,7 @@ impl CallSiteResolution<'_, '_> {
                     self.escape(&file, &root);
                     return None;
                 };
-                bound_export_target(binding, Some(rest), Some((file, scope.clone())), Some(*id))
+                bound_export_target(&self.edge_inputs.interner, binding, Some(rest), Some((file, scope.clone())), Some(*id))
             }
             RootLookup::Unresolved => {
                 self.escape_closure(&target);

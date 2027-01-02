@@ -8,6 +8,7 @@ impl<'a> ScopeVisitor<'a> {
         assign: &oxc_ast::ast::AssignmentExpression<'a>,
     ) {
         if let AssignmentTarget::AssignmentTargetIdentifier(left) = &assign.left {
+            self.note_fragment_reference(left);
             if let ast::Expression::Identifier(right) =
                 no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&assign.right)
             {
@@ -71,7 +72,9 @@ impl<'a> ScopeVisitor<'a> {
             // calls in the RHS until the assignment actually stores its result.
             let path = self.walk_write_reference(member);
             self.visit_expression(&assign.right);
-            self.apply_member_write(member, path);
+            let replacement =
+                (assign.operator == ast::AssignmentOperator::Assign).then_some(&assign.right);
+            self.apply_member_write(member, path, replacement);
         } else {
             walk::walk_assignment_expression(self, assign);
         }

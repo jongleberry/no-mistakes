@@ -33,6 +33,7 @@ impl Uses {
         exports: &mut FxHashMap<String, u32>,
     ) -> FxHashSet<String> {
         self.settle_arguments(domains);
+        self.mapped.finish(&mut domains.mapped_until);
         for projections in self.indexed.values() {
             for &(decl, _, _, _, extra) in projections {
                 if extra == 0 {

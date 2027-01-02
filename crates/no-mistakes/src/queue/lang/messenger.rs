@@ -9,20 +9,52 @@ use std::path::Path;
 
 #[derive(Default)]
 pub(in crate::queue) struct Gaps {
+    pub(in crate::queue) possible: crate::queue::graph_build::PossibleSites,
     notes: Vec<Diagnostic>,
     blocked: BTreeSet<(String, String, String)>,
+    blocked_queue_jobs: BTreeSet<(String, String, String, String)>,
 }
 
 impl Gaps {
+    pub(super) fn push_note(&mut self, note: Diagnostic) {
+        self.notes.push(note);
+    }
+
+    pub(super) fn block_queue_job(
+        &mut self,
+        kind: &str,
+        queue_file: String,
+        queue_name: String,
+        job: String,
+    ) {
+        self.blocked_queue_jobs
+            .insert((kind.into(), queue_file, queue_name, job));
+    }
+
     pub(in crate::queue) fn apply(&self, report: &mut ProjectReport) {
         if self.notes.is_empty() {
             return;
         }
         report.check.retain(|finding| {
             finding.job.as_ref().is_none_or(|job| {
-                !self
-                    .blocked
-                    .contains(&(finding.kind.clone(), finding.file.clone(), job.clone()))
+                let by_file = self.blocked.contains(&(
+                    finding.kind.clone(),
+                    finding.file.clone(),
+                    job.clone(),
+                ));
+                let by_queue = finding
+                    .queue_file
+                    .as_ref()
+                    .zip(finding.queue_name.as_ref())
+                    .is_some_and(|(qf, qn)| {
+                        self.blocked_queue_jobs.contains(&(
+                            finding.kind.clone(),
+                            qf.clone(),
+                            qn.clone(),
+                            job.clone(),
+                        ))
+                    });
+                !by_file && !by_queue
             })
         });
         report.diagnostics.extend(self.notes.iter().cloned());

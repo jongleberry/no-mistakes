@@ -1,0 +1,27 @@
+on: push
+jobs:
+  lint:
+    runs-on: small
+    strategy:
+      matrix:
+        suite: ${{ fromJSON(vars.SUITES) }}
+    steps:
+      - run: echo lint
+  compile:
+    runs-on: small
+    strategy:
+      matrix: ${{ fromJSON(vars.TARGETS) }}
+    steps:
+      - run: echo compile
+  publish:
+    runs-on: large
+    strategy:
+      matrix: ${{ fromJSON(vars.TARGETS) }}
+    steps:
+      - run: echo publish
+  docs:
+    runs-on: other
+    strategy:
+      matrix: ${{ fromJSON(vars.TARGETS) }}
+    steps:
+      - run: echo docs

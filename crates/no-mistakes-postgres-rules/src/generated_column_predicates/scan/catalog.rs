@@ -29,9 +29,12 @@ impl Tracked {
     }
 }
 
+// Historical prefixes and statement overlays share unchanged column metadata.
+type Columns = std::sync::Arc<BTreeMap<String, SqlColumnMetadata>>;
+
 pub(super) struct LiveTable {
     display: String,
-    columns: BTreeMap<String, SqlColumnMetadata>,
+    columns: Columns,
     created_unqualified: bool,
 }
 

@@ -15,7 +15,8 @@ pub struct HeldClientScan {
 }
 
 impl HeldClientScan {
-    pub(crate) fn new(
+    #[doc(hidden)]
+    pub fn new(
         root: &Path,
         config: &crate::config::v2::NoMistakesConfig,
         rule: &RuleDef,
@@ -26,7 +27,8 @@ impl HeldClientScan {
         })
     }
 
-    pub(crate) fn includes(&self, path: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn includes(&self, path: &Path) -> bool {
         self.paths.is_match(path) && self.discovery.includes(path)
     }
 }
@@ -34,20 +36,26 @@ impl HeldClientScan {
 /// One embedded-SQL rule application and the paths it scans.
 #[derive(Clone)]
 pub struct EmbeddedSqlRuleScan {
-    pub(crate) rule_id: String,
-    pub(crate) annotation_seed: bool,
-    pub(crate) non_ts_application: Option<Arc<RuleDef>>,
-    pub(crate) suppression_audit: bool,
+    #[doc(hidden)]
+    pub rule_id: String,
+    #[doc(hidden)]
+    pub annotation_seed: bool,
+    #[doc(hidden)]
+    pub non_ts_application: Option<Arc<RuleDef>>,
+    #[doc(hidden)]
+    pub suppression_audit: bool,
     ratchet_application: Option<Arc<RuleDef>>,
     ratchet_discovery: Option<Arc<RuleDiscoveryScope>>,
     ratchet_scope: Option<Arc<RulePathFilter>>,
     include: Vec<String>,
     exclude: Vec<String>,
-    pub(crate) paths: Arc<RuleGlobFilter>,
+    #[doc(hidden)]
+    pub paths: Arc<RuleGlobFilter>,
 }
 
 impl EmbeddedSqlRuleScan {
-    pub(crate) fn new(rule_id: &str, include: &[String], exclude: &[String]) -> Result<Self> {
+    #[doc(hidden)]
+    pub fn new(rule_id: &str, include: &[String], exclude: &[String]) -> Result<Self> {
         Ok(Self {
             rule_id: rule_id.to_string(),
             annotation_seed: false,
@@ -64,7 +72,8 @@ impl EmbeddedSqlRuleScan {
         })
     }
 
-    pub(crate) fn set_ratchet_scope(
+    #[doc(hidden)]
+    pub fn set_ratchet_scope(
         &mut self,
         root: &Path,
         config: &crate::config::v2::NoMistakesConfig,
@@ -78,11 +87,13 @@ impl EmbeddedSqlRuleScan {
         Ok(())
     }
 
-    pub(crate) fn is_annotation_head(&self) -> bool {
+    #[doc(hidden)]
+    pub fn is_annotation_head(&self) -> bool {
         self.rule_id == "postgres-require-query-annotation" && !self.annotation_seed
     }
 
-    pub(crate) fn includes_ratchet_site(
+    #[doc(hidden)]
+    pub fn includes_ratchet_site(
         &self,
         profile: &EmbeddedSqlOptions,
         path: &Path,
@@ -102,7 +113,8 @@ impl EmbeddedSqlRuleScan {
             && self.paths.includes(relative)
     }
 
-    pub(crate) fn unrestricted(&self) -> bool {
+    #[doc(hidden)]
+    pub fn unrestricted(&self) -> bool {
         self.exclude.is_empty()
             && (self.include.is_empty()
                 || self
@@ -111,7 +123,8 @@ impl EmbeddedSqlRuleScan {
                     .any(|value| matches!(value.as_str(), "**" | "**/*")))
     }
 
-    pub(crate) fn same_application(&self, other: &Self) -> bool {
+    #[doc(hidden)]
+    pub fn same_application(&self, other: &Self) -> bool {
         self.rule_id == other.rule_id
             && self.ratchet_application == other.ratchet_application
             && self.annotation_seed == other.annotation_seed
@@ -121,14 +134,15 @@ impl EmbeddedSqlRuleScan {
     }
 }
 
-pub type EmbeddedSqlRuleScans = BTreeMap<EmbeddedSqlOptions, Vec<EmbeddedSqlRuleScan>>;
+pub type EmbeddedSqlRuleScans = BTreeMap<Arc<EmbeddedSqlOptions>, Vec<EmbeddedSqlRuleScan>>;
 
 mod native;
 pub use native::NativeSqlRatchetScope;
 mod raw_sql;
 pub use raw_sql::RawSqlLiteralScan;
 
-pub(crate) fn ratchet_profile_scoped(
+#[doc(hidden)]
+pub fn ratchet_profile_scoped(
     scans: &[EmbeddedSqlRuleScan],
     profile: &EmbeddedSqlOptions,
     path: &Path,

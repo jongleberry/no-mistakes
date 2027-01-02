@@ -30,13 +30,14 @@ fn namespace_executor_shadows_keep_call_occurrences_and_canonical_edges() {
         let sites: Vec<_> = graph
             .resolved_call_sites()
             .iter()
-            .filter(|site| site.file == file && site.line > 0)
+            .filter(|site| site.file.as_ref() == file.as_path() && site.line > 0)
             .collect();
         let actual: Vec<_> = sites
             .iter()
             .filter(|site| {
-                site.typed_from
-                    .contains(&("./executor.mts".to_string(), "Executor".to_string()))
+                site.typed_from()
+                    .iter()
+                    .any(|(m, t)| m.as_ref() == "./executor.mts" && t.as_ref() == "Executor")
             })
             .map(|site| site.line)
             .collect();
@@ -52,12 +53,15 @@ fn namespace_executor_shadows_keep_call_occurrences_and_canonical_edges() {
     let call = graph
         .resolved_call_sites()
         .iter()
-        .find(|site| site.file == root.join("entry.mts") && site.source_callee == "helper")
+        .find(|site| {
+            site.file.as_ref() == root.join("entry.mts").as_path()
+                && site.source_callee.as_ref() == "helper"
+        })
         .unwrap();
     assert!(
-        matches!(&call.target, ResolvedCallTarget::RepositoryFunction { scope, .. } if scope == "helper")
+        matches!(&call.target, ResolvedCallTarget::RepositoryFunction { scope, .. } if scope.as_ref() == "helper")
     );
-    let node = call.target_node.as_ref().unwrap();
+    let node = call.target_node.as_deref().unwrap();
     assert!(graph
         .edges
         .iter_edges()

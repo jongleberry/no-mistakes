@@ -90,6 +90,7 @@ const GROUPS: &[(RuleGroup, &[&str])] = &[
         &[
             "assert-no-fetch",
             "react-no-nested-buttons-and-links",
+            "react-no-shared-pending-id",
             "require-storybook-stories",
         ],
     ),

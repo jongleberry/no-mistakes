@@ -326,7 +326,7 @@ fn each_spec_opens_the_urls_of_the_code_it_uses() {
                 file.display().to_string()
             };
             let calls = found.unreadable.iter();
-            let calls = calls.map(|(file, line)| format!("{}:{line}", relative(file)));
+            let calls = calls.map(|(file, line, _)| format!("{}:{line}", relative(file)));
             let unparsed = found.unparsed.iter().map(|file| relative(file));
             let unreadable = calls.chain(unparsed).collect::<Vec<_>>();
             (
@@ -335,7 +335,7 @@ fn each_spec_opens_the_urls_of_the_code_it_uses() {
                     found
                         .urls
                         .into_iter()
-                        .chain(found.relative.into_iter().map(|(url, _, _)| url))
+                        .chain(found.relative.into_iter().map(|(url, _)| url))
                         .collect::<Vec<_>>(),
                     unreadable,
                 ),

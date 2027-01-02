@@ -27,7 +27,8 @@ pub(super) fn collect(
     .flatten()
     .collect();
     warnings.extend(sources.automatic_skip_warnings(root));
-    let executor_warnings = no_mistakes::codebase::postgres::executor_config_warnings(root, facts);
+    let executor_warnings =
+        (no_mistakes::codebase::postgres_analysis::hooks().executor_config_warnings)(root, facts);
     let task_warnings: Vec<String> = [
         std::mem::take(&mut completed.react.analysis_warnings),
         std::mem::take(&mut completed.queues.analysis_warnings),

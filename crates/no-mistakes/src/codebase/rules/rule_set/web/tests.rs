@@ -6,7 +6,7 @@ use crate::codebase::rules::nextjs_redirect_destinations::PreparedConfigResolver
 use crate::codebase::rules::require_storybook_stories::PreparedStorybookCheck;
 use crate::codebase::rules::rule_set;
 use crate::codebase::ts_resolver::{TsConfig, TsConfigCatalog};
-use crate::codebase::ts_source::{FileInventory, SourceStore};
+use crate::codebase::ts_source::{FileInventory, SourceStore, VisiblePathSnapshot};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::path::Path;
@@ -38,6 +38,20 @@ fn core_fallback_web_hooks_are_safe_without_registered_facade() {
     let opaque = (web.nested_controls_collect_program)("", &parsed.program, None);
     assert!(opaque.downcast_ref::<()>().is_some());
     assert!((web.nested_controls_diagnostics_with_graph)(
+        root,
+        &config,
+        &[],
+        (Some(&facts), Some(&graph)),
+        &sources,
+        Some(&session),
+        false,
+    )
+    .unwrap()
+    .findings
+    .is_empty());
+    let shared_opaque = (web.shared_pending_id_collect_program)("", &parsed.program, None);
+    assert!(shared_opaque.downcast_ref::<()>().is_some());
+    assert!((web.shared_pending_id_diagnostics_with_graph)(
         root,
         &config,
         &[],
@@ -124,4 +138,83 @@ fn core_fallback_web_hooks_are_safe_without_registered_facade() {
     .findings
     .is_empty());
     assert!((web.nextjs_redirect_finish_findings)(AnalysisDiagnostics::default()).is_empty());
+
+    let pw = &web.playwright;
+    let snapshot = Arc::new(VisiblePathSnapshot::from_paths(root, &[]));
+    let tsconfig = Arc::new(TsConfig::default());
+    let catalog = Arc::new(catalog);
+    let workspace = Arc::new(crate::codebase::workspace_resolution::IndexedWorkspaceMap::default());
+    let prepared = crate::playwright::rules::PreparedPlaywrightRules::from_parts(
+        crate::codebase::check_facts::PlaywrightFactPlan::default(),
+        Vec::new(),
+        Vec::new(),
+        Box::new(()),
+    );
+    assert!((pw.check)(root, None, &config).unwrap().is_empty());
+    assert!(
+        (pw.check_with_facts_outcome)(root, None, &config, &facts, &session)
+            .unwrap()
+            .findings
+            .is_empty()
+    );
+    assert!((pw.check_with_prepared_facts_outcome)(
+        root,
+        None,
+        &config,
+        &facts,
+        (&prepared, &session)
+    )
+    .unwrap()
+    .findings
+    .is_empty());
+    assert!((pw.fact_plan_for_consumers)(
+        root,
+        None,
+        &config,
+        crate::playwright::rules::PlaywrightFactConsumers::default(),
+        Some(snapshot.as_ref()),
+    )
+    .unwrap()
+    .is_none());
+    assert!((pw.prepare)(root, None, &config).unwrap().is_none());
+    assert!((pw.prepare_from_snapshot)(
+        root,
+        None,
+        &config,
+        Arc::clone(&snapshot),
+        Arc::clone(&tsconfig)
+    )
+    .unwrap()
+    .is_none());
+    assert!((pw.prepare_from_snapshot_with_catalog)(
+        root,
+        None,
+        &config,
+        Arc::clone(&snapshot),
+        Arc::clone(&tsconfig),
+        Arc::clone(&catalog),
+        Arc::clone(&workspace),
+    )
+    .unwrap()
+    .is_none());
+    assert!((pw.prepare_from_snapshot_with_catalog_partial)(
+        root, None, &config, snapshot, tsconfig, catalog, workspace,
+    )
+    .unwrap()
+    .is_none());
+    assert!((pw.report_view)(&prepared, None, None, false).is_none());
+    (pw.record_check_failures)(&prepared, &session);
+    (pw.record_execution_analysis_gaps)(&prepared, root, &session);
+    (pw.test_flow_validate_options)(&rule).unwrap();
+    assert!((pw.test_flow_check_prepared)(
+        root,
+        &config,
+        &facts,
+        Some(&prepared),
+        Some(&graph),
+        &session,
+        &sources,
+    )
+    .unwrap()
+    .is_empty());
 }

@@ -14,6 +14,17 @@ Removing those exports would prevent Next.js from discovering them.
 Next.js skips subtrees under `_`-prefixed folders in `app/` or `src/app/`.
 Exports in `app/_tools/sitemap.ts`, for example, receive no route exemption.
 
+A literal `import("./format")` in a configured test can only add a test
+consumer. When tests also import `format` by name, an unknown selection
+from that test load cannot hide a production use. The load alone does
+not prove which sibling exports the test reads. A production loader with
+an unknown selection still prevents a verdict.
+
+A missing module leaves its consumers unknown. Declaring a generated module
+gives the importer a specific generation diagnostic and preserves the
+configured uncertainty policy. A resolved module still undergoes normal
+export checks.
+
 ## What it catches
 
 Covers TypeScript/JavaScript module exports and, when configured `productionRoots`
@@ -82,6 +93,15 @@ symbol relationship; a barrel alone does not establish production consumption.
 Default exports participate, and type-only references follow the rules in
 [Type-only references](../../plugins/no-mistakes/skills/no-mistakes/references/rules/production-exports-only-used-by-tests.md#type-only-references). A static named import
 counts as a consumer even when its local binding is unused.
+
+A TypeScript constant and type alias can share an exported name. If production
+reads only the value of `Status` and tests alone use `Status` as an annotation,
+the rule reports the alias. A barrel can rename both to `State` without changing
+that result. A production annotation using `State` keeps the alias in use,
+while `typeof State` refers to the value. The same distinction applies to
+namespace members. Both `type T = S.Status` and `type T = import("./status.mts").Status`
+use the alias. An expression like `const current = S.Status` reads the constant.
+An import of `Status` from another module counts only for that module.
 
 ```ts
 // packages/api/src/link.mts

@@ -1,9 +1,9 @@
 use super::RULE_ID;
-use anyhow::{ensure, Result};
-use no_mistakes_core::codebase::postgres::{
+use crate::postgres::{
     compile_sql_include, normalize_schema_catalog_path, require_catalog_path, EmbeddedSqlOptions,
     PostgresSchemaOptions, TrustedSqlTag,
 };
+use anyhow::{ensure, Result};
 use no_mistakes_core::codebase::rules::selected_files::RuleGlobFilter;
 use no_mistakes_core::config::v2::schema::RuleDef;
 use no_mistakes_postgres_engine::ExecutorOption;
@@ -69,10 +69,8 @@ fn compile_options(configured: Options) -> Result<Compiled> {
             .with_executor_options(&configured.executor_options)
             .with_trusted_sql_tags(&configured.trusted_sql_tags);
     let scan_embedded = embedded.selects_executors();
-    let unanalyzable = no_mistakes_core::codebase::postgres::unanalyzable_sql_mode(
-        RULE_ID,
-        &configured.unanalyzable_sql,
-    )?;
+    let unanalyzable =
+        crate::postgres::unanalyzable_sql_mode(RULE_ID, &configured.unanalyzable_sql)?;
     require_catalog_path(RULE_ID, &configured.schema_catalog_path)?;
     let baseline_file = Path::new(&configured.baseline_file);
     ensure!(
@@ -106,10 +104,8 @@ fn compile_options(configured: Options) -> Result<Compiled> {
         sql,
         embedded,
         scan_embedded,
-        fail_unanalyzable: unanalyzable
-            == no_mistakes_core::codebase::postgres::UnanalyzableSqlMode::Fail,
-        advise_unanalyzable: unanalyzable
-            == no_mistakes_core::codebase::postgres::UnanalyzableSqlMode::Advise,
+        fail_unanalyzable: unanalyzable == crate::postgres::UnanalyzableSqlMode::Fail,
+        advise_unanalyzable: unanalyzable == crate::postgres::UnanalyzableSqlMode::Advise,
     })
 }
 

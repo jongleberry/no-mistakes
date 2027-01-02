@@ -91,6 +91,45 @@ If the planner cannot resolve a package's typecheck settings, it reports
 fail the plan even for an unrelated change. This applies to inferred and
 explicitly listed package configs.
 
+A Vitest project that calls Storybook’s `storybookTest` plugin runs the
+stories listed by its Storybook main file within the configured `test.dir`.
+Literal exclusions still apply when another entry is computed, and the plan
+warns about the unread entry. A component edit can select both
+its jsdom test and a browser story, each in its own project. Changing main or
+preview selects the stories for that configuration. When story patterns or
+test tags are uncertain, the plan warns and retains known candidates.
+A repository with `testPlan.unresolvedConfig: error` can now fail on an
+unreadable Storybook pattern or tag filter. Only tags on the default meta,
+an exported story object or the default preview object affect discovery.
+A component's `args.tags` or `argTypes.tags` does not trigger fallback.
+
+If a story list changes after declaration, the plan keeps candidates from
+its initializer and warns that later changes are unknown. A conditional plugin
+list contributes stories from every branch. If a branch can omit the addon,
+the plan also keeps tests matching the project's `include` or Vitest's default
+patterns when no include is set. Other plugin calls such as `react()` can sit
+beside the addon or replace it on a branch without causing a warning. The
+planner warns about an unreadable imported plugin list in a branch or spread
+when the import traces to the Storybook addon or the list appears beside a
+visible `storybookTest()` call.
+A plugin's `process.cwd()` refers to the planned command's working directory.
+When Vite combines plugin arrays, a guaranteed addon in either array keeps
+Storybook active. Storybook ignores MDX documentation. An ordinary Vitest
+branch can still collect MDX tests through its own `include`.
+
+If a story list is incomplete, the project's explicit `include` patterns supply
+additional candidates. The plan recommends the full suite when a changed file,
+deletion or entrypoint could affect a hidden story. A selected unit test with
+no dependents keeps its targeted plan and the warning. If two Storybook
+projects share a story, selecting it in one project does not cover the other
+project's unreadable story list. Glob characters in the config
+directory name match literally. The plan warns when imported or re-exported default
+metadata, an unresolved spread or a computed key it cannot resolve could
+hide a tag filter in a story or preview. A local object exported as
+`default` is checked normally. If the JavaScript parser cannot read a
+story, such as a Svelte or Vue component, the plan warns about a possible
+filter only when the source mentions `tags`.
+
 A Vitest project with `test.typecheck.enabled: true` runs type tests during
 a plain run. Changing an exported type can therefore select a file such as
 `count.test-d.ts` even when the runtime test patterns exclude it. Each suite
@@ -117,7 +156,32 @@ changes to a listed file both reach the tests they affect. Changing just one
 child leaves tests owned only by its siblings out of the selection. A Jest
 configuration built with `Object.assign(...)` merges its arguments left to
 right, follows CommonJS `require(...)` base configs, and selects owning tests
-when those base configs or merged setup files change.
+when those base configs or merged setup files change. Imported local factory
+functions called with literal arguments are followed through `require`,
+`import`, named or default exports, and one re-export, including in
+`projects: [...]`. When the returned expression cannot be read, the owning tests
+stay selected for changes to the factory or files named in the call and the plan
+warns that the config is only partly read.
+
+Jest's default transformer, `babel-jest`, can fail before a test imports any
+application code. The plan tracks the Babel root config, package-relative
+config and local modules they import for tests that use this transformer.
+A preset or an explicit transform can change which tests use Babel.
+The Jest project root, Babel's `rootMode` and `configFile`, and package
+boundaries determine which configuration changes reach each test.
+
+Local Babel presets, plugins and extended configs can also break a suite.
+Plans follow their paths through chained configs, environment settings and
+overrides. For function configs, the plan includes each readable return
+branch without running the function. It warns when it cannot read Babel
+options or a spread, since those may supply more inputs. Local transformer
+re-exports and multiple factory calls can each contribute Babel inputs.
+A local transformer that loads `babel-jest` depends on both the
+transformer module and its Babel inputs. When a transform entry or spread
+cannot be resolved, the plan keeps possible Babel users. Deleted configs and
+removed manifest settings can still reach the tests that used them. Each
+imported source or setup module uses its own matching transform and relative
+Babel config. Inline Jest projects use their own transform defaults.
 
 Jest and Vitest warn and keep both readable settings and default matches
 when a statement before the return could change or expose a returned
@@ -145,6 +209,13 @@ When a Vitest include list has runtime entries, tests with unusual names
 can still depend on the change. The planner also checks files in that project
 that import Vitest or call a global test API, respecting exclusions. A readable
 list keeps its exact scope.
+
+An unreadable Vitest `exclude` or `includeSource` pattern still produces a
+warning. A test selected only under a named project still warrants a full
+run. A targeted run suffices when the same config runs every changed test
+without a project filter and the graph rules out importers. A shared helper can also
+affect an undiscovered test, so the plan keeps the full-suite recommendation
+when a helper changes or the graph lacks evidence.
 
 Jest can map many import names to different files with one pattern.
 The planner applies captures to readable paths, including paths built from
@@ -212,6 +283,36 @@ planner stopped collecting. A missing list on such a plan leaves that question
 open. Use both `--full-suite-threshold off` and `--report-size-limit off` when
 checking unaccounted changes.
 
+A Django test can depend on a management command without importing its
+implementation. Python plans and `dependents` follow an imported
+`call_command("tally")` to `management/commands/tally.py` when a literal
+`INSTALLED_APPS` list or tuple identifies one owner. With separate development
+and production settings, each readable list contributes its own unique
+owner. Both commands reach the caller if the owners differ. An unrelated
+extra app leaves the selection unchanged.
+Local re-exports through star imports and aliases of the management
+module count, as does `call_command(command_name="tally")`.
+The planner follows literal additions through `+=`, `append`, `extend` and
+`insert`. An unreadable addition keeps the list uncertain even if later
+additions are literal, so computed callers remain in scope.
+For an entry such as `shop.apps.ShopConfig`, the class's literal `name`
+identifies the app directory. An unmatched entry keeps computed callers in
+scope, but a literal command with one matched owner still gets an edge.
+
+In a package that calls `call_command`, an unreadable `INSTALLED_APPS`
+produces a warning naming the settings file. A change to a possible command
+owner, the settings file or their dependencies can require the suite.
+An unrelated traced change still selects just its affected tests.
+
+A computed name or unpacked argument can reach other commands in the same
+package. Changing a possible command or changing or deleting a module it
+imports, directly or indirectly, keeps the suite fallback even when a literal
+caller is known. Unknown or duplicate owners add no dependency edge.
+
+A changed launcher that configures Django settings and runs the test suite
+can affect every test in its package. The plan names the launcher in its
+fallback reason even when discovery also selects the launcher as a test.
+
 In a Python plan, assigning a request URL to a variable preserves the
 HTTP reason for selecting a test. For example, `url = "/health"` followed
 by `requests.get(url)` can select the test when the health route changes.
@@ -245,6 +346,11 @@ recognizes a proxy with a compound suffix such as `proxy.page.js` when
 the project's `pageExtensions` includes `page.js` and the file sits at
 the project root or directly in its `src` directory. If the planner cannot
 determine the extensions, it triggers fallback and names the config to check.
+
+Vitest resolves a relative `test.dir` from the runner working directory. A
+project that searches `unit` can keep Playwright specs beside it without
+sending them to Vitest. Setup files and aliases still resolve from the
+project root. An unresolved discovery directory triggers a fallback.
 
 A Vitest plan keeps tests that reach a source module through a literal
 `vi.importActual`, `jest.requireActual` or Node `createRequire` load. A
@@ -328,6 +434,14 @@ it. When a source of the planned language cannot be read, the plan warns with
 its path, because a test connected through that file can be missing. Vitest,
 Playwright, Jest, Bun, Node, Swift, and .NET plans also warn when an unreadable
 backend or queue source could connect a changed file to an unselected test.
+When the plan cannot read the removed side of a possible queue worker, it
+names the file and warns that tests that enqueue its jobs may be missing.
+Jobs recovered from a partially parsed diff still select their tests; when a
+partial fragment holds no worker registration, the live worker's jobs are
+widened as for an unreadable old version. Regenerating the patch with
+`git diff --text` and without `-D` provides readable text for files Git
+treats as binary or elided deletions; if the warning remains, run the
+affected enqueue tests separately.
 
 A literal `Bun.file("data.txt")` read selects the consuming test when the file
 changes. A page imported as a Bun route also depends on local module scripts
@@ -353,6 +467,17 @@ change to `scripts.test` in `package.json` confirmed by comparing revisions.
 Generated clients, database state and script environments can affect tests
 without an import edge. The `unaccounted-change` warning names the file and
 the runner's trigger setting. It leaves selection and fallback unchanged.
+
+Outside migrations, a separately applied SQL file can change the database
+before tests start. The same warning covers definitions of views, materialized
+views, functions, triggers, types and tables. Either side of a change can
+supply a definition. Replacing the last view with a query still warns when
+the base revision or diff shows the removed view.
+
+A query or seed change alone stays quiet, including with a unified diff and
+no explicit head. The planner uses the checkout and the diff to inspect both
+sides. It warns if the SQL cannot be parsed or no contents are available.
+Paths and commands output send these SQL warnings to stderr.
 
 Detailed Go, Python and Java plans warn about unaccounted non-source changes
 when fallback for unaccounted changes is off. Detailed PHP plans give the same
@@ -523,10 +648,11 @@ named by a literal `.copy`, `.process` or `.embedInCode` path, including a
 file inside a declared directory, selects tests through the owning target.
 A target's `exclude` entries remove files and subdirectories from a
 `.process` directory. SwiftPM copies a `.copy` directory whole, so exclusions
-inside it do not remove individual files. These rules also apply to tracked
-deletions named individually or in a changed-file list. If one target alternative
-excludes a directory and another excludes a file inside it, both leave that file
-out of the bundle.
+inside it do not remove individual files. An Xcode target likewise bundles
+the files in its Resources build phase, including the contents of an asset
+catalog. These rules also apply to tracked deletions named individually or in
+a changed-file list. If one target alternative excludes a directory and another
+excludes a file inside it, both leave that file out of the bundle.
 
 A `Package.swift` is a program, and many packages build their targets with a
 small helper function. The plan reads such calls, so these modules select their
@@ -535,16 +661,48 @@ loop or a name from an environment value, gives a warning with its line instead.
 Without the warning, a plan that misses a test target looks the same as a
 complete one.
 
+When Swift packages, Xcode containers, or Swift projects are configured, that
+configured ownership is authoritative: unconfigured `.swift` files outside those
+roots (such as unconfigured XcodeGen app tests) are skipped by filename fallback
+rather than emitting a root `swift test --filter ...` command. Each such file
+that changed directly (also kept in `unaccounted_changed_files`) or was omitted
+during a fallback emits an `unconfigured-swift-test` warning naming
+`tests.swift.packages`, `tests.swift.xcode`, and `tests.swift.projects`. A
+candidate test file inside a complete SwiftPM package folder that belongs to no
+target and is not excluded by that manifest (for example an unconfigured app
+beneath a root package) is also skipped and emits `unconfigured-swift-test`
+stating it belongs to no test target; non-test target sources and manifest
+exclusions emit no warning, and nested packages are judged by the innermost
+package folder. A `.swift` file under a test target's root that its explicit
+`sources` list leaves out also emits `unconfigured-swift-test`, unless the
+manifest or `tests.swift.projects` excludes it. Packages with a target whose
+`path` had to be guessed because it is computed emit no
+`unconfigured-swift-test` warning, while test selection stays unchanged and
+adjacent unconfigured apps or nested packages with known roots still warn.
+Incomplete configured roots retain filename fallback only inside their own
+folder: SwiftPM packages with missing or unparseable manifests,
+unresolved test target roots, or manifest gaps (excluding complete nested
+SwiftPM packages), and Xcode projects or workspaces with missing or malformed
+manifests or unreadable test-target members or groups. When Swift facts are
+unavailable, filename fallback remains active.
+
 Swift and .NET plans use the classes declared in each selected file to
 limit the runner command. Swift Testing selects suites by type and top-level
 tests by function name. A parameterized test runs all its cases.
 A file with two XCTest classes selects both,
 even if neither name ends in `Tests`. A qualified extension selects its
-owner. VSTest matches class names by substring, so similar names can
-also run. When the planner cannot safely name the classes, the file keeps
-the whole target or project and the plan explains why. This includes
-aliased XCTest owners, inherited .NET tests, NUnit namespace setup and
-VSTest filters over 16 KiB. The filter budget leaves room for the rest
+owner. In SwiftPM, a final subclass with its own tests can use a class
+filter when the same test target defines its base as a direct subclass of
+`XCTestCase`. The filter includes inherited tests on that subclass. Changing
+the shared base keeps the whole target because several classes can run its tests.
+
+VSTest matches class names by substring, so similar names can also run.
+A sealed .NET class with its own test methods can use a class filter even
+when it is partial. The planner keeps the whole project when another class
+could run inherited tests, as with an unsealed partial or derived class.
+Other reasons to keep a whole target or project include aliased XCTest
+owners, NUnit namespace setup and VSTest filters over 16 KiB. The plan
+explains why it kept the wider command. The filter budget leaves room for the rest
 of the Windows command line and is independent for each linked project
 target, so one oversized project does not widen another target's filter.
 
@@ -600,12 +758,25 @@ analysis while other specs still receive their own budgets. The limit alone
 adds no reason linking the spec to a changed file. An otherwise unaccounted
 change can still trigger full-suite fallback.
 
+`playwright-test-flow` also reads `tests.playwright.navigationHelpers`.
+It follows readable implementations first. Otherwise a declared call counts
+as one navigation on its single tracked page. Missing evidence of confirmation
+or interaction leaves the flow incomplete.
+
 For helpers listed in `tests.playwright.navigationHelpers`, the plan reads
 the URL at the call site even if the helper delegates to an npm package.
 For example, `navigateTo(page, path)` selects the spec when `path` is a
 constant, a loop value or a template that points to a changed page. If the
 URL cannot be read and the spec could be missing from the plan, the plan
-reports `playwright-navigation-unresolved` at the call.
+reports `playwright-navigation-unresolved` at the call. Repeated gaps for
+the same configured helper share one warning. Its file and line identify
+the first call and its message lists every affected location.
+
+An explicit destination index lets the planner distinguish a URL from
+an opaque page or label. For example, with `visit[1]`, the call
+`visit(makePage(), "/settings")` links the spec to settings without a
+warning. With `visit[0]`, a runtime first argument still warrants a warning
+even when a later argument looks like a URL.
 
 Playwright planning exits with code 2 when a project depends on a `testDir`
 accessor or a dynamic value that discovery cannot resolve. Even a run-all
@@ -619,6 +790,22 @@ trees, and static fixture paths to select only affected test targets and test
 modules, merging module filters per target command and failing closed to
 unfiltered crate or workspace runs whenever static soundness breaks (macros,
 build scripts, manifests, unparseable files, or unmatched fixtures).
+
+A library change can break examples in its documentation or in a dependent
+library. Cargo plans select a doctest target for each affected library with
+Rust examples, including examples from Markdown loaded by a literal
+`#[doc = include_str!(...)]`. Each target names the library root and runs with
+`cargo test --doc`, even when Nextest runs the other tests. It is an additional
+target on the root's file-keyed `selected_tests` entry, while
+`execution_targets` still has a separate doctest command. Libraries with
+`doctest = false` have no such target. A computed doc path produces a warning
+because the planner cannot tell which edits affect that documentation. When
+workspace feature unification activates non-default features for the package,
+the doctest command passes them so examples behind those gates still run.
+Doctest selection is added after file limits and grouping, so `--limit-files`
+does not bound the number of affected libraries whose documentation is
+selected, and a doctest addition is not reported separately in `groups` or
+truncation.
 
 A source file's own inline tests say nothing about the tests of its users, and
 in a package with integration tests neither do its other unit tests. Integration
@@ -655,7 +842,16 @@ them.
 A workspace can list only some of its packages in `tests.rust.packages`. A file
 that Cargo cannot judge in an unlisted package, changed or not, counts for the
 listed packages that depend on it. With no listed dependent it adds nothing
-unless the planner selects the whole configured suite.
+unless the planner selects the whole configured suite. Apart from an untraced
+fixture, a file does not use this unlisted-package fallback only when a test
+target or a `#[cfg(test)]` module positively reaches it and no product target
+or build script statically reads or embeds it. An incomplete build script
+disables this exception if there is a dependency override or if its package
+or any transitive dependent is listed in `tests.rust.packages` or has a
+binary. An empty package list puts every package in scope. A file missing
+from the product module tree still needs positive evidence of test use.
+For example, a `.rs` file that no target or module declares still uses the
+fallback.
 
 In an unlisted package, a changed file under `test-cases/` or `fixtures/` selects
 the whole configured suite if no test traces it, regardless of its extension.
@@ -664,9 +860,10 @@ A deleted `.rs` file that no test traces also selects the whole suite.
 Even when Cargo can judge a changed `.rs` file in an unlisted package, the
 planner selects the whole suite if a dependency override can hide dependents
 or if the package or any of its dependents has a binary. A test can start
-that binary without declaring a dependency. For files Cargo cannot judge, a
-dependency override or an untraced fixture selects the suite even if the file
-did not change.
+that binary without declaring a dependency. The positive test-only exception
+above is the only exception to this binary widening. For other files Cargo
+cannot judge, a dependency override or an untraced fixture selects the suite
+even if the file did not change.
 
 Cargo’s default test harness matches substrings. A filter for `first::`
 can also run `other::the_first::case`. When module names overlap in one
@@ -680,6 +877,13 @@ for a non-ASCII module path. Nextest anchors a proven module path at the start
 of the test name and preserves the full nested path when conditional attributes
 only set lints. Both runners use a whole-target command when the merged module
 filters would push the rendered command over 8,000 UTF-16 code units.
+
+A workspace member can enable another member's integration tests or unit
+test modules. For example, a benchmark crate that requests `serde` from a
+library makes the library's serialization tests part of the workspace run.
+The plan passes the extra features to the selected package so running its
+command alone exercises those tests. A direct change confined to a disabled
+target or module gets a warning naming the missing feature.
 
 Default features can make a test or binary runnable indirectly. If the
 default feature enables `formats` and `formats` forwards `image/png`, Cargo

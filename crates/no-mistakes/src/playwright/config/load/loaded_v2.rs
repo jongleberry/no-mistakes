@@ -14,11 +14,10 @@ use helpers::default_selector_test_excludes;
 /// app it exercises.
 ///
 /// `app` is the `.no-mistakes.yml` `projects:` key the caller has already
-/// bound this Playwright project to (for example
-/// [`crate::playwright::rules::selection::RuleSelection::app`], resolved from
-/// a rule's `projects:` list) — pass `None` when the caller has no such
-/// binding (e.g. the standalone `playwright check` CLI, which has no
-/// `rules:` context). Either way, `tests.playwright.apps.<cli_project>.project`
+/// bound this Playwright project to (for example, resolved from a rule's
+/// `projects:` list in `no-mistakes-rules-web`) — pass `None` when the caller
+/// has no such binding (e.g. the standalone `playwright check` CLI, which has
+/// no `rules:` context). Either way, `tests.playwright.apps.<cli_project>.project`
 /// takes precedence when set.
 pub(super) fn settings_from_v2(
     root: &Path,

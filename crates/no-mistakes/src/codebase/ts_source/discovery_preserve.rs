@@ -22,7 +22,7 @@ pub fn discover_files_preserving_roots_from_visible(
     let mut preserved_roots: Vec<PathBuf> = preserved_roots
         .iter()
         .map(|path| normalize_discovery_path(path))
-        .filter(|path| path.starts_with(&root) && path != &root)
+        .filter(|path| no_mistakes_invocation::platform::path::os_path_starts_with(path, &root) && path != &root)
         .collect();
     preserved_roots.sort();
     preserved_roots.dedup();
@@ -32,7 +32,7 @@ pub fn discover_files_preserving_roots_from_visible(
         return visible_files
             .iter()
             .map(|path| normalized_visible_path(path))
-            .filter(|path| path.starts_with(&root))
+            .filter(|path| no_mistakes_invocation::platform::path::os_path_starts_with(path, &root))
             .filter(|path| !matcher.matches(&root, path, true))
             .collect();
     }
@@ -52,7 +52,7 @@ pub fn discover_files_preserving_roots_from_visible(
     visible_files
         .iter()
         .map(|path| normalized_visible_path(path))
-        .filter(|path| path.starts_with(&root))
+        .filter(|path| no_mistakes_invocation::platform::path::os_path_starts_with(path, &root))
         .filter(|p| {
             !matcher.matches(&root, p, true)
                 || rebased_matchers

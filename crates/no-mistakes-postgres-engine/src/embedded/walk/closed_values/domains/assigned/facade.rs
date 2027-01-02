@@ -27,10 +27,27 @@ impl ScopeVisitor<'_> {
         self.domains().reassigned.is_captured(name, position)
     }
 
+    /// Whether a nested function mutates, rebinds, or passes the binding of
+    /// `name` at `position` into a call — the references whose ordering a
+    /// callback makes unknowable.
+    pub(in crate::embedded::walk) fn capture_mutated(&self, name: &str, position: u32) -> bool {
+        self.domains().reassigned.capture_mutated(name, position)
+    }
+
     /// Whether the binding of `name` at `position` is written anywhere after
     /// its declarator. The scan is lexical, so a shadowed same spelling does not
     /// write the binding.
     pub(in crate::embedded::walk) fn is_written(&self, name: &str, position: u32) -> bool {
         self.domains().reassigned.contains(name, position)
+    }
+
+    /// Whether `name` at `position` resolves to a binding the file declares in
+    /// its top-level scope. Only a nested closure can capture a frame's locals;
+    /// a top-level function reaches module scope alone.
+    pub(in crate::embedded::walk) fn binds_at_top_level(&self, name: &str, position: u32) -> bool {
+        let scan = &self.domains().reassigned;
+        scan.sites.get(&position).is_some_and(|&scope| {
+            scan.owner(scope, name) == 0 && scan.scopes[0].names.contains(name)
+        })
     }
 }

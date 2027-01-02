@@ -94,7 +94,7 @@ fn explicit_annotation_profiles_union_and_deduplicate() {
 
 #[test]
 fn embedded_sql_rule_ids_union_without_duplicating_a_rule() {
-    use crate::codebase::postgres::EmbeddedSqlRuleScan;
+    use crate::codebase::postgres_analysis::scans::EmbeddedSqlRuleScan;
     let read = EmbeddedSqlOptions::configured("@example/db", &["read".into()]);
     let predicates = EmbeddedSqlRuleScan::new("postgres-required-predicates", &[], &[]).unwrap();
     let columns = EmbeddedSqlRuleScan::new("postgres-explicit-columns", &[], &[]).unwrap();
@@ -105,11 +105,11 @@ fn embedded_sql_rule_ids_union_without_duplicating_a_rule() {
     )
     .unwrap();
     let mut plan = CheckFactPlan {
-        embedded_sql_rule_ids: [(read.clone(), vec![predicates.clone()])].into(),
+        embedded_sql_rule_ids: [(read.clone().into(), vec![predicates.clone()])].into(),
         ..Default::default()
     };
     plan.include(CheckFactPlan {
-        embedded_sql_rule_ids: [(read.clone(), vec![predicates, columns, excluded])].into(),
+        embedded_sql_rule_ids: [(read.clone().into(), vec![predicates, columns, excluded])].into(),
         ..Default::default()
     });
     let ids: Vec<_> = plan

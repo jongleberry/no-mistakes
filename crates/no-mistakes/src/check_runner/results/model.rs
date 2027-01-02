@@ -47,6 +47,7 @@ pub struct CheckResults {
     pub analysis_warning_count: usize,
     pub analysis_fallbacks: Vec<no_mistakes::config::v2::AnalysisFallback>,
     pub advisories: Vec<RuleFinding>,
+    pub(crate) query_gaps: Vec<crate::codebase::check_facts::QueryGap>,
     pub(super) template_hints: std::collections::BTreeSet<(String, String, usize)>,
     pub(super) unprefixed_advisories: std::collections::BTreeSet<(String, String, usize, String)>,
     pub postgres_lock_inventory_configured_once: bool,

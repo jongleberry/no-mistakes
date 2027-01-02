@@ -11,6 +11,18 @@ fn c(label: &'static str, dir: &str, config: &str) -> Case {
 }
 
 #[test]
+fn declared_navigation_helpers() {
+    let dir = "playwright-test-flow/declared";
+    assert_saved_fixture(
+        "playwright_test_flow_declared",
+        &[
+            c("configured", dir, ".no-mistakes.yml"),
+            c("unconfigured", dir, "plain.yml"),
+        ],
+    );
+}
+
+#[test]
 fn forwarded_rest_page_assertions() {
     assert_saved_fixture(
         "playwright_test_flow_rest_index",
@@ -440,5 +452,41 @@ fn playwright_computed_accessors_json_matches_snapshot() {
             case("root_computed_settled", root, ".root-computed-settled.yml"),
             case("root_computed_empty", root, ".root-computed-empty.yml"),
         ],
+    );
+}
+
+#[test]
+fn declared_navigation_blocks() {
+    assert_saved_fixture(
+        "playwright_test_flow_blocks",
+        &[c(
+            "blocks",
+            "playwright-test-flow/blocks",
+            ".no-mistakes.yml",
+        )],
+    );
+}
+
+#[test]
+fn dynamic_flow_bindings() {
+    assert_saved_fixture(
+        "playwright_test_flow_dynamic",
+        &[c(
+            "dynamic",
+            "playwright-test-flow/dynamic",
+            ".no-mistakes.yml",
+        )],
+    );
+}
+
+#[test]
+fn flow_proofs() {
+    assert_saved_fixture(
+        "playwright_test_flow_proofs",
+        &[c(
+            "proofs",
+            "playwright-test-flow/proofs",
+            ".no-mistakes.yml",
+        )],
     );
 }

@@ -181,6 +181,7 @@ fn named_trigger_coverage_uses_targets_or_the_trigger_name() {
             paths: vec!["src/**".to_string(), "!./src/generated/**".to_string()],
             task_inputs: Vec::new(),
             targets: vec!["backend".to_string()],
+            tests: Vec::new(),
             superseded_by_changes: false,
             include_changed_tests: None,
         });
@@ -194,6 +195,7 @@ fn named_trigger_coverage_uses_targets_or_the_trigger_name() {
             paths: vec!["package.json".to_string()],
             task_inputs: Vec::new(),
             targets: Vec::new(),
+            tests: Vec::new(),
             superseded_by_changes: false,
             include_changed_tests: None,
         });

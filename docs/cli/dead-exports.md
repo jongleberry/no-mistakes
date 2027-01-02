@@ -6,6 +6,19 @@ An export with no known consumers may be a removal candidate. The result
 describes references visible within the analyzed repository. External consumers
 can still exist.
 
+A C# receiver inferred from a factory or alternative values and a Swift
+extension's bare property read can point to more than one declaration.
+Native call sites return one row per file. A definite reference takes
+precedence over a possible match in that file. Only a possible match on
+its own carries `possible: true`. If all uses are possible, the dead-exports
+report marks the member with `uncertain: true`.
+
+A Svelte or Vue component can be the only consumer of an export, even when
+nothing imports the component itself. Both Svelte script blocks and Vue's
+regular and setup scripts count. A renamed import counts for its original
+name. A namespace import can read every export. If a script cannot be
+analyzed, the report is partial and otherwise dead names remain uncertain.
+
 A TypeScript export can become a removal candidate when its only apparent
 caller used a root alias that does not apply in the caller's nested project.
 The command exits 1 when at least one export is dead. A valid nested mapping counts
@@ -13,15 +26,69 @@ even when its target is outside the project's `baseUrl`.
 
 `importerCount` counts distinct other files, and `referenced` indicates a
 nonzero count. A `reason` explains why an export stays out of the dead set
-even when the count is zero. With `uncertain: true`, that reason identifies a
-possible use. Neither case sets `anyDead` or contributes a name to paths output.
+even when the count is zero. When an extension check also applies, the
+original `reason` stays in place and `additionalReasons` lists the extension
+reason. For example, an Angular server entry can also be a possible WXT
+background worker. In that case `uncertain: true` records the possible use
+even though Angular already retains the export. Neither case sets `anyDead`
+or contributes a name to paths output.
 
-- In a package that declares Next.js, an App Router page default
-  (`next-page`), a package-level Next config default (`next-config`), or an
+- VS Code loads the value exports `activate` and `deactivate` from the
+  extension entry module (`vscode-extension`). An enclosing package must
+  declare `engines.vscode` and point `main` or `browser` at the file or its
+  TypeScript output. The entry can omit the emitted `.js` suffix even for
+  dotted names like `extension.web`. Output can sit beside the source or in
+  `outDir`. Without `rootDir`, the common directory of the project's visible
+  input sources supplies the root (the config directory for composite builds).
+  For example, `client/src/start.ts` can supply `client/out/start.js` through
+  `rootDir` and `outDir`. Bundler renames cannot be inferred from those fields.
+  An unreadable enclosing manifest leaves unreferenced hooks uncertain.
+- In a package declaring WXT, the default export of `background.ts` or
+  `background/index.ts` under `entrypoints/` or `src/entrypoints/` can supply
+  the background worker (`wxt-background`). The same applies to `.js`.
+  WXT can override these directories, so a default with no visible importer
+  is uncertain and its importer count stays zero. Named helpers still need
+  references. Without a WXT dependency, these paths receive no special handling.
+  If the nearest manifest cannot be read, the default stays uncertain.
+- In a package that declares Next.js, an App Router page default or framework value export
+  (`next-page`), a Next config default (`next-config`), or an
   HTTP method export of an App Router route file (`next-route`) has a
-  framework consumer. A root `app` directory takes precedence over `src/app`.
+  framework consumer. Pages can supply `metadata`, `generateMetadata`,
+  `viewport`, `generateViewport`, `generateStaticParams` and route segment
+  settings (`dynamic`, `dynamicParams`, `revalidate`, `fetchCache`, `runtime`,
+  `preferredRegion` and `maxDuration`). A type-only export with the same name
+  stays subject to the check. A configured `nextjs` project can have its own app and
+  config under a package that declares Next.js. The deepest matching project
+  root inside that package takes precedence. A root `app` directory takes precedence over `src/app`.
   In that case, unused page defaults and route methods under `src/app` can
   be reported dead. A named helper in the same file gets no exemption.
+- React Router framework mode and Remix consume registered route exports
+  (`react-router-route`), root exports including `Layout` (`react-router-root`)
+  and the server entry default and hooks (`react-router-server-entry`).
+  For example, a registered login route can export `loader`, `action`, `meta`
+  and a default component with zero importers. Its unused helpers, a client
+  entry default and an unregistered module's `loader` can still be dead.
+  Installing only `react-router` or `@remix-run/react` leaves ordinary
+  single-page apps outside these conventions, even with `app/root.tsx`
+  and `app/routes.ts`. Framework tooling or configuration establishes ownership.
+  A custom route factory, a mutated route array, a non-literal `appDirectory`,
+  or unreadable Remix Vite plugin options (`routes`, `presets`, spreads, or
+  non-literal values) can leave possible framework exports uncertain
+  (`react-router-unknown`). Known registrations in the same list still count.
+  For Remix, `app/routes.ts` applies only when `future.v3_routeConfig` is
+  enabled. Flat routes recognize only supported route extensions for both
+  direct files and directory `route`/`index` entries.
+- In a package that declares a TanStack Router or Start package, a value export
+  named `Route` initialized by a TanStack route factory (`createFileRoute`,
+  `createLazyFileRoute`, `createRootRoute`, `createRootRouteWithContext`, or
+  `createServerFileRoute`) inside `routesDirectory` (from `tsr.config.json`, or
+  `src/routes` by default) has reason `tanstack-route`. Files under `-`-prefixed
+  segments and other named exports stay subject to the check. An unreadable or
+  malformed `tsr.config.json` marks the report `partial: true` and keeps a
+  matching `Route` export `uncertain: true`. In a package that declares
+  `@tanstack/react-start` or `@tanstack/solid-start`, `getRouter` and
+  `createRouter` from `src/router.*`, `startInstance` from `src/start.*`, and
+  the default value export of `src/server.*` have reason `tanstack-start-entry`.
 - In a package declaring `@sveltejs/kit`, `sveltekit-route` covers framework
   consumers under `src`. For example, removing a server `load` can leave a page
   without its data. An unused helper beside it still counts as dead.
@@ -103,6 +170,22 @@ possible use. Neither case sets `anyDead` or contributes a name to paths output.
   keeps methods whose names appear in that file's lexical facts uncertain
   (`uncertain: true`, `reason: "go-interface"`). A method named `Less` alone
   is insufficient.
+- C# and Swift declarations can have zero importers and still be unsafe to
+  delete. A possible use in the declaring file (`same-file`) or an override
+  (`csharp-override`, `swift-override`) makes an otherwise dead row uncertain.
+  A Swift type alias uses its target and any generic arguments. Removing
+  either type can break the alias even when no other file imports it.
+- A member that matches a requirement by name can be called through a C#
+  interface (`csharp-interface`) or Swift protocol (`swift-protocol`). This
+  includes inherited requirements, Swift conformance added by extensions
+  and C# partial types. A helper declared only in a protocol extension
+  creates no requirement for a conforming type. When a base
+  cannot be resolved, eligible members remain uncertain (`unresolved-base`).
+  Swift’s `Sendable` marker has no member requirements.
+- A Swift stored instance property may participate in `Codable`, `Encodable`
+  or `Decodable` synthesis (`swift-codable`), including conformance added in
+  an extension in the same target. Static and computed properties do not
+  qualify. Custom coding logic can omit fields, so this is a possible use.
 - A bound C# extension call counts its file (`importerCount`) once for the
   method and the declaring static class (`csharp-extension`) only for
   primitive receiver and argument types (`string`, `int`, `bool`, or `char`),

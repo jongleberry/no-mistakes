@@ -24,7 +24,9 @@ impl<'a> Flow<'a> {
         let mut compound = false;
         while let Some((first, rest)) = words.split_first() {
             match first.raw {
-                "!" if rest.first().is_some_and(|word| word.raw == "case") => {
+                "!" if rest.first().is_some_and(|word| word.raw == "case")
+                    || super::super::condition_loop(rest.iter().map(|w| w.raw)) =>
+                {
                     words = rest;
                     continue;
                 }
@@ -32,6 +34,20 @@ impl<'a> Flow<'a> {
                     if let Some(Frame::If(branch)) = self.frames.last_mut() {
                         branch.then(&mut self.state);
                     }
+                }
+                "if" | "elif" if super::super::condition_loop(rest.iter().map(|w| w.raw)) => {
+                    // Loop replay starts at this same command. Enter the branch only once.
+                    if !matches!(self.frames.last(), Some(Frame::Repeat(frame)) if frame.header_index == index)
+                    {
+                        if first.raw == "if" {
+                            self.enter_if(index, &[], outgoing, redirected);
+                        } else if let Some(Frame::If(branch)) = self.frames.last_mut() {
+                            branch.next_branch(&mut self.state, false, None);
+                        }
+                    }
+                    // Continue through the normal loop production, including negation.
+                    words = rest;
+                    continue;
                 }
                 "elif" | "else" => {
                     compound = first.raw == "elif";

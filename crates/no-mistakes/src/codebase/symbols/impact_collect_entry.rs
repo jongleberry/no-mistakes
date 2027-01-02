@@ -48,7 +48,7 @@ pub fn collect_report(args: &SymbolsArgs) -> Result<SignatureImpactReport> {
                 workspace: &workspace,
                 root_visible_paths: &root_visible_paths,
                 visible_paths: &visible_paths,
-                sources,
+                sources: std::sync::Arc::clone(&sources),
                 build_plan: graph_plan,
                 graph_files: &graph_files,
                 collect_graph_facts: false,
@@ -84,12 +84,28 @@ pub fn collect_report(args: &SymbolsArgs) -> Result<SignatureImpactReport> {
     fact_plan.symbols = true;
     fact_plan.source = true;
     fact_context.set_visible_file_set(graph_files.visible_path_set());
-    let facts = crate::codebase::ts_source::facts::collect_ts_facts_with_session_and_context(
+    use crate::codebase::ts_source::facts::collect::components;
+    let mut facts = crate::codebase::ts_source::facts::collect_ts_facts_with_session_and_context(
         &session,
         graph_files.indexable(),
         fact_plan,
         &fact_context,
     );
+    let resolver = crate::codebase::dependencies::graph::GraphImportResolver::new(
+        &tsconfig, Some(&tsconfig_catalog), &graph_files, None, None, &session,
+    );
+    let expansion = components::expand_missing_with_resolver(components::ExpandMissingRequest {
+        seed_paths: &components::reader_sources(&graph_files),
+        lookup: &facts,
+        resolver: &resolver,
+        workspace: prepared_graph.workspace(),
+        visible: &graph_files,
+        session: &session,
+        plan: fact_plan,
+        context: &fact_context,
+        sources: &sources,
+    });
+    components::apply_expansion(&mut facts, expansion);
     crate::invocation::check_timeout()?;
     let graph = DepGraph::build_with_plan_files_prepared_config_facts_resolution_cache_and_session(
         crate::codebase::dependencies::graph::PreparedGraphBuild {

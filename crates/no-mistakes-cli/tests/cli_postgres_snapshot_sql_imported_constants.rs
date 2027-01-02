@@ -115,3 +115,27 @@ fn postgres_finite_queries_9767_9788() {
     assert_eq!(controls["rules"].as_array().unwrap().len(), 1);
     assert_eq!(controls["rules"][0]["file"], "controls.mts");
 }
+
+#[test]
+fn postgres_optional_bound_filters_check_json_snapshot() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/postgres");
+    let example = root.join("issue-11591");
+    let guards = root.join("issue-11591-guards");
+    let reports = check_json_snapshot::assert_saved_fixture_report(
+        "postgres_optional_bound_filters",
+        &[
+            ("example", example.clone(), example.join(".no-mistakes.yml")),
+            ("guards", guards.clone(), guards.join(".no-mistakes.yml")),
+        ],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+    let example = &reports["example"]["report"];
+    assert_eq!(example["advisories"], serde_json::json!([]));
+    assert_eq!(example["sqlVerdicts"][0]["status"], "proven-clear");
+    let guards = reports["guards"]["report"]["sqlVerdicts"]
+        .as_array()
+        .unwrap();
+    assert_eq!(guards.len(), 8);
+    assert!(guards.iter().all(|v| v["status"] == "abstain"));
+}

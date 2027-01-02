@@ -1,0 +1,8 @@
+diff --git a/playwright.config.ts b/playwright.config.ts
+--- a/playwright.config.ts
++++ b/playwright.config.ts
+@@ -10,3 +10,3 @@
+   projects: [
+-    { name: 'setup', testMatch: '**/*.setup.ts', workers: 2 },
++    { name: 'setup', testMatch: '**/*.setup.ts', workers: 1 },
+     { name: 'chromium', dependencies: ['setup'], timeout },

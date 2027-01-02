@@ -2,11 +2,13 @@ use super::{ast, unwrap_ts_wrappers, Execution, Expression, ScopeVisitor, Value}
 use oxc_span::Span;
 
 impl ScopeVisitor<'_> {
-    fn record_output_proof(&mut self, span: Span, value: Value) {
+    fn record_output_proof(&mut self, span: Span, value: Value, expr: Option<&Expression<'_>>) {
+        let alternatives = expr.and_then(|expr| self.output_alternatives(expr));
         let state = self.outputs.as_mut().expect("requested outputs");
         state.facts.executions.insert(
             (span.start, span.end),
             Execution {
+                alternatives,
                 helpers: value.helpers.into_iter().collect(),
                 unresolved: value.unresolved,
             },
@@ -35,7 +37,7 @@ impl ScopeVisitor<'_> {
                 ..Default::default()
             }
         });
-        self.record_output_proof(call.span, value);
+        self.record_output_proof(call.span, value, Some(expr));
     }
 
     pub(in crate::embedded::walk) fn tag_output(
@@ -47,6 +49,6 @@ impl ScopeVisitor<'_> {
         }
         let mut value = self.parts(&tag.quasi.expressions, 32).unwrap_or_default();
         value.unresolved |= !tag.quasi.expressions.is_empty();
-        self.record_output_proof(tag.span, value);
+        self.record_output_proof(tag.span, value, None);
     }
 }

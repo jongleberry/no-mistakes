@@ -175,14 +175,15 @@ impl ValueFlowResolution<'_, '_> {
             binding.kind == crate::codebase::dependencies::extract::ImportedBindingKind::Namespace
         }) {
             FlowValue::Target(ResolvedCallTarget::ModuleExport {
-                specifier: binding.specifier.clone(),
-                export_path: String::new(),
+                specifier: self.inputs.interner.intern_str(&binding.specifier),
+                export_path: self.inputs.interner.intern_str(""),
                 repository_target: None,
                 callable_id: None,
             })
         } else {
             FlowValue::Target(
-                module_export_target(file, base, None, None).unwrap_or(ResolvedCallTarget::Unknown),
+                module_export_target(&self.inputs.interner, file, base, None, None)
+                    .unwrap_or(ResolvedCallTarget::Unknown),
             )
         }
     }

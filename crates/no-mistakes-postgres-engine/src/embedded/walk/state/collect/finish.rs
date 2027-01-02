@@ -23,6 +23,12 @@ pub(super) fn finish(mut visitor: ScopeVisitor<'_>) -> CollectedCalls {
         Default::default()
     };
     let lists = std::mem::take(&mut visitor.arrays.lists);
+    visitor.inventory_helpers.release_walk_state();
+    if visitor.member_query_proof.has_calls_or_captures() {
+        if let Some(signals) = visitor.reuse_signals {
+            signals.saw_member_call_or_capture.set(true);
+        }
+    }
     CollectedCalls {
         #[cfg(feature = "test-instrumentation")]
         lock_summary_passes: visitor.lock_summary_passes,
@@ -48,6 +54,7 @@ pub(super) fn finish(mut visitor: ScopeVisitor<'_>) -> CollectedCalls {
         exported_constants: visitor.exported_constants,
         exported_const_records: visitor.exported_const_records,
         imported_record_escapes: visitor.imported_record_escapes.into_iter().collect(),
+        static_fragments: visitor.fragment_uses.finish(),
         pending_imported,
         pending_spans: visitor.pending_spans,
         fragments: visitor.fragments,

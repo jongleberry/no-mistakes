@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "moduleSuffixes": [".ios"],
+    "noEmit": true
+  },
+  "include": ["src/esm.mts"]
+}

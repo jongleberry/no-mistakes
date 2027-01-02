@@ -27,8 +27,32 @@ pub(crate) fn collect_calls<'a>(
     let (imported_names, constant_namespaces) =
         imported::value_import_names(program, outputs.as_deref_mut(), options);
     let named = !options.import_specifier.is_empty() && !imported_names.is_empty();
-    let vitest_it_imports = super::collected::vitest_imports(program, head_calls_only);
-    let functions = super::collected::collect_functions(program, source, options, head_calls_only);
+    let shared = demand.shared;
+    let vitest_it_imports = shared.map_or_else(
+        || super::collected::vitest_imports(program, head_calls_only),
+        |s| s.vitest_it_imports(program, head_calls_only),
+    );
+    let forwarded = shared.map_or_else(
+        || crate::forwarding::collect(program),
+        |s| s.forwarded(program),
+    );
+    let sql_statement_types = shared.map_or_else(
+        || sql_statement_type_bindings(program),
+        |s| s.sql_statement_types(program),
+    );
+    let set_intrinsic_safe = shared.map_or_else(
+        || super::shared::compute_set_intrinsic_safe(program, source, head_calls_only),
+        |s| s.set_intrinsic_safe(program, source, head_calls_only),
+    );
+    let arrays = shared.map_or_else(
+        || super::super::local_arrays::LocalArrays::collect(program, source, head_calls_only),
+        |s| s.local_arrays(program, source, head_calls_only),
+    );
+    let collect = || super::collected::collect_functions(program, source, options, head_calls_only);
+    let functions = match demand.functions {
+        Some(cell) => cell.get_or_init(collect).clone(),
+        None => collect(),
+    };
     let (inventory_helpers, lock_helpers) = super::collected::collect_helpers(
         program,
         source,
@@ -44,6 +68,7 @@ pub(crate) fn collect_calls<'a>(
         &functions,
     );
     let mut visitor = ScopeVisitor {
+        reuse_signals: demand.reuse_signals,
         file_queries: demand.file_queries,
         #[cfg(feature = "test-instrumentation")]
         lock_summary_passes: 0,
@@ -60,6 +85,7 @@ pub(crate) fn collect_calls<'a>(
         exited_functions: Default::default(),
         stable_primitives: Default::default(),
         stable_tests: Default::default(),
+        choice_truthy_guards: Vec::new(),
         with_depth: 0,
         const_bind_origins: Default::default(),
         stable_parameter_fields: Default::default(),
@@ -96,7 +122,7 @@ pub(crate) fn collect_calls<'a>(
         preproof_references: Default::default(),
         escaped_forwarded: Default::default(),
         forwarded_bodies: Default::default(),
-        forwarded: ForwardedState::from(crate::forwarding::collect(program)),
+        forwarded: ForwardedState::from(forwarded),
         executor_alias_refs: Default::default(),
         executor_reference_spans: Default::default(),
         executor_direct_refs: Default::default(),
@@ -137,16 +163,14 @@ pub(crate) fn collect_calls<'a>(
         function_scopes: Vec::new(),
         var_scopes: Vec::new(),
         functions,
-        sql_statement_types: sql_statement_type_bindings(program),
+        sql_statement_types,
         unproven_member_queries: Vec::new(),
         transaction_options: Default::default(),
         literal_objects: LiteralObjects::for_demand(&demand),
         vitest_it_imports,
         finite_cases: Vec::new(),
         guarded_cases: Vec::new(),
-        set_intrinsic_safe: head_calls_only
-            || !(source.contains("Set") || source.contains("\\u"))
-            || super::super::guarded_sql::intrinsic_safe(program),
+        set_intrinsic_safe,
         declaring_const: false,
         declaring_var: false,
         declaring_plain_const: false,
@@ -155,6 +179,7 @@ pub(crate) fn collect_calls<'a>(
         function_return_fragments: Default::default(),
         exported_const_records: Default::default(),
         imported_record_escapes: Default::default(),
+        fragment_uses: Default::default(),
         plain: Default::default(),
         call_fragment_state: Default::default(),
         frozen_aliases: Vec::new(),
@@ -162,7 +187,7 @@ pub(crate) fn collect_calls<'a>(
         composed_builders: Vec::new(),
         builder_depths: Default::default(),
         blocks: Default::default(),
-        arrays: super::super::local_arrays::LocalArrays::collect(program, source, head_calls_only),
+        arrays,
         site_groups: Default::default(),
     };
     let opened_walk = visitor.prepare_opened_walk(program);

@@ -147,12 +147,8 @@ pub(crate) fn validate(
         return Some((|| {
             if let Err(error) = validate(rule, context) {
                 if !error.is::<no_mistakes_postgres_engine::catalog::MissingCatalogPath>()
-                    || !no_mistakes_core::codebase::postgres::SCHEMA_CATALOG_RULE_IDS
-                        .contains(&rule.rule.as_str())
-                    || !no_mistakes_core::codebase::postgres::has_migration_scope(
-                        context.config,
-                        rule,
-                    )
+                    || !crate::postgres::SCHEMA_CATALOG_RULE_IDS.contains(&rule.rule.as_str())
+                    || !crate::postgres::has_migration_scope(context.config, rule)
                 {
                     return Err(error);
                 }
@@ -160,7 +156,7 @@ pub(crate) fn validate(
                 supplied.options["schemaCatalogPath"] = "<schema-catalog>".into();
                 validate(&supplied, context)?;
             }
-            no_mistakes_core::codebase::postgres::validate_embedded_sql_rule_options(rule)?;
+            crate::postgres::validate_embedded_sql_rule_options(rule)?;
             if rule.options.get("reportUnmatchedExecutorNames").is_some() {
                 rule.try_rule_options::<crate::postgres_unmatched_executors::Options>()?;
             }

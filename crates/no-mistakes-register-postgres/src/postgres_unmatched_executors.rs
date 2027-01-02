@@ -1,7 +1,8 @@
 use super::path_filter::GlobMatcher;
+use crate::postgres::embedded_profile_for_rule;
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
-use no_mistakes_core::codebase::postgres::embedded_profile_for_rule;
+use no_mistakes_core::codebase::check_facts::SqlFactContext as _;
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_postgres_engine::unmatched_executors::ExecutorMatches;
@@ -48,11 +49,8 @@ pub fn check(
     let facts = match facts {
         Some(facts) => facts,
         None => {
-            let profiles = no_mistakes_core::codebase::postgres::configured_embedded_sql_options(
-                config,
-                &[rule_id],
-            )?;
-            standalone = no_mistakes_core::codebase::postgres::prepare_embedded_sql_facts(
+            let profiles = crate::postgres::configured_embedded_sql_options(config, &[rule_id])?;
+            standalone = crate::postgres::prepare_embedded_sql_facts(
                 root,
                 all_files,
                 Arc::clone(sources),

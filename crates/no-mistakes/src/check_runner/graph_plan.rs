@@ -110,6 +110,8 @@ pub fn prepare(
     }
     plan.graph.query_chunk_proofs |=
         config.rule_configured(no_mistakes::codebase::rules::QUERY_REACHED_PER_ITEM);
+    plan.graph.recursion_facts |=
+        no_mistakes::codebase::rules::query_reached_per_item::needs_recursion_facts(config);
     plan.graph.per_item_calls |=
         no_mistakes::codebase::rules::no_single_enqueue_in_loop::demands_analysis(config);
     no_mistakes::codebase::rules::forbidden_calls::configure_argument_facts(root, config, plan);

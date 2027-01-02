@@ -80,7 +80,8 @@ fn solution_projects(
     (projects, errors)
 }
 
-pub(crate) fn is_dotnet_lockfile(path: &Path) -> bool {
+#[doc(hidden)]
+pub fn is_dotnet_lockfile(path: &Path) -> bool {
     let Some(name) = path.file_name().and_then(|name| name.to_str()) else {
         return false;
     };
@@ -92,12 +93,14 @@ pub(crate) fn is_dotnet_lockfile(path: &Path) -> bool {
         .is_some_and(|variant| !variant.is_empty())
 }
 
-pub(crate) fn is_solution_path(path: &str) -> bool {
+#[doc(hidden)]
+pub fn is_solution_path(path: &str) -> bool {
     let lower = path.to_ascii_lowercase();
     lower.ends_with(".sln") || lower.ends_with(".slnx")
 }
 
-pub(crate) fn parse_solution_projects_for_path(
+#[doc(hidden)]
+pub fn parse_solution_projects_for_path(
     root: &Path,
     solution_path: &Path,
     source: &str,

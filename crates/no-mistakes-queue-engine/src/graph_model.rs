@@ -55,6 +55,7 @@ impl Diagnostic {
             DiagnosticKind::PolicyAbstention
                 | DiagnosticKind::PolicyNote
                 | DiagnosticKind::MessengerGap
+                | DiagnosticKind::KafkaGap
         )
     }
 }
@@ -79,6 +80,7 @@ pub fn is_check_warning(diagnostic: &Diagnostic) -> bool {
         DiagnosticKind::UnreadSource
             | DiagnosticKind::WorkerRateLimitUnresolved
             | DiagnosticKind::MessengerGap
+            | DiagnosticKind::KafkaGap
             | DiagnosticKind::CheckAbstention
             | DiagnosticKind::PolicyAbstention
     )
@@ -113,10 +115,22 @@ pub struct InternalProducer {
 pub struct ProcessorTargets {
     pub literal: std::collections::HashMap<String, Vec<PathBuf>>,
     pub all: Vec<PathBuf>,
+    /// Possible processor destinations for planning only, never proof of a match.
+    pub uncertain: Vec<PathBuf>,
+}
+
+/// Finding-only metadata. The graph and scope checks use the original site.
+#[derive(Debug, Clone, Copy, Default)]
+pub enum WorkerCheck {
+    #[default]
+    Site,
+    Call(usize),
+    BrokerProduced,
 }
 
 #[derive(Debug, Clone)]
 pub struct InternalWorker {
+    pub check: WorkerCheck,
     pub site: crate::extract::WorkerSite,
     pub queue: Option<QueueKey>,
     pub alternative_targets: ProcessorTargets,

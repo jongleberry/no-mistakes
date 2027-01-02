@@ -304,6 +304,7 @@ fn an_imported_fragment_reports_its_lock_strength_and_wait_policy() {
 fn exported_properties_keep_only_the_selected_fragment_subtree() {
     for name in [
         "fragment-properties",
+        "namespace-default-value",
         "fragment-arguments",
         "ordinary-helper-values",
         "fragment-call-writes",
@@ -492,3 +493,6 @@ fn query_row_calls_keep_sql_fragments_out_of_bound_ids() {
         );
     }
 }
+
+#[path = "cli_postgres_lock_inventory_static_append.rs"]
+mod static_append;

@@ -101,7 +101,15 @@ export interface PostgresSqlOutputRequest extends ExecutedPostgresSqlOptions<boo
 
 export type PostgresSqlOutputKind = "returned" | "exported" | "pushed" | "executed";
 
+export interface PostgresSqlOutputCondition {
+  parameter: string;
+  /** UTF-8 byte offset of the parameter identifier in fileName. */
+  declarationStart: number;
+  value: boolean;
+}
+
 export interface PostgresSqlOutput {
+  condition?: PostgresSqlOutputCondition;
   fileName: string;
   kind: PostgresSqlOutputKind;
   /** Half-open UTF-8 byte offsets of the value expression or executor call. */

@@ -9,17 +9,17 @@ use std::sync::Arc;
 mod detect;
 
 #[derive(Clone, Debug)]
-pub(crate) struct DetectedSvelteKitApp {
-    pub(crate) package_root: PathBuf,
-    pub(crate) config_path: Option<PathBuf>,
-    pub(crate) config: SvelteKitConfig,
-    pub(crate) routes_dir: PathBuf,
-    pub(crate) routes_unreadable: bool,
+pub struct DetectedSvelteKitApp {
+    pub package_root: PathBuf,
+    pub config_path: Option<PathBuf>,
+    pub config: SvelteKitConfig,
+    pub routes_dir: PathBuf,
+    pub routes_unreadable: bool,
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct DetectedSvelteKitWorkspace {
-    pub(crate) apps: Vec<DetectedSvelteKitApp>,
+pub struct DetectedSvelteKitWorkspace {
+    pub apps: Vec<DetectedSvelteKitApp>,
     pub(crate) package_dirs: Vec<PathBuf>,
 }
 
@@ -32,10 +32,7 @@ impl DetectedSvelteKitWorkspace {
             .map(PathBuf::as_path)
     }
 
-    pub(crate) fn app_for_frontend_root(
-        &self,
-        frontend_root: &Path,
-    ) -> Option<DetectedSvelteKitApp> {
+    pub fn app_for_frontend_root(&self, frontend_root: &Path) -> Option<DetectedSvelteKitApp> {
         let target = normalize_path(frontend_root);
         let nearest = self.nearest_package_dir(&target);
         let belongs_to_nearest = |app: &DetectedSvelteKitApp| {
@@ -69,7 +66,7 @@ impl DetectedSvelteKitWorkspace {
     }
 }
 
-pub(crate) fn detect_sveltekit_workspace(
+pub fn detect_sveltekit_workspace(
     root: &Path,
     snapshot: &VisiblePathSnapshot,
     facts: Option<&dyn TsFactLookup>,
@@ -90,7 +87,7 @@ pub(crate) fn detect_app_for_frontend_root(
     detect_sveltekit_workspace(root, snapshot, facts).app_for_frontend_root(frontend_root)
 }
 
-pub(crate) fn component_route_seeds_for_snapshot(
+pub fn component_route_seeds_for_snapshot(
     root: &Path,
     all_files: &[PathBuf],
     snapshot: &VisiblePathSnapshot,

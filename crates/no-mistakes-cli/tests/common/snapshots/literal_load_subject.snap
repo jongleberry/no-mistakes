@@ -1,0 +1,57 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "ruby": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "spec/lib/external_spec.rb",
+          "line": 1,
+          "message": "spec/lib/external_spec.rb: test has no corresponding source in its expected location",
+          "rule": "test-correspondence",
+          "sourceLine": "load \"example_gem/railties/databases.rake\""
+        },
+        {
+          "file": "spec/lib/missing_spec.rb",
+          "line": 1,
+          "message": "spec/lib/missing_spec.rb: load could not resolve the exact filename from the load path or app root. Use require_relative to identify the test subject",
+          "rule": "test-correspondence",
+          "sourceLine": "load \"not_here.rb\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spec/lib/seed_spec.rb",
+          "line": 1,
+          "message": "spec/lib/seed_spec.rb: test must use its corresponding source module",
+          "rule": "test-correspondence",
+          "sourceLine": "load \"seed.rb\", true",
+          "target": "lib/seed.rb"
+        },
+        {
+          "file": "spec/lib/sibling_spec.rb",
+          "line": 1,
+          "message": "spec/lib/sibling_spec.rb: load could not resolve the exact filename from the load path or app root. Use require_relative to identify the test subject",
+          "rule": "test-correspondence",
+          "sourceLine": "load \"../../lib/sibling.rb\" # Fails from the app root.",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-correspondence"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

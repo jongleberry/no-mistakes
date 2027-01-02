@@ -13,7 +13,7 @@ pub(in crate::integration_tests) use super::shared_literals::{
     optional_string, property_key_name, required_string,
 };
 pub(in crate::integration_tests) use objects::{
-    default_export_object, expression_config_object, property_expression_deep,
+    default_export_object, expression_config_object, plain_config_object, property_expression_deep,
     property_lookup_deep, property_lookup_literal_deep, PropertyLookup,
 };
 

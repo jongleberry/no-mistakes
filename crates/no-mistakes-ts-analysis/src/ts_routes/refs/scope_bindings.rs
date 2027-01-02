@@ -96,15 +96,60 @@ fn collect_router_bindings_from_var_decl<'a>(
 ) {
     for decl in &var_decl.declarations {
         remove_shadowed_binding(&decl.id, bindings);
-        if decl
-            .init
-            .as_ref()
-            .map(|init| is_use_router_call(init))
-            .unwrap_or(false)
-        {
-            add_router_binding_pattern(&decl.id, bindings);
+        if let Some(init) = decl.init.as_ref() {
+            if is_use_router_call(init) {
+                add_router_binding_pattern(&decl.id, bindings);
+            } else if let Some(origin) = playwright_client(init, bindings) {
+                if let BindingPattern::BindingIdentifier(id) = &decl.id {
+                    insert_shared_map(&mut bindings.playwright_request, id.name.as_str(), origin);
+                }
+            } else if let Some(origin) = playwright_test_origin(init, bindings) {
+                if let BindingPattern::BindingIdentifier(id) = &decl.id {
+                    insert_shared_map(&mut bindings.playwright_tests, id.name.as_str(), origin);
+                }
+            }
         }
     }
+}
+
+fn playwright_client(
+    expr: &Expression<'_>,
+    bindings: &RouterBindings<'_>,
+) -> Option<RequestClient> {
+    let mut inner = no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(expr);
+    if let Expression::AwaitExpression(await_expr) = inner {
+        inner = no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&await_expr.argument);
+    }
+    if let Expression::Identifier(id) = inner {
+        return bindings.playwright_request.get(id.name.as_str()).cloned();
+    }
+    if let Some(member) = inner.as_member_expression() {
+        return page_request_client(member, bindings);
+    }
+    let Expression::CallExpression(call) = inner else {
+        return None;
+    };
+    let member = call.callee.as_member_expression()?;
+    if no_mistakes_ts_facts::ast::member_property_name(member).as_deref() != Some("newContext") {
+        return None;
+    }
+    let origin = match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(member.object()) {
+        Expression::Identifier(id) => bindings
+            .playwright_request_factory
+            .contains(id.name.as_str())
+            .then_some(PlaywrightTestOrigin::Playwright),
+        obj => obj.as_member_expression().and_then(|req| {
+            (no_mistakes_ts_facts::ast::member_property_name(req).as_deref() == Some("request"))
+                .then(|| match no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(req.object()) {
+                    Expression::Identifier(id) => {
+                        bindings.playwright_namespaces.get(id.name.as_str()).cloned()
+                    }
+                    _ => None,
+                })
+                .flatten()
+        }),
+    }?;
+    Some(RequestClient { origin, base: context_base(call) })
 }
 
 fn add_router_binding_pattern<'a>(pattern: &BindingPattern<'a>, bindings: &mut RouterBindings<'a>) {

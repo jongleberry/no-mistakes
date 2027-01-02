@@ -1,11 +1,11 @@
 use super::generic::build_globset;
+use crate::prepared_plan::PreparedTestPlanRequest;
 use anyhow::Result;
 use globset::GlobSet;
 use no_mistakes_core::codebase::dependencies::{EdgeKind, NodeId};
 use no_mistakes_core::codebase::ts_resolver::normalize_path;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_core::config::v2::schema::NoMistakesConfig;
-use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 
@@ -130,7 +130,10 @@ fn compute_reachable_files(
             continue;
         };
         for (target, kind) in neighbors {
-            if !is_entrypoint_reverse_edge(*kind) || !visited.insert(target.clone()) {
+            if !is_entrypoint_reverse_edge(*kind)
+                || graph.is_test_plan_queue_edge(target, &node, *kind)
+                || !visited.insert(target.clone())
+            {
                 continue;
             }
             if let NodeId::File(path) = target {

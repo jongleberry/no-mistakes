@@ -21,6 +21,7 @@ pub(super) fn language_dead_report(rows: lang_refs::DeadExportRows) -> DeadExpor
         .map(|row| DeadResult {
             name: row.name,
             reason: row.reason,
+            additional_reasons: Vec::new(),
             referenced: row.referenced,
             importer_count: row.importer_count,
             uncertain: row.uncertain,

@@ -118,7 +118,7 @@ pub(super) fn check_effect(
             continue;
         }
         let direct = configured_sinks.match_site(site).map(|transaction| Reach {
-            path: vec![site.source_callee.clone()],
+            path: vec![site.source_callee.to_string()],
             cross_file_hops: 0,
             transaction,
         });
@@ -147,7 +147,7 @@ pub(super) fn check_effect(
         ) {
             continue;
         }
-        reported_offsets.insert((site.file.clone(), position.offset));
+        reported_offsets.insert((site.file.to_path_buf(), position.offset));
         findings.push(build_finding(
             SiteFinding {
                 file,
@@ -179,5 +179,16 @@ pub(super) fn check_effect(
     };
     callback_params::emit_findings(&emit, arg_candidates, findings);
     callback_params::emit_table_calls(&emit, tables, ctx.unanalyzable, findings);
+    if ctx.options.check_recursion {
+        super::recursion::check_recursion(
+            ctx,
+            kind,
+            &configured_sinks,
+            &sinks,
+            &excluded,
+            &mut reported_offsets,
+            findings,
+        )?;
+    }
     Ok(())
 }

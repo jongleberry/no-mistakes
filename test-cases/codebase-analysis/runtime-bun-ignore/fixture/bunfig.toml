@@ -1,0 +1,3 @@
+[test]
+root = "specs"
+pathIgnorePatterns = ["**/browser/**", "specs/samples", "./specs/**", "*.test.ts"]

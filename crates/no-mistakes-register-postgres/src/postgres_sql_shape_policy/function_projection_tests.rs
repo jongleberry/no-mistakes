@@ -1,6 +1,7 @@
 use super::function_tests::fixture;
 use super::shape_tests::config_yaml;
 use super::{check_with_files_sources_and_facts, RULE_ID};
+use no_mistakes_core::codebase::check_facts::SqlFactContext as _;
 use no_mistakes_core::codebase::check_facts::{
     collect_check_facts_with_graph_files_playwright_and_sources, CheckFactPlan,
 };
@@ -21,7 +22,7 @@ fn auxiliary_calls_preserve_legacy_selects_bounds_and_shared_source_identity() {
     let root = fixture();
     let path = root.join("legacy-parity.sql");
     let sql = std::fs::read_to_string(&path).unwrap();
-    let direct = no_mistakes_core::codebase::postgres::extract_sql_statement_facts(&sql);
+    let direct = crate::postgres::extract_sql_statement_facts(&sql);
     assert_eq!(direct.selects.len(), 1);
     assert_eq!(direct.bounds.len(), 1);
     assert_eq!(direct.bounds[0].line, 7);

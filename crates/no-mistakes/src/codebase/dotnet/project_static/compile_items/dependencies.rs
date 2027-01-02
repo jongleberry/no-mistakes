@@ -4,7 +4,15 @@ use super::{Items, Node, Path, PathBuf};
 impl Items<'_> {
     pub(super) fn project_item(&mut self, item: Node<'_, '_>, base: &Path, item_uncertainty: u8) {
         let name = item.tag_name().name();
-        if name.eq_ignore_ascii_case("Compile") {
+        let build_input = super::build_inputs::is_build_input(name);
+        let reference = name.eq_ignore_ascii_case("ProjectReference");
+        if self.metadata.resources.copies_only && !build_input && !reference {
+            return;
+        }
+        if build_input {
+            self.item_operations += 1;
+            self.build_input(item, base, item_uncertainty);
+        } else if name.eq_ignore_ascii_case("Compile") {
             self.item_operations += 1;
             self.compile(item, item_uncertainty);
         } else if name.eq_ignore_ascii_case("PackageReference") {
@@ -13,7 +21,7 @@ impl Items<'_> {
         } else if name.eq_ignore_ascii_case("GlobalPackageReference") {
             self.item_operations += 1;
             self.global_package_reference(item, item_uncertainty);
-        } else if name.eq_ignore_ascii_case("ProjectReference") {
+        } else if reference {
             self.item_operations += 1;
             self.project_reference(item, base, item_uncertainty);
         }

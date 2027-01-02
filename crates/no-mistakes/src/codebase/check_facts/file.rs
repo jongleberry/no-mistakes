@@ -11,15 +11,18 @@ mod program_walk;
 mod variants;
 pub(super) use plan::{requires_facts, should_store_source};
 use plan::{requires_parse, ts_source};
-pub(crate) use program::{collect_file_facts_from_program_with_discovery, collect_with_postgres};
-pub(crate) use variants::{
-    collect_file_fact_variants_from_source_with_session, collect_file_fact_variants_with_session,
-    CheckFactVariant,
-};
+#[doc(hidden)]
+pub use program::collect_file_facts_from_program_with_discovery;
+#[doc(hidden)]
+pub use program::collect_with_postgres;
+pub(crate) use variants::collect_file_fact_variants_from_source_with_session;
+#[doc(hidden)]
+pub use variants::{collect_file_fact_variants_with_session, CheckFactVariant};
 pub(crate) fn is_mdx_file(path: &Path) -> bool {
     path.extension().and_then(|ext| ext.to_str()) == Some("mdx")
 }
-pub(crate) fn collect_file_facts_with_request(
+#[doc(hidden)]
+pub fn collect_file_facts_with_request(
     session: super::FactRequest<'_>,
     root: &Path,
     path: &Path,

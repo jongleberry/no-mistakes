@@ -16,7 +16,7 @@ impl ForwardedTableInput {
     pub(crate) fn members_for(&self, call: &ResolvedCallSite) -> &[AssertionMember] {
         self.dispatches
             .iter()
-            .find(|((file, offset), _)| *offset == call.offset && file == &call.file)
+            .find(|((file, offset), _)| *offset == call.offset && file.as_path() == call.file.as_ref())
             .map_or(&[], |(_, members)| members.as_slice())
     }
 }

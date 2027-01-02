@@ -4,6 +4,8 @@ mod dynamic_loads;
 mod escaped;
 mod found;
 mod globs;
+mod lookup;
+mod render;
 mod slot;
 mod tail;
 mod tail_index;
@@ -70,6 +72,12 @@ impl<'a> Link<'a> {
         placements.control = component.control;
         placements.uncertain = component.uncertain;
         placements.outside = component.outside;
+        if placements.uncertain && !placements.outside {
+            if let Some(tag) = self.through_wrapper(key) {
+                placements.control = Some(tag);
+                placements.uncertain = false;
+            }
+        }
         for forward in &component.forwards {
             let next = self.target(&key.0, forward);
             if next.as_ref().is_some_and(|next| visiting.contains(next)) {
@@ -94,7 +102,7 @@ impl<'a> Link<'a> {
     fn target(&self, file: &Path, target: &Target) -> Option<Key> {
         let mut seen = FxHashSet::default();
         match target {
-            Target::Local(name) => self.local(file, name, &mut seen),
+            Target::Local(name) => self.local(file, name, &mut seen, false),
             Target::Import(specifier, name) => self.exported(self.resolve(file, specifier)?, name),
             Target::Member(specifier, namespace, name) => {
                 let module = self.resolve(file, specifier)?;
@@ -112,67 +120,5 @@ impl<'a> Link<'a> {
         let found = self.export(&key.0, name, &mut FxHashSet::default());
         self.exported.borrow_mut().insert(key, found.clone());
         found
-    }
-
-    /// The component behind a top-level binding of `file`.
-    fn local(&self, file: &Path, name: &str, seen: &mut FxHashSet<Key>) -> Option<Key> {
-        let facts = self.file(file)?;
-        if facts.components.contains_key(name) {
-            return Some((file.to_path_buf(), name.to_owned()));
-        }
-        if let Some((specifier, imported)) = facts.imports.get(name) {
-            return self.export(&self.resolve(file, specifier)?, imported, seen);
-        }
-        let alias = facts.aliases.get(name)?;
-        seen.insert((file.to_path_buf(), format!("={name}")))
-            .then(|| self.local(file, alias, seen))
-            .flatten()
-    }
-
-    /// The component a module exports as `name`, through barrel files.
-    fn export(&self, file: &Path, name: &str, seen: &mut FxHashSet<Key>) -> Option<Key> {
-        if !seen.insert((file.to_path_buf(), name.to_owned())) {
-            return None;
-        }
-        let facts = self.file(file)?;
-        match facts.exports.get(name) {
-            Some(Export::Local(local)) => self.local(file, local, seen),
-            Some(Export::From(specifier, imported)) => {
-                self.export(&self.resolve(file, specifier)?, imported, seen)
-            }
-            Some(Export::Namespace(_)) => None,
-            None if name == "default" => None,
-            None => {
-                let mut found = facts.stars.iter().filter_map(|specifier| {
-                    self.export(&self.resolve(file, specifier)?, name, seen)
-                });
-                let first = found.next()?;
-                found.all(|other| other == first).then_some(first)
-            }
-        }
-    }
-
-    /// The module behind the namespace `file` exports as `name`.
-    fn namespace(&self, file: &Path, name: &str, seen: &mut FxHashSet<Key>) -> Option<PathBuf> {
-        if !seen.insert((file.to_path_buf(), format!("*{name}"))) {
-            return None;
-        }
-        let facts = self.file(file)?;
-        let (specifier, imported) = match facts.exports.get(name) {
-            Some(Export::Namespace(specifier)) => return self.resolve(file, specifier),
-            Some(Export::From(specifier, imported)) => (specifier.as_str(), imported.as_str()),
-            Some(Export::Local(local)) => self.local_import(file, local, seen)?,
-            None => {
-                return facts.stars.iter().find_map(|specifier| {
-                    self.namespace(&self.resolve(file, specifier)?, name, seen)
-                });
-            }
-        };
-        let module = self.resolve(file, specifier)?;
-        if imported == "*" {
-            Some(module)
-        } else {
-            self.namespace(&module, imported, seen)
-        }
     }
 }

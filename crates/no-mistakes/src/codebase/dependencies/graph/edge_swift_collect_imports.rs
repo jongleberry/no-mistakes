@@ -1,25 +1,28 @@
-fn collect_swift_import_edges(
+fn collect_scoped_swift_imports(
     facts: &crate::codebase::swift::SwiftFactMap,
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
+    scope: &SwiftScope<'_>,
+    mut on_target_build: impl FnMut(),
 ) {
+    // Import visibility depends on the complete allowed root set, including
+    // local packages. Files with the same roots can share the filtered nodes.
+    let SwiftScope { roots, by_file, .. } = scope;
+    let mut visible: FxHashMap<(usize, &str), Vec<(&Path, NodeId)>> = fx_map();
     for file in facts.files.values() {
-        let allowed_roots = swift_allowed_roots(facts, file);
+        let scope = by_file[file.path.as_path()];
         for import in &file.imports {
-            if let Some(target_files) = facts.files_by_target.get(import) {
-                let target_files = target_files
-                    .iter()
-                    .filter(|target| allowed_roots.iter().any(|root| target.starts_with(root)))
-                    .cloned()
-                    .collect();
-                push_swift_file_edges(
-                    edges,
-                    &file.path,
-                    &target_files,
-                    EdgeKind::SwiftImport,
-                    interner,
-                );
-            }
+            let Some(files) = facts.files_by_target.get(import) else {
+                continue;
+            };
+            let targets = visible.entry((scope, import)).or_insert_with(|| {
+                on_target_build();
+                files.iter()
+                    .filter(|path| roots[scope].iter().any(|root| path.starts_with(root)))
+                    .map(|path| (path.as_path(), NodeId::file_in(interner, path)))
+                    .collect()
+            });
+            push_swift_file_edges(edges, &file.path, targets, EdgeKind::SwiftImport, interner);
         }
     }
 }
@@ -29,90 +32,35 @@ fn collect_swift_reference_edges(
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
+    collect_scoped_swift_references(facts, edges, interner, &SwiftScope::new(facts));
+}
+
+fn collect_scoped_swift_references(
+    facts: &crate::codebase::swift::SwiftFactMap,
+    edges: &mut Vec<Edge>,
+    interner: &PathInterner,
+    scope: &SwiftScope<'_>,
+) {
     collect_swift_helper_edges(facts, edges, interner);
     for file in facts.files.values() {
-        let allowed_roots = swift_allowed_roots(facts, file);
         for reference in &file.references {
             if let Some(target_files) = facts.declarations.get(reference) {
-                let target_files = target_files
-                    .iter()
-                    .filter(|target| {
-                        allowed_roots.iter().any(|root| target.starts_with(root))
-                            && swift_target_visible(facts, file, target)
-                    })
-                    .cloned()
-                    .collect();
-                push_swift_file_edges(
-                    edges,
-                    &file.path,
-                    &target_files,
-                    EdgeKind::SwiftReference,
-                    interner,
-                );
+                // Declaration paths are already unique and ordered.
+                for target in target_files {
+                    if target != &file.path
+                        && scope.allows(&file.path, target)
+                        && scope.target_visible(&file.path, target)
+                    {
+                        edges.push((
+                            NodeId::file_in(interner, &file.path),
+                            NodeId::file_in(interner, target),
+                            EdgeKind::SwiftReference,
+                        ));
+                    }
+                }
             }
         }
     }
-}
-
-fn swift_target_visible(
-    facts: &crate::codebase::swift::SwiftFactMap,
-    source: &crate::codebase::swift::SwiftFileFacts,
-    target: &Path,
-) -> bool {
-    let Some(target_file) = facts.files.get(target) else {
-        return true;
-    };
-    let Some(target_name) = target_file.target.as_deref() else {
-        return true;
-    };
-    let Some(target_pkg) = swift_owning_package(facts, target) else {
-        return true;
-    };
-    let source_pkg = swift_owning_package(facts, &source.path);
-    let source_target = source_pkg.and_then(|pkg| pkg.targets.get(source.target.as_ref()?));
-    // External products may use a different name from their target. Keep
-    // package-root filtering for those and for unsupported source layouts.
-    if source_target.is_none()
-        || source_pkg.is_some_and(|pkg| pkg.identity_path() != target_pkg.identity_path())
-    {
-        return !target_pkg
-            .targets
-            .get(target_name)
-            .is_some_and(|meta| meta.is_test);
-    }
-    source.target.as_deref() == Some(target_name)
-        || source_target.is_some_and(|meta| meta.dependencies.iter().any(|dep| dep == target_name))
-}
-
-fn swift_allowed_roots(
-    facts: &crate::codebase::swift::SwiftFactMap,
-    file: &crate::codebase::swift::SwiftFileFacts,
-) -> Vec<PathBuf> {
-    let owners = swift_owning_packages(facts, &file.path);
-    if owners.is_empty() {
-        return Vec::new();
-    }
-    let mut roots = Vec::new();
-    for package in owners {
-        let mut matched_target = false;
-        for target in package.targets.values() {
-            if target.members.iter().any(|member| member == &file.path)
-                || (target.members.is_empty() && file.target.as_deref() == Some(&target.name))
-            {
-                matched_target = true;
-                roots.extend(swift_dependency_roots(facts, package, target));
-            }
-        }
-        if !matched_target {
-            // A Swift file can be in a custom or unsupported target layout. Keep
-            // imports within its package causal instead of dropping every edge.
-            roots.push(package.package_root.clone());
-            roots.extend(package.targets.values().flat_map(|t| t.roots.iter().cloned()));
-        }
-    }
-    roots.sort();
-    roots.dedup();
-    roots
 }
 
 /// Bare calls in a test module may refer to its own helpers. Declared

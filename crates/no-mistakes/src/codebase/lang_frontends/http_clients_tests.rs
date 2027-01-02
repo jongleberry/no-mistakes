@@ -1,7 +1,16 @@
 use super::{extract_elixir, extract_jvm, extract_php, extract_ruby, normalize_route_pattern};
 
 fn extract_dotnet(source: &str) -> Vec<String> {
-    super::super::http_evidence::call_paths_from_facts(&super::extract_dotnet_facts(source))
+    let mut parser = tree_sitter::Parser::new();
+    parser
+        .set_language(&tree_sitter_c_sharp::LANGUAGE.into())
+        .expect("compatible C# grammar");
+    let Some(tree) = parser.parse(source, None) else {
+        return Vec::new();
+    };
+    super::super::http_evidence::call_paths_from_facts(&super::extract_dotnet_facts_from_tree(
+        &tree, source,
+    ))
 }
 
 fn extract_go(source: &str) -> Vec<String> {
@@ -158,15 +167,6 @@ fn client_argument_boundaries_preserve_static_literals() {
     assert!(extract_ruby(computed_ruby).is_empty());
 }
 
-#[test]
-fn go_client_calls_in_raw_string_examples_are_not_edges() {
-    let source = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../test-cases/lang-frontends/http-client-boundaries/fixture/client.go"
-    ));
-    assert_eq!(extract_go(source), ["/exports", "/reports"]);
-}
-
 #[path = "http_client_recovery_tests.rs"]
 mod recovery;
 
@@ -203,13 +203,4 @@ fn opposite_quotes_do_not_end_static_url_literals() {
         super::super::http_evidence::call_paths_from_facts(&extract_php(php)),
         ["/escaped-php", "/escaped-request", "/teams", "/users"]
     );
-}
-
-#[test]
-fn go_post_form_records_the_target() {
-    let source = include_str!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../test-cases/codebase-analysis/native-http-evidence/go-service/client.go"
-    ));
-    assert!(extract_go(source).contains(&"/wrapped".to_owned()));
 }

@@ -110,6 +110,9 @@ pub(crate) fn ts_facts(
         symbol_references: import_facts.symbol_references.into(),
         ..TsFileFacts::default()
     };
+    if plan.graph.recursion_facts {
+        facts.recursion_facts.failed_imports = no_mistakes_ts_facts::ast::failed_imports();
+    }
     facts.apply_call_demand(
         plan.collected_ts_plan(),
         plan.graph_context.injected_require,

@@ -37,7 +37,7 @@ What are you trying to find?
 │   └─ no-mistakes dependents <file> --relationship trpc
 │
 ├─ Server route extraction / related files
-│   └─ no-mistakes server routes  (Express/Hono/Fastify/Koa/NestJS, language HTTP, Remix file routes)
+│   └─ no-mistakes server routes  (Express/Hono/Fastify/Koa/NestJS, language HTTP, Next.js metadata, Remix file routes)
 │   └─ no-mistakes server related <file> [--direction deps|dependents|both]
 │   └─ no-mistakes server edges [file] [--depth N]
 │
@@ -183,7 +183,7 @@ enough.
 
 - `--direction deps` (what the target consumes), `dependents` (importers), or
   `both` for a small bidirectional slice. `call` edges are opt-in (add
-  `--relationship call`); for calls to an exported function use `call-sites`.
+  `--relationship call`); for calls to an exported function or class use `call-sites`.
 - `--depth <N>` bounds the walk; keep it small (1-2) for readable output.
 - `--relationship workflow` adds GitHub Actions job and step nodes
   (`workflow.yml#job:<job>`, `workflow.yml#job:<job>/step:<index>`; JSON kinds

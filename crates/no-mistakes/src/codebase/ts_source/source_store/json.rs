@@ -53,7 +53,7 @@ pub(super) type TaskConfigSlots = dashmap::DashMap<PathBuf, Arc<OnceLock<TaskCon
 
 impl super::SourceStore {
     // Turbo and Nx allow JSONC, so strict manifest parses cannot serve these requests.
-    pub(crate) fn task_config(&self, path: &Path, normalized: &str) -> TaskConfig {
+    pub fn task_config(&self, path: &Path, normalized: &str) -> TaskConfig {
         let slots = self.task_configs.get_or_init(Default::default);
         let cell = super::once_lock_slot(slots, path.to_owned());
         cell.get_or_init(|| {

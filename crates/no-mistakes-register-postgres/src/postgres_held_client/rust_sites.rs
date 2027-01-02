@@ -1,7 +1,8 @@
 use super::RULE_ID;
+use crate::postgres::prepared::held::SiteKind;
+use crate::CheckFactMapPostgresExt as _;
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
-use no_mistakes_core::codebase::postgres::prepared::held::SiteKind;
 use no_mistakes_core::codebase::rules::analysis_policy::AnalysisDiagnostics;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_core::config::v2::schema::{NoMistakesConfig, RuleDef};

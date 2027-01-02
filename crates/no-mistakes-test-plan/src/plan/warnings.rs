@@ -1,10 +1,12 @@
 use super::{warning_key, TestPlan, Warning, WarningKey};
-use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
+use crate::prepared_plan::PreparedTestPlanRequest;
 use no_mistakes_core::tests::TestFramework;
 use std::collections::HashSet;
 
 #[path = "warnings_php.rs"]
 mod php;
+#[path = "resource_warnings.rs"]
+pub(crate) mod resource_warnings;
 
 fn warn(kind: &str, file: &str, message: String) -> Warning {
     Warning {
@@ -87,7 +89,7 @@ pub(super) fn warn_unaccounted_environment(
             }
         }
     }
-    if !no_mistakes_core::tests::prepared_plan::javascript_dependency_framework(Some(framework)) {
+    if !crate::prepared_plan::javascript_dependency_framework(Some(framework)) {
         return Ok(());
     }
     for file in &plan.unaccounted_changed_files {
@@ -108,6 +110,11 @@ pub(super) fn warn_unaccounted_environment(
             "Prisma schema"
         } else if file.ends_with(".sql") && file.split('/').any(|part| part == "migrations") {
             "SQL migration"
+        } else if file.ends_with(".sql") {
+            let Some(input) = prepared.unaccounted_sql_input(file) else {
+                continue;
+            };
+            input
         } else if file.ends_with("package.json")
             && prepared
                 .package_manifest_analysis
@@ -118,14 +125,54 @@ pub(super) fn warn_unaccounted_environment(
         } else {
             continue;
         };
-        let runner =
-            no_mistakes_core::tests::configured_plan::environment::framework_name(framework);
+        let runner = no_mistakes_core::tests::plan_config::framework_name(framework);
         plan.warnings.push(warn(
             "unaccounted-change",
             file,
             format!("No test accounts for the changed {input} in `{file}`. Set paths and targets in `testPlan.{runner}.fullSuiteTriggers` to select the affected test projects."),
         ));
     }
+    Ok(())
+}
+
+pub(super) fn warn_unconfigured_swift_tests(
+    args: &no_mistakes_core::tests::PlanArgs,
+    prepared: &PreparedTestPlanRequest,
+    plan: &mut TestPlan,
+) -> anyhow::Result<()> {
+    if args.framework != Some(TestFramework::Swift) {
+        return Ok(());
+    }
+    let discovered = crate::configured_plan::discover_framework_tests_from_prepared(
+        args,
+        TestFramework::Swift,
+        prepared,
+    )?;
+    if discovered.unconfigured_swift_tests.is_empty() {
+        return Ok(());
+    }
+    let extra = discovered.unconfigured_swift_tests.iter().filter_map(|entry| {
+        let rel = no_mistakes_core::tests::plan::relative_path(&prepared.root, &entry.path);
+        let changed = plan.changed_files.contains(&rel);
+        if !plan.fallback_triggered && !changed {
+            return None;
+        }
+        let prefix = if plan.fallback_triggered && !changed {
+            "Fallback skipped"
+        } else {
+            "Skipped"
+        };
+        let message = match &entry.package_root {
+            Some(package_root) => {
+                let pkg = no_mistakes_core::tests::plan::relative_path(&prepared.root, package_root);
+                let pkg = if pkg.is_empty() { "." } else { pkg.as_str() };
+                format!("{prefix} `{rel}` because it sits under Swift package `{pkg}` but belongs to no test target. Add a test target to its manifest, or configure its package, Xcode container, or test glob in `tests.swift.packages`, `tests.swift.xcode`, or `tests.swift.projects`.")
+            }
+            None => format!("{prefix} `{rel}` because it belongs to no configured Swift package or project. Add its package, Xcode container, or test glob to `tests.swift.packages`, `tests.swift.xcode`, or `tests.swift.projects`."),
+        };
+        Some(warn("unconfigured-swift-test", &rel, message))
+    });
+    no_mistakes_core::tests::push_unique_warnings(&mut plan.warnings, extra);
     Ok(())
 }
 

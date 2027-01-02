@@ -1,8 +1,8 @@
 //! Opt-in standalone SQL sources share the owning request's prepared source store.
 use super::{analysis, CompiledOptions};
+use crate::postgres::{postgres_sql_paths, SchemaCatalog};
 use crate::postgres_lock_ordering::directive::comment_contains_directive;
 use anyhow::Result;
-use no_mistakes_core::codebase::postgres::{postgres_sql_paths, SchemaCatalog};
 use no_mistakes_core::codebase::rules::PostgresFindings;
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use std::path::{Path, PathBuf};

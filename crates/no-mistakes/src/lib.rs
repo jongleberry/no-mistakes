@@ -18,7 +18,8 @@ mod baseline_file_io;
 #[doc(hidden)]
 pub mod benchmark_support;
 pub mod changes;
-mod check;
+#[doc(hidden)]
+pub mod check;
 #[doc(hidden)]
 pub mod check_discovery;
 #[doc(hidden)]
@@ -107,7 +108,6 @@ pub mod postgres_lock_inventory;
 
 mod config_validation_registration;
 mod package_analysis_registration;
-mod postgres_analysis_registration;
 mod postgres_engine_hooks;
 mod react_analysis_registration;
 mod ts_analysis_hooks;

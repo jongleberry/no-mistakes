@@ -1,15 +1,9 @@
 // Physical metadata stays in place. Only resolution-owned fields are reset.
-type PreviousResolution = (ResolvedCallTarget, Option<NodeId>);
+type PreviousResolution = (ResolvedCallTarget, Option<Box<NodeId>>);
 fn reset_resolution(site: &mut ResolvedCallSite, base: &InitialResolution) -> PreviousResolution {
     let target = std::mem::replace(&mut site.target, base.target.clone());
-    let empty = ResolutionDetails::default();
-    let base = base.details.as_deref().unwrap_or(&empty);
     let node = std::mem::replace(&mut site.target_node, base.target_node.clone());
-    site.alternatives.clone_from(&base.alternatives);
-    site.typed_from.clone_from(&base.typed_from);
-    site.returned_from.clone_from(&base.returned_from);
-    site.returned_member_from
-        .clone_from(&base.returned_member_from);
+    site.extras.clone_from(&base.extras);
     (target, node)
 }
 fn swap_resolution(site: &mut ResolvedCallSite, previous: &mut PreviousResolution) {

@@ -14,6 +14,31 @@ impl<'a> ClientHttpVisitor<'a> {
         self.scopes.join_results(other);
     }
 
+    pub(super) fn visit_counted_loop(&mut self, stmt: &oxc_ast::ast::ForStatement<'a>) {
+        self.enter_scope(false);
+        if let Some(init) = &stmt.init {
+            self.visit_for_statement_init(init);
+        }
+        if let Some(test) = &stmt.test {
+            self.visit_expression(test);
+        }
+        self.visit_optional_body(&stmt.body, stmt.update.as_ref());
+        self.leave_scope();
+    }
+
+    pub(super) fn visit_optional_body(
+        &mut self,
+        body: &Statement<'a>,
+        update: Option<&Expression<'a>>,
+    ) {
+        let before = self.scopes.results();
+        self.visit_statement(body);
+        if let Some(expr) = update {
+            self.visit_expression(expr);
+        }
+        self.scopes.join_results(before);
+    }
+
     pub(super) fn visit_iteration(
         &mut self,
         left: &ForStatementLeft<'a>,

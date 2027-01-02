@@ -305,3 +305,44 @@ fn swift_plan_keeps_the_whole_graph_for_a_dotnet_client_nothing_reads() {
     assert_eq!(selected_files(&plan), vec![ITEMS_CLIENT_TEST]);
     assert_eq!(edges, full_edges);
 }
+
+#[test]
+fn dotnet_plan_skips_swift_extraction_only_when_no_route_targets_exist() {
+    let (scope_plan, scope_err) = run_plan_verbose(&[
+        "tests",
+        "plan",
+        "dotnet",
+        "--full-suite-threshold=off",
+        "--changed-file",
+        "dotnet-service/Models/Order.cs",
+        "--format",
+        "json",
+    ]);
+    assert_eq!(scope_plan["fallback_triggered"], false);
+    assert_eq!(
+        work_counter(&scope_err, "swift_frontends.file_extractions"),
+        None,
+        "expected no Swift extraction when no C# or non-Swift routes exist: {scope_err}"
+    );
+
+    let bounce_root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/swift-plan-graph-bounce-csharp");
+    let (bounce_plan, bounce_err) = run_plan_verbose_in(
+        &bounce_root,
+        &[
+            "tests",
+            "plan",
+            "dotnet",
+            "--full-suite-threshold=off",
+            "--changed-file",
+            "dotnet-proxy/ProxyHelper.cs",
+            "--format",
+            "json",
+        ],
+    );
+    assert_eq!(bounce_plan["fallback_triggered"], false);
+    assert!(
+        work_counter(&bounce_err, "swift_frontends.file_extractions").is_some(),
+        "expected Swift extraction when C# and TS routes exist: {bounce_err}"
+    );
+}

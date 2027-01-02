@@ -1,4 +1,4 @@
-pub use no_mistakes_rule_kernel::paths::relative_slash_path;
+pub use no_mistakes_rule_kernel::paths::{relative_slash_path, relative_slash_path_cow};
 pub(crate) use no_mistakes_rule_kernel::paths::{is_portably_absolute_path, normalize_discovery_path};
 pub const TS_JS_EXTENSIONS: &[&str] = &["js", "jsx", "mjs", "mts", "cjs", "cts", "ts", "tsx"];
 pub use no_mistakes_ts_analysis::text::{is_skipped_dir, SKIP_DIRS};
@@ -114,7 +114,7 @@ pub fn discover_files_from_visible(
         .iter()
         .take_while(|_| crate::invocation::check_timeout().is_ok())
         .map(|path| normalized_visible_path(path))
-        .filter(|path| path.starts_with(&root))
+        .filter(|path| no_mistakes_invocation::platform::path::os_path_starts_with(path, &root))
         .filter(|path| !matcher.matches(&root, path, true))
         .collect()
 }
@@ -160,6 +160,7 @@ pub fn discover_source_files_from_visible(
         .collect()
 }
 
+include!("discovery/skip_components.rs");
 include!("discovery/helpers.rs");
 include!("discovery/path_entry.rs");
 include!("discovery/ignore_walk.rs");

@@ -25,6 +25,7 @@ testPlan:
             paths: vec!["db/**/*.sql".to_string()],
             task_inputs: Vec::new(),
             targets: vec!["backend".to_string()],
+            tests: Vec::new(),
             superseded_by_changes: false,
             include_changed_tests: Some(true),
         }
@@ -116,7 +117,27 @@ testPlan:
     assert!(result
         .unwrap_err()
         .to_string()
-        .contains("includeChangedTests requires non-empty targets"));
+        .contains("includeChangedTests requires non-empty targets or tests"));
+}
+
+#[test]
+fn named_trigger_tests_field_is_structured_and_optional() {
+    let cfg: NoMistakesConfig = serde_yaml::from_str(
+        r#"
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      - name: palette-readers
+        paths: [palette.txt]
+        tests: [qa/color.test.mts]
+        includeChangedTests: true
+"#,
+    )
+    .unwrap();
+    let trigger = &cfg.test_plan.vitest.full_suite_triggers.triggers[0];
+    assert_eq!(trigger.tests, vec!["qa/color.test.mts"]);
+    assert!(trigger.targets.is_empty());
+    assert_eq!(trigger.include_changed_tests, Some(true));
 }
 
 #[test]

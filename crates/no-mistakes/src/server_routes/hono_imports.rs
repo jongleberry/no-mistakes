@@ -3,8 +3,9 @@ use super::mounts::ResolvedMount;
 use super::normalize::join_paths_for_matching;
 use super::types::{Diagnostic, Severity};
 use crate::codebase::ts_resolver::ImportResolution;
+use crate::server_routes::model::FileFactsMap;
 use no_mistakes_ts_analysis::server_routes_extract::model::{HonoArgument, HonoExport};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 #[derive(Default)]
@@ -43,7 +44,7 @@ pub(super) fn imported_routes<'a>(
     root: &Path,
     path: &'a Path,
     file: &'a FileFacts,
-    facts: &'a HashMap<PathBuf, FileFacts>,
+    facts: &'a FileFactsMap,
     imports: &mut ImportIndex<'a>,
     resolver: &dyn ImportResolution,
     diagnostics: &mut Vec<Diagnostic>,
@@ -98,7 +99,7 @@ pub(super) fn resolve_export<'a>(
     path: &Path,
     import: &'a ImportBinding,
     member: Option<&'a str>,
-    facts: &'a HashMap<PathBuf, FileFacts>,
+    facts: &'a FileFactsMap,
     imports: &mut ImportIndex<'a>,
     resolver: &dyn ImportResolution,
 ) -> Option<(&'a PathBuf, &'a FileFacts, &'a str)> {
@@ -129,7 +130,7 @@ pub(super) fn resolve_export<'a>(
 fn resolve_child<'a>(
     path: &Path,
     local: &str,
-    facts: &'a HashMap<PathBuf, FileFacts>,
+    facts: &'a FileFactsMap,
     imports: &mut ImportIndex<'a>,
     resolver: &dyn ImportResolution,
 ) -> Option<(&'a PathBuf, String)> {
@@ -155,7 +156,7 @@ fn is_app(file: &FileFacts, name: &str) -> bool {
 
 pub(super) fn resolve_mounts<'a>(
     imports: &mut ImportIndex<'a>,
-    facts: &'a HashMap<PathBuf, FileFacts>,
+    facts: &'a FileFactsMap,
     resolver: &dyn ImportResolution,
     mut warn: impl FnMut(&Path, usize),
     mounts: &mut Vec<ResolvedMount>,

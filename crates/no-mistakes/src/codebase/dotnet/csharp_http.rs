@@ -7,17 +7,30 @@ mod minimal;
 mod minimal_env;
 mod minimal_eval;
 
-pub(crate) fn extract_http_route_facts(source: &str) -> Vec<NativeRouteFact> {
-    let Some(tree) = parse_csharp(source) else {
-        return Vec::new();
-    };
-    extract_http_route_facts_from_tree(&tree, source)
+pub(crate) fn may_have_route_facts(source: &str) -> bool {
+    [
+        "MapGet",
+        "MapPost",
+        "MapPut",
+        "MapPatch",
+        "MapDelete",
+        "HttpGet",
+        "HttpPost",
+        "HttpPut",
+        "HttpPatch",
+        "HttpDelete",
+    ]
+    .iter()
+    .any(|needle| source.contains(needle))
 }
 
 pub(crate) fn extract_http_route_facts_from_tree(
     tree: &Tree,
     source: &str,
 ) -> Vec<NativeRouteFact> {
+    if !may_have_route_facts(source) {
+        return Vec::new();
+    }
     let mut routes = minimal::extract(tree, source);
     routes.extend(attributes::extract(tree, source));
     routes.sort();

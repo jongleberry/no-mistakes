@@ -1,0 +1,3 @@
+export function generateSitemaps() {
+  return [];
+}

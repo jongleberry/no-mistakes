@@ -152,45 +152,6 @@ fn queue_file_scope_commands_agree() {
     assert!(!dependents.contains("api/src/refund.ts"), "{dependents}");
 }
 
-/// `backfill.test.ts` runs the changed worker's job through a producer outside
-/// `enqueues`. The graph commands leave that producer out, but no plan may lose
-/// its test.
-#[test]
-fn queue_file_scope_does_not_narrow_test_plans() {
-    let root = fixture();
-    let worker = "jobs/src/processors.mts";
-    let dependents = run(&root, &["dependents", worker]).to_string();
-    assert!(dependents.contains("api/src/send.test.ts"), "{dependents}");
-    assert!(!dependents.contains("backfill"), "{dependents}");
-
-    for args in [
-        &[
-            "tests",
-            "plan",
-            "vitest",
-            "--full-suite-threshold=off",
-            "--changed-file",
-            worker,
-        ][..],
-        &[
-            "tests",
-            "plan",
-            "--full-suite-threshold=off",
-            "--changed-file",
-            worker,
-        ],
-        &["tests", "impact", worker],
-    ] {
-        let plan = run(&root, args);
-        assert_eq!(
-            planned_tests(&plan),
-            ["api/scripts/backfill.test.ts", "api/src/send.test.ts"],
-            "{args:?}"
-        );
-        assert_eq!(plan["warnings"], json!([]), "{args:?}");
-    }
-}
-
 /// `self-dedup-enqueue` and `queue-cycle` judge a processor, so they follow
 /// `workers` also when the processor's file is outside `enqueues`.
 #[test]
@@ -464,3 +425,39 @@ fn symfony_unknown_types_preserve_kafka_jobs_and_warn_for_external_handlers() {
         assert_eq!(known["findings"][0]["job"], "App.Missing", "{case}");
     }
 }
+
+#[test]
+fn commonjs_queue_planning() {
+    let root = saved("commonjs-planning");
+    let config = ".no-mistakes.yml";
+    let edges = run(&root, &["queues", "edges", "--config", config]);
+    assert_eq!(
+        edges,
+        json!([
+            {"from":"src/jobs.js#send","to":"src/processor.js","kind":"queue-worker"},
+            {"from":"src/send.js","to":"src/jobs.js#send","kind":"queue-enqueue"}
+        ])
+    );
+    for changed in ["src/worker.js", "src/processor.js"] {
+        let plan = run(
+            &root,
+            &[
+                "tests",
+                "plan",
+                "vitest",
+                "--config",
+                config,
+                "--changed-file",
+                changed,
+            ],
+        );
+        assert_eq!(plan["fallback_triggered"], false);
+        assert_eq!(planned_tests(&plan), ["src/send.test.js"]);
+        let impact = run(&root, &["tests", "impact", changed, "--config", config]);
+        assert_eq!(planned_tests(&impact), ["src/send.test.js"]);
+    }
+}
+#[path = "cli_queue_file_scope/dynamic_planning.rs"]
+mod dynamic_planning;
+#[path = "cli_queue_file_scope/worker_impact.rs"]
+mod worker_impact;

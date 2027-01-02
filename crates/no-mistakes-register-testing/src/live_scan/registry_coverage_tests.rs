@@ -65,18 +65,15 @@ fn resolution() -> super::super::Resolution<'static> {
 
 fn site(file: &Path) -> ResolvedCallSite {
     ResolvedCallSite {
-        file: file.to_path_buf(),
+        file: std::sync::Arc::from(file),
         caller: None,
         caller_id: None,
         line: 1,
         offset: 0,
         invocation: InvocationKind::Call,
-        source_callee: "workers[name]".to_string(),
+        source_callee: std::sync::Arc::from("workers[name]"),
         target: ResolvedCallTarget::Unknown,
-        alternatives: Vec::new(),
-        returned_from: Vec::new(),
-        returned_member_from: Vec::new(),
-        typed_from: Vec::new(),
+        extras: None,
         target_node: None,
     }
 }

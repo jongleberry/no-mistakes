@@ -58,6 +58,9 @@ fn lumora_plans_follow_possible_edges_until_the_child_settles_them() {
         assert_eq!(plan["fallback_triggered"], false);
         assert_eq!(plan["selected_tests"][0]["test_file"], "prism.test.ts");
         assert_eq!(plan["warnings"][0]["type"], "tsconfig-invalid-extends");
+        assert!(!plan["warnings"].as_array().unwrap().iter().any(|warning| {
+            warning["type"] == "source-parse-error" && warning["file"] == "tsconfig.json"
+        }));
         let mut forced = query.to_vec();
         forced.extend(["--tsconfig", "node.json"]);
         // Node16 settles suffix lookup but the base can still enable JSON.

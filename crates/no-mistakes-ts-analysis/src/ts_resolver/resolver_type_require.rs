@@ -34,6 +34,8 @@ impl ImportResolver<'_> {
                         kind: crate::workspace_resolution::WorkspaceLoadKind::Require,
                         mode: self.module_resolution,
                         conditions: combined,
+                        suffixes: self.module_suffixes.as_deref(),
+                        missing: None,
                         runtime: None,
                     },
                 )

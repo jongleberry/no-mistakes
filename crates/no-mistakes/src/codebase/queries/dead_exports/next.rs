@@ -1,9 +1,14 @@
 use super::super::shared::Target;
 use crate::codebase::package_deps::{dependency_entries_from_source_store, ALL_DEPENDENCY_FIELDS};
 use crate::codebase::ts_symbols::Export;
+use crate::config::v2::schema::{NoMistakesConfig, ProjectType};
 
 /// A filename alone cannot establish that Next owns this package.
-pub(super) fn contract(target: &Target, export: &Export) -> Option<&'static str> {
+pub(super) fn contract(
+    target: &Target,
+    export: &Export,
+    config: &NoMistakesConfig,
+) -> Option<&'static str> {
     let file = &target.abs_file;
     let reason = match file.file_name()?.to_str()? {
         "next.config.js" | "next.config.mjs" | "next.config.ts" => "next-config",
@@ -11,16 +16,31 @@ pub(super) fn contract(target: &Target, export: &Export) -> Option<&'static str>
         "route.tsx" | "route.jsx" | "route.js" | "route.ts" => "next-route",
         _ => return None,
     };
-    let applies = if reason == "next-route" {
-        is_route_method(export)
-    } else {
-        is_default_value(export)
+    let applies = match reason {
+        "next-route" => is_route_method(export),
+        "next-page" => is_default_value(export) || is_page_export(export),
+        _ => is_default_value(export),
     };
     if !applies {
         return None;
     }
     let manifest = manifest(target)?;
-    let root = manifest.parent()?;
+    // A Next app can share a package manifest with sibling projects.
+    let package = manifest.parent()?;
+    let root = config
+        .projects
+        .values()
+        .filter(|project| project.type_ == Some(ProjectType::Nextjs))
+        .filter_map(|project| project.root.as_deref())
+        .map(|path| {
+            crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
+                &target.root,
+                std::path::Path::new(path),
+            ))
+        })
+        .filter(|dir| dir.starts_with(package) && file.starts_with(dir))
+        .max_by_key(|dir| dir.components().count());
+    let root = root.as_deref().unwrap_or(package);
     if reason == "next-config" {
         if file.parent()? != root {
             return None;
@@ -53,6 +73,26 @@ pub(super) fn contract(target: &Target, export: &Export) -> Option<&'static str>
         .iter()
         .any(|dep| dep.name == "next")
         .then_some(reason)
+}
+
+// Next reads these values from the page module without an import in user code.
+fn is_page_export(export: &Export) -> bool {
+    !export.is_type_only
+        && matches!(
+            export.name.as_str(),
+            "metadata"
+                | "generateMetadata"
+                | "viewport"
+                | "generateViewport"
+                | "generateStaticParams"
+                | "dynamic"
+                | "dynamicParams"
+                | "revalidate"
+                | "fetchCache"
+                | "runtime"
+                | "preferredRegion"
+                | "maxDuration"
+        )
 }
 
 pub(super) fn manifest(target: &Target) -> Option<std::path::PathBuf> {

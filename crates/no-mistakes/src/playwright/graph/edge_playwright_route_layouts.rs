@@ -6,7 +6,8 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub(crate) fn collect_layout_chain_files_from_file_set(
+#[doc(hidden)]
+pub fn collect_layout_chain_files_from_file_set(
     route_file: &Path,
     frontend_root: &Path,
     all_files: &HashSet<PathBuf>,

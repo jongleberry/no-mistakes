@@ -1,86 +1,41 @@
 use super::super::traversal::DeclarationTraversal;
-use crate::extract_helpers::static_string;
-use no_mistakes_ts_analysis::ts_queues::object_bindings::ObjectBindings;
+use no_mistakes_ts_analysis::ts_queues::object_bindings::{ObjectBinding, ObjectBindings};
 use no_mistakes_ts_facts::fx::FxHashMap;
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
+use oxc_ast::ast::{
+    Expression, LogicalOperator, ObjectExpression, ObjectPropertyKind, UnaryOperator,
+};
 use oxc_span::GetSpan;
 
-#[derive(Clone, Copy, Default)]
-enum Member<'node, 'ast> {
-    #[default]
-    Absent,
-    Unknown,
-    Value(&'node Expression<'ast>),
-}
+#[path = "job_options_flow_values.rs"]
+mod values;
+use values::{FlowMembers, Member};
 
-impl<'node, 'ast> Member<'node, 'ast> {
-    fn overlay(&mut self, next: Self) {
-        if !matches!(next, Self::Absent) {
-            *self = next;
-        }
-    }
-
-    fn value(self) -> Option<&'node Expression<'ast>> {
-        match self {
-            Self::Value(value) => Some(value),
-            Self::Absent | Self::Unknown => None,
-        }
-    }
-}
-
-#[derive(Clone, Copy, Default)]
-pub(super) struct FlowMembers<'node, 'ast> {
-    queue_name: Member<'node, 'ast>,
-    job: Member<'node, 'ast>,
-    children: Member<'node, 'ast>,
-}
-
-impl<'node, 'ast> FlowMembers<'node, 'ast> {
-    const UNKNOWN: Self = Self {
-        queue_name: Member::Unknown,
-        job: Member::Unknown,
-        children: Member::Unknown,
-    };
-
-    pub(super) fn queue_name(self) -> Option<String> {
-        self.queue_name.value().and_then(static_string)
-    }
-
-    pub(super) fn job(self) -> Option<String> {
-        self.job.value().and_then(static_string)
-    }
-
-    pub(super) fn children(self) -> Option<&'node Expression<'ast>> {
-        self.children.value()
-    }
-
-    fn overlay(&mut self, next: Self) {
-        self.queue_name.overlay(next.queue_name);
-        self.job.overlay(next.job);
-        self.children.overlay(next.children);
-    }
-}
-
-pub(super) fn read<'node, 'ast>(
+pub(crate) fn read<'node, 'ast, const KEEP_LITERALS: bool>(
     object: &'node ObjectExpression<'ast>,
     bindings: &ObjectBindings<'ast>,
 ) -> FlowMembers<'node, 'ast> {
-    Reader {
-        bindings,
-        memo: FxHashMap::default(),
-        traversal: DeclarationTraversal::default(),
-    }
-    .object(object)
+    Reader::<KEEP_LITERALS>::new(bindings).object(object)
 }
 
-struct Reader<'bindings, 'ast> {
+pub(crate) struct Reader<'bindings, 'ast, const KEEP_LITERALS: bool> {
     bindings: &'bindings ObjectBindings<'ast>,
     memo: FxHashMap<u32, FlowMembers<'ast, 'ast>>,
     traversal: DeclarationTraversal,
 }
 
-impl<'ast> Reader<'_, 'ast> {
-    fn object<'node>(&mut self, object: &'node ObjectExpression<'ast>) -> FlowMembers<'node, 'ast> {
+impl<'bindings, 'ast, const KEEP_LITERALS: bool> Reader<'bindings, 'ast, KEEP_LITERALS> {
+    pub(crate) fn new(bindings: &'bindings ObjectBindings<'ast>) -> Self {
+        Self {
+            bindings,
+            memo: FxHashMap::default(),
+            traversal: DeclarationTraversal::default(),
+        }
+    }
+
+    pub(crate) fn object<'node>(
+        &mut self,
+        object: &'node ObjectExpression<'ast>,
+    ) -> FlowMembers<'node, 'ast> {
         let mut members = FlowMembers::default();
         for property in &object.properties {
             match property {
@@ -91,7 +46,7 @@ impl<'ast> Reader<'_, 'ast> {
                         Some("name") => members.job = value,
                         Some("children") => members.children = value,
                         Some(_) => {}
-                        None => members = FlowMembers::UNKNOWN,
+                        None => members.overlay::<KEEP_LITERALS>(FlowMembers::UNKNOWN),
                     }
                 }
                 ObjectPropertyKind::MethodProperty(property) => {
@@ -100,21 +55,49 @@ impl<'ast> Reader<'_, 'ast> {
                         Some("name") => members.job = Member::Unknown,
                         Some("children") => members.children = Member::Unknown,
                         Some(_) => {}
-                        None => members = FlowMembers::UNKNOWN,
+                        None => members.overlay::<KEEP_LITERALS>(FlowMembers::UNKNOWN),
                     }
                 }
                 ObjectPropertyKind::SpreadProperty(spread) => {
-                    members.overlay(self.expression(&spread.argument));
+                    members.overlay::<KEEP_LITERALS>(self.expression(&spread.argument));
                 }
             }
         }
         members
     }
 
-    fn expression<'node>(&mut self, expr: &'node Expression<'ast>) -> FlowMembers<'node, 'ast> {
+    pub(crate) fn expression<'node>(
+        &mut self,
+        expr: &'node Expression<'ast>,
+    ) -> FlowMembers<'node, 'ast> {
         match expr.get_inner_expression() {
             Expression::ObjectExpression(object) => self.object(object),
+            Expression::UnaryExpression(op) if op.operator == UnaryOperator::Void => {
+                FlowMembers::default()
+            }
+            Expression::Identifier(id)
+                if id.name == "undefined"
+                    && ObjectBinding::in_scope(
+                        self.bindings.named("undefined"),
+                        "undefined",
+                        id.span.start,
+                    )
+                    .is_none() =>
+            {
+                FlowMembers::default()
+            }
             Expression::Identifier(id) => self.binding(id.name.as_str(), expr.span().start),
+            Expression::ConditionalExpression(branch) => FlowMembers::conditional::<KEEP_LITERALS>(
+                self.expression(&branch.consequent),
+                self.expression(&branch.alternate),
+            ),
+            Expression::LogicalExpression(expr) if expr.operator == LogicalOperator::And => {
+                FlowMembers::conditional::<KEEP_LITERALS>(
+                    FlowMembers::default(),
+                    self.expression(&expr.right),
+                )
+            }
+            literal if literal.is_literal() => FlowMembers::default(),
             _ => FlowMembers::UNKNOWN,
         }
     }
@@ -123,53 +106,33 @@ impl<'ast> Reader<'_, 'ast> {
         let Some(binding) = self.bindings.lookup(name, at) else {
             return FlowMembers::UNKNOWN;
         };
-        let Some(value) = binding.value() else {
+        let declaration = binding.resolve_at;
+        let uncertain = binding.init.is_none() || self.bindings.is_mutated(declaration);
+        if uncertain && !KEEP_LITERALS {
+            return FlowMembers::UNKNOWN;
+        }
+        let Some(value) = binding
+            .init
+            .or_else(|| self.bindings.possible_object(declaration))
+        else {
             return FlowMembers::UNKNOWN;
         };
-        let declaration = binding.resolve_at;
         if let Some(members) = self.memo.get(&declaration) {
-            return *members;
+            return members.clone();
         }
         let Some(cycle_count) = self.traversal.enter(declaration) else {
             return FlowMembers::UNKNOWN;
         };
-        let members = self.expression(value);
+        let mut members = self.expression(value);
+        if uncertain {
+            members.overlay::<KEEP_LITERALS>(FlowMembers::UNKNOWN);
+        }
         if self.traversal.complete(declaration, cycle_count) {
-            self.memo.insert(declaration, members);
+            self.memo.insert(declaration, members.clone());
+        } else if KEEP_LITERALS {
+            // A cyclic declaration cannot supply a static spread override.
+            return FlowMembers::UNKNOWN;
         }
         members
     }
-}
-
-pub(super) enum ChildBinding<'a> {
-    Object(&'a ObjectExpression<'a>),
-    Mutated,
-    Unknown,
-}
-
-pub(super) fn resolve_child_binding<'a>(
-    expr: &Expression<'a>,
-    bindings: &ObjectBindings<'a>,
-) -> ChildBinding<'a> {
-    let Expression::Identifier(id) = expr.get_inner_expression() else {
-        return ChildBinding::Unknown;
-    };
-    let mut id = id.as_ref();
-    for _ in 0..=8 {
-        let Some(binding) = bindings.lookup(id.name.as_str(), id.span.start) else {
-            return ChildBinding::Unknown;
-        };
-        if bindings.is_mutated(binding.resolve_at) {
-            return ChildBinding::Mutated;
-        }
-        let Some(value) = binding.value() else {
-            return ChildBinding::Unknown;
-        };
-        match value.get_inner_expression() {
-            Expression::ObjectExpression(object) => return ChildBinding::Object(object),
-            Expression::Identifier(next) => id = next.as_ref(),
-            _ => return ChildBinding::Unknown,
-        }
-    }
-    ChildBinding::Unknown
 }

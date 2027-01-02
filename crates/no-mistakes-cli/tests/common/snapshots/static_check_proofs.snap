@@ -1,0 +1,257 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "proofs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "repeat",
+              "detail": "a possible callback target could not be resolved",
+              "file": "batch.ts",
+              "kind": "unresolved-dispatch",
+              "line": 24,
+              "sourceLine": "repeat(rows, writer());"
+            }
+          ],
+          "file": "batch.ts",
+          "import": "repeat",
+          "line": 24,
+          "message": "per-item callback argument to `repeat` has an unresolved target via repeat → next (batch.ts:5)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "repeat(rows, writer());"
+        },
+        {
+          "causes": [
+            {
+              "callee": "repeat",
+              "detail": "a possible callback target could not be resolved",
+              "file": "batch.ts",
+              "kind": "unresolved-dispatch",
+              "line": 28,
+              "sourceLine": "repeat(rows, counter());"
+            }
+          ],
+          "file": "batch.ts",
+          "import": "repeat",
+          "line": 28,
+          "message": "per-item callback argument to `repeat` has an unresolved target via repeat → next (batch.ts:5)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "repeat(rows, counter());"
+        },
+        {
+          "causes": [
+            {
+              "callee": "repeat",
+              "detail": "a possible callback target could not be resolved",
+              "file": "batch.ts",
+              "kind": "unresolved-dispatch",
+              "line": 39,
+              "sourceLine": "export const runChanged = (rows: number[]) => repeat(rows, replaced());"
+            }
+          ],
+          "file": "batch.ts",
+          "import": "repeat",
+          "line": 39,
+          "message": "per-item callback argument to `repeat` has an unresolved target via repeat → next (batch.ts:5)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "export const runChanged = (rows: number[]) => repeat(rows, replaced());"
+        },
+        {
+          "causes": [
+            {
+              "callee": "repeat",
+              "detail": "a possible callback target could not be resolved",
+              "file": "batch.ts",
+              "kind": "unresolved-dispatch",
+              "line": 49,
+              "sourceLine": "export const runEarly = (rows: number[]) => repeat(rows, early());"
+            }
+          ],
+          "file": "batch.ts",
+          "import": "repeat",
+          "line": 49,
+          "message": "per-item callback argument to `repeat` has an unresolved target via repeat → next (batch.ts:5)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "export const runEarly = (rows: number[]) => repeat(rows, early());"
+        },
+        {
+          "causes": [
+            {
+              "callee": "repeat",
+              "detail": "a possible callback target could not be resolved",
+              "file": "batch.ts",
+              "kind": "unresolved-dispatch",
+              "line": 58,
+              "sourceLine": "export const runRead = (rows: number[]) => repeat(rows, readValue());"
+            }
+          ],
+          "file": "batch.ts",
+          "import": "repeat",
+          "line": 58,
+          "message": "per-item callback argument to `repeat` has an unresolved target via repeat → next (batch.ts:5)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "export const runRead = (rows: number[]) => repeat(rows, readValue());"
+        },
+        {
+          "file": "panel.tsx",
+          "line": 34,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Panel {...(flag && { \"data-testid\": \"maybe\" })} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "panel.tsx",
+          "line": 35,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Panel {...(flag ? { \"data-testid\": \"yes\" } : {})} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "panel.tsx",
+          "line": 37,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Panel {...stored()} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "panel.tsx",
+          "line": 38,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Panel {...configurable({ [key]: \"computed\" })} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "panel.tsx",
+          "line": 39,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Panel {...configurable({ title: \"page\", ...unknown })} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "panel.tsx",
+          "line": 40,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Panel {...configurable({ get title() { return \"getter\"; } })} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "panel.tsx",
+          "line": 53,
+          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "export const changed = <Panel {...choose()} />;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/build.yml",
+          "line": 11,
+          "message": ".github/workflows/build.yml:11: job `compile` has a fixed runner label, but cannot verify that any matrix row survives (`strategy.matrix` is missing or not a static mapping). Provide a static matrix to verify the expected assignment.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: small",
+          "target": "compile"
+        },
+        {
+          "file": ".github/workflows/build.yml",
+          "line": 17,
+          "message": ".github/workflows/build.yml:17: job `publish` has a fixed runner label, but cannot verify that any matrix row survives (`strategy.matrix` is missing or not a static mapping). Provide a static matrix to verify the expected assignment.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: large",
+          "target": "publish"
+        },
+        {
+          "file": ".github/workflows/build.yml",
+          "line": 23,
+          "message": ".github/workflows/build.yml:23: job `docs` runs on disallowed runner label `other`. Use one of the allowed labels: large, small.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: other",
+          "target": "docs"
+        },
+        {
+          "file": "panel.tsx",
+          "line": 36,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <section> at panel.tsx:2.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Panel {...(flag ? { \"data-testid\": \"a\" } : { \"data-testid\": \"b\" })} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "panel.tsx",
+          "line": 54,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <section> at panel.tsx:2.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "export const literalKey = <Panel {...configurable({ [\"data-testid\"]: \"known\" })} />;",
+          "target": "data-testid"
+        },
+        {
+          "file": "panel.tsx",
+          "line": 58,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <section> at panel.tsx:2.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "export const fromBlock = <Panel {...block()} />;",
+          "target": "data-testid"
+        },
+        {
+          "file": "read.sh",
+          "line": 10,
+          "message": "Array `entries` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${entries[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${entries[@]}\"",
+          "target": "entries"
+        },
+        {
+          "file": "read.sh",
+          "line": 14,
+          "message": "Array `values` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${values[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf '%s\\n' \"${values[@]}\"",
+          "target": "values"
+        },
+        {
+          "file": "read.sh",
+          "line": 5,
+          "message": "Array `entries` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${entries[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "printf \"%s\" \"${entries[@]}\"",
+          "target": "entries"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-runner-policy"
+          ]
+        },
+        {
+          "name": "infra-rules",
+          "rules": [
+            "bash-empty-array-nounset"
+          ]
+        },
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-consistent-component-attribute"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

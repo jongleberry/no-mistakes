@@ -1,6 +1,7 @@
 struct FactDomainRemainingEdges {
     routes: Vec<Edge>,
     queues: Vec<Edge>,
+    test_plan_queues: crate::fx::FxHashSet<Edge>,
     trpc: Vec<Edge>,
     http_process: (Vec<Edge>, Vec<Edge>),
     react: Vec<Edge>,
@@ -18,7 +19,7 @@ fn collect_fact_domain_remaining_edges(
 ) -> Result<FactDomainRemainingEdges> {
     let observer = session.observer().cloned();
     let timing_kind = crate::diagnostics::TimingKind::Parallel;
-    let ((routes, queues), (http_process, (react, resources))) = rayon::join(
+    let ((routes, (queues, test_plan_queues)), (http_process, (react, resources))) = rayon::join(
         || {
             crate::diagnostics::with_observer(observer.clone(), || {
                 rayon::join(
@@ -91,6 +92,7 @@ fn collect_fact_domain_remaining_edges(
     Ok(FactDomainRemainingEdges {
         routes,
         queues,
+        test_plan_queues,
         trpc: collect_trpc_edges_for_plan(edge_inputs, facts, resolver),
         http_process,
         react,
@@ -100,6 +102,7 @@ fn collect_fact_domain_remaining_edges(
 
 fn merge_fact_domain_remaining_edges(
     forward: &mut EdgeMap,
+    test_plan_queue_edges: &mut crate::fx::FxHashSet<Edge>,
     resource_edge_details: &mut ResourceEdgeDetails,
     resource_diagnostics: &mut Vec<ResourceGraphDiagnostic>,
     sites: &mut SelectorImportSites,
@@ -107,6 +110,7 @@ fn merge_fact_domain_remaining_edges(
     edges: FactDomainRemainingEdges,
 ) {
     merge_edges(forward, edges.routes);
+    test_plan_queue_edges.extend(edges.test_plan_queues);
     merge_edges(forward, edges.queues);
     merge_edges(forward, edges.trpc);
     merge_edges(forward, edges.http_process.0);
@@ -154,27 +158,6 @@ fn collect_route_edges_for_plan(
         &edge_inputs.interner,
     )
 }
-
-fn collect_queue_edges_for_plan(
-    edge_inputs: &GraphEdgeBuildInputs<'_>,
-    facts: Option<&dyn TsFactLookup>,
-    resolver: &dyn ImportResolution,
-    session: &AnalysisSession,
-) -> Vec<Edge> {
-    if !edge_inputs.plan.queues {
-        return Vec::new();
-    }
-    collect_queue_edges(
-        edge_inputs.root,
-        resolver,
-        edge_inputs.graph_files,
-        facts,
-        edge_inputs.config_options,
-        &edge_inputs.interner,
-        &graph_edge_sources(session, edge_inputs),
-    )
-}
-
 fn collect_react_edges_for_plan(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     facts: Option<&dyn TsFactLookup>,

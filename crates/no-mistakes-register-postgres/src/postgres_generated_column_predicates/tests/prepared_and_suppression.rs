@@ -1,3 +1,5 @@
+use crate::CheckFactMapPostgresExt as _;
+use crate::CheckFileFactsPostgresExt as _;
 #[test]
 fn verdict_recording_errors_when_embedded_path_has_no_statement_facts() {
     let root = fixture("fail");
@@ -13,8 +15,8 @@ fn verdict_recording_errors_when_embedded_path_has_no_statement_facts() {
     facts.enable_sql_verdicts();
     let mut file = no_mistakes_core::codebase::check_facts::CheckFileFacts::default();
     file.postgres_mut().embedded_sql.push((
-        opts.embedded.clone(),
-        no_mistakes_core::codebase::postgres::EmbeddedSqlFileFacts {
+        std::sync::Arc::new(opts.embedded.clone()),
+        crate::postgres::EmbeddedSqlFileFacts {
             forwarded_sql_slots: Default::default(),
             sql_outputs: None,
             lock_helper_summaries: Default::default(),
@@ -31,6 +33,7 @@ fn verdict_recording_errors_when_embedded_path_has_no_statement_facts() {
             exported_constants: Default::default(),
             exported_const_records: Default::default(),
             imported_record_escapes: Vec::new(),
+            static_fragments: Default::default(),
             exported_programs: Default::default(),
             silent_functions: Default::default(),
         function_return_fragments: Default::default(),

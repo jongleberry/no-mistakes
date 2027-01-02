@@ -88,7 +88,7 @@ pub(super) fn sources<'a>(
         let Some(text) = mask(text, &bounded) else {
             continue;
         };
-        let recovered = no_mistakes_core::codebase::postgres::EmbeddedSqlCall {
+        let recovered = crate::postgres::EmbeddedSqlCall {
             sql_text: Some(text),
             variants: Vec::new(),
             ..call.call.clone()

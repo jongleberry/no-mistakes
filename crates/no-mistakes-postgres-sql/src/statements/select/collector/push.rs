@@ -1,3 +1,4 @@
+mod ranked;
 use super::super::super::predicates::Projection;
 use super::super::super::SqlSelectFact;
 use super::super::{from, nested, shapes, stars, uses, WalkScope};
@@ -98,14 +99,25 @@ impl<P: Projection> Collector<'_, '_, '_, P> {
             in_insert_select,
             outer_scopes: self.outer_scopes,
         };
+        let ranked = ranked::proofs(select);
+        let child_policy = super::super::projection::Policy {
+            ranked: &ranked,
+            ..policy
+        };
         let local_scope = stars::StarScope::from_from(&select.from, ctes);
         if let Some(whole_rows) = WholeRowUses::for_derived(select, self.narrowed, order) {
-            from::collect_derived_queries(&select.from, scope, policy, Some(&whole_rows), out);
+            from::collect_derived_queries(
+                &select.from,
+                scope,
+                child_policy,
+                Some(&whole_rows),
+                out,
+            );
         }
         let child_outer = stars::StarScope::with_outer(local_scope.clone(), self.outer_scopes);
-        nested::collect_at(select, scope, &child_outer, policy, out);
+        nested::collect_at(select, scope, &child_outer, child_policy, out);
         let relations = super::super::super::predicates::select_relations_projected(
-            sql,
+            policy.ranked,
             select,
             ctes,
             policy.positions,

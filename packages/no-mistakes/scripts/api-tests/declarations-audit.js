@@ -93,6 +93,9 @@ test("reverse query declarations export bounded collection diagnostics", () => {
   }
   const deadExport = /^export interface DeadExportResult \{([^}]+)\}/m.exec(declarations);
   assert.ok(deadExport);
+  for (const suffix of ["route", "root", "server-entry", "unknown"]) {
+    assert.ok(declarations.includes(`| "react-router-${suffix}"`));
+  }
   assert.match(deadExport[1], /^  uncertain\?: boolean;$/m);
   assert.match(deadExport[1], /^  generated\?: boolean;$/m);
   const deadExports =
@@ -106,6 +109,7 @@ test("reverse query declarations export bounded collection diagnostics", () => {
   assert.ok(callSite);
   const members = callSite[1].replace(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g, "");
   assert.match(members, /^  referenceOnly\?: boolean;$/m);
+  assert.match(members, /^  possible\?: boolean;$/m);
   assert.match(declarations, /partial: boolean;/);
   assert.match(declarations, /partial\?: boolean;/);
   assert.match(declarations, /incompleteFiles: QueryIncompleteFile\[\];/);

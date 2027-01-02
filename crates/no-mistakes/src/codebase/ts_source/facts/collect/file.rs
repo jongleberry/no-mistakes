@@ -5,7 +5,8 @@ use no_mistakes_rule_kernel::source_access::reread_source;
 use std::path::Path;
 use std::sync::Arc;
 
-pub(crate) fn collect_file_facts_from_program(
+#[doc(hidden)]
+pub fn collect_file_facts_from_program(
     path: &Path,
     plan: TsFactPlan,
     context: &TsFactContext,

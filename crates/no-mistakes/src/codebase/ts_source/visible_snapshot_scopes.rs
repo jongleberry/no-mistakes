@@ -121,7 +121,8 @@ impl VisiblePathSnapshot {
         Arc::clone(cell.get_or_init(|| Arc::new(compute())))
     }
 
-    pub(crate) fn inherit_sveltekit_workspace_from(&self, other: &Self, root: &Path) {
+    #[doc(hidden)]
+    pub fn inherit_sveltekit_workspace_from(&self, other: &Self, root: &Path) {
         let key = normalize_discovery_path(root);
         let existing = {
             let cache = other

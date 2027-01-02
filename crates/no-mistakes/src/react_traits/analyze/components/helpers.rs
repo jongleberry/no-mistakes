@@ -36,8 +36,32 @@ pub(crate) fn is_react_wrapper_callee(expr: &Expression<'_>) -> bool {
 pub(crate) fn is_component_expr(expr: &Expression<'_>) -> bool {
     match expr {
         Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => true,
-        Expression::CallExpression(call) => is_react_wrapper_callee(&call.callee),
+        Expression::CallExpression(call) => {
+            is_react_wrapper_callee(&call.callee) || wrapped_class(call).is_some()
+        }
         Expression::ParenthesizedExpression(p) => is_component_expr(&p.expression),
         _ => false,
     }
+}
+
+/// Normalize only direct wrapper arguments. Crossing a function boundary
+/// would turn a class returned by a factory into the factory's render root.
+pub(crate) fn wrapped_class(call: &oxc_ast::ast::CallExpression<'_>) -> Option<oxc_span::Span> {
+    let mut wrapper = call;
+    while matches!(
+        react_callee_name(&wrapper.callee),
+        Some("memo" | "observer")
+    ) {
+        match wrapper
+            .arguments
+            .first()?
+            .as_expression()?
+            .get_inner_expression()
+        {
+            Expression::ClassExpression(class) => return Some(class.span),
+            Expression::CallExpression(inner) => wrapper = inner,
+            _ => break,
+        }
+    }
+    None
 }

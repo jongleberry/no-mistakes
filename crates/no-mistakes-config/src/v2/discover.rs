@@ -31,7 +31,7 @@ mod selection;
 mod workspace;
 pub use selection::{load_selection, select_config_from_visible};
 #[doc(hidden)]
-pub use workspace::go_work_modules;
+pub use workspace::{go_work_file, go_work_modules, GoWorkFile};
 mod provenance;
 pub use fragments::ConfigSelection;
 #[doc(hidden)]

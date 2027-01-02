@@ -8,7 +8,7 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
 const DEFAULT_LIMIT: u64 = 1_000_000;
-const LISTED: &str = "skipped by filesystem.skipFiles";
+pub(super) const LISTED: &str = "skipped by filesystem.skipFiles";
 pub(super) const SAMPLE: usize = 8192;
 fn size_limited(path: &Path) -> bool {
     let extension = path.extension().and_then(|s| s.to_str());

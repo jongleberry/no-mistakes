@@ -71,18 +71,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 10,
-          "message": ".github/workflows/ci.yml:10: cannot verify runner label for job `test` (`strategy.matrix.include` is not a static sequence).",
+          "message": ".github/workflows/ci.yml:10: job `test` has a fixed runner label, but cannot verify that any matrix row survives (`strategy.matrix.include` is not a static sequence). Provide a static matrix to verify the expected assignment.",
           "rule": "github-actions-runner-policy",
           "sourceLine": "runs-on: ubuntu-latest",
           "target": "test"
-        },
-        {
-          "file": ".github/workflows/ci.yml",
-          "line": 15,
-          "message": ".github/workflows/ci.yml:15: cannot verify runner label for job `axis` (`strategy.matrix.target` is not a static sequence).",
-          "rule": "github-actions-runner-policy",
-          "sourceLine": "runs-on: ubuntu-latest",
-          "target": "axis"
         }
       ],
       "skills": [

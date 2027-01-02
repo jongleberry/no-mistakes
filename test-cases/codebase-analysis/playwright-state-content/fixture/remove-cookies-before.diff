@@ -1,0 +1,12 @@
+diff --git a/remove-cookies-before.json b/remove-cookies-before.json
+--- a/remove-cookies-before.json
++++ b/remove-cookies-before.json
+@@ -1,5 +1,8 @@
+ {
+   "a": 1,
++  "nested": {
+   "cookies": [],
++    "y": 2
++  },
+   "x": true
+ }

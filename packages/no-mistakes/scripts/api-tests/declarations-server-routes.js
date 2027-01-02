@@ -1,6 +1,8 @@
 const { assert, test, readFileSync, join, packageRoot } = require("./context");
 
-test("ServerRouteFramework includes bun", () => {
+test("ServerRouteFramework includes bun, nextjs, and tanstack-start", () => {
   const reportTypes = readFileSync(join(packageRoot, "report-types.d.ts"), "utf8");
   assert.match(reportTypes, /export type ServerRouteFramework =[\s\S]*?"bun"/);
+  assert.match(reportTypes, /export type ServerRouteFramework =[\s\S]*?"nextjs"/);
+  assert.match(reportTypes, /export type ServerRouteFramework =[\s\S]*?"tanstack-start"/);
 });

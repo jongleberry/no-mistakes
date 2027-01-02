@@ -3,6 +3,7 @@ use tree_sitter::Node;
 
 #[derive(Default)]
 pub(super) struct Loads {
+    pub(super) literals: Vec<String>,
     // The Ruby visitor walks statements in source order. An extension applies
     // to its own class or module, never to another nested declaration.
     extended: BTreeSet<usize>,
@@ -18,6 +19,19 @@ impl Loads {
             .child_by_field_name("method")
             .map(|m| &source[m.byte_range()])
         {
+            Some("load")
+                if node
+                    .child_by_field_name("receiver")
+                    .is_none_or(|r| matches!(&source[r.byte_range()], "Kernel" | "::Kernel")) =>
+            {
+                if let Some(path) = node
+                    .child_by_field_name("arguments")
+                    .and_then(|args| args.named_child(0))
+                    .and_then(|arg| literal(source, arg))
+                {
+                    self.literals.push(path);
+                }
+            }
             Some("extend") => self.extend(source, node),
             Some("autoload") => {
                 if let Some(load) = self.feature(source, node) {
@@ -136,4 +150,31 @@ fn namespace(source: &str, mut scope: Node<'_>) -> Option<String> {
 
 fn valid_constant(name: &str) -> bool {
     name.starts_with(char::is_uppercase) && name.chars().all(|c| c.is_alphanumeric() || c == '_')
+}
+
+use std::path::{Path, PathBuf};
+
+/// Unlike require, load uses the exact filename. RSpec prepends lib and then spec to $LOAD_PATH.
+pub(super) fn resolve(
+    literal: &str,
+    file: &Path,
+    roots: &[PathBuf],
+    sources: &super::SourceStore,
+) -> Option<PathBuf> {
+    let app = roots
+        .iter()
+        .filter(|root| file.starts_with(root))
+        .max_by_key(|root| root.components().count())?;
+    let relative = Path::new(literal);
+    let explicit =
+        relative.is_absolute() || relative.starts_with(".") || relative.starts_with("..");
+    let bases: &[&str] = if explicit {
+        &[""]
+    } else {
+        &["spec", "lib", ""]
+    };
+    bases
+        .iter()
+        .map(|base| crate::codebase::ts_resolver::normalize_path(&app.join(base).join(relative)))
+        .find(|path| sources.inventory().id_for_normalized_path(path).is_some())
 }

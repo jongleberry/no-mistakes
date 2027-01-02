@@ -1,7 +1,8 @@
 use super::tests::{config, fixture};
 use super::*;
+use crate::postgres::SqlVerdictStatus;
+use crate::CheckFileFactsPostgresExt as _;
 use no_mistakes_core::codebase::check_facts::CheckFactMap;
-use no_mistakes_core::codebase::postgres::SqlVerdictStatus;
 use no_mistakes_core::codebase::ts_source::SourceStore;
 use std::sync::Arc;
 
@@ -26,10 +27,8 @@ pub(super) fn prepare(name: &str, mut cfg: NoMistakesConfig) -> Prepared {
         postgres_schema_catalog_paths: vec!["schema.json".into()],
         ..Default::default()
     };
-    no_mistakes_core::codebase::postgres::configure_prepared_postgres_plan(&root, &cfg, &mut plan)
-        .unwrap();
-    no_mistakes_core::codebase::postgres::assign_prepared_embedded_sql_options(&cfg, &mut plan)
-        .unwrap();
+    crate::postgres::configure_prepared_postgres_plan(&root, &cfg, &mut plan).unwrap();
+    crate::postgres::assign_prepared_embedded_sql_options(&cfg, &mut plan).unwrap();
     let facts =
         no_mistakes_core::codebase::check_facts::collect_check_facts_with_graph_files_playwright_and_sources(
             &root,

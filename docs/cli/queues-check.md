@@ -7,12 +7,26 @@ explanations with their locations, and ends with a count summary. A capped
 location group names the same invocation rerun with `--format json` as the
 complete list; structured output keeps one entry per finding.
 
+Kafka brokers write `__consumer_offsets` and `__transaction_state`. Consumers
+of those two topics need no application producer. They keep their queue and
+graph edges. A worker in another library, such as an Asynq handler for
+`__consumer_offsets`, still needs a producer.
+
 Job option checks follow a queue through namespace imports and re-exports.
 For example, `all.jobs.mail.add("send", {})` uses the defaults from the
 `mail` queue. A computed member that could select a queue produces an
 advisory, including through `module.exports = require("./warehouse")`.
 An explicit namespace export hides a same-named queue from a star export.
 Calling `add` on a Set in the same namespace stays quiet.
+A static `require` can bind the whole namespace, a destructured queue or
+a renamed member. A caller such as `q.mail.add("send", {})` therefore
+receives the same option checks through `module.exports = { mail }` as
+through an ES module barrel. A direct export such as
+`module.exports = new Queue("solo")` also works with
+`require("./q").add("send", {})`. A local queue exported with
+`module.exports = solo` or a property assigned with `module.exports.solo`
+keeps its queue identity. An unresolved producer retains a diagnostic.
+A Set exported the same way stays quiet.
 
 For imported processors, the analyzer follows the selected export through
 re-exports and tracks its first parameter regardless of its name. A filter in
@@ -31,6 +45,12 @@ reads the processor's own job. An uncalled helper or a callback that shadows
 the job leaves the outer matches intact and the remaining jobs uncertain.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/queues-check.md)
+
+## Active job IDs
+
+| Rule | Outcome |
+| --- | --- |
+| `self-dedup-enqueue` | Reusing the active job ID for the same job and queue drops the enqueue. The check follows job-name comparisons in callbacks and excludes names that always exit before the enqueue in the same block. Imported enum members do not resolve. Imported object members resolve only for stable properties collected by configured enqueue factory selectors. If the result depends on an unresolved label, the check warns “self-dedup enqueue was not judged because the job name switch label did not resolve” without failing the run. |
 
 ## Processor dispatch
 

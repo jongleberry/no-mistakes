@@ -42,7 +42,7 @@ fn producer_site<'a>(
     graph
         .call_sites_in_file(&root.join(format!("src/{file}.mts")))
         .iter()
-        .find(|site| site.source_callee == callee)
+        .find(|site| site.source_callee == std::sync::Arc::from(callee))
         .unwrap_or_else(|| panic!("missing {file}: {callee}"))
 }
 
@@ -128,7 +128,7 @@ fn repeated_replacement_prefix_tail_and_closed_owner() {
     let middle = graph.call_sites_in_file(&root.join("src/positive.mts"));
     let reads: Vec<_> = middle
         .iter()
-        .filter(|site| site.source_callee == "middleReceiver.get")
+        .filter(|site| site.source_callee == std::sync::Arc::from("middleReceiver.get"))
         .collect();
     assert_eq!(reads.len(), 2);
     assert_eq!(producer_selectors(reads[1]), ["rhs.get"]);
@@ -232,7 +232,7 @@ fn repeated_replacement_repository_nodes_fan_out_once() {
     let calls = graph.call_sites_in_file(&root.join("src/repository.mts"));
     let direct: Vec<_> = calls
         .iter()
-        .filter(|site| site.source_callee == "replacement")
+        .filter(|site| site.source_callee == std::sync::Arc::from("replacement"))
         .collect();
     assert_eq!(direct.len(), 2);
     assert!(direct

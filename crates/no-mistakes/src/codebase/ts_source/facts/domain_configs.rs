@@ -11,6 +11,14 @@ pub(crate) fn apply_config_facts(
     facts.sveltekit_config = sveltekit_config(path, program, source, requested, !parsed);
     facts.next_mount =
         crate::playwright::analysis::mount::prepared(path, requested && parsed, program, source);
+    if requested && parsed {
+        facts.next_metadata_exports =
+            no_mistakes_playwright::next_metadata_exports::generated_exports(
+                program,
+                source,
+                facts.symbols.as_deref(),
+            );
+    }
 }
 
 pub(crate) fn next_mappings(

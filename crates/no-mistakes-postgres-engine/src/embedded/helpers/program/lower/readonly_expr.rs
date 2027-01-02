@@ -15,6 +15,9 @@ enum CallbackBody<'a, 'b> {
 pub(super) fn lower(scope: &mut Scope<'_, '_>, node: &Expression<'_>) -> Expr {
     match node {
         Expression::RegExpLiteral(_) => Expr::ReadOnly(Vec::new()),
+        Expression::UnaryExpression(unary) if unary.operator == UnaryOperator::Typeof => {
+            Expr::Typeof(Box::new(expr::lower(scope, &unary.argument)))
+        }
         Expression::UnaryExpression(unary) if is_pure_unary(unary.operator) => {
             Expr::ReadOnly(vec![expr::lower(scope, &unary.argument)])
         }
@@ -48,7 +51,7 @@ fn is_pure_unary(op: UnaryOperator) -> bool {
     use UnaryOperator as U;
     matches!(
         op,
-        U::Typeof | U::Void | U::UnaryPlus | U::UnaryNegation | U::BitwiseNot
+        U::Void | U::UnaryPlus | U::UnaryNegation | U::BitwiseNot
     )
 }
 

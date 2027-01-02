@@ -331,3 +331,85 @@ fn postgres_held_client_factory_built_helper_json_matches_snapshot() {
         "{reports}"
     );
 }
+
+#[test]
+fn postgres_held_client_package_backed_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "package-backed");
+    let reports = assert_saved_fixture_report(
+        "postgres_held_client_package_backed",
+        &[
+            ("default", root.clone(), root.join(".no-mistakes.yml")),
+            ("advise", root.clone(), root.join("advise.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let advised = &reports["advise"]["report"];
+    assert_eq!(advised["rules"].as_array().unwrap().len(), 3);
+    assert_eq!(advised["advisories"].as_array().unwrap().len(), 2);
+}
+
+#[test]
+fn postgres_held_client_shared_pool_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "shared-pool");
+    let reports = assert_saved_fixture_report(
+        "postgres_held_client_shared_pool",
+        &[
+            ("shared", root.clone(), root.join(".no-mistakes.yml")),
+            ("different", root.clone(), root.join("different.yml")),
+            ("unnamed", root.clone(), root.join("unnamed.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let rules = &reports["shared"]["report"]["rules"];
+    assert_eq!(rules.as_array().unwrap().len(), 5);
+    for case in ["different", "unnamed"] {
+        assert!(reports[case]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .is_empty());
+    }
+}
+
+#[test]
+fn postgres_held_client_pool_argument_default_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "pool-argument-default");
+    let reports = assert_saved_fixture_report(
+        "postgres_held_client_pool_argument_default",
+        &[("defaults", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rules = reports["defaults"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 21);
+    assert_eq!(
+        rules
+            .iter()
+            .filter(|r| r["target"] == "unanalyzable")
+            .count(),
+        9
+    );
+}
+
+#[test]
+fn postgres_held_client_forwarded_pool_json_matches_snapshot() {
+    let reports = single_case("forwarded_pool");
+    let report = &reports["forwarded_pool"]["report"];
+    assert_eq!(report["rules"].as_array().unwrap().len(), 6);
+    assert_eq!(report["advisories"].as_array().unwrap().len(), 12);
+}
+
+#[test]
+fn postgres_held_client_unnamed_default_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "unnamed-default");
+    assert_saved_fixture_report(
+        "postgres_held_client_unnamed_default",
+        &[
+            ("unnamed", root.clone(), root.join(".no-mistakes.yml")),
+            ("named", root.clone(), root.join("named.yml")),
+        ],
+        &[],
+        &[],
+    );
+}

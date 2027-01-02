@@ -214,7 +214,7 @@ jobs:
           echo "consumer: $CONSUMER_REPO@$(git -C consumer rev-parse HEAD)"
           chmod +x "$RUNNER_TEMP/cli/no-mistakes"
           "$RUNNER_TEMP/cli/no-mistakes" --version
-      - name: Check out catalog comparison script
+      - name: Check out consumer comparison scripts
         if: ${{ matrix.repo == 'vouchington/vouchington' }}
         timeout-minutes: 3
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -258,6 +258,7 @@ jobs:
       - name: Run no-mistakes check
         env:
           SQL_BASELINE: ${{ matrix.repo == 'vouchington/vouchington' && 'static-code-analysis/postgres-service-sql.json' || '' }}
+          KNOWN_FINDINGS: ${{ matrix.repo == 'vouchington/vouchington' && '../tools/.github/scripts/consumer-known-findings.json' || '' }}
         timeout-minutes: 15
         shell: bash
         run: |
@@ -289,9 +290,16 @@ jobs:
           summarize "$report"
           if [[ $status != 1 ]]; then exit "$status"; fi
 
+          # Correct findings that wait for the consumer's next upgrade. Any other finding still fails.
+          gated=$report
+          if [[ -n "${KNOWN_FINDINGS:-}" ]]; then
+            gated=../reports/gated.json
+            node ../tools/.github/scripts/consumer-known-findings.mts "$report" "$KNOWN_FINDINGS" "$gated"
+          fi
+
           # Mirror check.rs has_failures. Warnings can be fatal and JSON does
           # not distinguish them. A function name can also be a rule target.
-          if jq -se '
+          if jq -se --slurpfile original "$report" '
             def lock_shrink:
               "[1-9][0-9]* removed site[(]s[)]" as $sites |
               "[1-9][0-9]* (fewer|excess) unanalyzed input[(]s[)]" as $inputs |
@@ -316,8 +324,8 @@ jobs:
               .warnings == [] and (has("incomplete") | not) and
               (.rules | type == "array" and all(.[]; shrink or .rule == "postgres-catalog-counts")) and
               ((has("baselineRatchet") | not) or (.baselineRatchet | no_shared_regression)) and
-              ((.rules | length) > 0 or (.baselineRatchet.stale | length) > 0))
-          ' "$report" >/dev/null; then
+              (($original[0].rules | length) > 0 or (.baselineRatchet.stale | length) > 0))
+          ' "$gated" >/dev/null; then
             if jq -e 'any(.rules[]; .rule == "postgres-catalog-counts")' "$report" >/dev/null; then
               [[ -n "${SQL_BASELINE:-}" ]]
               # Use the installed launcher's resolver so we hash the executable behind the shim.
@@ -337,6 +345,8 @@ jobs:
               "${command[@]}" > "$pinned" || { summarize "$pinned"; exit 1; }
               node ../tools/.github/scripts/consumer-catalog.mts "$report" "$pinned" "$SQL_BASELINE"
               notice="Catalog growth newly resolved by main; refresh the baseline after upgrading no-mistakes."
+            elif [[ "$(jq '.rules | length' "$gated")" == 0 && "$gated" != "$report" ]]; then
+              notice="Only known findings remain. Upgrade no-mistakes in the consumer and remove the list."
             else
               notice="Consumer baseline shrank. Refresh it after upgrading no-mistakes. See the check log for removed entries."
             fi

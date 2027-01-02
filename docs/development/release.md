@@ -103,6 +103,13 @@ long entries truncated at 500 characters. The job uploads the complete JSON
 report and any pinned comparison report as a `consumer-check-reports-*`
 artifact for seven days, including on failure.
 
+A new version can report correct findings that a consumer on the last release
+cannot record yet. `.github/scripts/consumer-known-findings.json` lists those
+findings by rule and hash, so the release that lets the consumer fix them is not
+blocked. A finding keeps its identity when its line moves. A second finding in
+the same place, a different lock or a higher unanalyzed count still fails.
+Remove the list when the consumer upgrades.
+
 It builds the CLI once with the `consumer-check` Cargo profile, which the
 build job defines through `CARGO_PROFILE_CONSUMER_CHECK_*` environment
 variables: release settings with thin LTO and 16 code generation units. The unoptimized `dev`

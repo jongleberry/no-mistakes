@@ -1,4 +1,4 @@
-<!-- cspell:ignore prerender -->
+<!-- cspell:ignore prerender mtsx ctsx -->
 
 # `no-mistakes dead-exports`
 

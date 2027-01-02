@@ -143,7 +143,7 @@ pub(super) fn collect<'a>(
     collector.finish(source)
 }
 
-impl<'a> Collector<'_, '_, 'a> {
+impl Collector<'_, '_, '_> {
     fn carries(&self, expression: &Expression<'_>) -> bool {
         self.owner
             .as_ref()

@@ -1,5 +1,6 @@
 //! Project only a proven field into the file using it. Imports follow the
 //! same value exports (including barrels) as ordinary queue declarations.
+mod evidence;
 use super::{member_flow::activate_flow, queue_origin::imported_origin};
 use crate::extract_model::{FileFacts, LocalQueue, QueueLibrary};
 use crate::facts::class_fields::{Member, Owner};
@@ -103,6 +104,12 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
     let mut updates = Vec::new();
     for (path, file) in facts.iter() {
         for (&id, (owner, key)) in &file.class_fields.members.reads {
+            if matches!(owner, Owner::Uncertain)
+                && !evidence::local(facts, resolver, remapper, path, id)
+            {
+                updates.push((path.clone(), id, Read::Other));
+                continue;
+            }
             let mut value = lookup(facts, resolver, remapper, path, owner, key.as_deref());
             if !matches!(value, Read::Field(_)) {
                 if let Some(reference) = file.class_fields.members.namespace.get(&id) {
@@ -134,8 +141,11 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
             Read::Field(field) => field,
         };
         if field.flow {
-            activate_flow(file, id);
-            file.class_fields.imported.insert(id);
+            if activate_flow(file, id) {
+                file.class_fields.imported.insert(id);
+            } else {
+                file.class_fields.unresolved.insert(id);
+            }
             continue;
         }
         file.class_fields.members.origins.insert(id, field.origin);

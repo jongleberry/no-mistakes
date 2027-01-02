@@ -40,6 +40,10 @@ pub(crate) struct Members {
     pub namespace: HashMap<u32, String>,
     pub workers: Vec<(usize, u32)>,
     pub reads: HashMap<u32, (Owner, Option<String>)>,
+    /// Imports reached from a local owner, before its identity became uncertain.
+    pub sources: HashMap<u32, Vec<String>>,
+    pub queue_factory_or_require: bool,
+    pub unknown_commonjs: bool,
     pub flow_calls: HashMap<u32, Vec<super::ProducerSite>>,
 }
 

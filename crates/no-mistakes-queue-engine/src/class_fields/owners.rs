@@ -10,6 +10,9 @@ use oxc_syntax::symbol::SymbolId;
 pub(crate) struct Owners {
     pub indices: FxHashMap<u32, usize>,
     pub mutable: no_mistakes_ts_facts::fx::FxHashSet<u32>,
+    /// Mutable destructuring has no initializer in ObjectBindings. Remember
+    /// its source for evidence only, never to infer a stable field identity.
+    pub mutable_patterns: FxHashMap<u32, Option<String>>,
     writes: FxHashMap<String, Vec<Option<ReferenceId>>>,
 }
 
@@ -72,6 +75,25 @@ impl<'a> ClassFields<'a> {
         decl: &'a VariableDeclarator<'a>,
         kind: oxc_ast::ast::VariableDeclarationKind,
     ) {
+        if kind != oxc_ast::ast::VariableDeclarationKind::Const
+            && matches!(decl.id, oxc_ast::ast::BindingPattern::ObjectPattern(_))
+        {
+            let source = decl.init.as_ref().map(Expression::get_inner_expression);
+            let root = match source {
+                Some(Expression::CallExpression(call)) => Some(&call.callee),
+                Some(Expression::NewExpression(new)) => Some(&new.callee),
+                value => value,
+            };
+            let name = root.and_then(|value| match value.get_inner_expression() {
+                Expression::Identifier(id) => Some(id.name.to_string()),
+                _ => None,
+            });
+            for id in decl.id.get_binding_identifiers() {
+                self.owners
+                    .mutable_patterns
+                    .insert(id.span.start, name.clone());
+            }
+        }
         if kind != oxc_ast::ast::VariableDeclarationKind::Const
             && matches!(
                 decl.init.as_ref().map(Expression::get_inner_expression),

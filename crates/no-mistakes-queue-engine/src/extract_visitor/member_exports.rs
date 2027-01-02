@@ -13,6 +13,19 @@ impl<'a> QueueVisitor<'a> {
         self.index_members(program);
         self.visit_program(program);
         self.export_members(program);
+        if self.queue_require || !self.queue_name_index.is_empty() {
+            self.facts.class_fields.members.queue_factory_or_require = true;
+        }
+        // CommonJS publication omits values it cannot classify. A partial
+        // export list cannot prove that every possible namespace key is safe.
+        if let Some(scope) = self.scoping {
+            if no_mistakes_ts_facts::commonjs::exports(program, scope)
+                .iter()
+                .any(|(_, value)| !self.is_builtin_non_queue_init(value))
+            {
+                self.facts.class_fields.members.unknown_commonjs = true;
+            }
+        }
     }
     fn index_members(&mut self, program: &'a Program<'a>) {
         if self.fields.ids.is_empty() {

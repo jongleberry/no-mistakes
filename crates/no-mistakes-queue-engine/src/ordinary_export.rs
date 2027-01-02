@@ -73,7 +73,8 @@ pub(crate) fn namespace<R: ImportResolverFacade>(
     let Some(module) = target(&barrel, source).and_then(|p| facts.get(&p)) else {
         return false;
     };
-    !module.exported_values.is_empty()
+    !module.class_fields.members.unknown_commonjs
+        && !module.exported_values.is_empty()
         && module.star_exports.is_empty()
         && module.export_from.is_empty()
         && module.reexports.is_empty()

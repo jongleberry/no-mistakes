@@ -1,3 +1,4 @@
+mod evidence;
 use super::QueueVisitor;
 use crate::class_fields::FIELD_ID;
 use crate::extract_model::ProducerBinding;
@@ -111,11 +112,15 @@ impl<'a> QueueVisitor<'a> {
             ),
             Expression::Identifier(id) => {
                 let binding = self.lexical_binding(&id.name, id.span.start)?;
+                let patterns = &self.fields.owners.mutable_patterns;
+                if patterns.contains_key(&binding.resolve_at) {
+                    return Some(self.unresolved_member(expr, id.span.start));
+                }
                 let (BindingPattern::ObjectPattern(pattern), init) = binding.destructuring? else {
                     return None;
                 };
                 if self.object_bindings.is_mutated(binding.resolve_at) {
-                    return Some(self.unresolved_member(id.span.start));
+                    return Some(self.unresolved_member(init, id.span.start));
                 }
                 let prop = pattern.properties.iter().find(|p| {
                     p.value
@@ -133,12 +138,17 @@ impl<'a> QueueVisitor<'a> {
         if let Owner::Local(index, is_static) = owner {
             let members = &self.facts.class_fields.members;
             match members.field(index, is_static, key.as_deref()) {
-                Some(Member::Other) => return None,
+                // Returning None for a destructured Set would fall back to
+                // treating its bare identifier as a producer.
+                Some(Member::Other) => {}
                 Some(Member::Candidate(field)) if !self.fields.reassigned.contains(&field) => {
                     return Some(field);
                 }
-                _ => return Some(self.unresolved_member(at)),
+                _ => return Some(self.unresolved_member(base, at)),
             }
+        }
+        if matches!(owner, Owner::Uncertain) {
+            return Some(self.unresolved_member(base, at));
         }
         // The same syntax can be a namespace re-export. Preserve that
         // resolution path until we know what the module exports.
@@ -161,13 +171,6 @@ impl<'a> QueueVisitor<'a> {
         Some(id)
     }
 
-    fn unresolved_member(&mut self, at: u32) -> u32 {
-        let id = FIELD_ID | at;
-        self.facts.class_fields.unresolved.insert(id);
-        self.fields.broadcast_types.insert(id);
-        id
-    }
-
     pub(super) fn potential_flow(&mut self, binding: &ProducerBinding, call: &CallExpression<'a>) {
         let ProducerBinding::Local(id) = binding else {
             return;
@@ -175,11 +178,12 @@ impl<'a> QueueVisitor<'a> {
         if !self.facts.class_fields.members.reads.contains_key(id) {
             return;
         }
+        let first = call
+            .arguments
+            .first()
+            .and_then(oxc_ast::ast::Argument::as_expression);
         if !matches!(
-            call.arguments
-                .first()
-                .and_then(oxc_ast::ast::Argument::as_expression)
-                .map(Expression::get_inner_expression),
+            first.map(Expression::get_inner_expression),
             Some(Expression::ObjectExpression(_))
         ) {
             return;
@@ -188,10 +192,7 @@ impl<'a> QueueVisitor<'a> {
         crate::extract_record::record_flow(self, call, false);
 
         let sites = self.facts.producers.split_off(start);
-        self.facts
-            .class_fields
-            .members
-            .flow_calls
-            .insert(*id, sites);
+        let members = &mut self.facts.class_fields.members;
+        members.flow_calls.insert(*id, sites);
     }
 }

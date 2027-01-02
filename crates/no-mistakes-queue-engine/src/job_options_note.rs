@@ -36,12 +36,14 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &CallExpressio
             ProducerBinding::Unknown
         }
         (_, other) => {
+            use no_mistakes_ts_facts::ast::namespace_path::{receiver, COMPUTED};
+            let path = receiver(other);
             let binding = visitor.policy_receiver(other, at);
-            if visitor.check_namespace_policy(binding.as_ref()) {
-                let path = no_mistakes_ts_facts::ast::namespace_path::receiver(other);
-                let lookup = NamespaceLookup::computed(path.as_ref().is_some_and(|(_, _, p)| {
-                    p == no_mistakes_ts_facts::ast::namespace_path::COMPUTED
-                }));
+            if visitor.check_namespace_policy(binding.as_ref())
+                || path.as_ref().is_some_and(|(_, _, p)| p.contains(COMPUTED))
+            {
+                let lookup =
+                    NamespaceLookup::computed(path.as_ref().is_some_and(|(_, _, p)| p == COMPUTED));
                 let named = path
                     .filter(|(root, _, _)| visitor.object_bindings.lookup(root, at).is_none())
                     .and_then(|(root, _, _)| visitor.facts.imports.iter().find(|i| i.local == root))

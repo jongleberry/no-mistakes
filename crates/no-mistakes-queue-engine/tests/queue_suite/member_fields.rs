@@ -280,3 +280,69 @@ fn opaque_members_keep_sends_and_known_unrelated_fields_stay_quiet() {
         report.check
     );
 }
+
+#[test]
+fn review_plain_members_do_not_mask_an_unmatched_worker() {
+    let report = analyze_project(&fixture("member-plain"), None, &[]).unwrap();
+    assert!(report.producers.is_empty(), "{:?}", report.producers);
+    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    assert!(
+        report
+            .check
+            .iter()
+            .any(|f| f.kind == "unmatched-worker" && f.job.as_deref() == Some("deliver")),
+        "{:?}",
+        report.check
+    );
+}
+
+fn unresolved_sends(name: &str) -> Vec<usize> {
+    let report = analyze_project(&fixture(name), None, &[]).unwrap();
+    let mut lines = report
+        .diagnostics
+        .iter()
+        .filter(|d| d.message == "dynamic or unresolved queue producer")
+        .map(|d| d.line)
+        .collect::<Vec<_>>();
+    lines.sort_unstable();
+    lines
+}
+
+#[test]
+fn review_local_members_keep_evidence_from_imported_values() {
+    assert_eq!(
+        unresolved_sends("member-origins"),
+        [3, 5, 7, 9, 11, 13, 16, 19, 20]
+    );
+}
+
+#[test]
+fn review_flow_calls_need_a_replacement_before_dropping_the_send() {
+    assert_eq!(unresolved_sends("member-flows"), [2, 3, 4, 6, 8, 9]);
+    let report = analyze_project(&fixture("member-flows"), None, &[]).unwrap();
+    assert!(
+        report
+            .edges
+            .iter()
+            .any(|e| e.from == "send.ts" && e.to == "jobs.ts#letter"),
+        "{:?}",
+        report.edges
+    );
+}
+
+#[test]
+fn review_computed_namespaces_require_all_exports_to_be_ordinary() {
+    assert_eq!(unresolved_sends("member-namespaces"), [3, 4]);
+}
+
+#[test]
+fn review_nested_namespace_retains_the_policy_warning() {
+    let report = analyze_project(&fixture("member-namespaces"), None, &[]).unwrap();
+    let lines = report
+        .diagnostics
+        .iter()
+        .filter(|d| d.message.contains("from a module namespace"))
+        .map(|d| d.line)
+        .collect::<Vec<_>>();
+    assert_eq!(lines, [3], "{:?}", report.diagnostics);
+}

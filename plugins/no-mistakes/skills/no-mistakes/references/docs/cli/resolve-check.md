@@ -80,7 +80,7 @@ A row is `ignored` only when the specifier is a literal, the file is one that th
 specifier resolves to inside `--root`, Git ignores it, and either it is on disk,
 a declaration file beside it (`x.d.mts` for `x.mts` or `x.mjs`) is visible, or
 the loadable candidate path matches a declared `generatedSources[].outputs`
-pattern in `.no-mistakes.yml`, as in a fresh checkout before codegen runs. When
+pattern in `.no-mistakes.yml`, as in a fresh checkout before code generation runs. When
 an ignored file already exists on disk, it is preferred over missing declared
 candidates. A pattern alone is not enough: with `*.js` ignored, the typo
 `./typo.js` stays `unresolved`. This covers relative imports, tsconfig aliases,

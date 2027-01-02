@@ -47,7 +47,7 @@ Committed outputs match visible files directly (`output -> input`). When an
 output is Git-ignored or has not been generated yet on a fresh checkout, visible
 files whose unresolved imports resolve to a candidate matching `outputs` link
 directly to matching `inputs` (`importer -> input`), so `dependents`,
-`dependencies`, and `tests plan` still work before and after codegen. When the
+`dependencies`, and `tests plan` still work before and after code generation. When the
 graph builds generator edges, it warns on stderr for each input pattern that
 matches no files and each output pattern that matches neither visible files nor
 unresolved importers. Check the named declaration for typos, moved files, or

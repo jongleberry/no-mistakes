@@ -134,20 +134,15 @@ impl Syntax<'_, '_> {
     }
 
     fn expression(&self, expression: &Expression<'_>, awaited: bool) -> Result<Value, LowerError> {
+        if let Some(result) = self.lower_extended(expression) {
+            return result;
+        }
         Ok(match expression {
             Expression::Identifier(id) => self.identifier_value(id),
-            Expression::ComputedMemberExpression(member) if !member.optional => {
-                self.lower_computed(member)?
-            }
             Expression::ThisExpression(_) => Value::This,
             Expression::StaticMemberExpression(member) if !member.optional => {
                 self.member_value(&member.object, &member.property.name)?
             }
-            Expression::ChainExpression(chain) => self.lower_chain(chain)?,
-            Expression::LogicalExpression(choice) => self.lower_logical(expression, choice)?,
-            Expression::ConditionalExpression(cond) => self.lower_conditional(cond)?,
-            Expression::BinaryExpression(bin) => self.lower_binary(expression, bin)?,
-            Expression::UnaryExpression(unary) => self.lower_unary(expression, unary)?,
             Expression::AwaitExpression(await_expr) => {
                 let inner = await_expr.argument.get_inner_expression();
                 if matches!(

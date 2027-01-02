@@ -6,10 +6,24 @@ use oxc_ast::ast::{
 };
 
 impl Syntax<'_, '_> {
-    pub(super) fn lower_computed(
+    pub(super) fn lower_extended(
         &self,
-        member: &ComputedMemberExpression<'_>,
-    ) -> Result<Value, LowerError> {
+        expr: &Expression<'_>,
+    ) -> Option<Result<Value, LowerError>> {
+        match expr {
+            Expression::ComputedMemberExpression(member) if !member.optional => {
+                Some(self.lower_computed(member))
+            }
+            Expression::ChainExpression(chain) => Some(self.lower_chain(chain)),
+            Expression::LogicalExpression(choice) => Some(self.lower_logical(expr, choice)),
+            Expression::ConditionalExpression(cond) => Some(self.lower_conditional(cond)),
+            Expression::BinaryExpression(bin) => Some(self.lower_binary(expr, bin)),
+            Expression::UnaryExpression(unary) => Some(self.lower_unary(expr, unary)),
+            _ => None,
+        }
+    }
+
+    fn lower_computed(&self, member: &ComputedMemberExpression<'_>) -> Result<Value, LowerError> {
         if let Some(rest) = self.rest_item(member) {
             return Ok(rest);
         }

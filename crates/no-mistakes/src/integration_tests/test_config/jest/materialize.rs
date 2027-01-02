@@ -182,6 +182,8 @@ pub(super) fn materialize_project(
 
 mod conditions;
 mod preset_environment;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod preset_environment_tests;
 mod setup;
 use setup::expand_setup_specifier;
 pub(super) use setup::normalize_and_resolve_setup;

@@ -57,6 +57,18 @@ links from configured clients so their tests remain eligible. The
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+SvelteKit route modules (`+page.svelte`, `+page.ts`, `+page.server.ts`,
+`+layout.*`, `+server.*`, `+error.svelte`), route groups, `[param]`,
+`[[optional]]`, `[...rest]`, matchers (`[id=int]`), `[x+2e]` escapes,
+`+page@layout` resets, hooks, and imports from `.svelte` route components
+connect to Playwright specs through page visits (`page.goto`, link clicks,
+URL assertions, and configured `navigationHelpers`), including `+server.*`
+endpoints reached via a page visit. `request.get(...)` and other
+`APIRequestContext` calls are not linked. Custom `kit.files.routes`,
+`kit.files.hooks`, and `kit.paths.base` values are read from `svelte.config.*`;
+unreadable values emit `playwright-sveltekit-config-unreadable` and widen the
+plan rather than dropping pages.
+
 A Vitest consumer can run a different workspace entry from the one Node or
 TypeScript selects. Test plans and impacted checks keep the consumer when
 any project that runs it reaches the changed file through package exports

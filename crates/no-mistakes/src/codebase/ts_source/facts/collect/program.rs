@@ -5,7 +5,6 @@ use super::super::{
 use crate::codebase::lang_frontends::kafka_ts;
 use crate::codebase::ts_symbols::{extract_planned_symbols, is_pure_reexport_program};
 use crate::codebase::{ts_resources, ts_source::builtin_receivers};
-use crate::playwright::analysis::mount;
 use std::{path::Path, sync::Arc};
 mod ancestry;
 mod angular;
@@ -104,7 +103,6 @@ pub fn collect_file_facts_from_program_with_semantic(
             .flatten(),
         kafka_ts: kafka_ts::for_plan(plan, context, path, source, program, semantic),
         sql_relations,
-        next_mappings: domain::next_mappings(path, program, plan.next_mappings, !parsed),
         literal_shapes: context
             .literal_properties
             .then(|| Arc::new(literal_sets::imports::shapes(program))),
@@ -181,17 +179,15 @@ pub fn collect_file_facts_from_program_with_semantic(
         cross_module,
         react_components,
         playwright_navigation,
-        next_mount: mount::prepared(path, plan.next_mappings && parsed, program, source),
-        next_metadata_exports: modules::next_metadata_exports(
-            plan,
-            parsed,
-            program,
-            source,
-            symbols.as_deref(),
-        ),
         symbols,
         ..Default::default()
     };
+    domain::apply_config_facts(
+        &mut facts,
+        (path, program, source),
+        plan.next_mappings,
+        parsed,
+    );
     domain_fields::apply(&mut facts, domain);
     angular::apply_resources(&mut facts, program);
     facts.apply_call_demand(plan, context.injected_require);

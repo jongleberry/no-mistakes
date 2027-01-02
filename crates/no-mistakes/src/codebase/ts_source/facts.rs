@@ -179,6 +179,7 @@ pub struct TsFileFacts {
         no_mistakes_playwright::next_metadata_exports::MetadataGeneratedExports,
     pub next_mappings:
         Option<Box<no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings>>,
+    pub(crate) sveltekit_config: Option<Box<no_mistakes_playwright::sveltekit::SvelteKitConfig>>,
 }
 include!("facts/slots.rs");
 include!("facts/map_type.rs");

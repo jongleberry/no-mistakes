@@ -478,3 +478,9 @@ mod selector_exclude;
 
 #[path = "cli_test_plan_scope_playwright/imported_ids.rs"]
 mod imported_ids;
+
+#[path = "cli_test_plan_scope_playwright/sveltekit.rs"]
+mod sveltekit;
+
+#[path = "cli_test_plan_scope_playwright/sveltekit_fixes.rs"]
+mod sveltekit_fixes;

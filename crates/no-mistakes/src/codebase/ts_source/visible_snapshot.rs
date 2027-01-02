@@ -18,6 +18,7 @@ pub struct VisiblePathSnapshot {
     scoped_views: Mutex<HashMap<PathBuf, Arc<OnceLock<Arc<SnapshotPathView>>>>>,
     scope_roots: Mutex<HashMap<PathBuf, PathBuf>>,
     projected_paths: Mutex<HashMap<PathBuf, Arc<OnceLock<ProjectedSnapshotPaths>>>>,
+    sveltekit_workspaces: SvelteKitWorkspaceCache,
     observer: Option<Arc<crate::diagnostics::InvocationObserver>>,
 }
 
@@ -58,6 +59,7 @@ impl VisiblePathSnapshot {
             scoped_views: Mutex::new(HashMap::new()),
             scope_roots: Mutex::new(HashMap::new()),
             projected_paths: Mutex::new(HashMap::new()),
+            sveltekit_workspaces: Mutex::new(HashMap::new()),
             observer,
         }
     }
@@ -82,34 +84,6 @@ impl VisiblePathSnapshot {
     #[doc(hidden)]
     pub fn git_index_available_for(&self, root: &Path) -> bool {
         self.path_view_for(root).git_index_available
-    }
-
-    /// Restrict candidates to the tracked (or non-Git fallback) inventories
-    /// for request scopes that have already been discovered.
-    #[doc(hidden)]
-    pub fn tracked_paths_from(&self, candidates: &[PathBuf]) -> Vec<PathBuf> {
-        let scoped_views = self
-            .scoped_views
-            .lock()
-            .expect("visible-path snapshot mutex poisoned");
-        let mut tracked = Vec::new();
-        for candidate in candidates {
-            let path = normalize_discovery_path(candidate);
-            if contains_path(&self.request_view.tracked_paths, &path) {
-                tracked.push(path);
-                continue;
-            }
-            for view in scoped_views.values() {
-                let Some(view) = view.get() else {
-                    continue;
-                };
-                if contains_path(&view.tracked_paths, &path) {
-                    tracked.push(path);
-                    break;
-                }
-            }
-        }
-        tracked
     }
 
     /// Return the request-local source store backed by the same canonical file

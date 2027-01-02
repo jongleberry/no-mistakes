@@ -446,6 +446,8 @@ fn review_imports_cyclic_barrel() {
 #[test]
 fn final_broadcast_returns() {
     let report = analyze_project(&fixture("glide-final-returns"), None, &[]).unwrap();
+    let warnings = &report.diagnostics;
+    assert!(!warnings.iter().any(|d| d.file == "src/calendar.js"));
     let mut lines = report.producers.iter().map(|p| p.line).collect::<Vec<_>>();
     lines.sort_unstable();
     assert_eq!(lines, [5, 6, 7, 8]);

@@ -49,6 +49,7 @@ pub(crate) struct QueueVisitor<'a> {
     pub sweep_labels: Vec<String>,
     pub single_flight: crate::single_flight::State,
     pub queue_require: bool,
+    pub static_require: bool,
     pub requires: no_mistakes_ts_facts::commonjs::Requires<'a>,
     pub namespace_imports: HashMap<String, String>,
     pub processor_spans: Vec<(u32, u32, u32)>, // (start, end, worker declaration start)

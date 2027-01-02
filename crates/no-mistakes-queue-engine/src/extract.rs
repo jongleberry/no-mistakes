@@ -92,6 +92,7 @@ fn extract_queue_facts<'a>(
         path,
         source,
         queue_require: index.queue_require,
+        static_require: index.static_require,
         requires: no_mistakes_ts_facts::commonjs::Requires::new(scoping),
         facts: Default::default(),
         sender_imports: Default::default(),

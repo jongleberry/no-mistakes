@@ -26,11 +26,49 @@ pub(super) fn collect_playwright_scope(
         request.root_visible_paths,
     )
     .is_empty();
-    let active_routes = playwright.frontend_root.is_some() || has_frontend_apps;
+    let kit_workspace = no_mistakes_core::playwright::sveltekit::detect_sveltekit_workspace(
+        request.root,
+        request.visible_paths,
+        None,
+    );
+    let active_routes =
+        playwright.frontend_root.is_some() || has_frontend_apps || !kit_workspace.apps.is_empty();
 
     let normalized_root = normalize_path(request.root);
     let discovery_set: PathSet = request.discovery_files.iter().cloned().collect();
     let mut discovery_std_set: Option<HashSet<PathBuf>> = None;
+
+    for kit in &kit_workspace.apps {
+        let std_set =
+            discovery_std_set.get_or_insert_with(|| discovery_set.iter().cloned().collect());
+        let pkg_json = kit.package_root.join("package.json");
+        if discovery_set.contains(&pkg_json) {
+            scoped.push(pkg_json);
+        }
+        if let Some(cfg) = &kit.config_path {
+            if discovery_set.contains(cfg) {
+                scoped.push(cfg.clone());
+            }
+        }
+        scoped.extend(
+            no_mistakes_playwright::sveltekit::collect_root_hooks_and_params(
+                &kit.package_root,
+                &kit.config,
+                std_set,
+            ),
+        );
+        if kit.routes_unreadable {
+            let pkg_paths = request.visible_paths.paths_for(&kit.package_root);
+            scoped.extend(
+                no_mistakes_playwright::sveltekit::collect_all_route_files_under_root(
+                    &kit.package_root,
+                    &kit.config,
+                    &pkg_paths,
+                    |p| discovery_set.contains(p),
+                ),
+            );
+        }
+    }
 
     for settings in settings_list {
         let route_dir = normalize_path(&RepoPath::resolve_os_path(
@@ -51,6 +89,7 @@ pub(super) fn collect_playwright_scope(
             collect_route_entries_and_boundaries(
                 request,
                 &route_dir,
+                &kit_workspace,
                 &discovery_set,
                 std_set,
                 scoped,
@@ -101,6 +140,7 @@ pub(super) fn collect_playwright_scope(
 fn collect_route_entries_and_boundaries(
     request: &SeedScopeRequest<'_>,
     route_dir: &Path,
+    kit_workspace: &no_mistakes_core::playwright::sveltekit::DetectedSvelteKitWorkspace,
     discovery_set: &PathSet,
     discovery_std_set: &HashSet<PathBuf>,
     scoped: &mut Vec<PathBuf>,
@@ -123,5 +163,27 @@ fn collect_route_entries_and_boundaries(
                 discovery_std_set,
             ),
         );
+    }
+    if let Some(kit) = kit_workspace.app_for_frontend_root(route_dir) {
+        let layout_index = no_mistakes_playwright::sveltekit::SvelteKitLayoutIndex::build(
+            &kit.routes_dir,
+            &kit.package_root,
+            &kit.config,
+            discovery_std_set,
+        );
+        for route in no_mistakes_playwright::sveltekit::collect_routes(
+            &kit.routes_dir,
+            &kit.config,
+            &route_paths,
+            |p| discovery_set.contains(p),
+        ) {
+            let normalized = normalize_path(&route.file);
+            scoped.push(normalized.clone());
+            scoped.extend(layout_index.collect_for_route(
+                &normalized,
+                &kit.config,
+                discovery_std_set,
+            ));
+        }
     }
 }

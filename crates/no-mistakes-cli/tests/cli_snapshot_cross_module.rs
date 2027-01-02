@@ -130,6 +130,7 @@ fn jsx_caller_proofs() {
         "open-callers",
         "values",
         "type-exports",
+        "renamed-vitest",
     ]
     .map(|case| (case, root.join(case), root.join("rules.yml")));
     let reports = super::check_json_snapshot::assert_saved_fixture_report(
@@ -164,6 +165,30 @@ fn jsx_caller_proofs() {
         assert!(
             type_export_files.contains(entry),
             "expected advisory for {entry}, got {type_export_files:?}"
+        );
+    }
+    let renamed = &reports["renamed-vitest"]["report"];
+    assert_eq!(renamed["rules"], serde_json::json!([]));
+    let renamed_advisories = renamed["advisories"].as_array().unwrap();
+    assert_eq!(renamed_advisories.len(), 2, "{renamed:#?}");
+    for (file, expected) in [
+        (
+            "vitest-as-vi.tsx",
+            "The caller at vitest-as-vi.tsx:8 may supply a control.",
+        ),
+        (
+            "vi-as-vitest.tsx",
+            "The caller at vi-as-vitest.tsx:8 may supply a control.",
+        ),
+    ] {
+        assert!(
+            renamed_advisories.iter().any(|item| {
+                item["rule"] == "react-no-nested-buttons-and-links"
+                    && item["file"] == file
+                    && item["line"] == 5
+                    && item["message"].as_str().unwrap().contains(expected)
+            }),
+            "expected caller advisory for {file}, got {renamed_advisories:#?}"
         );
     }
 }

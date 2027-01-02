@@ -100,11 +100,7 @@ impl<'a> Timing<'a> {
             return None;
         };
         let &(site_scope, new_expr) = self.instances.sites.get(&site)?;
-        let expr = new_expr
-            .arguments
-            .get(*index)?
-            .as_expression()
-            .filter(|e| !e.is_undefined())?;
+        let expr = positional_arg(&new_expr.arguments, *index)?;
         self.value(expr, site_scope, args, depth + 1)
     }
 
@@ -123,11 +119,7 @@ impl<'a> Timing<'a> {
         for entry in entries {
             match entry {
                 CtorMember::Param(index) => {
-                    let expr = new_expr
-                        .arguments
-                        .get(*index)
-                        .and_then(Argument::as_expression)
-                        .filter(|e| !e.is_undefined())?;
+                    let expr = positional_arg(&new_expr.arguments, *index)?;
                     sources.push((site_scope, expr, captured.clone()));
                 }
                 CtorMember::Expr { ctor, expr } => {
@@ -189,4 +181,12 @@ impl<'a> Timing<'a> {
         }
         include_dynamic
     }
+}
+
+fn positional_arg<'a>(args: &'a [Argument<'a>], index: usize) -> Option<&'a Expression<'a>> {
+    let prefix = args.get(..=index)?;
+    if prefix.iter().any(Argument::is_spread) {
+        return None;
+    }
+    prefix[index].as_expression().filter(|e| !e.is_undefined())
 }

@@ -59,7 +59,7 @@ pub fn mount_object<'a>(
     written: &MountWrites,
     evidence: &mut Option<u32>,
 ) -> Option<(&'a ObjectExpression<'a>, bool)> {
-    if let Some(start) = commonjs::written(program) {
+    if let Some(start) = commonjs::written(program, written.tracked_keys()) {
         *evidence = Some(start);
         return None;
     }

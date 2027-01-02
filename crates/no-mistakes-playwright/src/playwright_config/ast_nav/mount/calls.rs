@@ -48,7 +48,12 @@ pub(super) fn parameters<'a>(
             return declarations::find(program, Some(id.name.as_str()))
                 .filter(|function| {
                     use_defaults(&function.params)
-                        || factory_body(function.body.as_deref(), &function.params, bindings)
+                        || factory_body(
+                            function.body.as_deref(),
+                            &function.params,
+                            bindings,
+                            written.tracked_keys(),
+                        )
                 })
                 .map(|function| function.params.as_ref());
         }
@@ -57,15 +62,20 @@ pub(super) fn parameters<'a>(
         Expression::ArrowFunctionExpression(arrow) => (use_defaults(&arrow.params)
             || match &arrow.body {
                 ArrowFunctionBody::FunctionBody(body) => {
-                    factory_body(Some(body), &arrow.params, bindings)
+                    factory_body(Some(body), &arrow.params, bindings, written.tracked_keys())
                 }
-                body => body
-                    .as_expression()
-                    .is_some_and(|value| factory_value(value, &arrow.params, bindings)),
+                body => body.as_expression().is_some_and(|value| {
+                    factory_value(value, &arrow.params, bindings, written.tracked_keys())
+                }),
             })
         .then_some(&arrow.params),
         Expression::FunctionExpression(function) => (use_defaults(&function.params)
-            || factory_body(function.body.as_deref(), &function.params, bindings))
+            || factory_body(
+                function.body.as_deref(),
+                &function.params,
+                bindings,
+                written.tracked_keys(),
+            ))
         .then_some(&function.params),
         _ => None,
     }
@@ -75,13 +85,14 @@ fn factory_body<'a>(
     body: Option<&'a FunctionBody<'a>>,
     params: &FormalParameters<'_>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
+    tracked_keys: &[&str],
 ) -> bool {
     let Some(body) = body else { return false };
     match body.statements.as_slice() {
         [Statement::ReturnStatement(ret)] => ret
             .argument
             .as_ref()
-            .is_some_and(|value| factory_value(value, params, bindings)),
+            .is_some_and(|value| factory_value(value, params, bindings, tracked_keys)),
         _ => true,
     }
 }
@@ -90,6 +101,7 @@ fn factory_value<'a>(
     value: &'a Expression<'a>,
     params: &FormalParameters<'_>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
+    tracked_keys: &[&str],
 ) -> bool {
     let forwards = |expression: &Expression<'_>| {
         let Expression::Identifier(id) = expression.get_inner_expression() else {
@@ -113,10 +125,12 @@ fn factory_value<'a>(
             })
             .collect();
         return forwarded.is_empty()
-            || !matches!(
-                super::super::lookup_skipping(object, bindings, "basePath", &forwarded, &mut None),
-                super::super::Property::Absent
-            );
+            || tracked_keys.iter().any(|key| {
+                !matches!(
+                    super::super::lookup_skipping(object, bindings, key, &forwarded, &mut None),
+                    super::super::Property::Absent
+                )
+            });
     }
     !forwards(value)
 }

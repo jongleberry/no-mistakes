@@ -58,5 +58,65 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "exact_limit": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "root.ts",
+          "import": "<unknown>.readdirSync",
+          "line": 1,
+          "message": "unresolved root: `<unknown>.readdirSync` enumerates a directory at `factory().readdirSync(\"alpha/bravo/charlie/delta/echo/foxtrot/golf/hotel/india/juliet/kilo/lima/mike/november/oscar/papa/quebec/romeo/one\").readdirSync(second);`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "factory().readdirSync(\"alpha/bravo/charlie/delta/echo/foxtrot/golf/hotel/india/juliet/kilo/lima/mike/november/oscar/papa/quebec/romeo/one\").readdirSync(second);",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "multibyte_limit": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "root.ts",
+          "import": "<unknown>.readdirSync",
+          "line": 1,
+          "message": "unresolved root: `<unknown>.readdirSync` enumerates a directory at `factory().readdirSync(\"alpha/bravo/charlie/delta/echo/foxtrot/golf/hotel/india/juliet/kilo/lima/mike/november/oscar/papa/quebec/romeo/one/two/three/six/ten/end…`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "factory().readdirSync(\"alpha/bravo/charlie/delta/echo/foxtrot/golf/hotel/india/juliet/kilo/lima/mike/november/oscar/papa/quebec/romeo/one/two/three/six/ten/end—tail\").readdirSync(second);",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
   }
 }

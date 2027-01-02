@@ -80,6 +80,7 @@ impl RouteIndex {
     pub fn uses_config(&self, url: &str) -> bool {
         let (target, alias, _) = self.resolve_visit(url);
         alias
+            || (self.sveltekit_base_unreadable && self.next_config.is_some())
             || self
                 .aliases
                 .conditional_source(matcher::reference_path(url))

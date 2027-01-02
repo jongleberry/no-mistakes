@@ -94,6 +94,15 @@ query. A second test that reads the same literal rows with
 the rows for mutation. The rule can still distinguish a read from a
 `TRUNCATE` on the selected table.
 
-By contrast, `it.each(books)("book", book => save(book))` hands out a row.
-The SQL remains unproven unless other evidence settles it. The advisory
-identifies the execution site even when the SQL has no known prefix.
+A filter copies the list but shares the rows. A second test can select
+cases by a destructured field and keep the result in a local constant.
+
+```ts
+const visible = books.filter(({ genre }) => !hidden.includes(genre));
+it.each(visible)("read", ({ code }) => check(code));
+```
+
+The lookup still covers every original row, including rows the filter
+excludes. A writer such as `it.each(visible)("change", book => save(book))`
+can expose a row to mutation. The lookup then stays unproven. A known
+`TRUNCATE` still produces a finding even if its table name is uncertain.

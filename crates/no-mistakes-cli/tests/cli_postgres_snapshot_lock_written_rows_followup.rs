@@ -311,6 +311,21 @@ fn issue_4768_annotation_claims_lock_snapshot() {
 }
 
 #[test]
+fn postgres_lock_written_rows_configured_marker_guard_snapshot() {
+    let root = rules_path(RULE, "fixture", "configured-marker-guard");
+    let report = assert_saved_fixture_report(
+        "postgres_lock_written_rows_configured_marker_guard",
+        &[("configured", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = report["configured"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert_eq!(findings[0]["file"], "src/unmarked.ts");
+    assert_eq!(findings[0]["target"], "guard-exists-lock");
+}
+
+#[test]
 fn postgres_lock_written_rows_documented_guard_snapshot() {
     let root = rules_path(RULE, "fixture", "documented-guard");
     let report = assert_saved_fixture_report(

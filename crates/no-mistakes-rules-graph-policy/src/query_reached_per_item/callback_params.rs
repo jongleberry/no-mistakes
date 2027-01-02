@@ -2,7 +2,7 @@ use super::{CheckFactMap, NodeId, ResolvedCallSite, TsFactLookup};
 use no_mistakes_core::codebase::dependencies::extract::{CallableId, ValueExpression};
 use no_mistakes_core::codebase::ts_source::facts::TsFileFacts;
 use no_mistakes_core::fx::FxHashMap;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 mod arguments;
@@ -70,6 +70,7 @@ pub(super) struct EffectParamIndex<'a> {
     incomplete_params: ParamIndices,
     param_call_sites: BTreeMap<(PathBuf, u32, String), CallableId>,
     proven_params: ProvenParams,
+    foreign_proven_params: ForeignProvenParams,
 }
 
 // A shorter single-use path must never mask an independently repeated path.
@@ -82,6 +83,13 @@ struct Route {
 type Routes = BTreeMap<Route, Vec<String>>;
 type ParamIndices = BTreeMap<(PathBuf, CallableId), BTreeMap<usize, Routes>>;
 type ProvenParams = BTreeMap<(PathBuf, CallableId, usize), (String, bool)>;
+type ForeignProvenParams = BTreeSet<(PathBuf, CallableId, usize)>;
+
+#[derive(Default)]
+pub(super) struct ProofParams {
+    current: ProvenParams,
+    foreign: ForeignProvenParams,
+}
 
 pub(super) struct CallbackArgCandidate<'a> {
     pub site: &'a ResolvedCallSite,

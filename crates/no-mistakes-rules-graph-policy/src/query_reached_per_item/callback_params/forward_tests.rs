@@ -128,7 +128,7 @@ fn reachable_parse_error_seeds_incomplete_callbacks() {
     );
 
     let mut seeded = super::ParamIndices::new();
-    let mut proven = super::ProvenParams::new();
+    let mut proven = super::ProofParams::default();
     let pending = super::propagate_sites(
         &ctx,
         graph.failed_call_sites(),
@@ -146,7 +146,7 @@ fn reachable_parse_error_seeds_incomplete_callbacks() {
             graph.resolved_call_sites(),
             &mut reference,
             false,
-            &mut super::ProvenParams::new(),
+            &mut super::ProofParams::default(),
         );
         if reference == before {
             break;

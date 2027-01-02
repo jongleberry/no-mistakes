@@ -167,10 +167,17 @@ pub(crate) fn compile(options: &Options) -> Result<CompiledOptions> {
     })
 }
 
+fn configured_lock_reason_rules(
+    config: &NoMistakesConfig,
+) -> impl Iterator<Item = &no_mistakes_rule_kernel::config::rules::RuleDef> {
+    config.rules.iter().filter(|rule| {
+        rule.rule == no_mistakes_postgres_rules::lock_reason::RULE_ID
+            && config.rule_has_effective_target(rule)
+    })
+}
+
 fn configured_lock_reason_helpers(config: &NoMistakesConfig) -> BTreeSet<String> {
-    config
-        .rule_applications(no_mistakes_postgres_rules::lock_reason::RULE_ID)
-        .iter()
+    configured_lock_reason_rules(config)
         .filter_map(|rule| rule.options.get("helpers"))
         .filter_map(|helpers| helpers.as_sequence())
         .flatten()
@@ -182,9 +189,7 @@ fn configured_lock_reason_markers(config: &NoMistakesConfig) -> Vec<String> {
     let mut markers =
         BTreeSet::from([no_mistakes_postgres_rules::lock_reason::DEFAULT_MARKER.to_string()]);
     markers.extend(
-        config
-            .rule_applications(no_mistakes_postgres_rules::lock_reason::RULE_ID)
-            .iter()
+        configured_lock_reason_rules(config)
             .filter_map(|rule| rule.options.string("marker").map(str::to_string)),
     );
     markers.into_iter().collect()

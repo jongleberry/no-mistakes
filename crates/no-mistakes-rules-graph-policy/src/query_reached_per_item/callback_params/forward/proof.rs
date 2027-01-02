@@ -1,3 +1,20 @@
+fn update_foreign_proof(
+    foreign_params: &mut ForeignProvenParams,
+    single_target: bool,
+    target_key: Option<(PathBuf, CallableId)>,
+    idx: usize,
+    caller_key: (PathBuf, CallableId, usize),
+) -> bool {
+    single_target
+        .then_some(target_key)
+        .flatten()
+        .is_some_and(|(target_file, target_owner)| {
+            foreign_params.contains(&(target_file, target_owner, idx))
+        })
+        .then(|| foreign_params.insert(caller_key))
+        .unwrap_or(false)
+}
+
 fn update_proof(
     proven_params: &mut ProvenParams,
     single_target: bool,

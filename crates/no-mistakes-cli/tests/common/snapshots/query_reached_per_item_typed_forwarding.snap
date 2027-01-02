@@ -1,5 +1,6 @@
 ---
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+assertion_line: 172
 ---
 {
   "typed_forwarding": {
@@ -13,14 +14,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
               "detail": "a possible callback target could not be resolved",
               "file": "src/entry.mts",
               "kind": "unresolved-dispatch",
-              "line": 38,
+              "line": 39,
               "sourceLine": "await forwardSpelling(query)"
             }
           ],
           "file": "src/entry.mts",
           "import": "forwardSpelling",
-          "line": 38,
-          "message": "per-item callback argument to `forwardSpelling` has an unresolved target via forwardSpelling → spellingLeaf → query (src/entry.mts:25); pass a statically visible function or call the query helper directly in the loop",
+          "line": 39,
+          "message": "per-item callback argument to `forwardSpelling` has an unresolved target via forwardSpelling → spellingLeaf → query (src/entry.mts:26); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await forwardSpelling(query)"
         },
@@ -31,14 +32,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
               "detail": "a possible callback target could not be resolved",
               "file": "src/entry.mts",
               "kind": "unresolved-dispatch",
-              "line": 56,
+              "line": 57,
               "sourceLine": "await forwardUntyped(run)"
             }
           ],
           "file": "src/entry.mts",
           "import": "forwardUntyped",
-          "line": 56,
-          "message": "per-item callback argument to `forwardUntyped` has an unresolved target via forwardUntyped → untypedLeaf → run (src/entry.mts:43); pass a statically visible function or call the query helper directly in the loop",
+          "line": 57,
+          "message": "per-item callback argument to `forwardUntyped` has an unresolved target via forwardUntyped → untypedLeaf → run (src/entry.mts:44); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await forwardUntyped(run)"
         }
@@ -51,7 +52,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/entry.mts",
           "import": "executor",
-          "line": 5,
+          "line": 6,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `executor` reaches `postgres` via typedLeaf → executor (transaction client only; merge statements instead of parallelizing)",
           "rule": "query-reached-per-item",
           "sourceLine": "await executor(`UPDATE ${table} SET forwarded = true`)",
@@ -60,16 +61,16 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/entry.mts",
           "import": "forwardTyped",
-          "line": 18,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forwardTyped` reaches `postgres` via forwardedTyped → forwardTyped → typedLeaf → executor (src/entry.mts:5) → executor (transaction client only; merge statements instead of parallelizing)",
+          "line": 19,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forwardTyped` reaches `postgres` via forwardedTyped → forwardTyped → typedLeaf → executor (src/entry.mts:6) → executor (transaction client only; merge statements instead of parallelizing)",
           "rule": "query-reached-per-item",
           "sourceLine": "await forwardTyped(executor)",
-          "target": "postgres: forwardedTyped → forwardTyped → typedLeaf → executor (src/entry.mts:5) → executor"
+          "target": "postgres: forwardedTyped → forwardTyped → typedLeaf → executor (src/entry.mts:6) → executor"
         },
         {
           "file": "src/entry.mts",
           "import": "query",
-          "line": 25,
+          "line": 26,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `query` reaches `postgres` via spellingLeaf → query (transaction client only; merge statements instead of parallelizing)",
           "rule": "query-reached-per-item",
           "sourceLine": "await query(`UPDATE ${table} SET forwarded = true`)",
@@ -77,12 +78,39 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/entry.mts",
+          "import": "run",
+          "line": 62,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `run` reaches `postgres` via walk → run (transaction client only; merge statements instead of parallelizing)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "run(id)",
+          "target": "postgres: walk → run"
+        },
+        {
+          "file": "src/entry.mts",
           "import": "typedLeaf",
-          "line": 10,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `typedLeaf` reaches `postgres` via forwardTyped → typedLeaf → executor (src/entry.mts:5) → executor (transaction client only; merge statements instead of parallelizing)",
+          "line": 11,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `typedLeaf` reaches `postgres` via forwardTyped → typedLeaf → executor (src/entry.mts:6) → executor (transaction client only; merge statements instead of parallelizing)",
           "rule": "query-reached-per-item",
           "sourceLine": "await typedLeaf(executor)",
-          "target": "postgres: forwardTyped → typedLeaf → executor (src/entry.mts:5) → executor"
+          "target": "postgres: forwardTyped → typedLeaf → executor (src/entry.mts:6) → executor"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "walk",
+          "line": 67,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `walk` reaches `valkey` via cachedWalk → walk → run (src/entry.mts:62) → writeCache",
+          "rule": "query-reached-per-item",
+          "sourceLine": "walk(writeCache)",
+          "target": "valkey: cachedWalk → walk → run (src/entry.mts:62) → writeCache"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "walk",
+          "line": 81,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `walk` reaches `postgres` via postgresWalk → walk → run (src/entry.mts:62) → run (transaction client only; merge statements instead of parallelizing)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "walk(make())",
+          "target": "postgres: postgresWalk → walk → run (src/entry.mts:62) → run"
         }
       ],
       "warnings": []

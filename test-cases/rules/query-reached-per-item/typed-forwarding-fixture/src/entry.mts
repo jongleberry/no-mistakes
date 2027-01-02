@@ -1,4 +1,5 @@
 import type { TransactionQuery } from './types.mts'
+import { writeCache } from './database.mts'
 
 async function typedLeaf(executor: TransactionQuery) {
   for (const table of ['alpha', 'beta']) {
@@ -54,4 +55,28 @@ export async function forwardedUntyped(
 ) {
   const run = await begin()
   await forwardUntyped(run)
+}
+
+function walk(run: TransactionQuery) {
+  for (const id of ['a', 'b']) {
+    run(id)
+  }
+}
+
+export function cachedWalk() {
+  walk(writeCache)
+}
+
+const log = console.log
+
+export function loggedWalk() {
+  walk(console.log)
+}
+
+export function aliasedLoggedWalk() {
+  walk(log)
+}
+
+export function postgresWalk(make: () => TransactionQuery) {
+  walk(make())
 }

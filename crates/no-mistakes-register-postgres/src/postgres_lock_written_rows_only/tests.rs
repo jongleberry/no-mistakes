@@ -108,6 +108,33 @@ rules:
 }
 
 #[test]
+fn lock_reason_markers_survive_the_rule_being_marked_handled() {
+    let mut config: NoMistakesConfig = serde_yaml::from_str(
+        r#"version: 2
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      marker: because-lock
+      helpers: [documentedLock]
+"#,
+    )
+    .unwrap();
+    for rule in &mut config.rules {
+        rule.enabled = false;
+    }
+    assert_eq!(
+        configured_lock_reason_markers(&config),
+        ["because-lock", "lock-reason"]
+    );
+    assert_eq!(
+        configured_lock_reason_helpers(&config),
+        BTreeSet::from(["documentedLock".to_string()])
+    );
+}
+
+#[test]
 fn annotation_claims_lock_runs_via_standalone_check_with_files() {
     let root = fixture("annotation-claims-lock");
     let config: NoMistakesConfig =

@@ -99,11 +99,7 @@ pub fn prepare_rule_sql_facts(
         postgres_lock_inventory: rule_ids.contains(&"postgres-lock-inventory")
             || rule_ids.contains(&"postgres-lock-reason")
             || super::plan::guard_locks_requested(config),
-        postgres_json_writes: rule_ids.contains(&"postgres-json-relation-ids")
-            && config
-                .rule_applications("postgres-json-relation-ids")
-                .iter()
-                .any(|rule| rule.options.get("idKeyPattern").is_some()),
+        postgres_json_writes: json_relation_id_key_requested(config, rule_ids),
         postgres_duplicate_keyed_lookups: rule_ids.contains(&"postgres-no-duplicate-keyed-lookups"),
         postgres_view_uses: rule_ids.contains(&"postgres-no-duplicate-keyed-lookups")
             && super::plan::projections::view_uses_requested(config),
@@ -116,11 +112,7 @@ pub fn prepare_rule_sql_facts(
         postgres_index_probes: rule_ids.contains(&"postgres-required-predicates"),
         postgres_fragments: fragments_requested(config, rule_ids),
         postgres_sql_include: patterns,
-        postgres_write_sql_include: if rule_ids.contains(&"postgres-no-generated-column-writes") {
-            super::plan::write_patterns(config)?
-        } else {
-            Vec::new()
-        },
+        postgres_write_sql_include: generated_column_write_patterns(config, rule_ids)?,
         query_annotation: evaluated_annotation,
         query_annotation_heads: low_annotation,
         query_annotation_options: rule_ids
@@ -145,6 +137,25 @@ pub fn prepare_rule_sql_facts(
             sources,
         ),
     )
+}
+
+fn json_relation_id_key_requested(config: &NoMistakesConfig, rule_ids: &[&str]) -> bool {
+    rule_ids.contains(&"postgres-json-relation-ids")
+        && config
+            .rule_applications("postgres-json-relation-ids")
+            .iter()
+            .any(|rule| rule.options.get("idKeyPattern").is_some())
+}
+
+fn generated_column_write_patterns(
+    config: &NoMistakesConfig,
+    rule_ids: &[&str],
+) -> Result<Vec<String>> {
+    if rule_ids.contains(&"postgres-no-generated-column-writes") {
+        super::plan::write_patterns(config)
+    } else {
+        Ok(Vec::new())
+    }
 }
 
 fn standalone_catalog_plan(

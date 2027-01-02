@@ -1,4 +1,4 @@
-use super::super::super::check_json_snapshot::assert_saved_fixture;
+use super::super::super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_report};
 use super::rule;
 
 #[test]
@@ -99,14 +99,28 @@ fn query_reached_per_item_callback_followups_check_json_snapshot() {
 
 #[test]
 fn query_reached_per_item_typed_forwarding_check_json_snapshot() {
-    assert_saved_fixture(
-        "query_reached_per_item_typed_forwarding",
-        &[rule(
-            "typed_forwarding",
-            "query-reached-per-item/typed-forwarding-fixture",
-            ".no-mistakes.yml",
-        )],
-    );
+    let cases = [rule(
+        "typed_forwarding",
+        "query-reached-per-item/typed-forwarding-fixture",
+        ".no-mistakes.yml",
+    )];
+    let report =
+        assert_saved_fixture_report("query_reached_per_item_typed_forwarding", &cases, &[], &[]);
+    let findings = report["typed_forwarding"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert!(findings
+        .iter()
+        .any(|finding| finding["sourceLine"] == "walk(writeCache)"));
+    assert!(findings
+        .iter()
+        .any(|finding| finding["sourceLine"] == "walk(make())"));
+    assert!(!findings.iter().any(|finding| {
+        matches!(
+            finding["sourceLine"].as_str(),
+            Some("walk(console.log)") | Some("walk(log)")
+        )
+    }));
 }
 
 #[test]

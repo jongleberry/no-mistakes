@@ -4,7 +4,7 @@ use super::super::{CheckFactMap, DepGraph, NodeId};
 use super::forward::{incomplete_params, propagate_transitive, PropagateCtx};
 use super::index::EagerEdge;
 use super::page_reads;
-use super::{EffectParamIndex, PerItemParamIndex};
+use super::{EffectParamIndex, PerItemParamIndex, ProofParams};
 use no_mistakes_core::codebase::dependencies::extract::CallableId;
 use no_mistakes_core::fx::{FxHashMap, FxHashSet};
 use std::collections::{BTreeMap, BTreeSet};
@@ -72,7 +72,7 @@ impl PerItemParamIndex {
         }
         let mut params = super::ParamIndices::new();
         let mut param_call_sites: BTreeMap<(PathBuf, u32, String), CallableId> = BTreeMap::new();
-        let mut proven_params = super::ProvenParams::new();
+        let mut proofs = ProofParams::default();
         for (id, site) in self.direct_params.iter().enumerate() {
             let key = (site.file.clone(), site.offset, site.callee.clone());
             if exempt(effect, &site.callee)
@@ -82,9 +82,6 @@ impl PerItemParamIndex {
                     excluded_sites.contains(&(site.file.clone(), *off, callee.clone()))
                 })
             {
-                continue;
-            }
-            if !proven_sites.contains_key(&key) && other_proven_sites.contains_key(&key) {
                 continue;
             }
             if repetition_within(
@@ -111,11 +108,15 @@ impl PerItemParamIndex {
                     },
                     Vec::new(),
                 );
+            let proof_key = (site.file.clone(), site.owner, site.param_idx);
             if let Some(transaction) = proven_sites.get(&key).copied() {
-                proven_params
-                    .entry((site.file.clone(), site.owner, site.param_idx))
+                proofs
+                    .current
+                    .entry(proof_key)
                     .and_modify(|(_, existing)| *existing = *existing && transaction)
                     .or_insert_with(|| (site.callee.clone(), transaction));
+            } else if other_proven_sites.contains_key(&key) {
+                proofs.foreign.insert(proof_key);
             }
             param_call_sites.insert(key, site.owner);
         }
@@ -137,7 +138,7 @@ impl PerItemParamIndex {
             excluded_sites: &excluded_sites,
             excluded,
         };
-        propagate_transitive(&ctx, &mut params, &mut proven_params);
+        propagate_transitive(&ctx, &mut params, &mut proofs);
         let incomplete_params = incomplete_params(&ctx);
         EffectParamIndex {
             sites: graph.resolved_call_sites(),
@@ -146,7 +147,8 @@ impl PerItemParamIndex {
             params,
             incomplete_params,
             param_call_sites,
-            proven_params,
+            proven_params: proofs.current,
+            foreign_proven_params: proofs.foreign,
         }
     }
 }

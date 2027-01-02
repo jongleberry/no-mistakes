@@ -2,7 +2,8 @@ use super::super::{DepGraph, ResolvedCallSite};
 use super::index::{FileEagerParents, FileParamTargets};
 use super::propagate::repetition_within;
 use super::{
-    node_callable_key, usable_ts, CheckFactMap, NodeId, ParamIndices, ProvenParams, Route,
+    node_callable_key, usable_ts, CheckFactMap, ForeignProvenParams, NodeId, ParamIndices,
+    ProofParams, ProvenParams, Route,
 };
 use no_mistakes_core::codebase::dependencies::extract::{CallableId, ValueExpression};
 use no_mistakes_core::fx::FxHashMap;
@@ -19,9 +20,9 @@ pub(super) fn incomplete_params(ctx: &PropagateCtx<'_>) -> ParamIndices {
     let mut params = ParamIndices::new();
     if ctx.graph.parse_errors().next().is_some() {
         let sites = ctx.graph.failed_call_sites();
-        let mut proven = ProvenParams::new();
-        let pending = propagate_sites(ctx, sites, &mut params, true, &mut proven);
-        propagate_callers(ctx, &mut params, pending, &mut proven);
+        let mut proofs = ProofParams::default();
+        let pending = propagate_sites(ctx, sites, &mut params, true, &mut proofs);
+        propagate_callers(ctx, &mut params, pending, &mut proofs);
     }
     params
 }
@@ -41,7 +42,7 @@ pub(super) struct PropagateCtx<'a> {
 pub(super) fn propagate_transitive(
     ctx: &PropagateCtx<'_>,
     params: &mut ParamIndices,
-    proven_params: &mut ProvenParams,
+    proofs: &mut ProofParams,
 ) {
     let pending = params
         .keys()
@@ -49,7 +50,7 @@ pub(super) fn propagate_transitive(
         .flatten()
         .copied()
         .collect();
-    propagate_callers(ctx, params, pending, proven_params);
+    propagate_callers(ctx, params, pending, proofs);
 }
 
 // Only calls targeting a changed parameter owner can forward a new or shorter
@@ -58,12 +59,12 @@ fn propagate_callers(
     ctx: &PropagateCtx<'_>,
     params: &mut ParamIndices,
     mut pending: BTreeSet<usize>,
-    proven_params: &mut ProvenParams,
+    proofs: &mut ProofParams,
 ) {
     let sites = ctx.graph.resolved_call_sites();
     while !pending.is_empty() {
         let callers = pending.into_iter().map(|ordinal| &sites[ordinal]);
-        pending = propagate_sites(ctx, callers, params, false, proven_params);
+        pending = propagate_sites(ctx, callers, params, false, proofs);
     }
 }
 
@@ -72,7 +73,7 @@ fn propagate_sites<'a>(
     sites: impl IntoIterator<Item = &'a ResolvedCallSite>,
     params: &mut ParamIndices,
     seed_failed_calls: bool,
-    proven_params: &mut ProvenParams,
+    proofs: &mut ProofParams,
 ) -> BTreeSet<usize> {
     let mut pending = BTreeSet::new();
     for site in sites {
@@ -151,8 +152,19 @@ fn propagate_sites<'a>(
                     continue;
                 };
                 let target = (site.file.to_path_buf(), *owner);
-                let proof_changed =
-                    update_proof(proven_params, single_target, target_key, idx, caller_key);
+                let proof_changed = update_proof(
+                    &mut proofs.current,
+                    single_target,
+                    target_key.clone(),
+                    idx,
+                    caller_key.clone(),
+                ) | update_foreign_proof(
+                    &mut proofs.foreign,
+                    single_target,
+                    target_key,
+                    idx,
+                    caller_key,
+                );
                 let routes = params
                     .entry(target.clone())
                     .or_default()

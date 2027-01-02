@@ -467,5 +467,21 @@
   ["go-cross-embed-chain", "base/base.go", "Orphan", null, 0, false],
   ["go-cross-embed-chain", "shadowbase/base.go", "Hidden", "go-interface", 0, true],
   ["go-cross-embed-chain", "cycleb/b.go", "TagDead", null, 0, false],
-  ["go-cross-embed-chain", "opaqueonly/methods.go", "Use", null, 0, false]
+  ["go-cross-embed-chain", "opaqueonly/methods.go", "Use", null, 0, false],
+  ["depcruise-tools", "rules.cjs", "forbidden", "dependency-cruiser-config", 0, false],
+  ["depcruise-tools", "rules.cjs", "options", "dependency-cruiser-config", 0, false],
+  ["depcruise-tools", "rules-equals.cjs", "forbidden", "dependency-cruiser-config", 0, false],
+  ["depcruise-tools", "rules-short.cjs", "forbidden", "dependency-cruiser-config", 0, false],
+  ["depcruise-tools", "rules-assigned.cjs", "forbidden", "dependency-cruiser-config", 0, false],
+  ["depcruise-tools", "rules-assigned.cjs", "options", "dependency-cruiser-config", 0, false],
+  ["depcruise-tools", "rules-js.js", "forbidden", "dependency-cruiser-config", 0, false],
+  ["depcruise-tools", "rules-package.cjs", "forbidden", "dependency-cruiser-config", 0, false],
+  ["depcruise-tools", "rules-alias.cjs", "forbidden", "dependency-cruiser-config", 0, false],
+  ["depcruise-tools", "commitlint.config.cjs", "rules", null, 0, false],
+  ["depcruise-tools", "unused.cjs", "forbidden", null, 0, false],
+  ["cjs-tools", "playwright-rules.cjs", "testDir", "playwright-config", 0, false],
+  ["cjs-tools", "playwright-rules.cjs", "use", "playwright-config", 0, false],
+  ["cjs-tools", "playwright-short.cjs", "testDir", "playwright-config", 0, false],
+  ["cjs-tools", "commitlint-rules.cjs", "rules", "commitlint-config", 0, false],
+  ["cjs-tools", "commitlint-rules.cjs", "parserPreset", "commitlint-config", 0, false]
 ]

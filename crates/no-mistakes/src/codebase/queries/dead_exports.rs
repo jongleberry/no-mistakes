@@ -1,5 +1,5 @@
 use super::render::{render, resolve_format, to_json};
-use super::reverse::{direct_importer_paths, export_importer_paths, find_export};
+use super::reverse::{direct_importer_paths, export_importer_paths, find_export_index};
 use super::shared::{rel_str, resolve_target_with_config};
 use crate::codebase::ts_symbols::Export;
 use anyhow::{Context, Result};
@@ -55,21 +55,36 @@ fn compute_with_config(args: &DeadExportsArgs, config: Option<&Path>) -> Result<
     // Each entry pairs the display name with the matching export (when one
     // exists), so default and `export *` rows are looked up correctly even when
     // names are passed explicitly.
-    let entries: Vec<(String, Option<&Export>)> = if args.names.is_empty() {
+    let cjs_start = symbols
+        .exports
+        .len()
+        .saturating_sub(symbols.commonjs_exports);
+    let entries: Vec<(String, Option<&Export>, bool)> = if args.names.is_empty() {
         symbols
-            .listed_exports()
-            .map(|export| (export.name.clone(), Some(export)))
+            .exports
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| !symbols.is_split_type(*index))
+            .map(|(index, export)| (export.name.clone(), Some(export), index >= cjs_start))
             .collect()
     } else {
         args.names
             .iter()
-            .map(|name| (name.clone(), find_export(&symbols, name)))
+            .map(|name| {
+                let index = find_export_index(&symbols, name);
+                (
+                    name.clone(),
+                    index.map(|index| &symbols.exports[index]),
+                    index.is_some_and(|index| index >= cjs_start),
+                )
+            })
             .collect()
     };
+    let tool_contract = std::sync::OnceLock::new();
     let extension = extensions::classify(&target, &analysis.catalog, &entries);
     let mut results: Vec<DeadResult> = entries
         .iter()
-        .map(|(name, export)| {
+        .map(|(name, export, commonjs)| {
             let direct = match export {
                 Some(e) => {
                     export_importer_paths(&analysis.index, &target.abs_file, e, &target.root)
@@ -97,17 +112,25 @@ fn compute_with_config(args: &DeadExportsArgs, config: Option<&Path>) -> Result<
                     rel_str(&target.abs_file, &target.root)
                 );
             }
-            let (reason, tanstack_uncertain) =
-                match angular::row_reason(via_rep, &angular, &target, *export, &v2_config, &vitest)
-                {
-                    Some(reason) => (Some(reason), false),
-                    None => match (*export, &tanstack) {
-                        (Some(export), Some(ctx)) => {
-                            ctx.evaluate(&target, export, &mut diagnostics)
-                        }
-                        _ => (None, false),
-                    },
-                };
+            let angular_reason =
+                angular::row_reason(via_rep, &angular, &target, *export, &v2_config);
+            let reason = angular_reason.or_else(|| {
+                framework::contract(
+                    &target,
+                    (*export)?,
+                    &v2_config,
+                    vitest == framework::Selection::Active,
+                    *commonjs,
+                    &tool_contract,
+                )
+            });
+            let (reason, tanstack_uncertain) = match reason {
+                Some(reason) => (Some(reason), false),
+                None => match (*export, &tanstack) {
+                    (Some(export), Some(ctx)) => ctx.evaluate(&target, export, &mut diagnostics),
+                    _ => (None, false),
+                },
+            };
             let reason = reason.or_else(|| router.as_ref()?.reason((*export)?));
             let uncertain = importers.is_empty()
                 && (reason == Some("react-router-unknown")

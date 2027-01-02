@@ -8,18 +8,35 @@ use crate::integration_tests::runner_config::{
     RunnerConfigSpec,
 };
 use crate::integration_tests::types::Framework;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 mod routes;
 mod tools;
+
+pub(super) type ToolContract = OnceLock<Option<&'static str>>;
+
+fn tool_contract_reason(
+    target: &Target,
+    config: &NoMistakesConfig,
+    tool_contract: &ToolContract,
+) -> Option<&'static str> {
+    *tool_contract.get_or_init(|| tools::contract(target, config))
+}
 
 pub(super) fn contract(
     target: &Target,
     export: &Export,
     config: &NoMistakesConfig,
     vitest_active: bool,
+    commonjs: bool,
+    tool_contract: &ToolContract,
 ) -> Option<&'static str> {
     if !next::is_default_value(export) {
+        if commonjs {
+            if let Some(reason) = tool_contract_reason(target, config, tool_contract) {
+                return Some(reason);
+            }
+        }
         return routes::contract(target, export);
     }
     if vitest_active {
@@ -27,7 +44,7 @@ pub(super) fn contract(
     }
     super::vite::vite_config(target, config)
         .then_some("vite-config")
-        .or_else(|| tools::contract(target, config))
+        .or_else(|| tool_contract_reason(target, config, tool_contract))
 }
 
 #[derive(PartialEq)]

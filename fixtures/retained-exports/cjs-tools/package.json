@@ -1,0 +1,1 @@
+{"scripts":{"test":"playwright test --config=playwright-rules.cjs","test:short":"playwright test -c playwright-short.cjs","lint":"commitlint -g commitlint-rules.cjs"},"devDependencies":{"@playwright/test":"1","@commitlint/cli":"21"}}

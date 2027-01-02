@@ -102,6 +102,7 @@ export type DeadExportReason =
   | "next-mdx-components"
   | "playwright-config"
   | "commitlint-config"
+  | "dependency-cruiser-config"
   | "react-router-route"
   | "react-router-root"
   | "react-router-server-entry"

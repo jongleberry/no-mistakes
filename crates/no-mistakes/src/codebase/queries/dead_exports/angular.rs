@@ -70,22 +70,12 @@ pub(super) fn row_reason(
     target: &Target,
     export: Option<&Export>,
     config: &crate::config::v2::schema::NoMistakesConfig,
-    vitest: &super::framework::Selection,
 ) -> Option<&'static str> {
     if via_replacement {
         return Some("angular-file-replacement");
     }
     let export = export?;
-    super::next::contract(target, export, config)
-        .or_else(|| server_contract(manifest, export))
-        .or_else(|| {
-            super::framework::contract(
-                target,
-                export,
-                config,
-                *vitest == super::framework::Selection::Active,
-            )
-        })
+    super::next::contract(target, export, config).or_else(|| server_contract(manifest, export))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

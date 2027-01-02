@@ -66,6 +66,9 @@ fn selected(target: &Target, cwd: &Path, words: &[Word]) -> Option<&'static str>
     let (reason, short) = match tool {
         "playwright" if args.next()? == "test" => ("playwright-config", "-c"),
         "commitlint" => ("commitlint-config", "-g"),
+        "depcruise" | "dependency-cruise" | "dependency-cruiser" => {
+            ("dependency-cruiser-config", "-c")
+        }
         _ => return None,
     };
     let mut explicit = None;
@@ -91,7 +94,7 @@ fn selected(target: &Target, cwd: &Path, words: &[Word]) -> Option<&'static str>
         }
     } else if tool == "playwright" {
         playwright(target, cwd)?
-    } else {
+    } else if tool == "commitlint" {
         let manifest = directory.join("package.json");
         if target.visible_files().contains(&manifest)
             && target
@@ -105,6 +108,8 @@ fn selected(target: &Target, cwd: &Path, words: &[Word]) -> Option<&'static str>
             .iter()
             .map(|name| directory.join(name))
             .find(|path| target.visible_files().contains(path))?
+    } else {
+        return None;
     };
     (selected == target.abs_file).then_some(reason)
 }

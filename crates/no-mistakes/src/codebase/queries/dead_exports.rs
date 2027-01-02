@@ -1,13 +1,13 @@
 use super::render::{render, resolve_format, to_json};
-use super::reverse::{direct_importer_paths, export_importer_paths, find_export_index};
+use super::reverse::{direct_importer_paths, export_importer_paths};
 use super::shared::{rel_str, resolve_target_with_config};
-use crate::codebase::ts_symbols::Export;
 use anyhow::{Context, Result};
 use is_terminal::IsTerminal;
 use std::{io, path::Path, process::ExitCode};
 
 mod angular;
 mod args;
+mod entries;
 mod extensions;
 mod framework;
 mod language;
@@ -64,34 +64,7 @@ fn compute_with_config(args: &DeadExportsArgs, config: Option<&Path>) -> Result<
     if let Some(ctx) = &storybook {
         ctx.apply_gaps(&mut diagnostics, &target.root);
     }
-    // Each entry pairs the display name with the matching export (when one
-    // exists), so default and `export *` rows are looked up correctly even when
-    // names are passed explicitly.
-    let cjs_start = symbols
-        .exports
-        .len()
-        .saturating_sub(symbols.commonjs_exports);
-    let entries: Vec<(String, Option<&Export>, bool)> = if args.names.is_empty() {
-        symbols
-            .exports
-            .iter()
-            .enumerate()
-            .filter(|(index, _)| !symbols.is_split_type(*index))
-            .map(|(index, export)| (export.name.clone(), Some(export), index >= cjs_start))
-            .collect()
-    } else {
-        args.names
-            .iter()
-            .map(|name| {
-                let index = find_export_index(&symbols, name);
-                (
-                    name.clone(),
-                    index.map(|index| &symbols.exports[index]),
-                    index.is_some_and(|index| index >= cjs_start),
-                )
-            })
-            .collect()
-    };
+    let entries = entries::collect(&symbols, &args.names);
     let tool_contract = std::sync::OnceLock::new();
     let extension = extensions::classify(&target, &analysis.catalog, &entries);
     let mut results: Vec<DeadResult> = entries

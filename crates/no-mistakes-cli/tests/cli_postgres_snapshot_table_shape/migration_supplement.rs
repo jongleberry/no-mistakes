@@ -86,8 +86,8 @@ fn postgres_table_shape_partial_columns_snapshot() {
     assert_eq!(source["advisories"].as_array().unwrap().len(), 12);
     assert_eq!(source["rules"].as_array().unwrap().len(), 2);
     let candidates = &report["candidates"]["report"];
-    assert_eq!(candidates["advisories"].as_array().unwrap().len(), 4);
-    assert_eq!(candidates["rules"].as_array().unwrap().len(), 3);
+    assert_eq!(candidates["advisories"].as_array().unwrap().len(), 7);
+    assert_eq!(candidates["rules"].as_array().unwrap().len(), 7);
     let strict = &report["strict"]["report"];
     assert_eq!(strict["rules"].as_array().unwrap().len(), 2);
     assert_eq!(strict["advisories"], serde_json::json!([]));

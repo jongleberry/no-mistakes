@@ -37,6 +37,8 @@ fn postgres_lock_reason_statement_above_check_json_snapshot() {
                     ("src/append-constant-bare.ts", 8, false),
                     ("src/append-constant-unread.ts", 6, false),
                     ("src/append-constant-unread.ts", 7, false),
+                    // The imported tagged constant is declared outside the function.
+                    ("src/append-constant-unread.ts", 19, false),
                     ("src/callback-body.ts", 8, false),
                     ("src/chain-comment-bare.ts", 7, false),
                     ("src/enclosing-function.ts", 7, false),

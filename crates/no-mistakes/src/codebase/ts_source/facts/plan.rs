@@ -1,6 +1,7 @@
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct TsFactPlan {
     pub module_bindings: bool,
+    pub vitest_mock_boundaries: bool,
     pub source_facts: bool,
     /// What each whole-module load reads, without the rest of `module_bindings`.
     pub module_reads: bool,
@@ -74,6 +75,7 @@ impl TsFactPlan {
     pub fn include(&mut self, other: Self) {
         self.source_facts |= other.source_facts;
         self.module_bindings |= other.module_bindings;
+        self.vitest_mock_boundaries |= other.vitest_mock_boundaries;
         self.module_reads |= other.module_reads;
         self.call_arguments |= other.call_arguments;
         self.call_eligibility |= other.call_eligibility;

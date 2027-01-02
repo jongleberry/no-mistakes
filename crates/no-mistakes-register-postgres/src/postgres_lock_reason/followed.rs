@@ -4,12 +4,13 @@
 //! advisory of its own, unless some of that SQL is judged nowhere.
 
 use super::options::CompiledOptions;
+use crate::CheckFileFactsPostgresExt as _;
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_core::codebase::ts_source::SourceStore;
 use no_mistakes_core::fx::{FxHashMap, FxHashSet};
 use no_mistakes_postgres_engine::lock_inventory::hands_off_to_followed_helper;
-use no_mistakes_postgres_rules::lock_reason::is_unresolved_call;
+use no_mistakes_postgres_rules::lock_reason::{is_unresolved_call, FragmentReasons};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -24,11 +25,14 @@ pub(super) struct FileCalls {
     pub(super) silent: Spans,
     /// Calls that keep an advisory but are not among the file's executor calls.
     /// Only the first helper call of a transaction is recorded there.
-    pub(super) unlisted: BTreeMap<(u32, u32), u32>,
+    pub(super) unlisted: BTreeMap<(u32, u32), (u32, String)>,
 }
 
 #[derive(Default)]
-pub(super) struct Followed<'a>(FxHashMap<&'a Path, FileCalls>);
+pub(super) struct Followed<'a> {
+    calls: FxHashMap<&'a Path, FileCalls>,
+    pub(super) fragments: FragmentReasons,
+}
 
 impl<'a> Followed<'a> {
     pub(super) fn collect(
@@ -40,11 +44,22 @@ impl<'a> Followed<'a> {
         if !options.scans_executors() {
             return Ok(Self::default());
         }
+        let mut followed = Self::default();
         let mut files = Vec::new();
         for &path in scanned {
             let parsed = facts.prepared().ts.get(path);
-            if parsed.is_some_and(|file| file.parse_error.is_none()) {
-                files.push((path, facts.embedded_sql(path, &options.embedded)?));
+            if let Some(file) = parsed.filter(|file| file.parse_error.is_none()) {
+                let embedded = facts.embedded_sql(path, &options.embedded)?;
+                if let Some(syntax) = &file.postgres().lock_reason_syntax {
+                    followed.fragments.record(
+                        path,
+                        sources,
+                        syntax,
+                        &embedded.source_comment_spans,
+                        &options.marker,
+                    );
+                }
+                files.push((path, embedded));
             }
         }
         // Calls the rule reports by itself, whatever leads to them.
@@ -73,7 +88,6 @@ impl<'a> Followed<'a> {
                 }
             }
         }
-        let mut followed = Self::default();
         for &(path, embedded) in &files {
             let helpers = &embedded.inventory_helpers;
             let mut kept = Spans::default();
@@ -93,7 +107,14 @@ impl<'a> Followed<'a> {
                 }
             }
             for helper in &embedded.inventory_helper_calls {
-                if judged_nowhere(options, sources, facts, scanned, helper) {
+                if judged_nowhere(
+                    options,
+                    sources,
+                    facts,
+                    scanned,
+                    helper,
+                    &followed.fragments,
+                ) {
                     kept.insert(helper.call.execution_range);
                 }
             }
@@ -111,15 +132,19 @@ impl<'a> Followed<'a> {
                     .collect(),
                 unlisted: kept
                     .difference(&listed)
-                    .map(|span| (*span, helpers.call_lines.get(span).copied().unwrap_or(1)))
+                    .map(|span| {
+                        let line = helpers.call_lines.get(span).copied().unwrap_or(1);
+                        let name = helpers.call_names.get(span).cloned().unwrap_or_default();
+                        (*span, (line, name))
+                    })
                     .collect(),
             };
-            followed.0.insert(path, calls);
+            followed.calls.insert(path, calls);
         }
         Ok(followed)
     }
 
     pub(super) fn in_file(&self, path: &Path) -> Option<&FileCalls> {
-        self.0.get(path)
+        self.calls.get(path)
     }
 }

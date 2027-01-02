@@ -12,6 +12,7 @@ pub struct PreparedResolveCheckResolution<'a> {
     pub explicit_tsconfig: Option<&'a std::path::Path>,
     pub session: &'a crate::codebase::analysis_session::AnalysisSession,
     pub workspace: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    pub generated_sources: &'a [crate::config::v2::schema::GeneratedSourceConfig],
 }
 
 /// Resolve checks for a file closure whose imports were already collected by
@@ -30,7 +31,10 @@ pub fn batch_report_from_prepared_facts(
         explicit_tsconfig,
         session,
         workspace,
+        generated_sources,
     } = resolution;
+    let declared_outputs =
+        crate::codebase::generated_sources::DeclaredOutputs::from_declarations(generated_sources);
     let mut files: Vec<_> = files
         .into_iter()
         .filter(|path| is_indexable(path))
@@ -104,6 +108,7 @@ pub fn batch_report_from_prepared_facts(
                 facts: file_facts,
                 sources: source_store,
                 ambient: &ambient,
+                declared_outputs: &declared_outputs,
             };
             let (mut rows, warnings) =
                 import_rows(importer, &resolver, workspace, resolution_visible);
@@ -116,6 +121,7 @@ pub fn batch_report_from_prepared_facts(
                 file,
                 root,
                 visible,
+                &declared_outputs,
                 |call| module_url_candidates(call, file, &resolver, workspace),
             ));
             Ok((

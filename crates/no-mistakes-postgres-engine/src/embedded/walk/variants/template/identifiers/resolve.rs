@@ -171,6 +171,7 @@ pub(super) fn record_failure(
     expr: &Expression<'_>,
     call: &mut EmbeddedSqlCall,
 ) {
+    call.note_input(expr, visitor.source);
     let target = match unwrap_ts_wrappers(expr) {
         Expression::ConditionalExpression(c) => match unwrap_ts_wrappers(&c.test) {
             Expression::BinaryExpression(b) => {

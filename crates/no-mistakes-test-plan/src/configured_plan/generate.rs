@@ -64,10 +64,7 @@ pub fn generate_configured_plan_with_prepared(
     let global_limit = limit_count(effective_limit.as_ref(), all_tests.len()).unwrap_or(all_tests.len());
     let all_test_set = cargo_view.as_ref()
         .map_or(all_test_set, |view| view.candidate_test_set.clone());
-    let (
-        native_dependency_candidates, native_semantic_seeds, lockfile_seed_result,
-        vitest_setup_fallback, selection,
-    ) = no_mistakes_core::perf_trace::trace("tests_plan.select", || -> Result<_> {
+        let (native_dependency_candidates, native_semantic_seeds, lockfile_seed_result, vitest_setup_fallback, selection) = no_mistakes_core::perf_trace::trace("tests_plan.select", || -> Result<_> {
         let changed_files = roots.as_ref();
         let test_filter = prepared.test_filter().clone();
         let coverage_hints = build_coverage_hints_from_prepared(prepared, config, framework, diff_files, &all_tests, graph);
@@ -99,7 +96,7 @@ pub fn generate_configured_plan_with_prepared(
         let native_dependency_candidates = native_dependency_candidates(
             framework,
             CandidateContext {
-                dotnet, reason_limit: usize::MAX,
+                dotnet, vitest_mocks: None, reason_limit: usize::MAX,
                 root, changed_files, graph, all_tests: &all_tests, support: &discovered_tests.support, all_test_set: &all_test_set,
                 test_filter: &test_filter, used: &HashSet::new(), hints: &coverage_hints,
             },
@@ -146,9 +143,11 @@ pub fn generate_configured_plan_with_prepared(
             framework, root, changed_files, deleted_files, projects: prepared.setup_projects(framework),
             discovered: discovered_tests, has_global_limit, all_test_count: all_tests.len(),
         });
+        let selection_changes = graph::selection_changes(prepared, graph, framework, changed_files);
+        let vitest_mocks = crate::configured_plan_candidates::vitest_mocks::VitestMockFilter::for_plan(framework, root, graph, discovered_tests, &selection_changes, deleted_files, prepared.setup_projects(framework).unwrap_or(&[]));
         let mut selection = select_configured_groups(GroupSelectionInputs {
-            dotnet, reason_limit: prepared.output.limit(),
-            framework, root, changed_files: &graph::selection_changes(prepared, graph, framework, changed_files), graph, all_tests: &all_tests,
+            dotnet, vitest_mocks: vitest_mocks.as_ref(), reason_limit: prepared.output.limit(),
+            framework, root, changed_files: &selection_changes, graph, all_tests: &all_tests,
             support: &discovered_tests.support, all_test_set: &all_test_set, test_filter: &test_filter,
             coverage_hints: &coverage_hints, groups: &groups, target_only_group_index,
             targeted_candidates: &targeted_candidates, deleted: &deleted,

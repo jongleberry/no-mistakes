@@ -15,6 +15,7 @@ impl GraphBuildPlan {
             native_call_traversal: None,
             jsx_renders: false,
             mock_boundaries: false,
+            vitest_mock_boundaries: false,
             effect_selectors: false,
             call_module_lookup: false,
             value_import_selectors: false,

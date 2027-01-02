@@ -64,6 +64,7 @@ impl GraphBuildPlan {
         self.native_calls |= other.native_calls;
         self.native_call_traversal = merge_native_traversal(left_traversal, right_traversal);
         self.mock_boundaries |= other.mock_boundaries;
+        self.vitest_mock_boundaries |= other.vitest_mock_boundaries;
         self.effect_selectors |= other.effect_selectors;
         self.call_module_lookup |= other.call_module_lookup;
         self.value_import_selectors |= other.value_import_selectors;

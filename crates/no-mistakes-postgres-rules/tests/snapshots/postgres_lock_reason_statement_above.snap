@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "statement-above": {
@@ -9,17 +9,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/append-constant-unread.ts",
           "line": 13,
-          "message": "src/append-constant-unread.ts:13: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/append-constant-unread.ts:13: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `statement`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "export const inBuilder = (id: string) => query(statement(id))",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/append-constant-unread.ts",
-          "line": 19,
-          "message": "src/append-constant-unread.ts:19: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return query(built)",
           "target": "unanalyzable"
         }
       ],
@@ -42,6 +34,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/append-constant-bare.ts:8: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
           "rule": "postgres-lock-reason",
           "sourceLine": "const lock = sql` FOR UPDATE`",
+          "target": "for-update"
+        },
+        {
+          "file": "src/append-constant-unread.ts",
+          "line": 19,
+          "message": "src/append-constant-unread.ts:19: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(built)",
           "target": "for-update"
         },
         {

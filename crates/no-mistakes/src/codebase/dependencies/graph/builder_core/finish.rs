@@ -156,10 +156,16 @@
             backend_route_files: collect_backend_route_files(&edge_inputs, &session),
             angular,
             root_mock_boundaries: fx_map(),
+            vitest_mock_plan: Default::default(),
         };
-        if plan.mock_boundaries {
+        if plan.mock_boundaries || plan.vitest_mock_boundaries {
             let mock_resolver = WorkspaceFallbackResolver::new(&resolver, workspace, graph_files);
-            graph.project_root_mocks(&edge_inputs, facts, &mock_resolver);
+            if plan.mock_boundaries {
+                graph.project_root_mocks(&edge_inputs, facts, &mock_resolver);
+            }
+            if plan.vitest_mock_boundaries {
+                graph.project_vitest_mock_plan(&edge_inputs, facts, &mock_resolver);
+            }
         }
         if plan.assertion_owners {
             let applications = config_options.map(|options| options.assertion_owners.as_slice()).unwrap_or(&[]);

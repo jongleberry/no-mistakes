@@ -138,6 +138,7 @@ fn graph_helpers_require_facts_and_playwright_snapshots() {
             imports: true,
             ..GraphBuildPlan::default()
         },
+        None,
         &[],
         None,
     )

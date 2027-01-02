@@ -116,6 +116,12 @@ pub(crate) fn argument_call(
             .map(|argument| variants::argument(visitor, argument, recovered.kind))
             .unwrap_or_default();
     }
+    // Dynamic alternatives can still lose their proof during projection.
+    if recovered.kind == EmbeddedSqlKind::Dynamic {
+        if let Some(argument) = argument {
+            visitor.describe_input(&mut recovered, argument);
+        }
+    }
     if recovered.sql_text.is_none() && recovered.variants.is_empty() {
         if let Some(hole) = argument.and_then(|arg| bound_return::site(visitor, arg)) {
             recovered.sql_text = Some(hole);

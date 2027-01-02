@@ -47,7 +47,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/added-open.mts",
           "line": 13,
-          "message": "src/added-open.mts:13: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/added-open.mts:13: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `where`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets ${where}`)",
           "target": "unanalyzable"
@@ -63,7 +63,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/added-open.mts",
           "line": 17,
-          "message": "src/added-open.mts:17: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/added-open.mts:17: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `mine`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets LIMIT ${mine ? SIZE * EXTRA : SIZE}`)",
           "target": "unanalyzable"
@@ -95,7 +95,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/added-open.mts",
           "line": 8,
-          "message": "src/added-open.mts:8: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/added-open.mts:8: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `all`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets LIMIT ${all ? SIZE + EXTRA : SIZE}`)",
           "target": "unanalyzable"
@@ -111,7 +111,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/exits-open.mts",
           "line": 12,
-          "message": "src/exits-open.mts:12: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/exits-open.mts:12: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `text`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(text)",
           "target": "unanalyzable"
@@ -127,7 +127,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/exits-open.mts",
           "line": 28,
-          "message": "src/exits-open.mts:28: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/exits-open.mts:28: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `text`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(text)",
           "target": "unanalyzable"
@@ -143,7 +143,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/exits-open.mts",
           "line": 40,
-          "message": "src/exits-open.mts:40: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/exits-open.mts:40: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `text`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(text)",
           "target": "unanalyzable"
@@ -159,7 +159,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/exits-open.mts",
           "line": 52,
-          "message": "src/exits-open.mts:52: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/exits-open.mts:52: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `text`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(text, [name])",
           "target": "unanalyzable"
@@ -303,7 +303,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 100,
-          "message": "src/lists-open.mts:100: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:100: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(separator)}`)",
           "target": "unanalyzable"
@@ -319,7 +319,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 105,
-          "message": "src/lists-open.mts:105: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:105: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `columns.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT ${columns.join()} FROM widgets`)",
           "target": "unanalyzable"
@@ -335,7 +335,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 109,
-          "message": "src/lists-open.mts:109: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:109: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `sharedFilters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${sharedFilters.join(' AND ')}`)",
           "target": "unanalyzable"
@@ -351,7 +351,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 120,
-          "message": "src/lists-open.mts:120: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:120: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [mine])",
           "target": "unanalyzable"
@@ -367,7 +367,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 126,
-          "message": "src/lists-open.mts:126: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:126: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
           "target": "unanalyzable"
@@ -383,7 +383,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 13,
-          "message": "src/lists-open.mts:13: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:13: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
           "target": "unanalyzable"
@@ -399,7 +399,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 23,
-          "message": "src/lists-open.mts:23: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:23: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
           "target": "unanalyzable"
@@ -415,7 +415,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 30,
-          "message": "src/lists-open.mts:30: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:30: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
           "target": "unanalyzable"
@@ -431,7 +431,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 35,
-          "message": "src/lists-open.mts:35: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:35: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "run(() => read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`))",
           "target": "unanalyzable"
@@ -447,7 +447,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 41,
-          "message": "src/lists-open.mts:41: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:41: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
           "target": "unanalyzable"
@@ -463,7 +463,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 47,
-          "message": "src/lists-open.mts:47: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:47: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
           "target": "unanalyzable"
@@ -479,7 +479,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 53,
-          "message": "src/lists-open.mts:53: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:53: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
           "target": "unanalyzable"
@@ -495,7 +495,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 58,
-          "message": "src/lists-open.mts:58: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:58: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
           "target": "unanalyzable"
@@ -511,7 +511,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 64,
-          "message": "src/lists-open.mts:64: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:64: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' ')}`, [mine])",
           "target": "unanalyzable"
@@ -527,7 +527,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 7,
-          "message": "src/lists-open.mts:7: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:7: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, names)",
           "target": "unanalyzable"
@@ -543,7 +543,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 70,
-          "message": "src/lists-open.mts:70: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:70: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
           "target": "unanalyzable"
@@ -559,7 +559,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 76,
-          "message": "src/lists-open.mts:76: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:76: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
           "target": "unanalyzable"
@@ -575,7 +575,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 82,
-          "message": "src/lists-open.mts:82: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:82: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [mine])",
           "target": "unanalyzable"
@@ -591,7 +591,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 87,
-          "message": "src/lists-open.mts:87: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:87: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `filters.push`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(",
           "target": "unanalyzable"
@@ -607,7 +607,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 94,
-          "message": "src/lists-open.mts:94: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:94: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "if (any) return await read(`SELECT id FROM widgets WHERE ${filters.join(' OR ')}`)",
           "target": "unanalyzable"
@@ -623,7 +623,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/lists-open.mts",
           "line": 95,
-          "message": "src/lists-open.mts:95: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:95: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
           "target": "unanalyzable"
@@ -639,7 +639,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 13,
-          "message": "src/numbers-open.mts:13: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/numbers-open.mts:13: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `position`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${position}`, [name])",
           "target": "unanalyzable"
@@ -671,7 +671,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 22,
-          "message": "src/numbers-open.mts:22: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/numbers-open.mts:22: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `queue.push`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${queue.push(name)}`, [name])",
           "target": "unanalyzable"
@@ -687,7 +687,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 26,
-          "message": "src/numbers-open.mts:26: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/numbers-open.mts:26: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `queue.length`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${queue.length}`, [name])",
           "target": "unanalyzable"
@@ -703,7 +703,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 30,
-          "message": "src/numbers-open.mts:30: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/numbers-open.mts:30: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `values.push`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.push(name)}`, values)",
           "target": "unanalyzable"
@@ -719,7 +719,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 34,
-          "message": "src/numbers-open.mts:34: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/numbers-open.mts:34: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `cursor.values.length`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${cursor.values.length}`, cursor.values)",
           "target": "unanalyzable"
@@ -735,7 +735,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 38,
-          "message": "src/numbers-open.mts:38: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/numbers-open.mts:38: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `values?.length`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values?.length}`, [name])",
           "target": "unanalyzable"
@@ -783,7 +783,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 50,
-          "message": "src/numbers-open.mts:50: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/numbers-open.mts:50: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `values.length`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.length}${suffix}`, values)",
           "target": "unanalyzable"
@@ -799,7 +799,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 54,
-          "message": "src/numbers-open.mts:54: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/numbers-open.mts:54: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `values.length`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.length}0`, values)",
           "target": "unanalyzable"
@@ -815,7 +815,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 58,
-          "message": "src/numbers-open.mts:58: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/numbers-open.mts:58: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `shards.length`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets_$${shards.length}`)",
           "target": "unanalyzable"
@@ -831,7 +831,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 62,
-          "message": "src/numbers-open.mts:62: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/numbers-open.mts:62: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `values.length`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = '$${values.length}'`)",
           "target": "unanalyzable"
@@ -847,7 +847,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/numbers-open.mts",
           "line": 9,
-          "message": "src/numbers-open.mts:9: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/numbers-open.mts:9: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `name`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${name}`)",
           "target": "unanalyzable"
@@ -3516,7 +3516,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "helpers/callers.mts",
           "line": 42,
-          "message": "helpers/callers.mts:42: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "helpers/callers.mts:42: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `claimUntyped`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await claimUntyped(mine, query)",
           "target": "unanalyzable"
@@ -3524,7 +3524,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "helpers/callers.mts",
           "line": 47,
-          "message": "helpers/callers.mts:47: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "helpers/callers.mts:47: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `maybeEmptyUntyped`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await maybeEmptyUntyped(mine, query)",
           "target": "unanalyzable"

@@ -130,7 +130,8 @@ fn overlapping_file_inventories_emit_one_edge_for_an_unmarked_output() {
     let files = GraphFiles::from_files(vec![input.clone(), output.clone()]);
     let interner = PathInterner::new();
 
-    let edges = collect_generated_source_edges(&root, &config.generated_sources, &files, &interner);
+    let edges =
+        collect_generated_source_edges(&root, &config.generated_sources, &files, None, &interner);
 
     assert_eq!(
         edges,

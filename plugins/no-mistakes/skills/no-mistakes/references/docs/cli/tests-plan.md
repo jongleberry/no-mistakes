@@ -36,6 +36,19 @@ requested and configured runners. Configure the missing `tests.<runner>`
 section (`tests.rust` for Cargo) or rerun with a configured runner. Paths and commands output print the
 warning to stderr because those formats have no warning field.
 
+For `playwright-project-missing` in `warnings`, a selected command targets an
+explicit `tests.playwright.projects.<name>` mapping that is provably absent
+from the target's own statically read Playwright runner config — or from every
+statically read Playwright runner config when the target names none (including
+a fully read config with no `projects` key). The command is kept unchanged.
+Declare the project in the runner config, or remove or rename the mapping.
+Partial or dynamic project lists (spreads, function calls, environment
+conditions, or opaque names) and unread configs among the checked config(s)
+emit no warning. The warning is advisory (printed on `stderr` for `--format
+commands` and `--format paths`), never triggers full-suite fallback, never
+marks coverage incomplete, never fails `--unresolved-config error`, and never
+changes the exit code.
+
 Run `git sparse-checkout disable` to restore the full tree. For paths marked
 manually, inspect `git ls-files -t` for `S` entries. For each absent path,
 run `git update-index --no-skip-worktree -- <path>` and `git restore -- <path>`.

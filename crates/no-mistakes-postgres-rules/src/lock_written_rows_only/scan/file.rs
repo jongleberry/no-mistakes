@@ -56,7 +56,12 @@ pub fn evaluate<'a>(
             });
         let Some(versions) = versions.filter(|_| !recovery_gap) else {
             if !call.helper_definition {
-                output.unresolved_sql_recovery(&site, recovery_gap);
+                let span = embedded
+                    .call_spans
+                    .get(index)
+                    .copied()
+                    .unwrap_or(call.execution_range);
+                output.unresolved_sql_recovery(&site, span, recovery_gap);
             }
             continue;
         };

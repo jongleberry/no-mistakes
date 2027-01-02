@@ -1,5 +1,4 @@
-#[path = "../../../no-mistakes-cli/tests/common/allow_shrink_repo.rs"]
-mod allow_shrink_repo;
+use crate::allow_shrink_repo;
 
 use super::{
     is_partial_clone, parse_partial_clone_config, warn_if_partial_clone, PARTIAL_CLONE_STDERR_NOTE,

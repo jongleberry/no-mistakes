@@ -36,6 +36,9 @@ pub mod workspace_glob;
 pub use regex_syntax;
 
 #[cfg(test)]
+#[path = "../../no-mistakes-cli/tests/common/allow_shrink_repo.rs"]
+mod allow_shrink_repo;
+#[cfg(test)]
 mod postgres_unanalyzable_schema_tests;
 #[cfg(test)]
 mod text_tests;

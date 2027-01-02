@@ -65,3 +65,37 @@ export async function parenThenOptionalMember(page: any, a?: { b?: { url?: strin
   const url = (a?.b)?.url ?? '/home';
   await page.goto(url);
 }
+
+export async function parenNonNullThenMember(page: any, a?: { b?: { c?: string } }) {
+  const label = (a?.b)!.c ?? 'Submit';
+  await page.getByText(label).click();
+}
+
+export async function parenNonNullThenMemberInChain(page: any, a?: { b?: { c?: { d?: string } } }) {
+  const label = (a?.b)!.c?.d ?? 'Submit';
+  await page.getByText(label).click();
+}
+
+export async function nonNullMemberInChain(page: any, a?: { b?: { url?: string } }) {
+  const url = a?.b!.url ?? '/home';
+  await page.goto(url);
+}
+
+export async function nonNullComputedInChain(
+  page: any,
+  a?: Record<string, { url?: string }>,
+  key = 'b',
+) {
+  const url = a?.[key]!.url ?? '/home';
+  await page.goto(url);
+}
+
+export async function nonNullBeforeOptionalMember(page: any, a?: { b?: { url?: string } }) {
+  const url = a?.b!?.url ?? '/home';
+  await page.goto(url);
+}
+
+export async function nonNullTrailingChain(page: any, a?: { b?: string }) {
+  const url = a?.b! ?? '/home';
+  await page.goto(url);
+}

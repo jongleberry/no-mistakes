@@ -71,10 +71,12 @@ impl Syntax<'_, '_> {
                 raw_hops.push(RawHop::computed_hop(m));
                 &m.object
             }
+            ChainElement::TSNonNullExpression(e) => &e.expression,
             _ => return None,
         };
         loop {
             match cur {
+                Expression::TSNonNullExpression(e) => cur = &e.expression,
                 Expression::StaticMemberExpression(m) => {
                     raw_hops.push(RawHop::static_hop(m));
                     cur = &m.object;

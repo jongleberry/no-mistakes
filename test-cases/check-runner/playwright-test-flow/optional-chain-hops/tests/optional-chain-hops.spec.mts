@@ -4,6 +4,12 @@ import {
   computedBeforeOptional,
   memberBeforeOptional,
   memberBeforeOptionalComputed,
+  nonNullBeforeOptionalMember,
+  nonNullComputedInChain,
+  nonNullMemberInChain,
+  nonNullTrailingChain,
+  parenNonNullThenMember,
+  parenNonNullThenMemberInChain,
   parenThenComputed,
   parenThenComputedInChain,
   parenThenMember,
@@ -103,4 +109,54 @@ test('clean: parenthesized chain followed by optional member', async ({ page }) 
 
 test('clean: member before optional on present object', async ({ page }) => {
   await memberBeforeOptional(page, { nested: { label: 'Go' } });
+});
+
+test('crash: parenthesized chain with non-null followed by member', async ({ page }) => {
+  await parenNonNullThenMember(page);
+});
+
+test('crash: parenthesized chain with non-null followed by member inside chain', async ({ page }) => {
+  await parenNonNullThenMemberInChain(page);
+});
+
+test('crash: non-null between optional and member on defined empty object', async ({ page }) => {
+  await nonNullMemberInChain(page, {});
+  await expect(page.locator('main')).toBeVisible();
+  await page.locator('button').click();
+});
+
+test('clean: non-null between optional and member stops early when base omitted', async ({ page }) => {
+  await nonNullMemberInChain(page);
+  await expect(page.locator('main')).toBeVisible();
+  await page.locator('button').click();
+});
+
+test('clean: non-null between optional and member on present object', async ({ page }) => {
+  await nonNullMemberInChain(page, { b: { url: '/home' } });
+  await expect(page.locator('main')).toBeVisible();
+  await page.locator('button').click();
+});
+
+test('clean: non-null after optional computed stops early when base omitted', async ({ page }) => {
+  await nonNullComputedInChain(page);
+  await expect(page.locator('main')).toBeVisible();
+  await page.locator('button').click();
+});
+
+test('clean: non-null before optional member when omitted', async ({ page }) => {
+  await nonNullBeforeOptionalMember(page);
+  await expect(page.locator('main')).toBeVisible();
+  await page.locator('button').click();
+});
+
+test('clean: non-null before optional member on empty object', async ({ page }) => {
+  await nonNullBeforeOptionalMember(page, {});
+  await expect(page.locator('main')).toBeVisible();
+  await page.locator('button').click();
+});
+
+test('clean: trailing non-null on optional chain when omitted', async ({ page }) => {
+  await nonNullTrailingChain(page);
+  await expect(page.locator('main')).toBeVisible();
+  await page.locator('button').click();
 });

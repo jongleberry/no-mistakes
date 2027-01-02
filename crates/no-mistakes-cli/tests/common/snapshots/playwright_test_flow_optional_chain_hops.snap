@@ -11,47 +11,62 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "tests/optional-chain-hops.spec.mts",
-          "message": "test on line 16: could not resolve a member of an absent value at the statement on line 17, in the call to `memberBeforeOptional`"
+          "message": "test on line 114: could not resolve a member of an absent value at the statement on line 115, in the call to `parenNonNullThenMember`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "tests/optional-chain-hops.spec.mts",
-          "message": "test on line 20: could not resolve a computed member expression at the statement on line 21, in the call to `computedBeforeOptional`"
+          "message": "test on line 118: could not resolve a member of an absent value at the statement on line 119, in the call to `parenNonNullThenMemberInChain`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "tests/optional-chain-hops.spec.mts",
-          "message": "test on line 24: could not resolve a member of an absent value at the statement on line 25, in the call to `memberBeforeOptionalComputed`"
+          "message": "test on line 122: could not resolve a member of an absent value at the statement on line 123, in the call to `nonNullMemberInChain`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "tests/optional-chain-hops.spec.mts",
-          "message": "test on line 28: could not resolve a member of an absent value at the statement on line 29, in the call to `parenThenMember`"
+          "message": "test on line 22: could not resolve a member of an absent value at the statement on line 23, in the call to `memberBeforeOptional`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "tests/optional-chain-hops.spec.mts",
-          "message": "test on line 32: could not resolve a member of an absent value at the statement on line 33, in the call to `parenThenMemberInChain`"
+          "message": "test on line 26: could not resolve a computed member expression at the statement on line 27, in the call to `computedBeforeOptional`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "tests/optional-chain-hops.spec.mts",
-          "message": "test on line 36: could not resolve a computed member expression at the statement on line 37, in the call to `parenThenComputed`"
+          "message": "test on line 30: could not resolve a member of an absent value at the statement on line 31, in the call to `memberBeforeOptionalComputed`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "tests/optional-chain-hops.spec.mts",
-          "message": "test on line 40: could not resolve a computed member expression at the statement on line 41, in the call to `parenThenComputedInChain`"
+          "message": "test on line 34: could not resolve a member of an absent value at the statement on line 35, in the call to `parenThenMember`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "tests/optional-chain-hops.spec.mts",
-          "message": "test on line 44: could not resolve a member of an absent value at the statement on line 45, in the call to `shortCircuitMember`"
+          "message": "test on line 38: could not resolve a member of an absent value at the statement on line 39, in the call to `parenThenMemberInChain`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "tests/optional-chain-hops.spec.mts",
-          "message": "test on line 50: could not resolve a member of an absent value at the statement on line 51, in the call to `shortCircuitComputed`"
+          "message": "test on line 42: could not resolve a computed member expression at the statement on line 43, in the call to `parenThenComputed`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/optional-chain-hops.spec.mts",
+          "message": "test on line 46: could not resolve a computed member expression at the statement on line 47, in the call to `parenThenComputedInChain`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/optional-chain-hops.spec.mts",
+          "message": "test on line 50: could not resolve a member of an absent value at the statement on line 51, in the call to `shortCircuitMember`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/optional-chain-hops.spec.mts",
+          "message": "test on line 56: could not resolve a member of an absent value at the statement on line 57, in the call to `shortCircuitComputed`"
         }
       ],
       "integration": [],

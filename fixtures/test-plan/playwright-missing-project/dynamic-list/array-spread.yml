@@ -1,0 +1,6 @@
+tests:
+  playwright:
+    configs: array-spread.config.ts
+    projects:
+      obsolete:
+        include: ['spec/**/*.spec.ts']

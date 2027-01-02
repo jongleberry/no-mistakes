@@ -20,8 +20,11 @@ pub(in crate::integration_tests) use jest_gaps::{
 };
 pub(in crate::integration_tests) use linked_roots::linked_visible_files;
 pub(crate) use linked_roots::{take_linked_roots, LinkedDiscoveryRoot};
-pub(in crate::integration_tests) use playwright_projects::record_unresolved_projects;
-pub(crate) use playwright_projects::take_unresolved_projects;
+pub use playwright_projects::PlaywrightConfigProjects;
+pub(in crate::integration_tests) use playwright_projects::{
+    record_playwright_config_projects, record_unresolved_projects,
+};
+pub(crate) use playwright_projects::{take_playwright_config_projects, take_unresolved_projects};
 pub use vitest_json::VitestPlanGaps;
 pub(in crate::integration_tests) use vitest_json::{
     record_plain_config, record_storybook_project, record_unresolved_vitest_projects,
@@ -32,6 +35,7 @@ pub(crate) use vitest_json::{take_vitest_plan_gaps, with_unresolved_vitest_proje
 struct RequestCache {
     plain_configs: HashSet<PathBuf>,
     unresolved_projects: BTreeMap<PathBuf, UnresolvedPlaywrightProject>,
+    playwright_config_projects: BTreeMap<PathBuf, PlaywrightConfigProjects>,
     linked_roots: Vec<LinkedDiscoveryRoot>,
     jest_gaps: BTreeMap<(PathBuf, JestGap), u32>,
     unresolved_vitest_projects: BTreeMap<PathBuf, u32>,
@@ -55,6 +59,7 @@ impl RequestCache {
             plain_configs: HashSet::new(),
             programs: crate::ast::current_request_parse_cache().unwrap_or_default(),
             unresolved_projects: BTreeMap::new(),
+            playwright_config_projects: BTreeMap::new(),
             linked_roots: Vec::new(),
             jest_gaps: BTreeMap::new(),
             unresolved_vitest_projects: BTreeMap::new(),

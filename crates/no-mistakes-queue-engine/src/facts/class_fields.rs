@@ -45,6 +45,8 @@ pub(crate) struct Members {
     pub sources: HashMap<u32, Vec<String>>,
     /// Shared import tables retain erased bindings for type-aware analyses.
     pub type_only_imports: HashSet<String>,
+    /// Job-state checks also use type annotations, but a wrapper needs a runtime value.
+    pub runtime_queue_package: bool,
     pub queue_factory_or_require: bool,
     pub unknown_commonjs: bool,
     pub flow_calls: HashMap<u32, Vec<super::ProducerSite>>,

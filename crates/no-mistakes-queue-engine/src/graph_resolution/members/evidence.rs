@@ -2,7 +2,7 @@ use super::{imported_origin, FileFacts, HashMap, ImportResolverFacade, Path, Pat
 use no_mistakes_ts_analysis::ts_resolver::has_explicit_non_source_extension;
 
 fn evidence(file: &FileFacts) -> bool {
-    file.has_queue_package_import
+    file.class_fields.members.runtime_queue_package
         || file.class_fields.members.queue_factory_or_require
         || !file.queue_bindings.is_empty()
         || !file.queue_exports.is_empty()

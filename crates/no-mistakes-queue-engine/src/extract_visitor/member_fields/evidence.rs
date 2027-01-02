@@ -22,7 +22,7 @@ impl QueueVisitor<'_> {
     // Follow just the values that can supply the receiver. In particular,
     // an unrelated import in the same file is not evidence for a DOM call.
     fn owner_imports(&self, base: &Expression<'_>) -> Vec<String> {
-        if self.facts.has_queue_package_import
+        if self.facts.class_fields.members.runtime_queue_package
             || self.queue_require
             || (self.facts.imports.is_empty() && self.namespace_imports.is_empty())
         {

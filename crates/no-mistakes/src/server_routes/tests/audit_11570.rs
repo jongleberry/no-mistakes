@@ -121,18 +121,43 @@ fn navigation_links_stay_narrow_when_page_matches_certainly() {
 
     let api_deps = dependents_of(&graph, &root, "api/plain.ts");
     assert!(!api_deps.iter().any(|p| p == "web/components/card.tsx"));
-    assert!(!api_deps.iter().any(|p| p == "web/components/guide-card.tsx"));
-    assert!(api_deps.iter().any(|p| p == "src/fetch-article.ts"));
-    assert!(api_deps.iter().any(|p| p == "web/components/explicit-md-link.tsx"));
-    assert!(api_deps.iter().any(|p| p == "web/components/orphan-link.tsx"));
-    assert!(api_deps.iter().any(|p| p == "web/components/tutorial-link.tsx"));
-    assert!(dependents_of(&graph, &root, "web/app/article/[id]/page.tsx")
+    assert!(!api_deps
         .iter()
-        .any(|p| p == "web/components/card.tsx"));
+        .any(|p| p == "web/components/guide-card.tsx"));
+    assert!(!api_deps
+        .iter()
+        .any(|p| p == "web/components/user-nav-item.ts"));
+    assert!(!api_deps.iter().any(|p| p == "web/components/user-link.tsx"));
+    assert!(api_deps.iter().any(|p| p == "src/fetch-article.ts"));
+    assert!(api_deps
+        .iter()
+        .any(|p| p == "web/components/explicit-md-link.tsx"));
+    assert!(api_deps
+        .iter()
+        .any(|p| p == "web/components/orphan-link.tsx"));
+    assert!(api_deps
+        .iter()
+        .any(|p| p == "web/components/tutorial-link.tsx"));
+    assert!(
+        dependents_of(&graph, &root, "web/app/article/[id]/page.tsx")
+            .iter()
+            .any(|p| p == "web/components/card.tsx")
+    );
+    let user_deps = dependents_of(&graph, &root, "web/app/user/[id]/page.tsx");
+    assert!(user_deps
+        .iter()
+        .any(|p| p == "web/components/user-nav-item.ts"));
+    assert!(user_deps
+        .iter()
+        .any(|p| p == "web/components/user-link.tsx"));
 
     let callers = client_edges_from(&report);
     assert!(!callers.iter().any(|p| p == "web/components/card.tsx"));
     assert!(!callers.iter().any(|p| p == "web/components/guide-card.tsx"));
+    assert!(!callers
+        .iter()
+        .any(|p| p == "web/components/user-nav-item.ts"));
+    assert!(!callers.iter().any(|p| p == "web/components/user-link.tsx"));
     let edge_uncertain = |from: &str, to: &str| {
         report
             .edges
@@ -140,23 +165,42 @@ fn navigation_links_stay_narrow_when_page_matches_certainly() {
             .find(|e| e.kind == EdgeKind::ClientCall && e.from == from && e.to == to)
             .map(|e| e.uncertain)
     };
-    assert_eq!(edge_uncertain("web/components/explicit-md-link.tsx", "/article/*"), Some(false));
-    assert_eq!(edge_uncertain("web/components/orphan-link.tsx", "/orphan/*"), Some(true));
-    assert_eq!(edge_uncertain("web/components/tutorial-link.tsx", "/tutorial/*"), Some(true));
-    assert_eq!(edge_uncertain("src/fetch-article.ts", "/article/*"), Some(true));
+    assert_eq!(
+        edge_uncertain("web/components/explicit-md-link.tsx", "/article/*"),
+        Some(false)
+    );
+    assert_eq!(
+        edge_uncertain("web/components/orphan-link.tsx", "/orphan/*"),
+        Some(true)
+    );
+    assert_eq!(
+        edge_uncertain("web/components/tutorial-link.tsx", "/tutorial/*"),
+        Some(true)
+    );
+    assert_eq!(
+        edge_uncertain("src/fetch-article.ts", "/article/*"),
+        Some(true)
+    );
 
     let fr_root = crate::codebase::ts_resolver::normalize_path(&nav_fixture(
         "navigation-page-vs-suffixed-route-frontend-root",
     ));
     let fr_tsconfig = load_tsconfig(&fr_root.join("tsconfig.json")).unwrap();
-    let fr_graph = DepGraph::build_with_plan(&fr_root, &fr_tsconfig, GraphBuildPlan::all()).unwrap();
+    let fr_graph =
+        DepGraph::build_with_plan(&fr_root, &fr_tsconfig, GraphBuildPlan::all()).unwrap();
     let fr_report = analyze_project(&fr_root, None, &[]).unwrap();
     let fr_deps = dependents_of(&fr_graph, &fr_root, "api/plain.ts");
     assert!(!fr_deps.iter().any(|p| p == "web/components/card.tsx"));
     assert!(fr_deps.iter().any(|p| p == "src/fetch-article.ts"));
-    assert!(dependents_of(&fr_graph, &fr_root, "web/app/article/[id]/page.tsx")
+    assert!(
+        dependents_of(&fr_graph, &fr_root, "web/app/article/[id]/page.tsx")
+            .iter()
+            .any(|p| p == "web/components/card.tsx")
+    );
+    assert!(!client_edges_from(&fr_report)
         .iter()
         .any(|p| p == "web/components/card.tsx"));
-    assert!(!client_edges_from(&fr_report).iter().any(|p| p == "web/components/card.tsx"));
-    assert!(client_edges_from(&fr_report).iter().any(|p| p == "src/fetch-article.ts"));
+    assert!(client_edges_from(&fr_report)
+        .iter()
+        .any(|p| p == "src/fetch-article.ts"));
 }

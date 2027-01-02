@@ -218,8 +218,12 @@ fn route_affix_navigation_stays_narrow_while_requests_stay_wide() {
         ]
     );
     assert_eq!(
-        planned_in(root, "web/app/guide/[id]/page.tsx"),
+        planned_in(root.clone(), "web/app/guide/[id]/page.tsx"),
         ["src/guide-card.test.ts"]
+    );
+    assert_eq!(
+        planned_in(root, "web/app/user/[id]/page.tsx"),
+        ["src/user-link.test.ts", "src/user-nav-item.test.ts"]
     );
 
     let fr_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))

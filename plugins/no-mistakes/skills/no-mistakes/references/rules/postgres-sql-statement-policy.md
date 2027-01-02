@@ -158,6 +158,8 @@ or expose the executor through an explicitly typed binding.
 Keep the declaration files for re-exported types available. The reader can
 follow a named re-export to its defining dependency and an explicit ambient
 namespace alias to the imported type. A same-named sibling does not count.
+Built-in `Disposable` and `AsyncDisposable` parents or intersection members do
+not invalidate a proven method unless locally shadowed.
 The reader abstains on an undeclared method, an
 unawaited promise, a generic method, and a name bound more than once in the
 file. A type named in `executorTypeNames` that a first-party workspace

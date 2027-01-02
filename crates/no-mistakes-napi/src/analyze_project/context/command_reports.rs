@@ -141,7 +141,7 @@ fn run_command_report(
         "exportsOf" => napi_raw(crate::queries::exports_of_json_impl_with_config(json, config)),
         "deadExports" => napi_raw(crate::queries::dead_exports_json_impl_with_config(json, config)),
         "callSites" => napi_raw(crate::queries::call_sites_json_impl(json)),
-        "resolveCheck" => napi_raw(crate::queries::resolve_check_json_impl(json)),
+        "resolveCheck" => napi_raw(crate::queries::resolve_check_json_impl_with_config(json, config)),
         "fetches" => napi_raw(crate::fetches_json_impl(json)),
         "dataPw" => napi_raw(crate::data_pw_json_impl(json)),
         "registryExtension" => napi_raw(crate::registry_extension_json_impl(json)),

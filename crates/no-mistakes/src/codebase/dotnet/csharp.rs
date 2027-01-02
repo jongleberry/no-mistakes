@@ -1,9 +1,7 @@
 use crate::codebase::lang_frontends::declaration_lines::unzip_declaration_records;
-use regex::Regex;
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
 
+use super::csharp_text_refs::{extract_methods, extract_references};
 use super::{
     csharp_attributes::collect_attribute_flags_from_tree,
     csharp_declarations::{extract_csharp_declarations, mask_ranges_in_source, parse_csharp_tree},
@@ -19,6 +17,7 @@ pub(crate) fn parse_csharp_file_with_sources(
     sources: Option<&crate::codebase::ts_source::SourceStore>,
     include_invocations: super::InvocationDemand<'_>,
     include_exports: bool,
+    include_member_refs: bool,
 ) -> Option<DotnetFileFacts> {
     use crate::codebase::lang_frontends::source_text::{read_or_record, SourceLanguage};
     let source = match sources {
@@ -27,10 +26,17 @@ pub(crate) fn parse_csharp_file_with_sources(
         // ast-grep-ignore: no-discarded-source-read
         None => crate::codebase::ts_source::SourceStore::read_any_encoding(None, path).ok()?,
     };
-    let tree = parse_csharp_tree(&source);
+    let tree = crate::perf_trace::trace("dotnet.parse", || parse_csharp_tree(&source));
     let ns_facts = csharp_namespaces::extract(&tree, &source);
     let code_mask = crate::codebase::rules::csharp_code_mask(&source);
-    let mut csharp_decls = extract_csharp_declarations(&tree, &source);
+    let mut member_scan = Vec::new();
+    let mut csharp_decls = crate::perf_trace::trace("dotnet.csharp_declarations", || {
+        extract_csharp_declarations(
+            &tree,
+            &source,
+            include_member_refs.then_some(&mut member_scan),
+        )
+    });
     let (declarations, declaration_lines, declaration_kinds) =
         unzip_declaration_records(csharp_decls.records);
     // The lexical mask preserves byte positions. Consume it after extracting
@@ -39,7 +45,19 @@ pub(crate) fn parse_csharp_file_with_sources(
     let refs_source = mask_ranges_in_source(code_mask, &csharp_decls.mask_ranges);
     let references = extract_references(&refs_source);
     let file_reads = super::csharp_file_reads::extract_csharp_file_reads(&tree, &source);
-    let member_refs = extract_csharp_member_refs(&tree, &source, &mut csharp_decls.visibility);
+    let (member_refs, receiver_refs) = if include_member_refs {
+        crate::perf_trace::trace("dotnet.csharp_member_refs", || {
+            extract_csharp_member_refs(
+                &tree,
+                &source,
+                &mut csharp_decls.visibility,
+                &member_scan,
+                &csharp_decls.type_declarations,
+            )
+        })
+    } else {
+        Default::default()
+    };
     let invocations = if include_invocations.required(csharp_decls.has_extension) {
         super::csharp_invocations::extract_csharp_invocations(&tree, &source)
     } else {
@@ -65,6 +83,10 @@ pub(crate) fn parse_csharp_file_with_sources(
         member_owners: csharp_decls.member_owners,
         member_refs,
         file_reads,
+        receiver_refs,
+        type_declarations: csharp_decls.type_declarations,
+        type_identities: Default::default(),
+        member_types: csharp_decls.member_types,
         references,
         has_test_methods: false,
         test_classes: Default::default(),
@@ -94,7 +116,7 @@ pub(crate) fn parse_csharp_file_with_sources(
 
 pub(super) fn is_csharp_file_gutted(tree: &tree_sitter::Tree, source: &str) -> bool {
     let ns = csharp_namespaces::extract(tree, source);
-    let decls = extract_csharp_declarations(tree, source);
+    let decls = extract_csharp_declarations(tree, source, None);
     let code_mask = crate::codebase::rules::csharp_code_mask(source);
     let methods = extract_methods(&code_mask);
     let refs_source = mask_ranges_in_source(code_mask, &decls.mask_ranges);
@@ -110,73 +132,4 @@ pub(super) fn is_csharp_file_gutted(tree: &tree_sitter::Tree, source: &str) -> b
     ]
     .into_iter()
     .all(|empty| empty)
-}
-
-fn extract_methods(source: &str) -> Vec<String> {
-    sorted_unique(
-        csharp_method_regex()
-            .captures_iter(source)
-            .filter_map(|cap| cap.get(1).map(|m| m.as_str())),
-    )
-}
-
-fn extract_references(source: &str) -> Vec<String> {
-    let keywords = csharp_reference_keywords();
-    sorted_unique(
-        csharp_reference_regex()
-            .find_iter(source)
-            .filter_map(|cap| {
-                let raw = cap.as_str();
-                (raw.starts_with('@') || !keywords.contains(raw))
-                    .then(|| raw.trim_start_matches('@'))
-            }),
-    )
-}
-
-pub(super) fn csharp_reference_keywords() -> &'static HashSet<&'static str> {
-    CSHARP_REFERENCE_KEYWORDS.get_or_init(|| {
-        [
-            "Console",
-            "DateTime",
-            "Exception",
-            "False",
-            "List",
-            "Math",
-            "Nullable",
-            "Object",
-            "String",
-            "Task",
-            "True",
-            "ValueTask",
-        ]
-        .into_iter()
-        .chain("abstract as base bool break byte case catch char checked class const continue decimal default delegate do double else enum event explicit extern false finally fixed float for foreach goto if implicit in int interface internal is lock long namespace new null object operator out override params private protected public readonly ref return sbyte sealed short sizeof stackalloc static string struct switch this throw true try typeof uint ulong unchecked unsafe ushort using virtual void volatile while".split_whitespace())
-        .collect()
-    })
-}
-
-static CSHARP_METHOD_REGEX: OnceLock<Regex> = OnceLock::new();
-static CSHARP_REFERENCE_REGEX: OnceLock<Regex> = OnceLock::new();
-static CSHARP_REFERENCE_KEYWORDS: OnceLock<HashSet<&'static str>> = OnceLock::new();
-
-fn csharp_method_regex() -> &'static Regex {
-    CSHARP_METHOD_REGEX.get_or_init(|| {
-        Regex::new(r"(?:public|internal|private|protected)\s+(?:(?:static|async|virtual|override|new|partial|extern|unsafe|sealed|abstract)\s+)*[\w.<>,\[\]?]+\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(")
-            .expect("valid regex")
-    })
-}
-
-pub(super) fn csharp_reference_regex() -> &'static Regex {
-    CSHARP_REFERENCE_REGEX
-        .get_or_init(|| Regex::new(r"@?\b[\p{L}_][\p{L}\p{N}_]*\b").expect("valid regex"))
-}
-
-fn sorted_unique<'a, I>(values: I) -> Vec<String>
-where
-    I: IntoIterator<Item = &'a str>,
-{
-    let mut out: Vec<_> = values.into_iter().collect();
-    out.sort_unstable();
-    out.dedup();
-    out.into_iter().map(str::to_owned).collect()
 }

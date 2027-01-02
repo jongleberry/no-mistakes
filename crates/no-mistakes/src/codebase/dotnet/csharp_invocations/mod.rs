@@ -21,5 +21,6 @@ mod types;
 
 pub(crate) use extensions::{extension_callers, extension_usage, MethodShape};
 pub(crate) use parse::extract_csharp_invocations;
+pub(super) use predefined::framework_type;
 pub(crate) use resolve::resolve_dotnet_invocations;
 pub(crate) use types::CSharpFileInvocations;

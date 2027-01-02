@@ -1,9 +1,70 @@
 use super::{clean_ident, BTreeSet, Node, Tree};
 
+#[derive(Default)]
+pub(super) struct Imports {
+    aliases: Vec<(std::ops::Range<usize>, String, String)>,
+    pub owners: Vec<(std::ops::Range<usize>, String)>,
+}
+
+impl Imports {
+    pub fn record(&mut self, node: Node<'_>, source: &str, visibility: &mut super::Visibility) {
+        let alias = node.child_by_field_name("name");
+        if alias.is_none()
+            && !node
+                .children(&mut node.walk())
+                .any(|c| c.kind() == "static")
+        {
+            return;
+        }
+        let target = node
+            .named_children(&mut node.walk())
+            .filter(|child| !child.is_extra())
+            .last()
+            .and_then(|ty| super::super::csharp_type_shape::type_shape(ty, source));
+        let Some(target) = target else { return };
+        let scope = node
+            .parent()
+            .expect("using directive has a parent")
+            .byte_range();
+        if let Some(alias) = alias {
+            let alias = clean_ident(alias, source);
+            if node
+                .children(&mut node.walk())
+                .any(|c| c.kind() == "global")
+            {
+                visibility
+                    .global_aliases
+                    .push((alias, target.canonical_name()));
+            } else {
+                self.aliases.push((scope, alias, target.canonical_name()));
+            }
+        } else {
+            self.owners.push((scope, target.canonical_name()));
+        }
+    }
+
+    // Sibling namespaces can bind the same alias to different types.
+    pub fn alias(&self, receiver: Node<'_>, root: &str) -> Option<&str> {
+        self.aliases
+            .iter()
+            .filter(|(scope, alias, _)| alias == root && scope.contains(&receiver.start_byte()))
+            .min_by_key(|(scope, _, _)| scope.len())
+            .map(|(_, _, target)| target.as_str())
+    }
+
+    pub fn expand(&self, receiver: Node<'_>, name: String) -> String {
+        let root = name.split('.').next().unwrap_or_default();
+        match self.alias(receiver, root) {
+            Some(target) => format!("{target}{}", &name[root.len()..]),
+            None => name,
+        }
+    }
+}
+
 pub(super) fn collect(
     tree: &Tree,
     source: &str,
-    owners: &BTreeSet<String>,
+    owners: &[(std::ops::Range<usize>, String)],
     refs: &mut BTreeSet<(String, String)>,
 ) {
     if owners.is_empty() {
@@ -15,7 +76,7 @@ pub(super) fn collect(
 fn visit(
     node: Node<'_>,
     source: &str,
-    owners: &BTreeSet<String>,
+    owners: &[(std::ops::Range<usize>, String)],
     refs: &mut BTreeSet<(String, String)>,
     locals: &mut Vec<String>,
 ) {
@@ -55,7 +116,12 @@ fn visit(
             )
             && !locals.contains(&name)
         {
-            refs.extend(owners.iter().map(|owner| (owner.clone(), name.clone())));
+            refs.extend(
+                owners
+                    .iter()
+                    .filter(|(scope, _)| scope.contains(&node.start_byte()))
+                    .map(|(_, owner)| (owner.clone(), name.clone())),
+            );
         }
     }
     let mut cursor = node.walk();

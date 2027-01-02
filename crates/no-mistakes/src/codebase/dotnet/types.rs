@@ -1,5 +1,7 @@
+use dashmap::DashMap;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
+use std::sync::Arc;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 pub struct DotnetConfigProject {
@@ -81,6 +83,7 @@ pub struct DotnetProjectFacts {
     pub project_references: BTreeSet<PathBuf>,
     pub package_references: BTreeSet<String>,
     pub usings: BTreeSet<String>,
+    pub(crate) receiver_imports: std::sync::OnceLock<super::receiver_resolution::ProjectImports>,
     /// `<InternalsVisibleTo Include="…">` friend assemblies declared by the project.
     pub internals_visible_to: BTreeSet<String>,
     pub import_directory_build_props: bool,
@@ -103,6 +106,10 @@ pub struct DotnetFileFacts {
     pub member_owners: BTreeMap<String, BTreeSet<String>>,
     pub member_refs: BTreeSet<(String, String)>,
     pub(crate) file_reads: super::csharp_file_reads::CSharpFileReadFacts,
+    pub(crate) receiver_refs: BTreeSet<super::type_model::DotnetReceiverRef>,
+    pub(crate) type_declarations: Vec<super::type_model::CSharpTypeDeclaration>,
+    pub(crate) type_identities: BTreeMap<usize, String>,
+    pub(crate) member_types: Vec<super::type_model::CSharpMemberType>,
     pub references: Vec<String>,
     pub has_test_methods: bool,
     pub test_classes: BTreeSet<String>,
@@ -132,6 +139,9 @@ pub struct FeatureProject {
     pub own_steps: bool,
 }
 
+pub(crate) type FactoryReturnKey = (String, String, bool);
+pub(crate) type FactoryReturnTargets = Vec<(PathBuf, Option<String>)>;
+
 #[derive(Debug, Clone, Default)]
 pub struct DotnetFactMap {
     pub projects: BTreeMap<PathBuf, DotnetProjectFacts>,
@@ -143,6 +153,15 @@ pub struct DotnetFactMap {
     pub files_by_namespace: HashMap<String, BTreeSet<PathBuf>>,
     pub declarations: HashMap<String, BTreeSet<PathBuf>>,
     pub symbol_declarations: HashMap<String, BTreeSet<PathBuf>>,
+    pub(crate) type_declarations: HashMap<String, super::type_model::TypeDeclarationIndex>,
+    pub(crate) member_types: HashMap<String, HashMap<String, super::type_model::MemberTypeIndex>>,
+    pub(crate) resolved_member_types:
+        DashMap<String, DashMap<String, Option<Arc<super::receiver_resolution::TypeResolution>>>>,
+    pub(crate) file_scopes: DashMap<PathBuf, Arc<BTreeSet<PathBuf>>>,
+    pub(crate) shared_file_scopes: DashMap<BTreeSet<PathBuf>, Arc<BTreeSet<PathBuf>>>,
+    pub(crate) member_refs_by_member: HashMap<String, BTreeSet<PathBuf>>,
+    pub(crate) receiver_refs_by_member: HashMap<String, BTreeSet<PathBuf>>,
+    pub(crate) factory_returns: HashMap<FactoryReturnKey, FactoryReturnTargets>,
     pub methods: HashMap<String, BTreeSet<PathBuf>>,
     pub files_by_project: HashMap<PathBuf, BTreeSet<PathBuf>>,
     pub feature_projects: BTreeMap<PathBuf, FeatureProject>,
@@ -151,32 +170,7 @@ pub struct DotnetFactMap {
     pub invocations_collected: bool,
 }
 
-#[derive(Debug, Clone, Default)]
-pub(crate) struct AttributeFacts {
-    pub possible_bases: BTreeSet<String>,
-    /// Each class with a base list, with the bases it names.
-    pub class_bases: Vec<(String, Vec<AttributeUsage>)>,
-    pub globals: Vec<Import>,
-    pub local: Vec<(std::ops::Range<usize>, Import)>,
-    pub non_methods: Vec<AttributeUsage>,
-    pub methods: Vec<AttributeUsage>,
-}
-
-#[derive(Debug, Clone)]
-pub(crate) struct Import {
-    pub conditions: Vec<(String, bool)>,
-    pub speculative: bool,
-    pub alias: Option<String>,
-    pub target: String,
-}
-
-#[derive(Debug, Clone)]
-pub(crate) struct AttributeUsage {
-    pub owner: Option<String>,
-    pub offset: usize,
-    pub name: String,
-    pub verbatim: bool,
-}
+pub(crate) use super::attribute_types::{AttributeFacts, AttributeUsage, Import};
 
 impl DotnetFactMap {
     pub(crate) fn copy_projects(&self) -> impl Iterator<Item = &DotnetProjectFacts> {

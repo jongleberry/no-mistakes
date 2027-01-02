@@ -195,5 +195,10 @@ whole file pair. A separate value import, re-export, `require()` or dynamic
 `import()` of the same module can add `runtime` even when the queried symbol
 is a type.
 
+File entries in JSON and YAML also include `uncertain: true` when every
+shortest path to that file crosses an uncertain TypeScript client route or
+HTTP match, and omit `uncertain` when false (non-TypeScript clients are not
+marked uncertain).
+
 Changes to tracked JSON modules in a `fixtures` folder reach their importing
 files. Nested TypeScript callers use their own covering configuration.

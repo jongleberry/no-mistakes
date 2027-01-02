@@ -207,7 +207,10 @@ client calls and server registrations in tests.
 
 `server edges`, `server related`, and `dependents` match known HTTP methods
 when both the caller and the route declare one. `HEAD` requests match `GET`
-routes unless an explicit `HEAD` route matches the same path; `all` and `use`
+routes unless an explicit `HEAD` route with the same route shape matches (for
+example, with `GET /review/:id` and `HEAD /review/:id.md`, a
+`HEAD /review/${id}` request still matches `GET /review/:id`, whereas an
+explicit `HEAD /review/:id` hides it); `all` and `use`
 routes and route modules exporting multiple methods match each declared verb.
 An unknown caller method against a specific route method keeps the link and
 marks it `uncertain: true`; wildcard or unknown route methods are not marked
@@ -240,7 +243,9 @@ and Swift).
 
 Fixture verification follows namespace calls such as `fixtures.test(...)` and
 re-exports until it finds the binding or exhausts the graph. An unreadable
-fixture import warns at the request. A URL built from an explicit context
+fixture import warns at the request for standard Playwright fixtures, while
+a custom fixture from a `test` module that cannot be resolved or parsed
+(such as `adminPage.request.get(url)`) adds neither a link nor a warning. A URL built from an explicit context
 warns when the project has no origin to compare. A `baseURL` template warns
 when the project URL is unreadable because its path prefix is unknown.
 If a Playwright config fails to load or its projects cannot be discovered,

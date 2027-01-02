@@ -141,8 +141,11 @@ src/queues.mts:3:withRetry
   in another namespace does not satisfy that match. For a possible C# caller,
   check unresolved bases and interfaces in the declaring project's scope,
   the factory overload, or conversions on both branches of a conditional or
-  `??` initializer. Follow overrides back to the base signature. A `new`
-  member hides it. Check default methods through the interface receiver.
+  `??` initializer. Follow overrides back to the base signature. A public
+  member with the same parameter list (with or without `new`) or a public
+  property hides it; overloads with different or unreadable parameters and
+  non-public hiding (such as `protected new`) stay possible. Check default
+  methods through the interface receiver.
   Framework and package receivers are not callers of same-named source methods,
   and an array receiver is not its element type.
   For Swift, check shadowing in extensions and compare receiver types when

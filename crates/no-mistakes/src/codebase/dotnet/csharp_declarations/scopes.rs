@@ -1,3 +1,4 @@
+use super::member_signatures::{extract_signature, is_public_member, MemberDecl};
 use super::type_identity::type_declaration;
 use super::visibility::{has_modifier, is_accessible};
 use crate::codebase::native_contracts::TypePart;
@@ -20,7 +21,7 @@ pub(crate) struct Visibility {
     pub(crate) retained: BTreeSet<(String, String)>,
     pub(crate) contracts: Vec<TypePart>,
     // Indices into contracts, so a namesake in a sibling type cannot hide a base.
-    pub(crate) non_overrides: Owners,
+    pub(crate) member_decls: BTreeMap<String, Vec<MemberDecl>>,
     pub(crate) overrides: BTreeSet<String>,
     pub(crate) local_uses: BTreeSet<String>,
     // The walk visits a container before its children. Share its qualified
@@ -60,15 +61,15 @@ impl Visibility {
                             continue;
                         };
                         let name = source[name.byte_range()].trim_start_matches('@');
-                        if type_model
-                            && (partial || !part.bases.is_empty())
-                            && is_accessible(member, source)
-                            && !has_modifier(member, source, "override")
-                        {
-                            self.non_overrides
-                                .entry(name.to_owned())
-                                .or_default()
-                                .insert(self.contracts.len());
+                        if type_model && is_accessible(member, source) {
+                            self.member_decls.entry(name.to_owned()).or_default().push(
+                                MemberDecl {
+                                    contract_index: self.contracts.len(),
+                                    public: is_public_member(member, source, part.contract),
+                                    is_override: has_modifier(member, source, "override"),
+                                    signature: extract_signature(member, source),
+                                },
+                            );
                         }
                         if part.contract || has_modifier(member, source, "public") {
                             part.members.push(name.to_owned());

@@ -5,6 +5,7 @@ pub(crate) use imports::ProjectImports;
 mod inheritance;
 mod type_name;
 
+use super::csharp_declarations::MemberSignature;
 use super::type_model::DotnetReceiver;
 use super::{DotnetFactMap, DotnetFileFacts};
 use inheritance::match_resolution;
@@ -134,6 +135,7 @@ fn match_receiver_with_targets(
 pub(crate) struct MemberTargets<'a> {
     member: &'a str,
     identities: BTreeSet<String>,
+    signatures: BTreeSet<MemberSignature>,
 }
 
 pub(crate) fn member_targets<'a>(
@@ -142,19 +144,7 @@ pub(crate) fn member_targets<'a>(
     member: &'a str,
     owners: &BTreeSet<String>,
 ) -> MemberTargets<'a> {
-    let identities = owners
-        .iter()
-        .flat_map(|owner| {
-            facts
-                .type_declarations
-                .get(owner)
-                .into_iter()
-                .flatten()
-                .filter(|(path, _)| path == declaration)
-                .map(|(_, declaration)| declaration.identity.clone())
-        })
-        .collect();
-    MemberTargets { member, identities }
+    inheritance::member_targets(facts, declaration, member, owners)
 }
 
 pub(super) fn resolve_member_type(

@@ -63,11 +63,14 @@ match; another type only sharing the receiver type's name does not.
 
 Calls through a subclass count when the source declares the inheritance
 chain. For example, if `BigJar` inherits `Jar.Seal`, changing `Seal` affects
-`bigJar.Seal()` even through an override. A `new Seal` declaration hides the
-base method. Default interface methods are inherited through derived
-interfaces. A class implementing an interface needs an interface receiver
-to call its default implementation. When a base or interface cannot be
-resolved, the report keeps the caller as possible.
+`bigJar.Seal()` even through an override. A public member with the same
+parameter list (with or without `new`) or a public property hides the base
+method. An overload with different or unreadable parameters, or a non-public
+hiding declaration such as `protected new`, keeps the caller as possible.
+Default interface methods are inherited through derived interfaces. A class
+implementing an interface needs an interface receiver to call its default
+implementation. When a base or interface cannot be resolved, the report keeps
+the caller as possible.
 
 A field in another part of the same partial type can supply the receiver type.
 For a linked source file, each project that compiles it can supply callers,

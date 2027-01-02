@@ -41,8 +41,11 @@ fn inherited_class_calls_agree_across_queries_and_test_plan() {
         ("Shop/Field.cs", false),
         ("Shop/Local.cs", false),
         ("Shop/Loop.cs", false),
+        ("Shop/OverloadCall.cs", true),
+        ("Shop/OverloadTwoLevels.cs", true),
         ("Shop/OverrideCall.cs", false),
         ("Shop/Parameter.cs", false),
+        ("Shop/ProtectedCall.cs", true),
         ("Shop/TwoLevels.cs", false),
         ("Shop/UnknownBase.cs", true),
     ];
@@ -68,11 +71,12 @@ fn inherited_class_calls_agree_across_queries_and_test_plan() {
         "{inspect}"
     );
 
-    let dead = query(root, &["dead-exports", file, "Inspect", "Pack", "Seal"]);
+    let dead = query(root, &["dead-exports", file, "Inspect", "Latch", "Pack", "Seal"]);
     let rows = &dead["results"];
     assert_eq!(rows[0]["referenced"], true, "{dead}");
     assert_eq!(rows[1]["uncertain"], true, "{dead}");
-    assert_eq!(rows[2]["importerCount"], 8, "{dead}");
+    assert_eq!(rows[2]["uncertain"], true, "{dead}");
+    assert_eq!(rows[3]["importerCount"], 8, "{dead}");
 
     let plan = query(
         root,

@@ -1,0 +1,92 @@
+use super::{args, compute, render, retained_fixture, run_json};
+use crate::cli::Format;
+
+fn run_storybook(project: &str, file: &str, names: &[&str]) -> serde_json::Value {
+    let mut query = args(file, names);
+    query.root = Some(retained_fixture(project));
+    serde_json::from_str(&run_json(query).unwrap()).unwrap()
+}
+
+#[test]
+fn storybook_missing_config_records_operational_gap_and_keeps_unrelated_dead() {
+    let preview = run_storybook("storybook-missing", ".storybook/preview.ts", &[]);
+    assert_eq!(preview["partial"], true);
+    assert_eq!(preview["anyDead"], true);
+    let gaps = preview["incompleteFiles"].as_array().unwrap();
+    assert_eq!(gaps.len(), 1);
+    assert_eq!(gaps[0]["file"], ".storybook/missing.ts");
+    assert_eq!(gaps[0]["reason"], "operational-error");
+
+    let story = run_storybook("storybook-missing", "src/Panel.stories.ts", &[]);
+    assert_eq!(story["partial"], true);
+    assert_eq!(story["anyDead"], false);
+    assert_eq!(story["incompleteFiles"][0]["file"], ".storybook/missing.ts");
+    assert_eq!(story["incompleteFiles"][0]["reason"], "operational-error");
+
+    let util = run_storybook("storybook-missing", "src/utils.ts", &[]);
+    assert_eq!(util["partial"], false);
+    assert_eq!(util["anyDead"], true);
+}
+
+#[test]
+fn storybook_unreadable_stories_and_parse_errors_report_deduplicated_gaps() {
+    let maybe = run_storybook("storybook-ambiguous", "extra/Maybe.stories.ts", &[]);
+    assert_eq!(maybe["partial"], true);
+    assert_eq!(maybe["anyDead"], false);
+    assert_eq!(maybe["incompleteFiles"][0]["file"], ".storybook/main.ts");
+    assert_eq!(maybe["incompleteFiles"][0]["reason"], "unresolved-glob");
+
+    let reassigned = run_storybook("storybook-reassigned-main", "src/Panel.stories.ts", &[]);
+    assert_eq!(reassigned["partial"], true);
+    assert_eq!(reassigned["anyDead"], false);
+    assert_eq!(
+        reassigned["incompleteFiles"][0]["file"],
+        ".storybook/main.ts"
+    );
+    assert_eq!(
+        reassigned["incompleteFiles"][0]["reason"],
+        "unresolved-glob"
+    );
+
+    let broken = run_storybook("storybook-broken", "src/Panel.stories.ts", &[]);
+    assert_eq!(broken["partial"], true);
+    assert_eq!(broken["anyDead"], false);
+    let main_gaps: Vec<_> = broken["incompleteFiles"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|gap| gap["file"] == ".storybook/main.ts")
+        .collect();
+    assert_eq!(main_gaps.len(), 1, "{broken}");
+    assert_eq!(main_gaps[0]["reason"], "parse-error");
+}
+
+#[test]
+fn storybook_human_output_and_reused_parse_count() {
+    let root = retained_fixture("storybook-active").canonicalize().unwrap();
+    let mut query = args("src/Panel.stories.ts", &["default", "Basic"]);
+    query.root = Some(root.clone());
+    crate::ast::begin_parse_count(&root);
+    let report = compute(&query).unwrap();
+    let counts = crate::ast::finish_parse_count(&root);
+    assert!(!report.any_dead);
+    assert_eq!(
+        counts.get(&root.join(".storybook/main.ts")).copied(),
+        Some(1)
+    );
+    assert_eq!(
+        counts.get(&root.join("src/Panel.stories.ts")).copied(),
+        Some(1)
+    );
+    let mut human = Vec::new();
+    render(&report, Format::Human, &mut human).unwrap();
+    let text = String::from_utf8(human).unwrap();
+    assert!(
+        text.contains("default: retained (storybook-story, 0 importers)"),
+        "{text}"
+    );
+    assert!(
+        text.contains("Basic: retained (storybook-story, 0 importers)"),
+        "{text}"
+    );
+}

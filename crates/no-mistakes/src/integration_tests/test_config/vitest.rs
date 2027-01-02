@@ -15,7 +15,7 @@ mod merge;
 mod merge_setups;
 mod modules;
 mod options;
-mod patterns;
+pub(crate) mod patterns;
 mod project_arrays;
 #[doc(hidden)]
 pub mod setup_resolution;

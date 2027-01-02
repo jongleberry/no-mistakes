@@ -111,3 +111,41 @@ fn append_contract_cli_and_node_keep_unread_appends() {
     ])
     .is_err());
 }
+
+#[test]
+fn storybook_dead_exports_retains_configured_consumers_and_reports_gaps() {
+    let retained =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/retained-exports");
+    let active = retained.join("storybook-active");
+    for (file, name, reason) in [
+        (".storybook/main.ts", "default", Some("storybook-config")),
+        (
+            ".storybook/preview.ts",
+            "default",
+            Some("storybook-preview"),
+        ),
+        ("src/Panel.stories.ts", "Basic", Some("storybook-story")),
+        ("src/Include.stories.ts", "mockData", None),
+    ] {
+        let options = json!({ "file": file, "names": [name], "root": active });
+        let output =
+            dead_exports_json_impl(crate::options::test_json_arg(options.to_string())).unwrap();
+        let report: serde_json::Value = serde_json::from_str(&output).unwrap();
+        assert_eq!(report["results"][0]["reason"].as_str(), reason, "{report}");
+        assert_eq!(report["anyDead"], reason.is_none(), "{report}");
+    }
+    let missing = json!({
+        "file": "src/Panel.stories.ts",
+        "root": retained.join("storybook-missing"),
+    });
+    let output =
+        dead_exports_json_impl(crate::options::test_json_arg(missing.to_string())).unwrap();
+    let report: serde_json::Value = serde_json::from_str(&output).unwrap();
+    assert_eq!(report["partial"], true);
+    assert_eq!(report["anyDead"], false);
+    assert_eq!(
+        report["incompleteFiles"][0]["file"],
+        ".storybook/missing.ts"
+    );
+    assert_eq!(report["incompleteFiles"][0]["reason"], "operational-error");
+}

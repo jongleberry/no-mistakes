@@ -5,7 +5,7 @@ use no_mistakes_playwright::playwright_config::DeviceNames;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(in crate::integration_tests) fn property_expression_deep<'a>(
+pub(crate) fn property_expression_deep<'a>(
     object: &'a ObjectExpression<'a>,
     name: &str,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
@@ -18,7 +18,7 @@ pub(in crate::integration_tests) fn property_expression_deep<'a>(
     }
 }
 
-pub(in crate::integration_tests) fn property_lookup_deep<'a>(
+pub(crate) fn property_lookup_deep<'a>(
     object: &'a ObjectExpression<'a>,
     name: &str,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
@@ -31,7 +31,7 @@ pub(in crate::integration_tests) fn property_lookup_deep<'a>(
     )
 }
 
-pub(in crate::integration_tests) fn property_lookup_literal_deep<'a>(
+pub(crate) fn property_lookup_literal_deep<'a>(
     object: &'a ObjectExpression<'a>,
     name: &str,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
@@ -44,7 +44,7 @@ pub(in crate::integration_tests) fn property_lookup_literal_deep<'a>(
     )
 }
 
-pub(in crate::integration_tests) enum PropertyLookup<'a> {
+pub(crate) enum PropertyLookup<'a> {
     Missing,
     Value(&'a Expression<'a>),
     /// `index` is a property of the object that was looked at. `start` is where

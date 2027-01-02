@@ -19,6 +19,9 @@ rules:
         - {name: ArraySpread, file: t.mts, kind: ts-array-literal, target: ArraySpread, property: "modes", minSize: 2}
         - {name: Duplicate, file: t.mts, kind: ts-array-literal, target: Duplicate, property: "modes", minSize: 2}
         - {name: Indirect, file: t.mts, kind: ts-array-literal, target: Indirect, property: "modes", minSize: 2}
+        - {name: Frozen, file: t.mts, kind: ts-array-literal, target: Frozen, property: "modes", minSize: 2}
+        - {name: FrozenDrift, file: t.mts, kind: ts-array-literal, target: FrozenDrift.modes, minSize: 2}
+        - {name: FrozenDynamic, file: t.mts, kind: ts-array-literal, target: FrozenDynamic.modes, minSize: 2}
       comparisons:
         - {left: VALUES, right: list}
         - {left: Spread, right: list}
@@ -34,3 +37,6 @@ rules:
         - {left: ArraySpread, right: list}
         - {left: Duplicate, right: list}
         - {left: Indirect, right: list}
+        - {left: Frozen, right: list}
+        - {left: FrozenDrift, right: list}
+        - {left: FrozenDynamic, right: list}

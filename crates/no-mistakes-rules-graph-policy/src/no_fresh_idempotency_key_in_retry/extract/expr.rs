@@ -23,13 +23,6 @@ impl ExtractCtx<'_, '_> {
             {
                 ExprFact::Undefined
             }
-            Expression::NullLiteral(_) => ExprFact::Null,
-            Expression::StringLiteral(lit) if lit.value.is_empty() => ExprFact::Falsy,
-            Expression::NumericLiteral(lit) if lit.value == 0.0 => ExprFact::Falsy,
-            Expression::BooleanLiteral(lit) if !lit.value => ExprFact::Falsy,
-            Expression::StringLiteral(_)
-            | Expression::NumericLiteral(_)
-            | Expression::BooleanLiteral(_) => ExprFact::Defined,
             Expression::ObjectExpression(_) | Expression::ArrayExpression(_) => {
                 self.container_fact(fn_id, expr)
             }
@@ -85,7 +78,7 @@ impl ExtractCtx<'_, '_> {
             }
             Expression::AwaitExpression(await_e) => self.expr_fact(fn_id, &await_e.argument),
             Expression::ChainExpression(chain) => self.chain_value(fn_id, expr, &chain.expression),
-            _ => ExprFact::Unknown,
+            _ => literal_fact(expr),
         }
     }
 
@@ -185,5 +178,20 @@ impl ExtractCtx<'_, '_> {
             prop: None,
             offset: id.span.start,
         }
+    }
+}
+
+fn literal_fact(expr: &Expression<'_>) -> ExprFact {
+    let truthy = match expr {
+        Expression::NullLiteral(_) => return ExprFact::Null,
+        Expression::StringLiteral(lit) => !lit.value.is_empty(),
+        Expression::NumericLiteral(lit) => lit.value != 0.0,
+        Expression::BooleanLiteral(lit) => lit.value,
+        _ => return ExprFact::Unknown,
+    };
+    if truthy {
+        ExprFact::Defined
+    } else {
+        ExprFact::Falsy
     }
 }

@@ -63,8 +63,8 @@ fn parse_preset(
         resolver: ctx.resolver,
     };
     with_program(path, &source, |program, source| {
-        // This read supplies transform options only. A dynamic matcher in
-        // the preset must not introduce a project-discovery fallback.
+        // This read supplies transform and environment options only. A dynamic
+        // matcher in the preset must not introduce a project-discovery fallback.
         crate::integration_tests::runner_config::without_jest_gaps(|| {
             super::super::ast::parse_program_options(program, source, path, &input)
         })

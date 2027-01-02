@@ -284,3 +284,61 @@ fn unreadable_jest_preset_without_conditional_targets_stays_silent() {
     let plan = plan("preset-plain", "packages/lib/src/tools.js");
     assert_eq!(plan["warnings"], serde_json::json!([]), "{plan}");
 }
+
+#[test]
+fn dynamic_jest_preset_keeps_every_conditional_target_with_config_warning() {
+    for source in ["browser", "node", "tools"] {
+        assert_eq!(
+            selected("preset-dynamic", &format!("packages/lib/src/{source}.js")),
+            ["packages/app/use.test.js"],
+            "{source}"
+        );
+    }
+    let dynamic = plan("preset-dynamic", "packages/lib/src/browser.js");
+    assert!(
+        dynamic["warnings"].as_array().unwrap().iter().any(|warning| {
+            warning["type"] == "test-config-fallback"
+                && warning["file"] == "jest.config.cjs"
+                && warning["message"]
+                    .as_str()
+                    .is_some_and(|message| message.contains("Cannot determine Jest export conditions"))
+        }),
+        "{dynamic}"
+    );
+    let plain = plan("preset-dynamic-plain", "packages/lib/src/tools.js");
+    assert_eq!(plain["warnings"], serde_json::json!([]), "{plain}");
+}
+
+#[test]
+fn jest_docblock_in_unowned_file_does_not_warn_while_owned_docblock_still_applies() {
+    assert_eq!(
+        selected("docblock-unowned", "packages/lib/src/browser.js"),
+        ["packages/app/dom.test.js"]
+    );
+    let plan = plan("docblock-unowned", "packages/lib/src/browser.js");
+    assert_eq!(plan["warnings"], serde_json::json!([]), "{plan}");
+    let checks = query("docblock-unowned", &["impacted-checks", "packages/lib/src/browser.js"], true);
+    assert_eq!(checks["warnings"], serde_json::json!([]), "{checks}");
+}
+
+#[test]
+fn repeated_jest_docblock_options_reports_pragma_line_and_mentions_repeated_pragma() {
+    for source in ["browser", "node", "tools"] {
+        assert_eq!(
+            selected("docblock-repeated", &format!("packages/lib/src/{source}.js")),
+            ["packages/app/repeated.test.js"],
+            "{source}"
+        );
+    }
+    let plan = plan("docblock-repeated", "packages/lib/src/browser.js");
+    assert!(
+        plan["warnings"].as_array().unwrap().iter().any(|warning| {
+            warning["file"] == "packages/app/repeated.test.js"
+                && warning["line"] == 3
+                && warning["message"]
+                    .as_str()
+                    .is_some_and(|message| message.contains("repeats a pragma"))
+        }),
+        "{plan}"
+    );
+}

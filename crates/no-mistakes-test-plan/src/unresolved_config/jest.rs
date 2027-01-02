@@ -7,8 +7,8 @@ const IGNORED: &str = "Jest projects of a listed config are not planned";
 const MISSING_ROOT_DIR: &str = "A Jest project `rootDir` names no folder";
 const UNRUNNABLE: &str = "A Jest config cannot be run from the plan root";
 
-/// The plan's fallback reason and warning for one gap of `config`. `None` for `CallbackScope`,
-/// which `append` reports without a fallback.
+/// The plan's fallback reason and warning for one gap of `config`. `None` for `CallbackScope`
+/// and `ExportConditions`, which `append` reports without a fallback.
 fn describe(gap: &JestGap, config: &str) -> Option<(&'static str, String)> {
     Some(match gap {
         JestGap::CallbackScope | JestGap::ExportConditions => return None,
@@ -83,7 +83,7 @@ pub fn append(
                 r#type: super::WARNING_TYPE.into(),
                 file: super::super::plan::relative_path(root, path),
                 line: Some(*line),
-                message: "Cannot determine Jest export conditions statically: this file's `@jest-environment` docblock names an unknown environment or its options are not valid JSON. Planning keeps every conditional package target.".into(),
+                message: "Cannot determine Jest export conditions statically: this file's `@jest-environment` docblock repeats a pragma, names an unknown environment, or has options that are not valid JSON. Planning keeps every conditional package target.".into(),
             });
         }
     }

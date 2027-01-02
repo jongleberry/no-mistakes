@@ -136,7 +136,7 @@ fn apply_property(
         "displayName" => options.display_name = extract_display_name(value, bindings, source),
         "testEnvironment" => environment::apply_test_environment(value, source, path, options),
         "testEnvironmentOptions" => {
-            environment::apply_test_environment_options(value, bindings, source, path, options);
+            environment::apply_test_environment_options(value, bindings, source, scope, options);
         }
         "rootDir" => {
             options.root_dir = root_dir::evaluate(value, bindings, source, path);

@@ -32,10 +32,10 @@ impl Transforms {
     }
 
     pub(in super::super) fn read_json(&mut self, object: &Map<String, Value>) {
-        self.preset = object
-            .get("preset")
-            .and_then(Value::as_str)
-            .map(str::to_owned);
+        if let Some(value) = object.get("preset").filter(|value| !value.is_null()) {
+            self.preset = value.as_str().map(str::to_owned);
+            self.unknown_preset = self.preset.is_none();
+        }
         self.entries = object
             .get("transform")
             .and_then(Value::as_object)

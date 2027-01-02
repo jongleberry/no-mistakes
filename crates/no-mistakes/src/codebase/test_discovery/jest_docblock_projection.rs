@@ -13,6 +13,7 @@ pub(super) fn projection(
     facts: Option<&dyn crate::codebase::dependencies::graph::TsFactLookup>,
     candidates: &[PathBuf],
     graph_facts: &crate::codebase::ts_source::facts::TsFactMap,
+    owns: impl Fn(&Path) -> bool,
 ) -> Option<crate::codebase::dependencies::graph::JestDocblockProjection> {
     use crate::integration_tests::test_config::jest::docblock;
     let workspace = workspace?;
@@ -28,15 +29,24 @@ pub(super) fn projection(
     let mut groups: BTreeMap<(Vec<String>, bool), Vec<PathBuf>> = BTreeMap::new();
     let mut invalid = Vec::new();
     for path in candidates {
+        // Check the shared fact map first so glob ownership matching runs only
+        // on files that carry a Jest docblock.
         let Some(docblock_facts) = lookup(path).and_then(|facts| facts.jest_docblock.as_ref()) else {
             continue;
         };
+        if !owns(path) {
+            continue;
+        }
         if docblock::docblock_is_invalid(docblock_facts) {
             let line = docblock_facts
                 .environment_options
                 .as_ref()
-                .filter(|(raw, _)| docblock::docblock_conditions(raw).is_err())
+                .filter(|(raw, _)| {
+                    docblock_facts.environment_options_repeated
+                        || docblock::docblock_conditions(raw).is_err()
+                })
                 .or(docblock_facts.environment.as_ref())
+                .or(docblock_facts.environment_options.as_ref())
                 .map(|(_, line)| *line)
                 .unwrap_or(1);
             invalid.push((path.clone(), line));

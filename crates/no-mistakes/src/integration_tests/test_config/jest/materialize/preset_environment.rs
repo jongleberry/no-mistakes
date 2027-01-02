@@ -11,8 +11,13 @@ pub(super) fn merge(
     options: &mut JestRawOptions,
     reading: Option<&PresetReading>,
 ) {
-    let Some(reading) = reading else { return };
     let config = ctx.root.join(ctx.raw_config);
+    if options.transforms.unknown_preset {
+        mark_unreadable(&mut options.test_environment, &config);
+        mark_unreadable(&mut options.custom_export_conditions, &config);
+        return;
+    }
+    let Some(reading) = reading else { return };
     merge_key(&mut options.test_environment, reading, &config, |preset| {
         &preset.test_environment
     });
@@ -22,6 +27,15 @@ pub(super) fn merge(
         &config,
         |preset| &preset.custom_export_conditions,
     );
+}
+
+fn mark_unreadable<T>(key: &mut JestOption<T>, config: &Path) {
+    if key.is_inherit() {
+        *key = JestOption::Unreadable {
+            path: config.to_path_buf(),
+            line: 1,
+        };
+    }
 }
 
 fn merge_key<T: Clone>(

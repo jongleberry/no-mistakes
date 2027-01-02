@@ -21,6 +21,9 @@ impl Unread {
             options.transforms.unknown = true;
             options.transforms.ignore = None;
         }
+        if may_set("preset") {
+            options.transforms.unknown_preset = true;
+        }
         if may_set("testMatch") {
             options.widen_for_plan = true;
             options.set_unread("testMatch", at);

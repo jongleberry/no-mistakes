@@ -102,52 +102,43 @@ impl PreparedTestProjects {
                 (projection.is_some() || needs_inventory).then(|| {
                     // Condition-only projects already receive all importers from
                     // the graph. Avoid a second inventory scan per project.
+                    let owns = |path: &Path| {
+                        let relative = crate::codebase::ts_source::relative_slash_path(&self.root, path);
+                        filter.is_match(&relative) || any_folder_tests.contains(path) || linked_tests.contains_key(path)
+                    };
                     let files = if needs_inventory { self.discovery_files.as_slice() } else { &[] };
-                    let mut tests: Vec<_> = files
-                        .iter()
-                        .filter(|path| {
-                            let relative = crate::codebase::ts_source::relative_slash_path(
-                                &self.root,
-                                path,
-                            );
-                            filter.is_match(&relative) || any_folder_tests.contains(*path) || linked_tests.contains_key(*path)
-                        })
-                        .cloned()
-                        .collect();
+                    let mut tests: Vec<_> = files.iter().filter(|path| owns(path)).cloned().collect();
                     tests.sort();
                     tests.dedup();
                     // Deleting a project's last setup test still affects its dependents.
-                    (projection.is_some() || playwright_setup.is_some() || !tests.is_empty()).then(|| crate::codebase::dependencies::graph::VitestSetupProject {
-                        runner,
-                        config: project.config.clone(),
-                        scope: project.scope.clone(),
-                        filter,
-                        tests,
-                        any_folder_tests,
-                        setups,
-                        storage_state,
-                        playwright_setup,
-                        runner_project: project.runner_project_arg.clone(),
-                        needs_confirmation: runner == TestRunner::Playwright && (!project.matcher_warnings.is_empty() || !project.unproven_include.is_empty()),
-                        module_name_mapper: self.bound_mappers.get(&(runner, index)).into_iter().flatten().cloned().chain(projection).collect(),
-                        alias_replacements: if self.bound_mappers.get(&(runner, index)).is_some_and(|m| !m.is_empty()) {
-                            project.module_name_mapper.iter().enumerate().filter_map(|(index, m)| Some((index, m.alias.clone()?))).collect()
-                        } else {
-                            Vec::new()
-                        },
-                        linked_tests,
-                        jest_docblock: (runner == TestRunner::Jest)
-                            .then(|| {
-                                jest_docblock_projection::projection(
-                                    workspace,
-                                    project,
-                                    facts,
-                                    &self.discovery_files,
-                                    &self.graph_facts,
-                                )
-                            })
-                            .flatten(),
-                    })
+                    if projection.is_some() || playwright_setup.is_some() || !tests.is_empty() {
+                        let jest_docblock = (runner == TestRunner::Jest)
+                            .then(|| jest_docblock_projection::projection(workspace, project, facts, &self.discovery_files, &self.graph_facts, owns))
+                            .flatten();
+                        Some(crate::codebase::dependencies::graph::VitestSetupProject {
+                            runner,
+                            config: project.config.clone(),
+                            scope: project.scope.clone(),
+                            filter,
+                            tests,
+                            any_folder_tests,
+                            setups,
+                            storage_state,
+                            playwright_setup,
+                            runner_project: project.runner_project_arg.clone(),
+                            needs_confirmation: runner == TestRunner::Playwright && (!project.matcher_warnings.is_empty() || !project.unproven_include.is_empty()),
+                            module_name_mapper: self.bound_mappers.get(&(runner, index)).into_iter().flatten().cloned().chain(projection).collect(),
+                            alias_replacements: if self.bound_mappers.get(&(runner, index)).is_some_and(|m| !m.is_empty()) {
+                                project.module_name_mapper.iter().enumerate().filter_map(|(index, m)| Some((index, m.alias.clone()?))).collect()
+                            } else {
+                                Vec::new()
+                            },
+                            linked_tests,
+                            jest_docblock,
+                        })
+                    } else {
+                        None
+                    }
                 }).flatten()
             })
             .collect()
@@ -195,9 +186,6 @@ impl PreparedTestProjects {
                 })
         }).cloned().collect()
     }
-}
-
-impl PreparedTestProjects {
     fn default_vitest_project(&self) -> Option<ConfigProject> {
         self.prepared_projects(TestRunner::Vitest)?.is_empty().then(|| ConfigProject {
             include: crate::integration_tests::test_config::vitest::default_include(),

@@ -5,6 +5,12 @@
 //! line comments and later block comments are not read, a pragma must start
 //! its comment line, a continued value joins the following lines, and repeated
 //! pragmas are invalid, as Jest rejects them.
+//!
+//! No maintained Rust crate parses `jest-docblock`'s pragma grammar (`oxc`
+//! exposes raw comments only, and crates.io has only an experimental `0.0.2`
+//! `docblock` crate that does not implement Jest's leading-comment,
+//! continuation, duplicate-rejection, and line-tracking rules), so this module
+//! scans the leading comment directly.
 
 /// The raw docblock settings of one test file, with 1-based pragma lines.
 #[derive(Debug, Clone, Default)]

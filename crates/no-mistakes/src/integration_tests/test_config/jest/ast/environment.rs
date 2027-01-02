@@ -39,16 +39,24 @@ pub(super) fn apply_test_environment_options(
     value: &Expression<'_>,
     bindings: &BTreeMap<String, &Expression<'_>>,
     source: &str,
-    path: &Path,
+    scope: &super::spreads::Scope<'_>,
     options: &mut JestRawOptions,
 ) {
+    let path = scope.path;
     let line = line_number(source, value.span().start) as u32;
     let Some(object) = shared::plain_config_object(value, bindings, &mut BTreeSet::new()) else {
         options.custom_export_conditions = unreadable(path, line);
         return;
     };
-    match shared::property_lookup_deep(object, "customExportConditions", bindings, &BTreeSet::new())
-    {
+    let reassigned = shared::reassigned_program_names(scope.program);
+    let devices = no_mistakes_playwright::playwright_config::DeviceNames::default();
+    match shared::property_lookup_literal_deep(
+        object,
+        "customExportConditions",
+        bindings,
+        &reassigned,
+        &devices,
+    ) {
         shared::PropertyLookup::Missing => {
             options.custom_export_conditions = JestOption::Absent;
         }

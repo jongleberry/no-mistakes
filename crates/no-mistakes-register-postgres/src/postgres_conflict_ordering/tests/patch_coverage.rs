@@ -37,6 +37,7 @@ fn call(sql_text: Option<&str>, variants: Vec<EmbeddedSqlVariant>) -> EmbeddedSq
 fn variant(sql: &str) -> EmbeddedSqlVariant {
     EmbeddedSqlVariant {
         invocations: Default::default(),
+        lookup_disjoint: false,
         variants_truncated: false,
         poisoned_member: false,
         poisoned_member_position: None,

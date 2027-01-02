@@ -34,8 +34,18 @@ pub fn uses_ddl_projection(rule_id: &str) -> bool {
 }
 
 pub fn diagnostic(rel: &str, line: usize, head: &str, rule_id: &str) -> String {
+    let rewrite = if rule_id == "postgres-sql-statement-policy"
+        && head
+            .split_whitespace()
+            .next()
+            .is_some_and(|word| word.eq_ignore_ascii_case("EXECUTE"))
+    {
+        " Where possible, replace EXECUTE with a static statement for each SQL shape and bind runtime values separately."
+    } else {
+        ""
+    };
     format!(
-        "{rel}:{line}: SQL statement `{head}` could not be analyzed for {rule_id} (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line {rule_id}: reason`, or set options.unanalyzable to advise or ignore"
+        "{rel}:{line}: SQL statement `{head}` could not be analyzed for {rule_id} (unsupported or unparseable SQL).{rewrite} For an intentional statement, use `-- no-mistakes-disable-next-line {rule_id}: reason`, or set options.unanalyzable to advise or ignore"
     )
 }
 

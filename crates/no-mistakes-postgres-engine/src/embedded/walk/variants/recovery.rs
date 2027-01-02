@@ -77,6 +77,7 @@ impl ScopeVisitor<'_> {
                 if changed {
                     if let Some(values) = &mut joined {
                         for value in values {
+                            value.lookup = Default::default();
                             value.variants_truncated = true;
                         }
                     }

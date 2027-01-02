@@ -185,7 +185,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries.ts",
           "line": 32,
-          "message": "src/queries.ts:32: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
+          "message": "src/queries.ts:32: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it. Locked relations in this statement: accounts.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "return query(",
           "target": "guard-exists-lock"

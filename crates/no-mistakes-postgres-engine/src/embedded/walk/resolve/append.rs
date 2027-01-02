@@ -59,7 +59,10 @@ pub(crate) fn apply_append_to(
             visitor.mark_dynamic_keep_known_statement(name);
             return;
         }
-        visitor.imported_sites.borrow_mut().note_guarded_append(&arg);
+        visitor
+            .imported_sites
+            .borrow_mut()
+            .note_guarded_append(&arg);
     }
     let offset = visitor
         .lookup(name)

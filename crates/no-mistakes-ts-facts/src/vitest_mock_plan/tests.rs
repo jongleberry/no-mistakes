@@ -296,6 +296,12 @@ fn rejects_near_misses_and_records_bypasses() {
             vec![],
             true,
         ),
+        (
+            "detached-static-member.ts",
+            "import { vi } from 'vitest'\nconst load = vi.importActual\nexport const run = () => load('./dep')\n",
+            vec![],
+            true,
+        ),
     ];
     for (name, src, expected_bypassed, expected_global) in cases {
         let facts = parse_facts(name, src).unwrap_or_else(|| panic!("expected facts for {name}"));

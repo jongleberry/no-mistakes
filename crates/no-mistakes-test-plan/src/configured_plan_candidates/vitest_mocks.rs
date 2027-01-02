@@ -16,18 +16,10 @@ pub enum MockPathDecision {
     KeepAlternate(Vec<(NodeId, EdgeKind)>),
 }
 
-/// Guaranteed full hoisted mock sets split by execution scope.
-#[derive(Clone)]
-pub(super) struct BlockedMocks {
-    pub(super) setup: FxHashSet<PathBuf>,
-    pub(super) test: FxHashSet<PathBuf>,
-}
-
 /// Active mock scope along a forward dependency walk from a test file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(super) enum MockScope {
     Test,
-    Setup,
     Unmocked,
 }
 
@@ -124,21 +116,19 @@ impl<'a> VitestMockFilter<'a> {
             .is_some_and(|f| f.has_global_bypass)
     }
 
-    /// Computes guaranteed mocked modules for `test`, separated into setup-scope
-    /// mocks (from guaranteed `setupFiles`) and test-scope mocks (setup union
-    /// test-file full mocks), both minus every bypass and minus deleted files.
+    /// Computes guaranteed mocked modules for `test`: union of proven full
+    /// hoisted mocks from `test` and its guaranteed `setupFiles`, minus every
+    /// bypass from either `setupFiles` or `test` and minus deleted files.
     /// Returns `None` if any guaranteed setup or `test` has a global bypass.
-    fn blocked_for_test(&self, test: &Path) -> Option<BlockedMocks> {
-        let mut setup_blocked = fx_set();
-        let mut test_blocked = fx_set();
+    fn blocked_for_test(&self, test: &Path) -> Option<FxHashSet<PathBuf>> {
+        let mut blocked = fx_set();
         let mut bypassed = fx_set();
         for setup in &self.guaranteed_setups(test) {
             if let Some(facts) = self.graph.vitest_mock_facts(setup) {
                 if facts.has_global_bypass {
                     return None;
                 }
-                setup_blocked.extend(facts.full_mocks.iter().cloned());
-                test_blocked.extend(facts.full_mocks.iter().cloned());
+                blocked.extend(facts.full_mocks.iter().cloned());
                 bypassed.extend(facts.bypassed.iter().cloned());
             }
         }
@@ -146,21 +136,16 @@ impl<'a> VitestMockFilter<'a> {
             if facts.has_global_bypass {
                 return None;
             }
-            test_blocked.extend(facts.full_mocks.iter().cloned());
+            blocked.extend(facts.full_mocks.iter().cloned());
             bypassed.extend(facts.bypassed.iter().cloned());
         }
         for target in &bypassed {
-            setup_blocked.remove(target);
-            test_blocked.remove(target);
+            blocked.remove(target);
         }
         for deleted in &self.deleted_set {
-            setup_blocked.remove(deleted);
-            test_blocked.remove(deleted);
+            blocked.remove(deleted);
         }
-        Some(BlockedMocks {
-            setup: setup_blocked,
-            test: test_blocked,
-        })
+        Some(blocked)
     }
 }
 

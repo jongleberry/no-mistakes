@@ -49,7 +49,7 @@ pub fn collect(
         ..Default::default()
     };
     pre.visit_program(program);
-    pre.has_escaping_vitest_ref = pre.vitest_id_refs > pre.vitest_static_member_objs;
+    pre.has_escaping_vitest_ref |= pre.vitest_id_refs > pre.vitest_static_member_objs;
     for stmt in &program.body {
         if let Statement::ExpressionStatement(expr) = stmt {
             if bindings::is_mock_call_shape(&expr.expression) {

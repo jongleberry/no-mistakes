@@ -1,9 +1,5 @@
-use super::{
-    is_mocked_module_edge, node_file, BlockedMocks, MockPathDecision, MockScope, VitestMockFilter,
-};
-use no_mistakes_core::codebase::dependencies::graph::{
-    DepGraph, EdgeKind, NodeId, VitestSetupField,
-};
+use super::{is_mocked_module_edge, node_file, MockPathDecision, MockScope, VitestMockFilter};
+use no_mistakes_core::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
 use no_mistakes_core::fx::{fx_map, fx_set, FxHashMap, FxHashSet};
 use std::collections::VecDeque;
 use std::path::Path;
@@ -24,21 +20,16 @@ pub(super) fn path_hits_mock(
     graph: &DepGraph,
     test: &Path,
     path: &[(NodeId, EdgeKind)],
-    blocked: &BlockedMocks,
+    blocked: &FxHashSet<PathBuf>,
 ) -> bool {
     let mut curr_file: Option<&Path> = Some(test);
     let mut scope = MockScope::Test;
     for (prev_node, kind) in path {
         scope = next_mock_scope(scope, *kind);
         let next_file = node_file(prev_node);
-        if scope != MockScope::Unmocked && is_mocked_module_edge(*kind) {
+        if scope == MockScope::Test && is_mocked_module_edge(*kind) {
             if let (Some(importer), Some(target)) = (curr_file, next_file) {
-                let active = if scope == MockScope::Setup {
-                    &blocked.setup
-                } else {
-                    &blocked.test
-                };
-                if active.contains(target) || graph.is_erased_vitest_mock_edge(importer, target) {
+                if blocked.contains(target) || graph.is_erased_vitest_mock_edge(importer, target) {
                     return true;
                 }
             }
@@ -53,7 +44,7 @@ impl VitestMockFilter<'_> {
         &self,
         test: &Path,
         changed: &Path,
-        blocked: BlockedMocks,
+        blocked: FxHashSet<PathBuf>,
     ) -> MockPathDecision {
         let mut cache = self.reach_cache.borrow_mut();
         let entry = cache
@@ -68,7 +59,7 @@ impl VitestMockFilter<'_> {
         }
     }
 
-    fn forward_reach(&self, test: &Path, mut active_blocked: BlockedMocks) -> ReachResult {
+    fn forward_reach(&self, test: &Path, mut active_blocked: FxHashSet<PathBuf>) -> ReachResult {
         let start = NodeId::file(test);
         let mut visited: FxHashSet<VisitKey> = fx_set();
         let mut parents: ParentMap = fx_map();
@@ -87,15 +78,13 @@ impl VitestMockFilter<'_> {
                         reconstruct(&(curr.clone(), scope), &parents),
                     );
                 }
-                if scope != MockScope::Unmocked {
+                if scope == MockScope::Test {
                     if let Some(facts) = self.graph.vitest_mock_facts(file) {
                         if facts.has_global_bypass {
                             return ReachResult::Unproven;
                         }
                         for bypassed in &facts.bypassed {
-                            let removed = active_blocked.setup.remove(bypassed)
-                                | active_blocked.test.remove(bypassed);
-                            if removed {
+                            if active_blocked.remove(bypassed) {
                                 if let Some(pending) = deferred.remove(bypassed) {
                                     for (from, to, kind) in pending {
                                         if visited.insert(to.clone()) {
@@ -118,17 +107,12 @@ impl VitestMockFilter<'_> {
                     continue;
                 }
                 let next_scope = next_mock_scope(scope, *kind);
-                if next_scope != MockScope::Unmocked && is_mocked_module_edge(*kind) {
+                if next_scope == MockScope::Test && is_mocked_module_edge(*kind) {
                     if let (Some(importer), Some(target)) = (node_file(&curr), node_file(next)) {
                         if self.graph.is_erased_vitest_mock_edge(importer, target) {
                             continue;
                         }
-                        let active = if next_scope == MockScope::Setup {
-                            &active_blocked.setup
-                        } else {
-                            &active_blocked.test
-                        };
-                        if active.contains(target) {
+                        if active_blocked.contains(target) {
                             deferred.entry(target.to_path_buf()).or_default().push((
                                 (curr.clone(), scope),
                                 (next.clone(), next_scope),
@@ -164,11 +148,7 @@ fn reconstruct(hit: &VisitKey, parents: &ParentMap) -> Vec<(NodeId, EdgeKind)> {
 
 fn next_mock_scope(scope: MockScope, kind: EdgeKind) -> MockScope {
     match kind {
-        EdgeKind::VitestSetup(VitestSetupField::GlobalSetup | VitestSetupField::GlobalTeardown)
-        | EdgeKind::ProcessSpawn => MockScope::Unmocked,
-        EdgeKind::VitestSetup(
-            VitestSetupField::SetupFiles | VitestSetupField::SetupFilesAfterEnv,
-        ) if scope == MockScope::Test => MockScope::Setup,
+        EdgeKind::VitestSetup(_) | EdgeKind::ProcessSpawn => MockScope::Unmocked,
         _ => scope,
     }
 }

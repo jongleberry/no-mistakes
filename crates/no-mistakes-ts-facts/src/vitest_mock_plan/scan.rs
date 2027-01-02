@@ -28,6 +28,9 @@ impl<'a> Visit<'a> for PreScan {
             crate::syntax_helpers::unwrap_ts_wrappers(&member.object)
         {
             if self.vitest_local_names.contains(id.name.as_str()) {
+                if escape::is_bypass_property(member.property.name.as_str()) {
+                    self.has_escaping_vitest_ref = true;
+                }
                 self.vitest_static_member_objs += 1;
             }
         }

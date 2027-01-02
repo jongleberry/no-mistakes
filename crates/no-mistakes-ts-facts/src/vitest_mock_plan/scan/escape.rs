@@ -1,6 +1,7 @@
 use oxc_ast::ast::{ImportDeclarationSpecifier, Program, Statement};
 use oxc_ast::AstKind;
 use oxc_semantic::Semantic;
+use oxc_span::GetSpan;
 use rustc_hash::FxHashSet;
 
 pub(in crate::vitest_mock_plan) fn collect_vitest_local_names(
@@ -67,6 +68,19 @@ pub(in crate::vitest_mock_plan) fn has_escaping_vitest_binding(semantic: &Semant
     false
 }
 
+pub(super) fn is_bypass_property(name: &str) -> bool {
+    matches!(
+        name,
+        "mock"
+            | "doMock"
+            | "unmock"
+            | "doUnmock"
+            | "resetModules"
+            | "importActual"
+            | "requireActual"
+    )
+}
+
 fn is_static_member_object(mut node: oxc_semantic::NodeId, semantic: &Semantic<'_>) -> bool {
     loop {
         match semantic.nodes().parent_kind(node) {
@@ -76,7 +90,29 @@ fn is_static_member_object(mut node: oxc_semantic::NodeId, semantic: &Semantic<'
             | AstKind::ParenthesizedExpression(_) => {
                 node = semantic.nodes().parent_id(node);
             }
-            AstKind::StaticMemberExpression(_) => return true,
+            AstKind::StaticMemberExpression(member) => {
+                if !is_bypass_property(member.property.name.as_str()) {
+                    return true;
+                }
+                return is_direct_call_callee(semantic.nodes().parent_id(node), semantic);
+            }
+            _ => return false,
+        }
+    }
+}
+
+fn is_direct_call_callee(mut node: oxc_semantic::NodeId, semantic: &Semantic<'_>) -> bool {
+    loop {
+        match semantic.nodes().parent_kind(node) {
+            AstKind::TSAsExpression(_)
+            | AstKind::TSSatisfiesExpression(_)
+            | AstKind::TSNonNullExpression(_)
+            | AstKind::ParenthesizedExpression(_) => {
+                node = semantic.nodes().parent_id(node);
+            }
+            AstKind::CallExpression(call) => {
+                return call.callee.span() == semantic.nodes().kind(node).span();
+            }
             _ => return false,
         }
     }

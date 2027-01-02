@@ -1150,7 +1150,8 @@ unbounded anchor, or a non-key join also retains its findings.
 ### Correlated primary-key subqueries
 
 With `materializedBodies: report`, qualify the outer column in
-`ARRAY(SELECT ...)`, `IN (SELECT ...)` and `= ANY(ARRAY(SELECT ...))`.
+`ARRAY(SELECT ...)`, `IN (SELECT ...)`, `NOT IN (SELECT ...)`,
+`= ANY (SELECT ...)` and `= ANY(ARRAY(SELECT ...))`.
 Each body can use the same per-row key proof as `LATERAL`. For example,
 when `books.id` is unique, each input row below can select at most one book.
 
@@ -1161,7 +1162,8 @@ FROM unnest($1::uuid[], $2::text[]) WITH ORDINALITY AS batch(book_id, title, pos
 
 Keep every key column fixed. An `OR` that bypasses the equality, an inner
 alias hiding the outer source or an unknown outer relation prevents this
-proof. A `NOT IN` body still needs a bound of its own.
+proof. A `NOT IN` body needs its own bound only when the outer row does
+not fix a complete key.
 
 A subquery can use an equality between its primary or unique key and a known
 outer row's qualified column. The lookup is bounded per outer row; it does not

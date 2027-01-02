@@ -21,6 +21,7 @@ const jsonApis = createJsonApis({
   analyzeDynamodb: "analyzeDynamodbJson",
   dynamodbBudgets: "dynamodbBudgetsJson",
   analyzeTypeScriptModules: "analyzeTypeScriptModulesJson",
+  postgresTableInventory: "postgresTableInventoryJson",
   postgresRequireMatches: "postgresRequireMatchesJson",
   parsePostgresSql: "parsePostgresSqlJson",
   extractExecutedPostgresSql: "extractExecutedPostgresSqlJson",
@@ -189,6 +190,7 @@ module.exports.testsWhy = planning.testsWhy;
 module.exports.generatePostgresCatalog = jsonApis.generatePostgresCatalog;
 module.exports.postgresIdempotentInsert = jsonApis.postgresIdempotentInsert;
 module.exports.postgresLockInventory = jsonApis.postgresLockInventory;
+module.exports.postgresTableInventory = jsonApis.postgresTableInventory;
 module.exports.postgresRequireMatches = jsonApis.postgresRequireMatches;
 module.exports.parsePostgresSql = jsonApis.parsePostgresSql;
 

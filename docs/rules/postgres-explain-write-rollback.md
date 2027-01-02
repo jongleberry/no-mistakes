@@ -54,6 +54,12 @@ query or script with one is reported when the body holds an `EXPLAIN` statement,
 also in a string that it may execute. The body of a function only defines it and
 is not read.
 
+A batch query can have a known start even when the row count varies.
+For example, a constant `WITH` clause that joins rows of numbered parameters
+cannot introduce a second statement if the list has no other writers and
+the fixed text has no semicolons. A row supplied by a caller could contain
+another statement and leaves the query unproven.
+
 ## Valid example
 
 The TypeScript examples use the configured executors from `@acme/db` and a

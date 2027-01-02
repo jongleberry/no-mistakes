@@ -1,9 +1,15 @@
 use super::{
-    line_number, record, text, Expression, GetSpan, LiteralSet, Member, ObjectPropertyKind,
+    line_number, record, text, Expression, GetSpan, Helpers, LiteralSet, Member, ObjectPropertyKind,
 };
 use oxc_ast::ast::ArrayExpressionElement;
 
-pub(super) fn read(source: &str, name: &str, value: Option<&Expression<'_>>, set: &mut LiteralSet) {
+pub(super) fn read(
+    source: &str,
+    name: &str,
+    value: Option<&Expression<'_>>,
+    helpers: &Helpers,
+    set: &mut LiteralSet,
+) {
     let Some(Expression::ObjectExpression(object)) = value else {
         return reject(set, set.line, "expected an object literal");
     };
@@ -38,7 +44,7 @@ pub(super) fn read(source: &str, name: &str, value: Option<&Expression<'_>>, set
         return reject(set, set.line, "array property not found");
     };
     set.line = line_number(source, field.span.start);
-    let Expression::ArrayExpression(array) = field.value.get_inner_expression() else {
+    let Expression::ArrayExpression(array) = helpers.unwrap(&field.value) else {
         return reject(set, set.line, "property value is not an array literal");
     };
     for element in &array.elements {

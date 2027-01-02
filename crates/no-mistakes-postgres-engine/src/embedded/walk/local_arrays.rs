@@ -11,6 +11,7 @@ use oxc_ast::AstKind;
 use oxc_semantic::SemanticBuilder;
 use oxc_span::{GetSpan, Span};
 
+mod batch;
 mod bind_lists;
 mod guard;
 mod length;
@@ -24,6 +25,7 @@ pub(super) struct LocalArrays {
     /// declared name and of each call that pushes to it.
     separators: FxHashMap<Span, String>,
     joins: FxHashSet<Span>,
+    pub(super) single_ctes: FxHashSet<Span>,
     pub(super) row_prefixes: FxHashSet<Span>,
     pub(super) nonempty_joins: FxHashSet<Span>,
     /// Reads of the `length` of a list.
@@ -82,6 +84,9 @@ impl LocalArrays {
                     found.lengths.extend(list.lengths);
                 }
                 AstKind::TemplateLiteral(template) => {
+                    if batch::single_cte(&semantic, template).is_some() {
+                        found.single_ctes.insert(template.span);
+                    }
                     for (quasi, hole) in template.quasis.iter().zip(&template.expressions) {
                         if quasi.value.raw.ends_with('$') && numbers::whole(&semantic, hole, 8) {
                             found.numbers.insert(hole.span());

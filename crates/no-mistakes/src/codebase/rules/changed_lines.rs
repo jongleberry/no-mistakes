@@ -7,6 +7,9 @@ use std::sync::Arc;
 
 mod candidates;
 mod diff;
+mod head_tree;
+
+pub use head_tree::HeadTree;
 
 #[derive(Clone, Default)]
 pub struct ChangedLines {

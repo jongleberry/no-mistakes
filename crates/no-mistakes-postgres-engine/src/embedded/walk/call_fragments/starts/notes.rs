@@ -107,9 +107,9 @@ impl ScopeVisitor<'_> {
         }
     }
 
-    /// Every way a query that was not read completely can be written. Empty when
-    /// the other records say all that is known: `pieces` says that the walk keeps
-    /// pieces of the query, and those of one written text are all of it.
+    /// Return starts that add information to an incomplete query. Even for
+    /// one known template, a proven bind tuple list can fill the first hole
+    /// while retaining the suffix. A single CTE alone proves only an open WITH.
     pub(in crate::embedded::walk) fn starts_of(
         &self,
         recovered: &EmbeddedSqlCall,
@@ -118,6 +118,9 @@ impl ScopeVisitor<'_> {
         position: Option<u32>,
     ) -> Vec<QueryStart> {
         let read = !recovered.is_unanalyzable() && !call_has_sentinel(recovered);
+        if read {
+            return Vec::new();
+        }
         let known =
             !pieces.is_empty() || recovered.sql_text.is_some() || !recovered.variants.is_empty();
         let one_text = !matches!(
@@ -127,15 +130,24 @@ impl ScopeVisitor<'_> {
                 | Expression::Identifier(_)
                 | Expression::CallExpression(_)
         );
-        if self.head_calls_only || read {
-            return Vec::new();
-        }
-        let starts = if known && one_text {
+        let starts = if self.head_calls_only {
+            Vec::new()
+        } else if known && one_text {
             self.with_rows(argument, pieces).into_iter().collect()
         } else {
             self.composed_start(argument, DEPTH, position)
                 .unwrap_or_default()
         };
+        // Prefer the recovered suffix when both proofs apply.
+        if starts.is_empty()
+            && matches!(unwrap_ts_wrappers(argument), Expression::TemplateLiteral(template) if self.arrays.single_ctes.contains(&template.span))
+        {
+            return vec![QueryStart {
+                bind_rows_only: false,
+                sql: "WITH".into(),
+                open: true,
+            }];
+        }
         (starts.into_iter())
             .map(|start| QueryStart {
                 sql: placeholders::publish_placeholders(start.sql),

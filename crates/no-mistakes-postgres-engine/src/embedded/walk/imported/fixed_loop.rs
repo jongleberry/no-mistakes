@@ -20,9 +20,14 @@ pub(in crate::embedded::walk) fn walk_body<'a>(
     statement: &ForOfStatement<'a>,
 ) {
     if let Some(plan) = recover(visitor, statement) {
+        // Keep the exact append sequence, but mark the call's own transaction
+        // effects as repeated without joining the builder with its prior state.
+        let enclosing = visitor.execution_loop;
+        visitor.execution_loop = enclosing.or(Some(statement.span.start));
         visitor.fixed_loop = Some(plan);
         walk::walk_for_of_statement(visitor, statement);
         visitor.fixed_loop = None;
+        visitor.execution_loop = enclosing;
     } else {
         visitor.with_append_loop(statement.span.start, |visitor| {
             walk::walk_for_of_statement(visitor, statement);

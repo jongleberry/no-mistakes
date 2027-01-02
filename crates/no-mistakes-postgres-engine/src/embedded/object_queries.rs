@@ -103,6 +103,7 @@ fn choice(arms: &[QueryArm]) -> EmbeddedSqlCall {
         }
     }
     for variant in &mut variants {
+        variant.lookup_disjoint &= !open;
         variant.variants_truncated |= open;
     }
     EmbeddedSqlCall {

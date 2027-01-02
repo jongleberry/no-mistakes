@@ -68,6 +68,7 @@ impl InternalWorker {
         self.site
             .jobs
             .iter()
+            .filter(|job| crate::broadcast::accepts_subject(&self.site, job))
             .map(|job| {
                 (
                     JobKey {

@@ -1,0 +1,15 @@
+version: 2
+rules:
+  - rule: postgres-explain-write-rollback
+    scope: repository
+    options:
+      importSpecifier: db
+      executorNames: [query]
+      unanalyzable: advise
+  - rule: postgres-no-test-state-mutation
+    scope: repository
+    options:
+      testGlobs: ["**/*.test.mts"]
+      importSpecifier: db
+      executorNames: [query]
+      unanalyzable: advise

@@ -14,6 +14,7 @@ fn object_bindings_share_the_processor_pass_and_index_only_on_lookup() {
         ("returned-uses/fixture/direct.ts", 1, false),
         ("returned-uses/fixture/shadow.ts", 1, false),
         ("job-options-unset/fixture/nonconsumer.ts", 1, false),
+        ("glide-exported-publishers/fixture/src/index.ts", 1, false),
         ("priority-mix/fixture/queues.ts", 1, true),
         ("job-scheduler-template/fixture/plain.ts", 1, false),
         ("early-commonjs/fixture/src/plain.js", 1, false),
@@ -165,6 +166,58 @@ fn note_export_default_records_values_and_identifier_aliases_but_skips_interface
             alias,
             "{source}"
         );
+    }
+}
+
+#[test]
+fn broadcast_publish_and_worker_are_recorded_through_namespace_and_commonjs() {
+    let namespace = r#"
+import * as glide from "glide-mq";
+const events = new glide.Broadcast("events");
+events.publish("orders.placed", {});
+new glide.BroadcastWorker("events", async (job) => job.data, {
+  subscription: "reader",
+  subjects: ["orders.*"],
+});
+"#;
+    let commonjs = r#"
+const { Broadcast, BroadcastWorker } = require("glide-mq");
+const events = new Broadcast("events");
+events.publish("orders.placed", {});
+new BroadcastWorker("events", async (job) => job.data, {
+  subscription: "reader",
+  subjects: ["orders.*"],
+});
+"#;
+    let roles = Default::default();
+    for (source, source_type) in [
+        (namespace, SourceType::mjs()),
+        (commonjs, SourceType::cjs()),
+    ] {
+        let allocator = Allocator::default();
+        let parsed = Parser::new(&allocator, source, source_type).parse();
+        assert!(parsed.diagnostics.is_empty(), "{source}");
+        let semantic = oxc_semantic::SemanticBuilder::new().build(&parsed.program);
+        let visitor = extract_queue_facts(
+            Path::new("broadcast.js"),
+            source,
+            &parsed.program,
+            &[],
+            &roles,
+            false,
+            Some(semantic.semantic.scoping()),
+        );
+        assert_eq!(visitor.facts.producers.len(), 1, "{source}");
+        assert_eq!(
+            visitor.facts.producers[0].job.as_deref(),
+            Some("orders.placed"),
+            "{source}"
+        );
+        assert_eq!(visitor.facts.workers.len(), 1, "{source}");
+        let worker = &visitor.facts.workers[0];
+        assert!(worker.broadcast, "{source}");
+        assert_eq!(worker.subjects, ["orders.*"], "{source}");
+        assert!(!worker.subjects_unreadable, "{source}");
     }
 }
 

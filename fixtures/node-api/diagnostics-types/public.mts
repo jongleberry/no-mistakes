@@ -9,8 +9,10 @@ import {
   type ImportClosureResult,
   type PostgresCompleteCatalog,
   type PostgresIdempotentInsertReport,
+  type PostgresMatchReport,
   type PostgresOrderingCatalog,
   type PostgresSqlFacts,
+  type PostgresTableInventory,
   type ResolvedConfig,
   type DeclaredConfig,
   type ResolveCheckResult,
@@ -32,6 +34,14 @@ const batch: Promise<DiagnosticsResult<ResolveCheckBatchResult>> = collectDiagno
 const source = { fileName: "query.sql", sql: "SELECT 1" };
 const sql: Promise<DiagnosticsResult<PostgresSqlFacts>> = collectDiagnostics("parsePostgresSql", source);
 const sqlBatch: Promise<DiagnosticsResult<PostgresSqlFacts[]>> = collectDiagnostics("parsePostgresSql", [source]);
+const inventoryArgs: DiagnosticArguments<"postgresTableInventory"> = [[source]];
+const matchArgs: DiagnosticArguments<"postgresRequireMatches"> = [{
+  inputs: [source],
+  requireMatches: [{ sourceTable: "posts", sourceColumn: "id", table: "eligibility", column: "post_id" }],
+}];
+const inventory: Promise<DiagnosticsResult<PostgresTableInventory[]>> = collectDiagnostics("postgresTableInventory", ...inventoryArgs);
+const matches: Promise<DiagnosticsResult<PostgresMatchReport[]>> = collectDiagnostics("postgresRequireMatches", ...matchArgs);
+void [inventory, matches];
 const extracted: Promise<DiagnosticsResult<ExecutedPostgresSqlReport>> = collectDiagnostics("extractExecutedPostgresSql", { sources: [], importSpecifier: "database", includeDiagnostics: true });
 const ordering: Promise<DiagnosticsResult<PostgresOrderingCatalog>> = collectDiagnostics("generatePostgresCatalog", { connectionEnv: "DATABASE_URL", schema: "public", coverage: "ordering" });
 const complete: Promise<DiagnosticsResult<PostgresCompleteCatalog>> = collectDiagnostics("generatePostgresCatalog", { connectionEnv: "DATABASE_URL", schema: "public" });

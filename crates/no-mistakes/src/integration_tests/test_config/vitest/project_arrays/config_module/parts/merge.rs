@@ -64,6 +64,8 @@ impl Config {
         base.aliases = combined_vitest_aliases(next.aliases, std::mem::take(&mut base.aliases));
         base.test_aliases =
             combined_vitest_aliases(next.test_aliases, std::mem::take(&mut base.test_aliases));
+        base.alias_site = next.alias_site.or(base.alias_site.take());
+        base.test_alias_site = next.test_alias_site.or(base.test_alias_site.take());
         base.suites = std::mem::take(&mut base.suites).merged(next.suites);
         base.deadlines.overlay(next.deadlines);
         base.concurrent = next.concurrent.or(base.concurrent);

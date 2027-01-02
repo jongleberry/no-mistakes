@@ -148,13 +148,17 @@ fn file_contract(stem: &str, ext: &str, export: &Export) -> Option<&'static str>
 }
 
 pub(super) fn manifest(target: &Target) -> Option<std::path::PathBuf> {
+    manifests(target).next()
+}
+
+pub(super) fn manifests(target: &Target) -> impl Iterator<Item = std::path::PathBuf> + '_ {
     target
         .abs_file
         .ancestors()
         .skip(1)
         .take_while(|p| p.starts_with(&target.root))
         .map(|dir| dir.join("package.json"))
-        .find(|path| target.visible_files().contains(path))
+        .filter(|path| target.visible_files().contains(path))
 }
 
 pub(super) fn is_route_method(export: &Export) -> bool {

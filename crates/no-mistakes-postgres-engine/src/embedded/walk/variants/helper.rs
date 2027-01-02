@@ -67,6 +67,7 @@ pub(super) fn recover(
                 first_append_offset: Some(0),
                 append_decisions: Vec::new(),
                 decision_offs: Vec::new(),
+                lookup: Default::default(),
                 variants_truncated: false,
             };
             suffix.invocations.record(suffix.sql.len(), call.span.start);

@@ -1,0 +1,12 @@
+import { Broadcast } from "glide-mq";
+import createWorker, { listed, filtered } from "./factories";
+createWorker("first", async job => job.data);
+listed("second", async job => job.data);
+filtered("third", async job => job.data);
+filtered("fourth", async job => job.data, undefined);
+filtered("fifth", async job => job.data, { subjects: ["audit.*"] });
+new Broadcast("first").publish("orders.first", {});
+new Broadcast("second").publish("orders.second", {});
+new Broadcast("third").publish("audit.third", {});
+new Broadcast("fourth").publish("audit.fourth", {});
+new Broadcast("fifth").publish("audit.fifth", {});

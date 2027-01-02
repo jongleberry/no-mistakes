@@ -548,6 +548,31 @@ await emailQueue.add("sendWelcome", payload);
 new Worker("email", processor);
 ```
 
+A glide-mq `Broadcast.publish` uses its subject as the job identity. A
+`BroadcastWorker` on the same stream is the worker for that subject when it
+has no `subjects` filter, has an empty one, or one readable filter matches. In
+a filter, `*` matches exactly one dot-separated segment and a final `>` matches
+one or more trailing segments. The subscriber can be constructed directly,
+extended in a class whose `super` call carries the filter, or created by a
+configured worker factory whose implementation constructs a `BroadcastWorker`;
+a fixed filter in that implementation applies to its call sites, and a filter
+options parameter forwarded by the implementation is read at the call. The
+implementation is followed through named, renamed, and star re-exports. A
+missing or ambiguous implementation, or a spread at or before that options
+argument, makes the filter unreadable. Subscriptions are not separate graph
+nodes: the subscriber file is the worker
+endpoint, as for a queue processor. The same subject on another stream is a
+different job. glide-mq puts `Queue.add` and `Broadcast.publish` messages for
+one name on the same Redis stream, which `Worker` and `BroadcastWorker` read
+through different consumer groups, so the graph does not separate those two
+producer and worker kinds. An unreadable subject or filter is reported as
+unresolved and receives no certain edge; in particular, an unreadable filter
+never becomes a certain link to every publish. When a configured factory
+implementation cannot be read, that uncertainty does not erase the factory's
+ordinary queue-worker edge for `Queue.add`; it only keeps the broadcast
+subscription uncertain. Test plans retain those possible routes so a changed
+subscriber still selects the tests that can publish to it.
+
 A function returned by a factory can capture both ends of an enqueue.
 For example, `const make = ({ queue, name }) => data => queue.add(name, data)`
 and `const send = make({ queue: q, name: "poster" })` attach the producer to

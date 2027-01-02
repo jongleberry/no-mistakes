@@ -82,6 +82,7 @@ export interface DiagnosticOperations {
   lockStatus: typeof Api.lockStatus;
   lockfileDiff: typeof Api.lockfileDiff;
   changesDiff: typeof Api.changesDiff;
+  postgresTableInventory: typeof Api.postgresTableInventory;
   postgresRequireMatches: typeof Api.postgresRequireMatches;
   parsePostgresSql: typeof Api.parsePostgresSql;
   postgresIdempotentInsert: typeof Api.postgresIdempotentInsert;
@@ -124,3 +125,10 @@ export interface DiagnosticOperations {
   validateMermaidMarkdown: typeof Api.validateMermaidMarkdown;
   writeCheckBaseline: typeof Api.writeCheckBaseline;
 }
+
+/** Arguments must satisfy every operation in a selector union. */
+export type DiagnosticArguments<K extends keyof DiagnosticOperations> = (
+  K extends unknown ? (...args: Parameters<DiagnosticOperations[K]>) => void : never
+) extends (...args: infer Args) => void
+  ? Args
+  : never;

@@ -1,7 +1,7 @@
 use super::{base_table, column, equality, Key, Op};
 use crate::idents::{ident_key, stored_identifier, unwrap_expr};
 use sqlparser::ast::{
-    Expr, GroupByExpr, ObjectName, Query, SelectItem, SetExpr, TableAlias, TableFactor,
+    Expr, GroupByExpr, ObjectName, Query, SelectItem, SetExpr, Spanned, TableAlias, TableFactor,
 };
 
 // An aggregate without grouping can return a row on empty input.
@@ -62,7 +62,7 @@ impl Key<'_> {
             })
     }
 
-    pub(super) fn nulls(&self, query: &Query) -> Vec<String> {
+    pub(super) fn nulls(&self, query: &Query, positions: &mut Vec<(usize, usize)>) -> Vec<String> {
         let Some((name, alias, predicate)) = matching_row(query, self.outer) else {
             return vec![];
         };
@@ -75,19 +75,31 @@ impl Key<'_> {
         }
         let local = ident_key(&alias.name);
         let terms = parts(predicate, Op::And);
-        if !terms.iter().any(|term| {
-            equality(term, &local, self.outer)
-                .is_some_and(|(a, b)| a == self.joined && b == self.foreign)
-        }) {
+        let through_join = stored_identifier(&local) != stored_identifier(self.alias)
+            && terms.iter().any(|term| {
+                equality(term, &local, self.alias)
+                    .is_some_and(|(a, b)| a == self.joined && b == self.joined)
+            });
+        if !through_join
+            && !terms.iter().any(|term| {
+                equality(term, &local, self.outer)
+                    .is_some_and(|(a, b)| a == self.joined && b == self.foreign)
+            })
+        {
             return vec![];
         }
-        terms
+        let nulls: Vec<_> = terms
             .into_iter()
             .filter_map(|term| match term {
                 Expr::IsNull(value) => column(value, &local),
                 _ => None,
             })
-            .collect()
+            .collect();
+        if !nulls.is_empty() && (through_join || self.share_source) {
+            let start = query.body.span().start;
+            positions.push((start.line as usize, start.column as usize));
+        }
+        nulls
     }
 }
 

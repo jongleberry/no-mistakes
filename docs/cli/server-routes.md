@@ -209,7 +209,9 @@ client calls and server registrations in tests.
 when both the caller and the route declare one. `HEAD` requests match `GET`
 routes unless an explicit `HEAD` route matches the same path; `all` and `use`
 routes and route modules exporting multiple methods match each declared verb.
-Unknown methods on either side keep the link and mark it `uncertain: true`.
+An unknown caller method against a specific route method keeps the link and
+marks it `uncertain: true`; wildcard or unknown route methods are not marked
+uncertain.
 Fixed prefixes and suffixes around dynamic path segments (such as `:name.md`
 or `v-:name.md`) must agree for literal paths. Test plans keep method
 alternatives and compare those fixed parts. For `/posts/:id.md`, a request for
@@ -219,10 +221,14 @@ alternatives and compare those fixed parts. For `/posts/:id.md`, a request for
 For `dependents`, `server related`, `server edges`, and test plans, a computed
 final value such as `/review/${value}` or `/api/docs/${name}` keeps every
 possible matching route regardless of sibling routes or registration order, and
-never narrows a test plan because a plain sibling exists. Matches whose
-dynamic interpolation or unknown HTTP method cannot prove a route's fixed
-affix, converter, or verb are marked `uncertain: true`. A match is reported as
-certain when any call reaching that edge or shortest-depth node is certain.
+never narrows a test plan because a plain sibling exists. Matches whose dynamic interpolation or unknown caller HTTP method cannot prove
+a route's fixed affix, converter, or verb are marked `uncertain: true`. A match
+is reported as certain when any call reaching that edge or shortest-depth node
+is certain. `uncertain: true` covers TypeScript client paths (native `fetch`,
+configured TypeScript HTTP clients, and Playwright requests). It leaves out
+non-TypeScript client paths: legacy `client_calls` (Python, Ruby, and Elixir)
+and non-TypeScript `HttpCall` emitters (Go, Rust, PHP, Java, Kotlin, C#, Dart,
+and Swift).
 
 Fixture verification follows namespace calls such as `fixtures.test(...)` and
 re-exports until it finds the binding or exhausts the graph. An unreadable

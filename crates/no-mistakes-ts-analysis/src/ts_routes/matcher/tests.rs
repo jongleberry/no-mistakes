@@ -330,4 +330,36 @@ fn match_certainty_marks_unknown_affixes_uncertain() {
         match_certainty("/api/docs/:param", "/api/docs/v-:name.md"),
         Some(MatchCertainty::Uncertain)
     );
+    assert_eq!(
+        match_certainty("/api/docs/:param", "/api/:lang?/docs/:name.md"),
+        Some(MatchCertainty::Uncertain)
+    );
+    assert_eq!(
+        match_certainty("/api/docs/ann.md", "/api/:lang?/docs/:name.md"),
+        Some(MatchCertainty::Certain)
+    );
+    assert_eq!(
+        match_certainty("/api/v1/docs/:param", "/api/**/docs/:name.md"),
+        Some(MatchCertainty::Uncertain)
+    );
+    assert_eq!(
+        match_certainty("/api/v1/docs/:param", "/api/**/docs/:name"),
+        Some(MatchCertainty::Certain)
+    );
+    assert_eq!(
+        match_certainty("/api/users/:param", "/api/users/<id>"),
+        Some(MatchCertainty::Certain)
+    );
+    assert_eq!(
+        match_certainty("/api/users/user-:param", "/api/users/user-<id>"),
+        Some(MatchCertainty::Certain)
+    );
+    assert_eq!(
+        match_certainty("/api/users/:param", "/api/users/user-<id>"),
+        Some(MatchCertainty::Uncertain)
+    );
+    assert_eq!(
+        match_certainty("/api/users/:param", "/api/users/<int:id>"),
+        Some(MatchCertainty::Uncertain)
+    );
 }

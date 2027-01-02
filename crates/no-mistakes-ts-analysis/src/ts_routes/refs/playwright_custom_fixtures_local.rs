@@ -12,31 +12,17 @@ fn merge_fixtures(
     base
 }
 
-fn extract_local_extend_fixtures(
-    expr: &Expression<'_>,
+fn extract_local_extend_fixtures_from_call(
+    call: &CallExpression<'_>,
     bindings: &RouterBindings<'_>,
 ) -> Vec<(String, PlaywrightFixtureKind)> {
-    let Expression::CallExpression(call) =
-        no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(expr)
-    else {
-        return Vec::new();
-    };
     let Some(member) = call.callee.as_member_expression() else {
         return Vec::new();
     };
     if no_mistakes_ts_facts::ast::member_property_name(member).as_deref() != Some("extend") {
         return Vec::new();
     }
-    let mut base = extract_local_extend_fixtures(member.object(), bindings);
-    if base.is_empty() {
-        if let Expression::Identifier(id) =
-            no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(member.object())
-        {
-            if let Some(existing) = bindings.playwright_local_fixtures.get(id.name.as_str()) {
-                base.extend(existing.iter().cloned());
-            }
-        }
-    }
+    let base = playwright_test_fixtures_for_expr(member.object(), bindings);
     let extra = extract_extend_fixtures_with(call, &bindings.playwright_type_aliases, &|ty| {
         playwright_ts_type_kind(ty, bindings)
     });
@@ -55,13 +41,23 @@ fn playwright_test_fixtures_for_expr(
             .cloned()
             .unwrap_or_default();
     }
-    if let Expression::CallExpression(_) = inner {
-        return extract_local_extend_fixtures(inner, bindings);
+    if let Expression::CallExpression(call) = inner {
+        return extract_local_extend_fixtures_from_call(call, bindings);
     }
     if let Some(member) = inner.as_member_expression() {
         if matches!(
             no_mistakes_ts_facts::ast::member_property_name(member).as_deref(),
-            Some("only" | "skip" | "fixme" | "fail" | "slow")
+            Some(
+                "only"
+                    | "skip"
+                    | "fixme"
+                    | "fail"
+                    | "slow"
+                    | "beforeAll"
+                    | "beforeEach"
+                    | "afterAll"
+                    | "afterEach"
+            )
         ) {
             return playwright_test_fixtures_for_expr(member.object(), bindings);
         }

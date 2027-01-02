@@ -27,12 +27,29 @@ pub fn match_certainty(reference: &str, defined_pattern: &str) -> Option<MatchCe
     };
     let ref_segs: Vec<&str> = ref_path.split('/').collect();
     let def_segs: Vec<&str> = defined_pattern.split('/').collect();
-    let uncertain = ref_segs
+    let def_shift = def_segs
+        .iter()
+        .position(|d| super::is_optional(d) || *d == "**" || d.contains("<path:"));
+    let ref_shift = ref_segs.iter().position(|r| *r == "**");
+    let shift_at = match (def_shift, ref_shift) {
+        (Some(a), Some(b)) => Some(a.min(b)),
+        (a, b) => a.or(b),
+    };
+    let fixed_len = shift_at.unwrap_or(ref_segs.len().min(def_segs.len()));
+    let prefix_uncertain = ref_segs
         .iter()
         .zip(def_segs.iter())
-        .any(|(r, d)| segment::is_uncertain_segment_match(r, d))
-        || (ref_segs.contains(&"**")
-            && def_segs.iter().any(|d| segment::has_affix_or_converter(d)));
+        .take(fixed_len)
+        .any(|(r, d)| segment::is_uncertain_segment_match(r, d));
+    let shifted_uncertain = shift_at.is_some_and(|idx| {
+        let ref_tail = ref_segs.get(idx..).unwrap_or(&[]);
+        let def_tail = def_segs.get(idx..).unwrap_or(&[]);
+        ref_tail
+            .iter()
+            .any(|r| *r == "**" || segment::parse_reference_segment(r).is_some())
+            && def_tail.iter().any(|d| segment::has_affix_or_converter(d))
+    });
+    let uncertain = prefix_uncertain || shifted_uncertain;
     Some(if uncertain {
         MatchCertainty::Uncertain
     } else {

@@ -106,7 +106,7 @@ fn collect_router_bindings_from_var_decl<'a>(
             } else if let Some(origin) = playwright_test_origin(init, bindings) {
                 if let BindingPattern::BindingIdentifier(id) = &decl.id {
                     insert_shared_map(&mut bindings.playwright_tests, id.name.as_str(), origin);
-                    let fixtures = extract_local_extend_fixtures(init, bindings);
+                    let fixtures = playwright_test_fixtures_for_expr(init, bindings);
                     if !fixtures.is_empty() {
                         insert_shared_map(&mut bindings.playwright_local_fixtures, id.name.as_str(), fixtures);
                     }

@@ -145,9 +145,7 @@ fn mark_playwright_fixture_callbacks(
     }) else {
         return;
     };
-    let fixtures = call.callee.as_member_expression().map_or_else(Vec::new, |m| {
-        playwright_test_fixtures_for_expr(m.object(), bindings)
-    });
+    let fixtures = extract_local_extend_fixtures_from_call(call, bindings);
     for arg in &call.arguments {
         let Some(Expression::ObjectExpression(obj)) = arg
             .as_expression()

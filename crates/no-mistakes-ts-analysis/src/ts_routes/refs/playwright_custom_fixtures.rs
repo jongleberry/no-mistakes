@@ -4,26 +4,9 @@ fn collect_type_fixtures(
     kind_of: &impl Fn(&oxc_ast::ast::TSType<'_>) -> Option<PlaywrightFixtureKind>,
     out: &mut FixtureList,
 ) {
-    use oxc_ast::ast::{TSSignature, TSType, TSTypeName};
+    use oxc_ast::ast::{TSType, TSTypeName};
     match ty {
-        TSType::TSTypeLiteral(lit) => {
-            for member in &lit.members {
-                let TSSignature::TSPropertySignature(sig) = member else {
-                    continue;
-                };
-                let Some(name) = no_mistakes_ts_facts::ast::property_key_name(&sig.key) else {
-                    continue;
-                };
-                let Some(kind) = sig
-                    .type_annotation
-                    .as_ref()
-                    .and_then(|ann| kind_of(&ann.type_annotation))
-                else {
-                    continue;
-                };
-                out.push((name.to_string(), kind));
-            }
-        }
+        TSType::TSTypeLiteral(lit) => push_type_literal_fixtures(&lit.members, kind_of, out),
         TSType::TSTypeReference(tr) => {
             if let TSTypeName::IdentifierReference(id) = &tr.type_name {
                 if let Some(entries) = aliases.get(id.name.as_str()) {
@@ -36,66 +19,14 @@ fn collect_type_fixtures(
                 collect_type_fixtures(part, aliases, kind_of, out);
             }
         }
+        TSType::TSParenthesizedType(paren) => {
+            collect_type_fixtures(&paren.type_annotation, aliases, kind_of, out);
+        }
         _ => {}
     }
 }
 
-fn collect_fixture_aliases<'a>(
-    stmts: &[Statement<'a>],
-    kind_of: &impl Fn(&oxc_ast::ast::TSType<'_>) -> Option<PlaywrightFixtureKind>,
-) -> HashMap<&'a str, Vec<(String, PlaywrightFixtureKind)>> {
-    use oxc_ast::ast::Declaration;
-    let mut aliases: HashMap<&'a str, Vec<(String, PlaywrightFixtureKind)>> = HashMap::new();
-    for stmt in stmts {
-        let decl = match stmt {
-            Statement::TSTypeAliasDeclaration(d) => {
-                Some((d.id.name.as_str(), Some(&d.type_annotation), None))
-            }
-            Statement::TSInterfaceDeclaration(d) => {
-                Some((d.id.name.as_str(), None, Some(&d.body.body)))
-            }
-            Statement::ExportDeclaration(e) => match &e.declaration {
-                Declaration::TSTypeAliasDeclaration(d) => {
-                    Some((d.id.name.as_str(), Some(&d.type_annotation), None))
-                }
-                Declaration::TSInterfaceDeclaration(d) => {
-                    Some((d.id.name.as_str(), None, Some(&d.body.body)))
-                }
-                _ => None,
-            },
-            _ => None,
-        };
-        let Some((name, type_ann, iface_body)) = decl else {
-            continue;
-        };
-        let mut entries = Vec::new();
-        if let Some(ty) = type_ann {
-            collect_type_fixtures(ty, &aliases, kind_of, &mut entries);
-        }
-        if let Some(members) = iface_body {
-            for member in members {
-                let oxc_ast::ast::TSSignature::TSPropertySignature(sig) = member else {
-                    continue;
-                };
-                let Some(prop) = no_mistakes_ts_facts::ast::property_key_name(&sig.key) else {
-                    continue;
-                };
-                let Some(kind) = sig
-                    .type_annotation
-                    .as_ref()
-                    .and_then(|ann| kind_of(&ann.type_annotation))
-                else {
-                    continue;
-                };
-                entries.push((prop.to_string(), kind));
-            }
-        }
-        if !entries.is_empty() {
-            aliases.insert(name, entries);
-        }
-    }
-    aliases
-}
+include!("playwright_custom_fixtures_aliases.rs");
 
 fn extract_extend_fixtures_with(
     call: &CallExpression<'_>,

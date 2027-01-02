@@ -56,14 +56,17 @@ fn custom_playwright_page_fixtures_link_in_dependents_and_server_related() {
     let graph = DepGraph::build_with_plan(&root, &tsconfig, GraphBuildPlan::all()).unwrap();
     let report = analyze_project(&root, None, &[]).unwrap();
 
-    assert_eq!(
-        dependents_of(&graph, &root, "api/items.ts"),
-        vec!["e2e/imported.spec.ts", "e2e/same-file.spec.ts"]
-    );
-    assert_eq!(
-        client_edges_from(&report),
-        vec!["e2e/imported.spec.ts", "e2e/same-file.spec.ts"]
-    );
+    let expected = vec![
+        "e2e/forward-alias.spec.ts",
+        "e2e/imported.spec.ts",
+        "e2e/interface-extends.spec.ts",
+        "e2e/same-file-alias.spec.ts",
+        "e2e/same-file-fixture-callback.spec.ts",
+        "e2e/same-file-hooks.spec.ts",
+        "e2e/same-file.spec.ts",
+    ];
+    assert_eq!(dependents_of(&graph, &root, "api/items.ts"), expected);
+    assert_eq!(client_edges_from(&report), expected);
 }
 
 #[test]

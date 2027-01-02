@@ -92,6 +92,9 @@ fn route_affix_navigation_keeps_suffixed_route_with_configured_page() {
         planned("api/guide.ts"),
         ["src/guide-literal.test.ts", "src/guide.test.ts"]
     );
+    assert!(planned("web/app/(group)/guide/[id]/page.tsx")
+        .iter()
+        .any(|test| test == "src/guide.test.ts"));
 }
 
 fn sibling_fixture() -> PathBuf {
@@ -130,7 +133,7 @@ fn route_sibling_methods_only_reachable_handlers_can_displace_a_target() {
     assert!(linked("src/guide.test.ts", "api/guide.ts"));
     let page = "web/app/(public)/guide/[id]/page.tsx";
     assert!(!linked("src/guide.test.ts", page));
-    assert!(!linked("src/probe.ts", page));
+    assert!(linked("src/probe.ts", page));
     assert!(linked("src/unknown.test.ts", "api/plain.ts"));
     assert!(linked("src/unknown.test.ts", "api/post.ts"));
     assert!(linked("src/probe.ts", "api/plain.ts"));

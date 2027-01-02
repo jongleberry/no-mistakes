@@ -5,7 +5,7 @@ mod segment_parse;
 mod uuid;
 pub use certainty::{match_certainty, MatchCertainty};
 use rustc_hash::FxHashSet;
-pub use segment::is_dynamic_definition_segment;
+pub use segment::{dynamic_route_variant, is_dynamic_definition_segment};
 
 /// Returns `true` if `reference` matches `defined_pattern`.
 /// Preprocessing for `reference`:

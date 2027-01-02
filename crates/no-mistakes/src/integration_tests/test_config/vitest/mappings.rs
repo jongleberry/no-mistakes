@@ -50,9 +50,19 @@ pub(super) fn entry_mapping(
     });
     match find {
         AliasFind::Prefix(key) => ModuleNameMapping {
-            pattern: format!("^{}(/.*)?$", regex::escape(key)),
+            pattern: if key.ends_with('/') {
+                format!("^{}(.*)$", regex::escape(key))
+            } else {
+                format!("^{}(/.*)?$", regex::escape(key))
+            },
             replacements: raw_path
-                .map(|path| format!("{}$1", path.replace('$', "$$")))
+                .map(|path| {
+                    if key.ends_with('/') {
+                        format!("{}/$1", path.trim_end_matches('/').replace('$', "$$"))
+                    } else {
+                        format!("{}$1", path.replace('$', "$$"))
+                    }
+                })
                 .into_iter()
                 .collect(),
             require_from: None,

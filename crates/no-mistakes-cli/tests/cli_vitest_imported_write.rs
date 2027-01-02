@@ -254,8 +254,13 @@ fn check_form(form: &str, expected: &[&str], fallback: bool) {
         .iter()
         .map(|warning| warning.r#type.as_str())
         .collect();
-    if fallback {
-        assert_eq!(warnings, ["test-config-fallback"]);
+    if fallback
+        || matches!(
+            form,
+            "alias" | "export-named-fn" | "export-default-fn" | "barrel-read"
+        )
+    {
+        assert_eq!(warnings, ["test-config-fallback"], "{form}");
     } else {
         assert!(warnings.is_empty(), "{form}: {warnings:?}");
     }

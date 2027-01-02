@@ -46,15 +46,25 @@ pub(crate) fn routes_from_prepared_facts_with_catalog(
         lookup: prepared,
     });
     if facts.values().any(|file| !file.loop_paths.is_empty()) {
-        let visible = files.all_files.iter().cloned().collect::<crate::fx::PathSet>();
+        let visible = files
+            .all_files
+            .iter()
+            .cloned()
+            .collect::<crate::fx::PathSet>();
         let workspace = session.workspace(&root);
         let mut expand = |resolver: &dyn ImportResolution| {
             iterations::expand(&mut facts, prepared, resolver, &workspace, &visible);
         };
         if let Some(catalog) = tsconfig_catalog {
-            expand(&ScopedImportResolver::new_in_session(catalog, &visible, session));
+            expand(&ScopedImportResolver::new_in_session(
+                catalog, &visible, session,
+            ));
         } else {
-            expand(&ImportResolver::new_in_session(tsconfig, Some(&visible), session));
+            expand(&ImportResolver::new_in_session(
+                tsconfig,
+                Some(&visible),
+                session,
+            ));
         }
     }
     let visible = facts.keys().cloned().collect::<crate::fx::PathSet>();

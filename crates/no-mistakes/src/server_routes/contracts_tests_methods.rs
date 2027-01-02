@@ -127,7 +127,7 @@ fn endpoint_sort_key_preserves_registration_order_and_ranks_filesystem_suffixes(
     let kit_opt = make(Framework::SvelteKit, "kit-opt.ts", "/:a?/:b?");
     let kit_opt_about = make(Framework::SvelteKit, "kit-opt-about.ts", "/:a?/:b?/about");
 
-    let mut patterns = vec![
+    let mut patterns = [
         (&express_param, "/users/*".to_string()),
         (&kit_rest, "/**".to_string()),
         (&kit_docs_rest, "/docs/**".to_string()),

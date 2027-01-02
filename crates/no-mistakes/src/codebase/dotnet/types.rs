@@ -83,6 +83,7 @@ pub struct DotnetProjectFacts {
     pub project_references: BTreeSet<PathBuf>,
     pub package_references: BTreeSet<String>,
     pub usings: BTreeSet<String>,
+    pub(crate) receiver_imports: std::sync::OnceLock<super::receiver_resolution::ProjectImports>,
     /// `<InternalsVisibleTo Include="…">` friend assemblies declared by the project.
     pub internals_visible_to: BTreeSet<String>,
     pub import_directory_build_props: bool,

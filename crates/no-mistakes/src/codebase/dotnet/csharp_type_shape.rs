@@ -61,7 +61,7 @@ impl CSharpTypeShape {
         if one && self.arguments.len() == 1 {
             return self.arguments.first().cloned();
         }
-        if self.is_dictionary() {
+        if self.is_dictionary() && self.arguments.len() == 2 {
             return self.arguments.last().cloned();
         }
         None

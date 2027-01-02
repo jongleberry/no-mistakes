@@ -43,10 +43,9 @@ pub(crate) enum DotnetReceiver {
         path: Vec<String>,
     },
     Member {
-        owner: usize,
+        owner: Option<usize>,
         member: String,
         path: Vec<String>,
-        type_fallback: bool,
     },
     Factory {
         owner: String,

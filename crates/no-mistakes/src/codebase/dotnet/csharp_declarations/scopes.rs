@@ -13,6 +13,7 @@ pub(crate) struct Visibility {
     // None denotes a method type parameter, which may be inferred from an argument.
     pub(crate) factory_returns: Vec<(String, String, bool, Option<String>)>,
     pub(crate) factory_reads: Vec<(String, String, bool, String, Vec<String>)>,
+    pub(crate) global_aliases: Vec<(String, String)>,
     pub(crate) fields: Vec<(usize, String, String)>,
     pub(crate) reads: Vec<(usize, String, String)>,
     pub(crate) inferred: BTreeSet<(String, String)>,

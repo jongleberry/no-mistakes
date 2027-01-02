@@ -11,7 +11,7 @@ mod typed_bindings;
 mod value_shape;
 use super::csharp_declarations::Visibility;
 use super::type_model::{CSharpTypeDeclaration, DotnetReceiver, DotnetReceiverRef};
-use legacy::{access_parts, clean_ident, extract_type_name, record_static_using};
+use legacy::{access_parts, clean_ident, extract_type_name};
 use receiver_shape::{receiver_shape, ReceiverShape};
 use std::collections::BTreeSet;
 use tree_sitter::{Node, Tree};
@@ -24,7 +24,7 @@ pub(super) fn extract_csharp_member_refs<'tree>(
     types: &[CSharpTypeDeclaration],
 ) -> (BTreeSet<(String, String)>, BTreeSet<DotnetReceiverRef>) {
     let mut typed_bindings = typed_bindings::TypedBindings::default();
-    let mut static_usings = BTreeSet::new();
+    let mut imports = static_imports::Imports::default();
     let mut accesses = Vec::new();
     let mut factories = inferred::Factories::default();
     crate::perf_trace::trace("dotnet.csharp_member_refs.scan", || {
@@ -42,14 +42,10 @@ pub(super) fn extract_csharp_member_refs<'tree>(
                     );
                 }
                 "parameter" | "property_declaration" | "declaration_pattern" => {
-                    if node.kind() == "declaration_pattern" {
-                        typed_bindings.record_pattern(node, source);
-                    } else {
-                        typed_bindings.record_typed_name(node, source);
-                    }
+                    typed_bindings.record_typed_name(node, source);
                 }
                 "foreach_statement" => typed_bindings.push_foreach(node),
-                "using_directive" => record_static_using(node, source, &mut static_usings),
+                "using_directive" => imports.record(node, source, visibility),
                 _ => {}
             }
         }
@@ -69,16 +65,7 @@ pub(super) fn extract_csharp_member_refs<'tree>(
             let factory_reads_before = visibility.factory_reads.len();
             let inferred_factory = factories.record(expr, source, member, visibility);
             let factory_reads = visibility.factory_reads[factory_reads_before..].to_vec();
-            let invoked = node
-                .parent()
-                .is_some_and(|parent| parent.kind() == "invocation_expression");
-            let shape =
-                if invoked || matches!(expr.kind(), "identifier" | "object_creation_expression") {
-                    receiver_shape(expr, source, &typed_bindings, types)
-                } else {
-                    ReceiverShape::Unknown
-                };
-            match shape {
+            match receiver_shape(expr, source, &typed_bindings, types) {
                 ReceiverShape::Direct(shape) if shape.is_dynamic() => {
                     receiver_refs.insert(DotnetReceiverRef {
                         member: member.to_string(),
@@ -86,13 +73,16 @@ pub(super) fn extract_csharp_member_refs<'tree>(
                     });
                 }
                 ReceiverShape::Direct(shape) => {
-                    refs.insert((shape.canonical_name(), member.to_string()));
+                    refs.insert((
+                        imports.expand(expr, shape.canonical_name()),
+                        member.to_string(),
+                    ));
                 }
                 ReceiverShape::Chain(root, path) => {
                     receiver_refs.insert(DotnetReceiverRef {
                         member: member.to_string(),
                         receiver: DotnetReceiver::Chain {
-                            root: root.canonical_name(),
+                            root: imports.expand(expr, root.canonical_name()),
                             path,
                         },
                     });
@@ -101,20 +91,18 @@ pub(super) fn extract_csharp_member_refs<'tree>(
                     owner,
                     member: receiver_member,
                     path,
-                    type_fallback,
                 } => {
                     receiver_refs.insert(DotnetReceiverRef {
                         member: member.to_string(),
                         receiver: DotnetReceiver::Member {
                             owner,
-                            member: receiver_member,
+                            member: imports.expand(expr, receiver_member),
                             path,
-                            type_fallback,
                         },
                     });
                 }
                 ReceiverShape::Unknown => {
-                    if invoked && !factory_reads.is_empty() {
+                    if !factory_reads.is_empty() {
                         receiver_refs.extend(factory_reads.into_iter().map(
                             |(owner, method, awaited, _, arguments)| DotnetReceiverRef {
                                 member: member.to_string(),
@@ -126,7 +114,7 @@ pub(super) fn extract_csharp_member_refs<'tree>(
                                 },
                             },
                         ));
-                    } else if invoked && !inferred_factory {
+                    } else if !inferred_factory {
                         receiver_refs.insert(DotnetReceiverRef {
                             member: member.to_string(),
                             receiver: DotnetReceiver::Unknown,
@@ -136,6 +124,6 @@ pub(super) fn extract_csharp_member_refs<'tree>(
             }
         }
     });
-    static_imports::collect(tree, source, &static_usings, &mut refs);
+    static_imports::collect(tree, source, &imports.owners, &mut refs);
     (refs, receiver_refs)
 }

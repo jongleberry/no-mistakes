@@ -149,20 +149,8 @@ impl DotnetFactMap {
                 file.references.iter().any(|item| item == name)
             } else {
                 receiver_targets.as_ref().is_some_and(|targets| {
-                    file.member_refs.iter().any(|(receiver, member)| {
-                        member == name
-                            && super::receiver_resolution::match_type_name_with_targets(
-                                self, targets, receiver, file,
-                            ) == super::receiver_resolution::ReceiverMatch::Definite
-                    }) || file.receiver_refs.iter().any(|receiver_ref| {
-                        receiver_ref.member == name
-                            && super::receiver_resolution::match_receiver_with_targets(
-                                self,
-                                targets,
-                                &receiver_ref.receiver,
-                                file,
-                            ) == super::receiver_resolution::ReceiverMatch::Definite
-                    })
+                    use super::receiver_resolution::{has_match, ReceiverMatch};
+                    has_match(self, file, name, targets, ReceiverMatch::Definite)
                 })
             };
             if used

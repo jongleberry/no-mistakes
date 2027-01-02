@@ -3,3 +3,5 @@ tests:
     projects:
       shop:
         project: Shop/Shop.csproj
+      dispatch:
+        project: Dispatch/Dispatch.csproj

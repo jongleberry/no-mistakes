@@ -4,6 +4,11 @@ use tree_sitter::Node;
 pub(super) fn lexical_scope(node: Node<'_>, member: bool) -> Range<usize> {
     let mut current = Some(node);
     while let Some(item) = current {
+        if node.kind() == "declaration_pattern"
+            && matches!(item.kind(), "switch_section" | "switch_expression_arm")
+        {
+            return item.byte_range();
+        }
         if member
             && matches!(
                 item.kind(),

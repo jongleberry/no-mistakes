@@ -1,5 +1,7 @@
 mod chain;
 mod factory;
+mod imports;
+pub(crate) use imports::ProjectImports;
 mod type_name;
 
 use super::type_model::DotnetReceiver;
@@ -7,7 +9,7 @@ use super::{DotnetFactMap, DotnetFileFacts};
 use std::collections::BTreeSet;
 use std::path::Path;
 pub(crate) use type_name::cached_file_scope;
-use type_name::{resolve_type_name, resolve_type_name_in_type};
+use type_name::resolve_type_name;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ReceiverMatch {
@@ -35,7 +37,40 @@ pub(crate) fn match_type_name_with_targets(
     match_resolution(targets, &resolved)
 }
 
-pub(crate) fn match_receiver_with_targets(
+pub(crate) fn candidate_files<'a>(
+    facts: &'a DotnetFactMap,
+    name: &str,
+) -> impl Iterator<Item = &'a DotnetFileFacts> {
+    let direct = facts.member_refs_by_member.get(name);
+    let receivers = facts.receiver_refs_by_member.get(name);
+    direct
+        .into_iter()
+        .flatten()
+        .chain(
+            receivers
+                .into_iter()
+                .flatten()
+                .filter(move |path| direct.is_none_or(|paths| !paths.contains(*path))),
+        )
+        .filter_map(|path| facts.files.get(path))
+}
+
+pub(crate) fn has_match(
+    facts: &DotnetFactMap,
+    file: &DotnetFileFacts,
+    name: &str,
+    targets: &BTreeSet<String>,
+    expected: ReceiverMatch,
+) -> bool {
+    file.member_refs.iter().any(|(receiver, member)| {
+        member == name && match_type_name_with_targets(facts, targets, receiver, file) == expected
+    }) || file.receiver_refs.iter().any(|reference| {
+        reference.member == name
+            && match_receiver_with_targets(facts, targets, &reference.receiver, file) == expected
+    })
+}
+
+fn match_receiver_with_targets(
     facts: &DotnetFactMap,
     targets: &BTreeSet<String>,
     receiver: &DotnetReceiver,
@@ -66,33 +101,11 @@ pub(crate) fn match_receiver_with_targets(
             owner,
             member,
             path,
-            type_fallback,
         } => {
-            let owner_identity = source.type_identities.get(owner).map(String::as_str);
-            if let Some(initial) =
-                owner_identity.and_then(|owner| resolve_member_type(facts, owner, member))
-            {
-                if path.is_empty() {
-                    return match_resolution(targets, &initial);
-                }
-                let resolved = chain::resolve_path(facts, initial.as_ref().clone(), path);
-                return match_resolution(targets, &resolved);
-            }
-            let initial = if *type_fallback {
-                owner_identity.map_or_else(
-                    || TypeResolution {
-                        unknown: true,
-                        ..Default::default()
-                    },
-                    |owner| resolve_type_name_in_type(facts, source, member, owner),
-                )
-            } else {
-                TypeResolution {
-                    unknown: true,
-                    ..Default::default()
-                }
-            };
-            let resolved = chain::resolve_path(facts, initial, path);
+            let enclosing = owner
+                .and_then(|id| source.type_identities.get(&id))
+                .map(String::as_str);
+            let resolved = chain::resolve_identifier(facts, source, enclosing, member, path);
             match_resolution(targets, &resolved)
         }
     }

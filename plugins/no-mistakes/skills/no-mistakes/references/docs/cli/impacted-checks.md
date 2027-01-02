@@ -151,7 +151,9 @@ Changed files may also be passed as positional arguments.
   example `--all-targets` lint or build checks) still run. A test, library, binary, example or build script
   that reads or compiles the file keeps it in scope, even if the file was
   deleted. Benchmarks with `test = true` and workspaces with an unreadable
-  manifest keep their existing behavior.
+  manifest keep their existing behavior. A test, test helper, library or binary
+  that cannot be parsed might read the benchmark, so it also keeps benchmark
+  files in scope.
 - Identical command arguments in the same working directory produce one check
   with the union of their files. An omitted `cwd` and `cwd: "."` both mean the repository root.
   The first configured entry that covers another selected check supplies the

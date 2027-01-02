@@ -14,11 +14,13 @@ impl super::RustTestFacts {
     }
 }
 
+mod bench;
 pub(super) mod build;
 mod dispatch;
 mod origins;
 mod records;
 mod shadows;
+pub(super) use bench::is_non_test_bench_target;
 #[cfg(any(test, feature = "test-support"))]
 pub use records::parse_rust_for_test;
 pub(super) use records::{find_owner, record_owner, OwnershipInput, TargetOwners};
@@ -62,13 +64,8 @@ pub(super) fn owned_files<'a>(
         let Some(target) = inventory.get(target) else {
             continue;
         };
-        let is_bench = dispatch::is_non_test_bench_target(
-            target,
-            owner,
-            packages,
-            graph,
-            failed_manifests_empty,
-        );
+        let is_bench =
+            is_non_test_bench_target(target, owner, packages, graph, failed_manifests_empty);
         let reached = if is_bench {
             &mut bench_reached
         } else {

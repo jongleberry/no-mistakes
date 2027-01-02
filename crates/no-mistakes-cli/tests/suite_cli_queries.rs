@@ -244,6 +244,8 @@ mod cli_native_program_plans;
 mod cli_native_runtime_reads;
 #[path = "cli_rust_name_proof.rs"]
 mod cli_rust_name_proof;
+#[path = "cli_test_plan_cargo_bench_unparsed.rs"]
+mod cli_test_plan_cargo_bench_unparsed;
 #[path = "cli_test_plan_cargo_benches.rs"]
 mod cli_test_plan_cargo_benches;
 #[path = "cli_test_plan_cargo_deleted.rs"]

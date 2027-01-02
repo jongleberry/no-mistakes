@@ -158,6 +158,12 @@ export interface TestPlanWarning {
    * `untraced-deleted-file` names a deleted native source, helper, manifest,
    * lockfile or fixture whose test users could not be determined.
    * `empty-queue-glob` names a `projects.<name>.queues` glob that selects no file.
+   * `playwright-project-missing` is an advisory warning for a selected explicit
+   * `tests.playwright.projects.<name>` policy that is provably absent from the
+   * target's statically read Playwright runner config — or, when the target
+   * names no loaded config, from every statically read Playwright runner config
+   * (including a fully read config with no `projects` key). The command is kept
+   * unchanged, fallback is not triggered, and coverage is not marked incomplete.
    * `cargo-bench-skipped` names a changed or deleted Rust file that belongs only
    * to a benchmark target (`[[bench]]` or Cargo-discovered `benches/` without
    * `test = true`), so no Cargo test or nextest command is selected for it.

@@ -81,6 +81,7 @@ fn ordinary_run_does_not_read_declaration_files() {
             explicit_tsconfig: None,
             session: &target.session,
             workspace: &workspace,
+            generated_sources: &[],
         },
     )
     .unwrap();

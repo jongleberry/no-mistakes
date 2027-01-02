@@ -1,0 +1,6 @@
+tests:
+  playwright:
+    configs: factory.config.ts
+    projects:
+      obsolete:
+        include: ['spec/**/*.spec.ts']

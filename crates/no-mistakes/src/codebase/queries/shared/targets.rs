@@ -26,9 +26,18 @@ pub(crate) fn resolve_targets(
     root: Option<&Path>,
     tsconfig: Option<&Path>,
 ) -> Result<Vec<Target>> {
+    resolve_targets_with_config(files, root, tsconfig, None)
+}
+
+pub(crate) fn resolve_targets_with_config(
+    files: &[PathBuf],
+    root: Option<&Path>,
+    tsconfig: Option<&Path>,
+    config: Option<&Path>,
+) -> Result<Vec<Target>> {
     let session =
         crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
-    resolve_targets_with_session(files, root, tsconfig, None, session)
+    resolve_targets_with_session(files, root, tsconfig, config, session)
 }
 
 pub(crate) fn resolve_input_file_checked(file: &Path, root: &Path) -> Result<PathBuf> {

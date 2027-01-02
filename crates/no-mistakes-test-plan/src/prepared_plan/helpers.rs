@@ -184,3 +184,11 @@ pub(super) fn build_tsconfig_catalog(
 }
 
 include!("scope_files.rs");
+
+impl super::PreparedTestPlanRequest {
+    pub(crate) fn playwright_config_projects(
+        &self,
+    ) -> &[no_mistakes_core::integration_tests::runner_config::PlaywrightConfigProjects] {
+        &self.prepared_test_projects.playwright_config_projects
+    }
+}

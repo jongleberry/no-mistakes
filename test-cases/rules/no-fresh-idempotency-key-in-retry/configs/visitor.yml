@@ -1,0 +1,12 @@
+version: 2
+rules:
+  - rule: no-fresh-idempotency-key-in-retry
+    scope: repository
+    options:
+      retries:
+        - { module: "@sample/retry", export: retry }
+      producers:
+        - { global: crypto.randomUUID }
+        - { module: "@sample/ids", export: nextId }
+      keyFields: [idempotencyKey]
+      keyHeaders: [Idempotency-Key]

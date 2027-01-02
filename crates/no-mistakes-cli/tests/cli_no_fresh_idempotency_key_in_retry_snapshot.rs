@@ -46,6 +46,14 @@ fn check_json_snapshot_retry_idempotency() {
         &[],
         &[],
     );
+    assert_eq!(
+        reports["parse_error"]["report"]["rules"][0]["file"],
+        "valid.ts"
+    );
+    assert_eq!(
+        reports["parse_error"]["report"]["incomplete"][0]["file"],
+        "broken.ts"
+    );
     let configured = &reports["configured"];
     assert_eq!(configured["exitCode"], 1);
     let findings = configured["report"]["rules"].as_array().unwrap();
@@ -146,15 +154,22 @@ fn retry_idempotency_extended_fixtures_cover_all_paths() {
             .all(|item| item["rule"] == RULE && item["target"] == "unanalyzable"),
         "{advisories:?}"
     );
-    assert!(
-        findings.len() >= 10,
-        "expected >= 10 definite findings, got {}: {findings:?}",
-        findings.len()
+    let lines = |items: &[serde_json::Value]| {
+        items
+            .iter()
+            .map(|item| {
+                assert_eq!(item["file"], "flows.ts");
+                item["line"].as_u64().unwrap()
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        lines(findings),
+        [27, 55, 57, 62, 67, 68, 98, 103, 109, 115, 117, 128, 131, 136, 140, 143, 163]
     );
-    assert!(
-        advisories.len() >= 5,
-        "expected >= 5 unanalyzable advisories, got {}: {advisories:?}",
-        advisories.len()
+    assert_eq!(
+        lines(advisories),
+        [31, 59, 65, 66, 83, 98, 102, 113, 116, 146, 151]
     );
     let advisory_msgs: Vec<&str> = advisories
         .iter()
@@ -178,4 +193,57 @@ fn retry_idempotency_extended_fixtures_cover_all_paths() {
         reported["rules"].as_array().unwrap().len(),
         findings.len() + advisories.len()
     );
+}
+
+#[test]
+fn retry_idempotency_review_sites_and_storage() {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--lock-timeout", "0", "--root"])
+        .arg(rules_path(RULE, "visitor", "."))
+        .arg("--config")
+        .arg(rules_path(RULE, "configs", "visitor.yml"))
+        .args(["--format", "json"])
+        .output()
+        .unwrap();
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let mut actual = std::collections::BTreeMap::new();
+    for kind in ["rules", "advisories"] {
+        for item in report[kind].as_array().unwrap() {
+            assert_eq!(item["rule"], RULE);
+            assert_eq!(item["target"] == "unanalyzable", kind == "advisories");
+            actual
+                .entry((kind, item["file"].as_str().unwrap()))
+                .or_insert_with(Vec::new)
+                .push(item["line"].as_u64().unwrap());
+        }
+    }
+    assert_eq!(
+        actual,
+        std::collections::BTreeMap::from([
+            (
+                ("rules", "sites.tsx"),
+                vec![8, 13, 18, 22, 24, 25, 27, 29, 30, 31]
+            ),
+            (("rules", "storage.ts"), vec![11, 15, 21, 25, 35, 43]),
+            (("advisories", "storage.ts"), vec![23, 31, 50, 54]),
+            (("rules", "uncertain.ts"), vec![13, 27]),
+            (
+                ("advisories", "uncertain.ts"),
+                vec![11, 12, 15, 17, 20, 23, 30, 31]
+            ),
+            (("rules", "stars.ts"), vec![7, 8, 14]),
+            (("advisories", "stars.ts"), vec![9, 10, 15]),
+        ])
+    );
+}
+
+#[test]
+fn retry_idempotency_standalone_collects_enabled_facts() {
+    let root = rules_path(RULE, "fixture", ".");
+    let config = rules_path(RULE, "configs", "check.yml");
+    let findings =
+        no_mistakes_core::codebase::rules::run_check(&root, Some(&config), None).unwrap();
+    assert!(findings
+        .iter()
+        .any(|item| item.file == "direct-field.ts" && item.rule == RULE));
 }

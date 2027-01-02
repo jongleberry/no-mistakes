@@ -64,7 +64,20 @@ impl ExtractCtx<'_, '_> {
                     props.push((key, value));
                 }
                 ObjectPropertyKind::SpreadProperty(_) => return ArgFact::OpaqueObject,
-                ObjectPropertyKind::MethodProperty(_) => {}
+                ObjectPropertyKind::MethodProperty(method) => {
+                    if method.kind != oxc_ast::ast::ObjectMethodKind::Method {
+                        return ArgFact::OpaqueObject;
+                    }
+                    let Some(key) = method
+                        .key
+                        .static_name()
+                        .and_then(|name| name.as_str().map(str::to_owned))
+                    else {
+                        return ArgFact::OpaqueObject;
+                    };
+                    let child = self.extract_fn_expr(fn_id, &method.value, None);
+                    props.push((key, ArgFact::Callback(child)));
+                }
             }
         }
         ArgFact::Object(props)

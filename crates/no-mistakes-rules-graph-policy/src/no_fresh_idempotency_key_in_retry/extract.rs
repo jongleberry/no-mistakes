@@ -13,6 +13,7 @@ mod headers;
 mod keys;
 mod lines;
 mod module;
+mod patterns;
 mod walk;
 
 use super::facts::{FileFacts, FnFacts, SymId, Target};
@@ -47,11 +48,13 @@ pub(super) fn collect(
     let mut ctx = body::ExtractCtx {
         facts: &mut facts,
         scoping,
-        initial: FxHashMap::default(),
+        functions: FxHashMap::default(),
+        frame: Default::default(),
+        header_objects: Default::default(),
         receivers: FxHashMap::default(),
         local_aliases: &mut local_aliases,
     };
-    ctx.extract_stmts(0, &program.body, false, None, None);
+    oxc_ast_visit::Visit::visit_program(&mut ctx, program);
     lines::finish_lines(source, &mut facts);
     facts
 }

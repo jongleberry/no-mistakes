@@ -7,20 +7,7 @@ use oxc_semantic::Scoping;
 
 const GLOBAL_ROOTS: &[&str] = &["globalThis", "window", "self"];
 
-pub(super) fn unwrap_expr<'a>(mut expr: &'a Expression<'a>) -> &'a Expression<'a> {
-    loop {
-        expr = expr.without_parentheses();
-        match expr {
-            Expression::TSAsExpression(inner) => expr = &inner.expression,
-            Expression::TSSatisfiesExpression(inner) => expr = &inner.expression,
-            Expression::TSNonNullExpression(inner) => expr = &inner.expression,
-            Expression::TSTypeAssertion(inner) => expr = &inner.expression,
-            Expression::TSInstantiationExpression(inner) => expr = &inner.expression,
-            _ => break,
-        }
-    }
-    expr
-}
+pub(super) use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers as unwrap_expr;
 
 pub(super) fn static_member_name(member: &MemberExpression<'_>) -> Option<String> {
     match member {

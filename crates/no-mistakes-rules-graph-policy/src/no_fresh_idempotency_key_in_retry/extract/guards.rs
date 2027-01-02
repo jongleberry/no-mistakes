@@ -1,28 +1,18 @@
 //! A lazy write only reuses storage when the tested place survives the attempt.
-use super::super::facts::{FnId, SymId, WriteKind};
+use super::super::facts::{SymId, WriteKind};
 use super::body::ExtractCtx;
 use super::callee::{static_member_name, unwrap_expr};
 use oxc_ast::ast::{
     AssignmentTarget, BinaryOperator, Expression, IdentifierReference, MemberExpression,
-    ObjectPropertyKind, UnaryOperator,
+    UnaryOperator,
 };
 
 #[derive(PartialEq)]
-pub(super) struct Place(SymId, Option<String>);
-
-pub(super) enum Initial {
-    Empty,
-    Object(Vec<String>),
-    Captured,
-    Other,
-}
+pub(super) struct Place(oxc_semantic::SymbolId, Option<String>);
 
 impl ExtractCtx<'_, '_> {
-    fn symbol(&self, id: &IdentifierReference<'_>) -> Option<SymId> {
-        self.scoping
-            .get_reference(id.reference_id())
-            .symbol_id()
-            .map(|sym| sym.index() as SymId)
+    fn symbol(&self, id: &IdentifierReference<'_>) -> Option<oxc_semantic::SymbolId> {
+        self.scoping.get_reference(id.reference_id()).symbol_id()
     }
 
     fn member_place(&self, member: &MemberExpression<'_>) -> Option<Place> {
@@ -74,52 +64,23 @@ impl ExtractCtx<'_, '_> {
         }
     }
 
-    pub(super) fn record_initial(&mut self, fn_id: FnId, symbol: SymId, init: &Expression<'_>) {
-        let initial = match unwrap_expr(init) {
-            expr if self.nullish(expr) => Initial::Empty,
-            Expression::ObjectExpression(obj) => {
-                let keys: Option<Vec<_>> = obj
-                    .properties
-                    .iter()
-                    .map(|prop| {
-                        let ObjectPropertyKind::ObjectProperty(pair) = prop else {
-                            return None;
-                        };
-                        Some(pair.key.static_name()?.as_str()?.to_owned())
-                    })
-                    .collect();
-                keys.map_or(Initial::Other, Initial::Object)
-            }
-            Expression::Identifier(id)
-                if self
-                    .symbol(id)
-                    .is_some_and(|sym| !self.facts.functions[fn_id].locals.contains_key(&sym)) =>
-            {
-                Initial::Captured
-            }
-            _ => Initial::Other,
-        };
-        self.initial.insert(symbol, initial);
-    }
-
-    pub(super) fn lazy_kind(&self, fn_id: FnId, place: Option<&Place>) -> WriteKind {
-        let Some(Place(sym, field)) = place else {
+    pub(super) fn lazy_kind(&self, place: Option<&Place>) -> WriteKind {
+        let Some(Place(sym, _)) = place else {
             return WriteKind::Conditional;
         };
-        let func = &self.facts.functions[fn_id];
-        if !func.locals.contains_key(sym) {
+        if self.is_captured(*sym) {
             return WriteKind::GuardedLazy;
         }
-        if func.outer_writes.iter().any(|write| write.symbol == *sym) {
-            return WriteKind::Conditional;
-        }
-        match (self.initial.get(sym), field) {
-            (None | Some(Initial::Empty), None) => WriteKind::Unconditional,
-            (Some(Initial::Object(keys)), Some(name)) if !keys.contains(name) => {
-                WriteKind::Unconditional
-            }
-            (Some(Initial::Captured), Some(_)) => WriteKind::GuardedLazy,
-            _ => WriteKind::Conditional,
-        }
+        WriteKind::Lazy(sym.index() as SymId)
+    }
+
+    pub(super) fn is_captured(&self, sym: oxc_semantic::SymbolId) -> bool {
+        let declaring = self.scoping.symbol_scope_id(sym);
+        self.frame.scope.is_some_and(|scope| {
+            !self
+                .scoping
+                .scope_ancestors(declaring)
+                .any(|ancestor| ancestor == scope)
+        })
     }
 }

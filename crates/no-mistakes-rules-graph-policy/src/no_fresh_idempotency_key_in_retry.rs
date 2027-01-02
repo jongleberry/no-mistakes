@@ -13,9 +13,9 @@ use no_mistakes_core::codebase::rules::host::{
     module_catalog, resolve_modules, selected_rule_files, GraphRuleRequest,
 };
 use no_mistakes_core::codebase::ts_resolver::normalize_path;
-use no_mistakes_core::codebase::ts_source::SourceStore;
 use no_mistakes_core::config::v2::schema::RuleDef;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use rayon::prelude::*;
 use std::any::Any;
 use std::path::PathBuf;
 
@@ -83,21 +83,32 @@ pub fn check_with_graph(
         let catalog = module_catalog(request.tsconfig_catalog, Some(sources), session);
         let resolved =
             resolve_modules(&root, compiled.module_specifiers(), request.shared, catalog)?;
-        let link = link::Link::new(request.shared, graph, &resolved, &compiled);
-        let chunk = check_application(
-            &root,
-            &selected,
-            &link,
-            sources,
-            application.message.as_deref(),
-            policy,
-        );
-        if let Some(session) = session {
-            if let Some(part) = session.capture_check_result(RULE_ID, chunk)? {
-                diagnostics.append(part);
+        // The export cache uses in-progress entries for cycle detection.
+        // Keep each traversal's recursion state private to its rayon worker.
+        let results: Vec<_> = selected
+            .par_iter()
+            .map_init(
+                || link::Link::new(request.shared, graph, &resolved, &compiled),
+                |link, path| {
+                    report::check_file(
+                        &root,
+                        path,
+                        link,
+                        sources,
+                        application.message.as_deref(),
+                        policy,
+                    )
+                },
+            )
+            .collect();
+        for result in results {
+            if let Some(session) = session {
+                if let Some(part) = session.capture_check_result(RULE_ID, result)? {
+                    diagnostics.append(part);
+                }
+            } else {
+                diagnostics.append(result?);
             }
-        } else {
-            diagnostics.append(chunk?);
         }
     }
     no_mistakes_rule_kernel::finding::sort_findings(&mut diagnostics.findings);
@@ -105,21 +116,4 @@ pub fn check_with_graph(
     diagnostics.findings.dedup();
     diagnostics.advisories.dedup();
     Ok(diagnostics)
-}
-
-fn check_application(
-    root: &std::path::Path,
-    selected: &[PathBuf],
-    link: &link::Link<'_>,
-    sources: &SourceStore,
-    message: Option<&str>,
-    policy: no_mistakes_core::config::v2::Unanalyzable,
-) -> Result<AnalysisDiagnostics> {
-    let mut out = AnalysisDiagnostics::default();
-    for path in selected {
-        out.append(report::check_file(
-            root, path, link, sources, message, policy,
-        )?);
-    }
-    Ok(out)
 }

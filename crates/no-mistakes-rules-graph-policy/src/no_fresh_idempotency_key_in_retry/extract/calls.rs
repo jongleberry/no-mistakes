@@ -1,4 +1,4 @@
-//! Call expression walking and header/Object.assign sink recording.
+//! Call expression and header sink recording.
 
 use super::super::facts::{ArgFact, CallFact, EscapeFact, FnId, KeyWrite, KeyWriteKind, Target};
 use super::body::ExtractCtx;
@@ -11,29 +11,17 @@ const IMMEDIATE_METHODS: &[&str] = &[
 ];
 
 impl ExtractCtx<'_, '_> {
-    pub(super) fn walk_call(
-        &mut self,
-        fn_id: FnId,
-        call: &CallExpression<'_>,
-        _enclosing_sink: Option<&str>,
-    ) {
+    pub(super) fn record_call(&mut self, fn_id: FnId, call: &CallExpression<'_>) -> Option<String> {
         let callee_expr = unwrap_expr(&call.callee);
-        if let Some(cb) = match callee_expr {
+        let immediate = match callee_expr {
             Expression::ArrowFunctionExpression(arrow) => {
                 Some(self.extract_arrow(fn_id, arrow, None))
             }
             Expression::FunctionExpression(func) => Some(self.extract_fn_expr(fn_id, func, None)),
             _ => None,
-        } {
-            self.facts.functions[fn_id].calls.push(CallFact {
-                callee: Target::Global("<iife>".into()),
-                args: Vec::new(),
-                line: call.span.start as usize,
-                immediate_callbacks: vec![cb],
-            });
-            return;
-        }
+        };
         let target = resolve_target(callee_expr, self.facts, self.scoping, self.local_aliases);
+        let target = immediate.map(Target::Immediate).or(target);
         self.record_header_call(fn_id, callee_expr, call);
         let is_immediate = callee_expr
             .as_member_expression()
@@ -60,9 +48,7 @@ impl ExtractCtx<'_, '_> {
                 }
             }
             if let Some(inner) = arg.as_expression() {
-                if let Expression::ObjectExpression(obj) = unwrap_expr(inner) {
-                    self.scan_object_keys(fn_id, obj, call_sink.as_deref(), false);
-                } else if !matches!(
+                if !matches!(
                     fact,
                     ArgFact::Callback(_) | ArgFact::ConditionalCallbacks(_)
                 ) {
@@ -76,7 +62,6 @@ impl ExtractCtx<'_, '_> {
                                 line: inner.span().start as usize,
                             });
                     }
-                    self.walk_expr(fn_id, inner, false, None, call_sink.as_deref());
                 }
             }
             args.push(fact);
@@ -96,6 +81,7 @@ impl ExtractCtx<'_, '_> {
                 immediate_callbacks,
             });
         }
+        call_sink
     }
 
     fn record_header_call(
@@ -127,7 +113,8 @@ impl ExtractCtx<'_, '_> {
                     value,
                     line: call.span.start as usize,
                     sink: Some(method),
-                    uncertain: false,
+                    lazy: None,
+                    uncertain: self.frame.conditional > 0,
                 });
             }
         }

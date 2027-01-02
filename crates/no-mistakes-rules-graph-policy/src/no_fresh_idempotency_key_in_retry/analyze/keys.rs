@@ -4,7 +4,7 @@ use super::env::Env;
 use super::eval::eval_expr;
 use super::flow::{Freshness, RetryContext};
 use super::{Issue, IssueKind};
-use crate::no_fresh_idempotency_key_in_retry::facts::{FnFacts, KeyWriteKind};
+use crate::no_fresh_idempotency_key_in_retry::facts::{FnFacts, KeyWriteKind, WriteKind};
 use crate::no_fresh_idempotency_key_in_retry::link::Link;
 use no_mistakes_core::fx::FxHashSet;
 use std::path::Path;
@@ -21,9 +21,16 @@ pub(super) fn check_key_writes(
     let mut active = FxHashSet::default();
     let report_file = ctx.retry_file.to_path_buf();
     for write in &func.key_writes {
+        let lazy = match (&write.kind, write.lazy) {
+            (KeyWriteKind::Field(name), Some(sym)) => env.lazy_field(sym, name),
+            _ => WriteKind::Unconditional,
+        };
+        if lazy == WriteKind::GuardedLazy {
+            continue;
+        }
         let mut value = || {
             let result = eval_expr(link, file, &write.value, env, depth, &mut active);
-            if write.uncertain {
+            if write.uncertain || lazy == WriteKind::Conditional {
                 result.uncertain("conditional write may retain an existing key")
             } else {
                 result
@@ -74,16 +81,25 @@ pub(super) fn check_key_writes(
                     });
                 }
             }
-            KeyWriteKind::Spread(spread_expr) => {
-                if let Freshness::Fresh { .. } =
-                    eval_expr(link, file, spread_expr, env, depth, &mut active)
-                {
-                    issues.push(Issue {
-                        file: report_file.clone(),
-                        line: report_line,
-                        kind: IssueKind::UnanalyzableSpread,
-                    });
-                } else if matches!(spread_expr, crate::no_fresh_idempotency_key_in_retry::facts::ExprFact::Call { args, .. } if args.iter().any(|a| matches!(eval_expr(link, file, a, env, depth, &mut active), Freshness::Fresh { .. })))
+            KeyWriteKind::OpaqueHeaders if !link.options.key_headers_lower.is_empty() => {
+                issues.push(Issue {
+                    file: report_file.clone(),
+                    line: report_line,
+                    kind: IssueKind::UnanalyzableConditionalKey {
+                        key_name: "Headers".into(),
+                        reason: "cannot inspect the header initializer".into(),
+                    },
+                });
+            }
+            KeyWriteKind::Spread(expr) => {
+                let mut suspect = |part| {
+                    !matches!(
+                        eval_expr(link, file, part, env, depth, &mut active),
+                        Freshness::Stable
+                    )
+                };
+                if suspect(expr)
+                    || matches!(expr, crate::no_fresh_idempotency_key_in_retry::facts::ExprFact::Call {args,..} if args.iter().any(suspect))
                 {
                     issues.push(Issue {
                         file: report_file.clone(),

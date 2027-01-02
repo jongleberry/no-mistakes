@@ -113,16 +113,27 @@ impl Link<'_> {
             Some(Export::Namespace(spec)) => self.resolve_import_target(file, spec, "*", &[]),
             None if name == "default" => None,
             None => {
-                let mut hits = facts.stars.iter().filter_map(|spec| {
-                    match self.resolve_module(file, spec)? {
-                        ImportTarget::File(target_file) => {
-                            self.resolve_export(&target_file, name, seen)
-                        }
-                        _ => None,
-                    }
-                });
+                let mut hits =
+                    facts
+                        .stars
+                        .iter()
+                        .filter_map(|spec| match self.resolve_module(file, spec) {
+                            Some(ImportTarget::File(target_file)) => {
+                                self.resolve_export(&target_file, name, seen)
+                            }
+                            Some(ImportTarget::External) => Some(CanonicalTarget::External {
+                                module: spec.clone(),
+                                export: name.to_owned(),
+                                member_path: Vec::new(),
+                            }),
+                            _ => Some(CanonicalTarget::Uncertain(name.to_owned())),
+                        });
                 let first = hits.next()?;
-                hits.all(|other| other == first).then_some(first)
+                Some(if hits.all(|other| other == first) {
+                    first
+                } else {
+                    CanonicalTarget::Uncertain(name.to_owned())
+                })
             }
         }
     }

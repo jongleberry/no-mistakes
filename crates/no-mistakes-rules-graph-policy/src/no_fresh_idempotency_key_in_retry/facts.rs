@@ -10,6 +10,7 @@ pub(super) struct FileFacts {
     pub(super) client_requests: Vec<SymId>,
     pub(super) imports: FxHashMap<String, (String, String)>,
     pub(super) exports: FxHashMap<String, Export>,
+    pub(super) wrapped: FxHashMap<String, Vec<Target>>,
     pub(super) stars: Vec<String>,
     pub(super) module_aliases: FxHashMap<String, Target>,
     pub(super) module_fns: FxHashMap<String, FnId>,
@@ -26,6 +27,7 @@ pub(super) enum Export {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Target {
+    Immediate(FnId),
     Local(SymId),
     Global(String),
     Import {
@@ -44,7 +46,7 @@ pub(super) struct FnFacts {
     pub(super) parent: Option<FnId>,
     pub(super) name: Option<String>,
     pub(super) line: usize,
-    pub(super) params: Vec<Option<SymId>>,
+    pub(super) params: Vec<Parameter>,
     pub(super) locals: FxHashMap<SymId, LocalBinding>,
     pub(super) outer_writes: Vec<OuterWrite>,
     pub(super) calls: Vec<CallFact>,
@@ -71,6 +73,15 @@ impl Default for FnFacts {
 }
 
 #[derive(Clone, Debug)]
+pub(super) struct Parameter {
+    pub(super) index: usize,
+    pub(super) symbol: SymId,
+    pub(super) path: Vec<String>,
+    pub(super) default: Option<ExprFact>,
+    pub(super) container_default: Option<ExprFact>,
+}
+
+#[derive(Clone, Debug)]
 pub(super) enum LocalBinding {
     Expr { expr: ExprFact, offset: u32 },
     Fn(FnId),
@@ -88,6 +99,7 @@ pub(super) struct OuterWrite {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum WriteKind {
     Unconditional,
+    Lazy(SymId),
     GuardedLazy,
     Conditional,
 }
@@ -117,6 +129,7 @@ pub(super) struct KeyWrite {
     pub(super) value: ExprFact,
     pub(super) line: usize,
     pub(super) sink: Option<String>,
+    pub(super) lazy: Option<SymId>,
     pub(super) uncertain: bool,
 }
 
@@ -124,6 +137,7 @@ pub(super) struct KeyWrite {
 pub(super) enum KeyWriteKind {
     Field(String),
     Header(String),
+    OpaqueHeaders,
     DynamicField,
     DynamicHeader,
     Spread(ExprFact),
@@ -146,6 +160,7 @@ pub(super) enum ExprFact {
     Binding {
         symbol: SymId,
         prop: Option<String>,
+        captured: bool,
         offset: u32,
     },
     TargetRef(Target),
@@ -156,5 +171,10 @@ pub(super) enum ExprFact {
         fallback: Box<ExprFact>,
     },
     FnRef(FnId),
+    Undefined,
+    Null,
+    Defined,
+    Object(Vec<(String, ExprFact)>),
+    Opaque(Vec<ExprFact>),
     Unknown,
 }

@@ -50,6 +50,16 @@ fn evaluate(
                 };
             }
             let Some((path, id)) = link.resolve_fn(file, callee) else {
+                if link.uncertain_producer(file, callee)
+                    || args
+                        .iter()
+                        .map(&mut child)
+                        .any(|v| !matches!(v, Freshness::Stable))
+                {
+                    return Freshness::Ambiguous {
+                        reason: "cannot trace the producer through this call".into(),
+                    };
+                }
                 return Freshness::Stable;
             };
             let Some(func) = link.file(&path).and_then(|facts| facts.functions.get(id)) else {
@@ -60,27 +70,19 @@ fn evaluate(
                     reason: "helper depth exceeds the analysis limit (4)".into(),
                 };
             }
-            let mut inner = if file == path {
-                env.clone()
-            } else {
-                Env::default()
-            };
-            for (index, param) in func.params.iter().enumerate() {
-                let Some(sym) = param else { continue };
-                let value = if spread.is_some_and(|start| index >= start) {
-                    Freshness::Ambiguous {
-                        reason: "spread arguments can change parameter positions".into(),
-                    }
-                } else {
-                    args.get(index).map_or(Freshness::Stable, &mut child)
-                };
-                inner.set(*sym, 0, value);
-            }
             if !active.insert((path.clone(), id)) {
                 return Freshness::Ambiguous {
                     reason: "recursive helper return".into(),
                 };
             }
+            let mut inner = super::params::bind(
+                link,
+                (file, env),
+                (&path, func),
+                (args, *spread),
+                depth,
+                active,
+            );
             populate_env(link, &path, func, depth + 1, active, &mut inner);
             let value = alternatives(
                 func.returns
@@ -94,7 +96,26 @@ fn evaluate(
             symbol,
             prop: None,
             offset,
+            ..
         } => env.get(*symbol, *offset),
+        ExprFact::Binding {
+            symbol,
+            prop: Some(_),
+            offset,
+            ..
+        } => env
+            .get(*symbol, *offset)
+            .uncertain("cannot trace the selected property"),
+        ExprFact::Object(props) => alternatives(props.iter().map(|(_, expr)| child(expr)))
+            .uncertain("cannot trace the selected property"),
+        ExprFact::Opaque(parts) => {
+            alternatives(parts.iter().map(child)).uncertain("cannot trace this expression")
+        }
+        ExprFact::TargetRef(target) if link.match_producer(file, target).is_some() => {
+            Freshness::Ambiguous {
+                reason: "producer passed as a value".into(),
+            }
+        }
         ExprFact::Derived(parts) => parts
             .iter()
             .map(child)

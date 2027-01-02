@@ -46,6 +46,13 @@ Header sinks cover `headers: { ... }` object literals, `new Headers(...)`
 Configured retry helpers may receive the callback positionally via
 `callbackArgument` (default `0`) or on an options object via `callbackProperty`.
 
+The check visits retry calls in class and object methods, JSX handlers and
+wrapped expressions such as `void retry(...)`. A helper parameter with a
+fresh default produces a new key when the argument is omitted or explicitly
+`undefined`. A supplied stable string bypasses that default. When a spread
+can move the argument or an opaque value can select the default, the check
+reports uncertainty.
+
 A retry can call up to four resolved helpers, even when none of them
 receives a key. If a helper returns a key, every return path must produce a
 fresh value for a definite finding. A cached return, a possible fallthrough,
@@ -59,11 +66,16 @@ callback. Moving `let key` inside the callback resets it on every attempt,
 so the rule reports the write when the key reaches a configured field.
 The same distinction applies to `??=` and `||=` on a new empty draft.
 
+Passing a captured draft to a helper preserves its storage. Passing a new
+empty object resets the storage on every attempt. When a destructured draft
+comes from an unknown factory, the check cannot establish its lifetime.
+
 Header methods require evidence about the receiver. The rule follows
 `new Headers()`, global `Headers` annotations, `Request.headers`, and their
 local aliases for `.set` and `.append`. It recognizes `.setHeader` on a
 `ClientRequest` imported from `node:http` or `http`. Dynamic names on these
-receivers go through `unanalyzable`. A `Map` or an unknown receiver stays quiet.
+receivers, guarded header mutations and opaque `Headers` initializers go
+through `unanalyzable`. A `Map` or an unknown receiver stays quiet.
 
 The following patterns stay quiet:
 
@@ -116,7 +128,9 @@ re-exports, namespace imports, immediate callbacks (IIFEs and `.then`/`.catch`/
 `.finally`/`.map`/`.forEach`/`.flatMap`/`.reduce`), and resolved helper calls
 up to depth 4. It does not execute arbitrary runtime dispatch or infer retry
 semantics from unconfigured function names. Parse failures in selected files
-report an incomplete check unless suppressed for the file.
+report an incomplete check unless suppressed for the file. Other files still
+contribute findings. A barrel can forward a configured external export with
+`export *`. Conflicting or unresolved star exports leave its identity uncertain.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live
 in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/no-fresh-idempotency-key-in-retry.md).

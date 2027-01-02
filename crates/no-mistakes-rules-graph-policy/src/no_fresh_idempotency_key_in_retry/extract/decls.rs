@@ -45,7 +45,6 @@ impl ExtractCtx<'_, '_> {
                         {
                             self.facts.module_aliases.insert("default".into(), target);
                         }
-                        self.walk_expr(fn_id, expr, false, None, None);
                     }
                 }
             }
@@ -69,11 +68,28 @@ impl ExtractCtx<'_, '_> {
                         .insert(sym_id, LocalBinding::Uninitialized);
                     return;
                 };
-                self.record_initial(fn_id, sym_id, init);
+
                 if !reassigned {
                     self.record_receiver(sym_id, decl.type_annotation.as_deref(), Some(init));
                 }
                 if is_const && !reassigned {
+                    if fn_id == 0 {
+                        if let Expression::CallExpression(call) = unwrap_expr(init) {
+                            let targets = call
+                                .arguments
+                                .iter()
+                                .filter_map(|arg| {
+                                    resolve_target(
+                                        arg.as_expression()?,
+                                        self.facts,
+                                        self.scoping,
+                                        self.local_aliases,
+                                    )
+                                })
+                                .collect();
+                            self.facts.wrapped.insert(id.name.to_string(), targets);
+                        }
+                    }
                     if let Some(target) =
                         resolve_target(init, self.facts, self.scoping, self.local_aliases)
                     {
@@ -103,7 +119,7 @@ impl ExtractCtx<'_, '_> {
                                 offset: decl.span.end,
                             },
                         );
-                        self.walk_expr(fn_id, init, false, None, Some(id.name.as_str()));
+
                         return;
                     }
                 };
@@ -148,11 +164,11 @@ impl ExtractCtx<'_, '_> {
                         }
                     }
                 }
-                self.walk_expr(fn_id, init, false, None, None);
+                self.record_pattern(fn_id, decl, init);
             }
             _ => {
                 if let Some(init) = &decl.init {
-                    self.walk_expr(fn_id, init, false, None, None);
+                    self.record_pattern(fn_id, decl, init);
                 }
             }
         }

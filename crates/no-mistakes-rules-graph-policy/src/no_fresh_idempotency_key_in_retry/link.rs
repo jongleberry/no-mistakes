@@ -2,6 +2,7 @@
 
 mod exports;
 mod match_target;
+mod uncertain;
 
 use super::facts::{FileFacts, FnId, Target};
 use super::options::{CompiledOptions, ProducerTarget, RetryTarget};
@@ -17,6 +18,7 @@ use std::path::{Path, PathBuf};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum CanonicalTarget {
     Global(String),
+    Uncertain(String),
     RepoExport {
         file: PathBuf,
         export: String,
@@ -64,7 +66,7 @@ impl<'a> Link<'a> {
 
     pub(super) fn canonical_target(&self, file: &Path, target: &Target) -> Option<CanonicalTarget> {
         match target {
-            Target::Local(_) => None,
+            Target::Immediate(_) | Target::Local(_) => None,
             Target::Global(path) => Some(CanonicalTarget::Global(path.clone())),
             Target::Import {
                 specifier,
@@ -105,6 +107,9 @@ impl<'a> Link<'a> {
     }
 
     pub(super) fn resolve_fn(&self, file: &Path, target: &Target) -> Option<(PathBuf, FnId)> {
+        if let Target::Immediate(id) = target {
+            return Some((file.to_path_buf(), *id));
+        }
         if let Target::Local(symbol) = target {
             return Some((file.to_path_buf(), *self.file(file)?.local_fns.get(symbol)?));
         }

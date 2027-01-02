@@ -16,6 +16,11 @@ pub(super) fn finish_lines(source: &str, facts: &mut FileFacts) {
 
 fn convert_fn(func: &mut FnFacts, line: &impl Fn(usize) -> usize) {
     func.line = line(func.line);
+    for param in &mut func.params {
+        for expr in param.default.iter_mut().chain(&mut param.container_default) {
+            convert_expr(expr, line);
+        }
+    }
     for binding in func.locals.values_mut() {
         if let super::super::facts::LocalBinding::Expr { expr, .. } = binding {
             convert_expr(expr, line);
@@ -72,7 +77,12 @@ fn convert_expr(expr: &mut ExprFact, line: &impl Fn(usize) -> usize) {
                 convert_expr(arg, line);
             }
         }
-        ExprFact::Derived(items) | ExprFact::Conditional(items) => {
+        ExprFact::Object(props) => {
+            for (_, value) in props {
+                convert_expr(value, line);
+            }
+        }
+        ExprFact::Opaque(items) | ExprFact::Derived(items) | ExprFact::Conditional(items) => {
             for item in items {
                 convert_expr(item, line);
             }
@@ -81,7 +91,10 @@ fn convert_expr(expr: &mut ExprFact, line: &impl Fn(usize) -> usize) {
             convert_expr(primary, line);
             convert_expr(fallback, line);
         }
-        ExprFact::Binding { .. }
+        ExprFact::Undefined
+        | ExprFact::Defined
+        | ExprFact::Null
+        | ExprFact::Binding { .. }
         | ExprFact::TargetRef(_)
         | ExprFact::FnRef(_)
         | ExprFact::Unknown => {}

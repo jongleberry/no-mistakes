@@ -12,7 +12,6 @@ impl ExtractCtx<'_, '_> {
         &mut self,
         fn_id: FnId,
         obj: &ObjectExpression<'_>,
-        sink: Option<&str>,
         in_headers: bool,
     ) {
         // Later spreads and computed properties can replace an earlier key.
@@ -49,17 +48,15 @@ impl ExtractCtx<'_, '_> {
                             kind,
                             value,
                             line,
-                            sink: sink.map(str::to_owned),
+                            sink: self.frame.sink.clone(),
+                            lazy: None,
                             uncertain,
                         });
                     }
                     if let Expression::ObjectExpression(nested) = unwrap_expr(&pair.value) {
-                        self.scan_object_keys(fn_id, nested, sink, nested_headers || in_headers);
-                    } else if !matches!(
-                        unwrap_expr(&pair.value),
-                        Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)
-                    ) {
-                        self.walk_expr(fn_id, &pair.value, false, None, sink);
+                        if nested_headers || in_headers {
+                            self.header_objects.insert(nested.span.start);
+                        }
                     }
                 }
                 ObjectPropertyKind::SpreadProperty(spread) => {
@@ -69,10 +66,10 @@ impl ExtractCtx<'_, '_> {
                         kind: KeyWriteKind::Spread(value),
                         value: ExprFact::Unknown,
                         line: spread.span.start as usize,
-                        sink: sink.map(str::to_owned),
+                        sink: self.frame.sink.clone(),
+                        lazy: None,
                         uncertain: false,
                     });
-                    self.walk_expr(fn_id, &spread.argument, false, None, sink);
                 }
                 ObjectPropertyKind::MethodProperty(_) => {}
             }
@@ -81,21 +78,26 @@ impl ExtractCtx<'_, '_> {
 
     pub(super) fn scan_new_headers(&mut self, fn_id: FnId, args: &[Argument<'_>], line: usize) {
         let Some(first) = args.first().and_then(Argument::as_expression) else {
+            if !args.is_empty() {
+                self.opaque_headers(fn_id, line);
+            }
             return;
         };
         match unwrap_expr(first) {
             Expression::ObjectExpression(obj) => {
-                self.scan_object_keys(fn_id, obj, Some("Headers"), true);
+                self.header_objects.insert(obj.span.start);
             }
             Expression::ArrayExpression(arr) => {
                 for elem in &arr.elements {
                     let ArrayExpressionElement::ArrayExpression(pair) = elem else {
+                        self.opaque_headers(fn_id, line);
                         continue;
                     };
                     let (Some(key_expr), Some(val_expr)) = (
                         pair.elements.first().and_then(|item| item.as_expression()),
                         pair.elements.get(1).and_then(|item| item.as_expression()),
                     ) else {
+                        self.opaque_headers(fn_id, line);
                         continue;
                     };
                     let kind = match unwrap_expr(key_expr) {
@@ -110,12 +112,23 @@ impl ExtractCtx<'_, '_> {
                         value,
                         line,
                         sink: Some("Headers".into()),
+                        lazy: None,
                         uncertain: false,
                     });
-                    self.walk_expr(fn_id, val_expr, false, None, Some("Headers"));
                 }
             }
-            _ => {}
+            _ => self.opaque_headers(fn_id, line),
         }
+    }
+
+    fn opaque_headers(&mut self, fn_id: FnId, line: usize) {
+        self.facts.functions[fn_id].key_writes.push(KeyWrite {
+            kind: KeyWriteKind::OpaqueHeaders,
+            value: ExprFact::Unknown,
+            line,
+            sink: None,
+            lazy: None,
+            uncertain: true,
+        });
     }
 }

@@ -1,7 +1,7 @@
 //! Freshness propagation through locals, aliases, helpers, and immediate callbacks.
 
 use super::env::{populate_env, Env};
-use super::eval::{check_escapes, eval_expr};
+use super::eval::check_escapes;
 use super::keys::check_key_writes;
 use super::{Issue, IssueKind};
 use crate::no_fresh_idempotency_key_in_retry::facts::{ArgFact, FnId};
@@ -59,6 +59,9 @@ pub(super) fn analyze_fn(
         return;
     };
     let mut env = incoming_env.clone();
+    // A retry implementation or array method may supply callback arguments.
+    // No call-site argument list is known for these entries.
+    super::params::bind_unknown(link, file, func, depth, active, &mut env);
     populate_env(link, file, func, depth, active, &mut env);
     check_key_writes(link, ctx, file, func, &env, depth, issues);
     check_escapes(link, ctx, file, func, issues);
@@ -76,31 +79,19 @@ pub(super) fn analyze_fn(
         else {
             continue;
         };
-        let mut callee_env = if file == callee_file {
-            env.clone()
-        } else {
-            Env::default()
-        };
-        let mut spread = false;
-        for (idx, param) in callee.params.iter().enumerate() {
-            spread |= matches!(call.args.get(idx), Some(ArgFact::Spread(_)));
-            let Some(sym) = param else { continue };
-            let value = match call.args.get(idx) {
-                Some(ArgFact::Expr(expr) | ArgFact::Spread(expr)) => {
-                    eval_expr(link, file, expr, &env, depth, active)
-                }
-                _ => Freshness::Stable,
-            };
-            callee_env.set(
-                *sym,
-                0,
-                if spread {
-                    value.uncertain("spread arguments can change parameter positions")
-                } else {
-                    value
-                },
-            );
-        }
+        let args: Vec<_> = call.args.iter().map(ArgFact::value).collect();
+        let spread = call
+            .args
+            .iter()
+            .position(|arg| matches!(arg, ArgFact::Spread(_)));
+        let callee_env = super::params::bind(
+            link,
+            (file, &env),
+            (&callee_file, callee),
+            (&args, spread),
+            depth,
+            active,
+        );
         analyze_fn(
             link,
             ctx,

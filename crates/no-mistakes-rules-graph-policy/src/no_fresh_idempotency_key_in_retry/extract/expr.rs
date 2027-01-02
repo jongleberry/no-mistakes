@@ -1,4 +1,4 @@
-//! Expression conversion into compact `ExprFact` and `ArgFact` records.
+//! Expression conversion into compact `ExprFact` records.
 
 use super::super::facts::{ExprFact, FnId, SymId};
 use super::body::ExtractCtx;
@@ -9,6 +9,13 @@ impl ExtractCtx<'_, '_> {
     pub(super) fn expr_fact(&mut self, fn_id: FnId, raw: &Expression<'_>) -> ExprFact {
         let expr = unwrap_expr(raw);
         match expr {
+            Expression::NullLiteral(_) => ExprFact::Null,
+            Expression::StringLiteral(_)
+            | Expression::NumericLiteral(_)
+            | Expression::BooleanLiteral(_) => ExprFact::Defined,
+            Expression::ObjectExpression(_) | Expression::ArrayExpression(_) => {
+                self.container_fact(fn_id, expr)
+            }
             Expression::CallExpression(call) => self.call_expr_fact(fn_id, call),
             Expression::Identifier(id) => self.ident_expr_fact(id),
             Expression::StaticMemberExpression(member) => {
@@ -86,13 +93,18 @@ impl ExtractCtx<'_, '_> {
             .map_or(ExprFact::Unknown, |sym| ExprFact::Binding {
                 symbol: sym.index() as SymId,
                 prop: Some(prop.to_owned()),
+                captured: self.is_captured(sym),
                 offset: obj.span.start,
             })
     }
 
     fn ident_expr_fact(&self, id: &oxc_ast::ast::IdentifierReference<'_>) -> ExprFact {
         let Some(sym) = self.scoping.get_reference(id.reference_id()).symbol_id() else {
-            return ExprFact::Unknown;
+            return if id.name == "undefined" {
+                ExprFact::Undefined
+            } else {
+                ExprFact::Unknown
+            };
         };
         let sym_id = sym.index() as SymId;
         if let Some(target) = self.local_aliases.get(&sym_id) {
@@ -113,6 +125,7 @@ impl ExtractCtx<'_, '_> {
         ExprFact::Binding {
             symbol: sym_id,
             prop: None,
+            captured: self.is_captured(sym),
             offset: id.span.start,
         }
     }

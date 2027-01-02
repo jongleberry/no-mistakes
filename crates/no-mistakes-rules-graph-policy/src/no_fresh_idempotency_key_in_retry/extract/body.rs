@@ -1,126 +1,169 @@
-//! Statement walker and function declaration extraction.
-
+//! OXC owns descent. Fact builders only describe a node, never visit its children.
 use super::super::facts::{ExprFact, FileFacts, FnId, SymId, Target};
-use no_mistakes_core::fx::FxHashMap;
-use oxc_ast::ast::{
-    Declaration, ForStatementInit, Statement, VariableDeclaration, VariableDeclarationKind,
-};
+use super::guards::Place;
+use no_mistakes_core::fx::{FxHashMap, FxHashSet};
+use oxc_ast::{ast::*, AstKind};
+use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::Scoping;
+use oxc_syntax::{scope::ScopeFlags, scope::ScopeId};
+
+#[derive(Default)]
+pub(super) struct Frame {
+    pub(super) id: FnId,
+    pub(super) scope: Option<ScopeId>,
+    pub(super) conditional: usize,
+    pub(super) guard: Option<Place>,
+    pub(super) sink: Option<String>,
+}
 
 pub(super) struct ExtractCtx<'a, 'b> {
     pub(super) receivers: FxHashMap<SymId, super::headers::Receiver>,
-    pub(super) initial: FxHashMap<SymId, super::guards::Initial>,
+    pub(super) functions: FxHashMap<u32, FnId>,
+    pub(super) header_objects: FxHashSet<u32>,
+    pub(super) frame: Frame,
     pub(super) facts: &'a mut FileFacts,
     pub(super) scoping: &'a Scoping,
     pub(super) local_aliases: &'b mut FxHashMap<SymId, Target>,
 }
 
-impl ExtractCtx<'_, '_> {
-    pub(super) fn extract_stmts(
-        &mut self,
-        fn_id: FnId,
-        stmts: &[Statement<'_>],
-        conditional: bool,
-        in_guard: Option<&super::guards::Place>,
-        sink: Option<&str>,
-    ) {
-        for stmt in stmts {
-            self.extract_stmt(fn_id, stmt, conditional, in_guard, sink);
+fn conditional(node: AstKind<'_>) -> bool {
+    matches!(
+        node,
+        AstKind::SwitchCase(_)
+            | AstKind::CatchClause(_)
+            | AstKind::ForStatement(_)
+            | AstKind::ForOfStatement(_)
+            | AstKind::ForInStatement(_)
+            | AstKind::WhileStatement(_)
+            | AstKind::DoWhileStatement(_)
+    )
+}
+
+impl<'a> Visit<'a> for ExtractCtx<'_, '_> {
+    fn enter_node(&mut self, kind: AstKind<'a>) {
+        self.frame.conditional += usize::from(conditional(kind));
+    }
+    fn leave_node(&mut self, kind: AstKind<'a>) {
+        self.frame.conditional -= usize::from(conditional(kind));
+    }
+
+    fn visit_function(&mut self, func: &Function<'a>, flags: ScopeFlags) {
+        if func.body.is_none() {
+            return;
+        }
+        let parent = self.frame.id;
+        let child = self.extract_fn_expr(parent, func, None);
+        if func.r#type == FunctionType::FunctionDeclaration {
+            self.register_decl(parent, child, func);
+        }
+        let outer = self.enter_function(child, func.scope_id(), &func.params);
+        walk::walk_function(self, func, flags);
+        self.frame = outer;
+    }
+
+    fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
+        let child = self.extract_arrow(self.frame.id, arrow, None);
+        let outer = self.enter_function(child, arrow.scope_id(), &arrow.params);
+        if let Some(expr) = arrow.body.as_expression() {
+            self.record_return(Some(expr));
+        }
+        walk::walk_arrow_function_expression(self, arrow);
+        self.frame = outer;
+    }
+
+    fn visit_function_body(&mut self, body: &FunctionBody<'a>) {
+        walk::walk_function_body(self, body);
+        let returns = &mut self.facts.functions[self.frame.id].returns;
+        if !returns.is_empty()
+            && !body
+                .statements
+                .iter()
+                .any(no_mistakes_ts_facts::syntax_helpers::statement_always_exits)
+        {
+            returns.push(ExprFact::Unknown);
         }
     }
 
-    fn extract_stmt(
-        &mut self,
-        fn_id: FnId,
-        stmt: &Statement<'_>,
-        conditional: bool,
-        in_guard: Option<&super::guards::Place>,
-        sink: Option<&str>,
-    ) {
-        match stmt {
-            Statement::VariableDeclaration(var) => self.extract_var_decl(fn_id, var),
-            Statement::FunctionDeclaration(func) => self.extract_fn_decl(fn_id, func),
-            Statement::ExportDeclaration(export) => match &export.declaration {
-                Declaration::FunctionDeclaration(func) => self.extract_fn_decl(fn_id, func),
-                Declaration::VariableDeclaration(var) => self.extract_var_decl(fn_id, var),
-                _ => {}
-            },
-            Statement::ExportDefaultDeclaration(default) => {
-                self.extract_export_default(fn_id, default);
-            }
-            Statement::ExpressionStatement(expr_stmt) => {
-                self.walk_expr(fn_id, &expr_stmt.expression, conditional, in_guard, sink);
-            }
-            Statement::ReturnStatement(ret) => {
-                if let Some(arg) = &ret.argument {
-                    let fact = self.expr_fact(fn_id, arg);
-                    self.facts.functions[fn_id].returns.push(fact);
-                    self.walk_expr(fn_id, arg, conditional, in_guard, sink);
-                } else {
-                    self.facts.functions[fn_id].returns.push(ExprFact::Unknown);
-                }
-            }
-            Statement::BlockStatement(block) => {
-                self.extract_stmts(fn_id, &block.body, conditional, in_guard, sink);
-            }
-            Statement::IfStatement(if_stmt) => {
-                self.walk_expr(fn_id, &if_stmt.test, conditional, in_guard, sink);
-                let guard = self.guard(&if_stmt.test);
-                self.extract_stmt(fn_id, &if_stmt.consequent, true, guard.as_ref(), sink);
-                if let Some(alt) = &if_stmt.alternate {
-                    self.extract_stmt(fn_id, alt, true, in_guard, sink);
-                }
-            }
-            Statement::TryStatement(try_stmt) => {
-                self.extract_stmts(fn_id, &try_stmt.block.body, conditional, in_guard, sink);
-                if let Some(handler) = &try_stmt.handler {
-                    self.extract_stmts(fn_id, &handler.body.body, true, in_guard, sink);
-                }
-                if let Some(finalizer) = &try_stmt.finalizer {
-                    self.extract_stmts(fn_id, &finalizer.body, conditional, in_guard, sink);
-                }
-            }
-            Statement::ForStatement(loop_stmt) => {
-                if let Some(init) = &loop_stmt.init {
-                    match init {
-                        ForStatementInit::VariableDeclaration(var) => {
-                            self.extract_var_decl(fn_id, var);
-                        }
-                        _ => {
-                            if let Some(expr) = init.as_expression() {
-                                self.walk_expr(fn_id, expr, true, in_guard, sink);
-                            }
-                        }
-                    }
-                }
-                self.extract_stmt(fn_id, &loop_stmt.body, true, in_guard, sink);
-            }
-            Statement::ForInStatement(s) => self.extract_stmt(fn_id, &s.body, true, in_guard, sink),
-            Statement::ForOfStatement(s) => self.extract_stmt(fn_id, &s.body, true, in_guard, sink),
-            Statement::WhileStatement(w) => {
-                self.walk_expr(fn_id, &w.test, true, in_guard, sink);
-                self.extract_stmt(fn_id, &w.body, true, in_guard, sink);
-            }
-            Statement::DoWhileStatement(d) => {
-                self.extract_stmt(fn_id, &d.body, true, in_guard, sink);
-            }
-            Statement::SwitchStatement(sw) => {
-                self.walk_expr(fn_id, &sw.discriminant, conditional, in_guard, sink);
-                for case in &sw.cases {
-                    self.extract_stmts(fn_id, &case.consequent, true, in_guard, sink);
-                }
-            }
-            Statement::ThrowStatement(throw_stmt) => {
-                self.walk_expr(fn_id, &throw_stmt.argument, conditional, in_guard, sink);
-            }
-            _ => {}
-        }
+    fn visit_return_statement(&mut self, ret: &ReturnStatement<'a>) {
+        self.record_return(ret.argument.as_ref());
+        walk::walk_return_statement(self, ret);
     }
 
-    fn extract_var_decl(&mut self, fn_id: FnId, var: &VariableDeclaration<'_>) {
-        let is_const = matches!(var.kind, VariableDeclarationKind::Const);
+    fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'a>) {
+        self.extract_export_default(self.frame.id, export);
+        walk::walk_export_default_declaration(self, export);
+    }
+
+    fn visit_variable_declaration(&mut self, var: &VariableDeclaration<'a>) {
         for decl in &var.declarations {
-            self.extract_declarator(fn_id, is_const, decl);
+            self.extract_declarator(
+                self.frame.id,
+                var.kind == VariableDeclarationKind::Const,
+                decl,
+            );
+            let previous = self.frame.sink.take();
+            if let BindingPattern::BindingIdentifier(id) = &decl.id {
+                self.frame.sink = Some(id.name.to_string());
+            }
+            self.visit_variable_declarator(decl);
+            self.frame.sink = previous;
         }
+    }
+
+    fn visit_if_statement(&mut self, branch: &IfStatement<'a>) {
+        self.visit_expression(&branch.test);
+        let guard = self.guard(&branch.test);
+        let previous = std::mem::replace(&mut self.frame.guard, guard);
+        self.frame.conditional += 1;
+        self.visit_statement(&branch.consequent);
+        self.frame.guard = previous;
+        if let Some(alt) = &branch.alternate {
+            self.visit_statement(alt);
+        }
+        self.frame.conditional -= 1;
+    }
+
+    fn visit_logical_expression(&mut self, expr: &LogicalExpression<'a>) {
+        self.visit_expression(&expr.left);
+        self.frame.conditional += 1;
+        self.visit_expression(&expr.right);
+        self.frame.conditional -= 1;
+    }
+
+    fn visit_conditional_expression(&mut self, expr: &ConditionalExpression<'a>) {
+        self.visit_expression(&expr.test);
+        self.frame.conditional += 1;
+        self.visit_expression(&expr.consequent);
+        self.visit_expression(&expr.alternate);
+        self.frame.conditional -= 1;
+    }
+
+    fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'a>) {
+        self.record_assignment(assign);
+        walk::walk_assignment_expression(self, assign);
+    }
+
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        let sink = self.record_call(self.frame.id, call);
+        let previous = std::mem::replace(&mut self.frame.sink, sink);
+        walk::walk_call_expression(self, call);
+        self.frame.sink = previous;
+    }
+
+    fn visit_new_expression(&mut self, new: &NewExpression<'a>) {
+        let headers = self.is_headers_constructor(&new.callee);
+        let previous = self.frame.sink.take();
+        if headers {
+            self.frame.sink = Some("Headers".into());
+            self.scan_new_headers(self.frame.id, &new.arguments, new.span.start as usize);
+        }
+        walk::walk_new_expression(self, new);
+        self.frame.sink = previous;
+    }
+
+    fn visit_object_expression(&mut self, obj: &ObjectExpression<'a>) {
+        let headers = self.header_objects.remove(&obj.span.start);
+        self.scan_object_keys(self.frame.id, obj, headers);
+        walk::walk_object_expression(self, obj);
     }
 }

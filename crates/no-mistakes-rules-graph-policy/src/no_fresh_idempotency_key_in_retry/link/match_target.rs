@@ -8,7 +8,7 @@ pub(super) fn append_members(mut base: CanonicalTarget, extra: &[String]) -> Can
         return base;
     }
     match &mut base {
-        CanonicalTarget::Global(path) => {
+        CanonicalTarget::Uncertain(path) | CanonicalTarget::Global(path) => {
             for seg in extra {
                 path.push('.');
                 path.push_str(seg);
@@ -30,6 +30,9 @@ impl Link<'_> {
         module: &str,
         export: &str,
     ) -> bool {
+        if matches!(actual, CanonicalTarget::Uncertain(_)) {
+            return false;
+        }
         let mut parts = export.split('.');
         let name = parts.next().unwrap_or_default();
         let path: Vec<_> = parts.map(str::to_owned).collect();

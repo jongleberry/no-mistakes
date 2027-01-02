@@ -1,10 +1,10 @@
-//! Module imports, exports, and top-level alias/function discovery.
+//! Module import and export discovery, plus target member-path helpers.
 
 use super::super::facts::{Export, FileFacts, Target};
 use no_mistakes_core::ast::{js_literal, module_export_name};
 use oxc_ast::ast::{
-    BindingPattern, Declaration, ExportDefaultDeclaration, ExportDefaultDeclarationKind,
-    Expression, ImportDeclarationSpecifier, Statement,
+    Declaration, ExportDefaultDeclaration, ExportDefaultDeclarationKind, Expression,
+    ImportDeclarationSpecifier, Statement,
 };
 
 pub(super) fn read_imports_exports(body: &[Statement<'_>], facts: &mut FileFacts) {
@@ -125,14 +125,11 @@ fn read_var_aliases(
     facts: &mut FileFacts,
 ) {
     for decl in &var.declarations {
-        let BindingPattern::BindingIdentifier(id) = &decl.id else {
-            continue;
-        };
-        let name = id.name.to_string();
         if exported {
-            facts
-                .exports
-                .insert(name.clone(), Export::Local(name.clone()));
+            for id in decl.id.get_binding_identifiers() {
+                let name = id.name.to_string();
+                facts.exports.insert(name.clone(), Export::Local(name));
+            }
         }
     }
 }
@@ -167,6 +164,7 @@ fn read_default(default: &ExportDefaultDeclaration<'_>, facts: &mut FileFacts) {
 
 pub(super) fn append_member(mut base: Target, extra: &[String]) -> Target {
     match &mut base {
+        Target::Immediate(_) => return base,
         Target::Local(_) if !extra.is_empty() => return Target::Global("<unknown>".into()),
         Target::Local(_) => {}
         Target::Import {

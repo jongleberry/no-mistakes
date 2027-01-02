@@ -140,7 +140,23 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "valid.ts",
+          "line": 4,
+          "message": "Fresh idempotency key from `crypto.randomUUID` (line 4) flows into field `idempotencyKey` of `send` (line 4) inside `retry` retry callback (line 4). Retrying after a lost response sends a new key and can create duplicate records. Generate and retain one idempotency key per logical operation before the retry or initialize it once on the draft.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "retry(() => send({ idempotencyKey: crypto.randomUUID() }));"
+        }
+      ],
+      "skills": [
+        {
+          "name": "integrations-rules",
+          "rules": [
+            "no-fresh-idempotency-key-in-retry"
+          ]
+        }
+      ],
       "warnings": []
     }
   },

@@ -112,7 +112,7 @@ fn emit_dotnet_file_read_edges(
                     lookup_dotnet_helpers(visibility, caller_scope, resolved, by_name, &file.path, nested)
                 }) else { continue };
                 if reader || entry.inside_sink {
-                    if let Some(segments) = template.as_literals() {
+                    for segments in template.literal_paths() {
                         push_resolved_reads(index, &file.path, owner_root, &segments, edges, interner);
                     }
                 }

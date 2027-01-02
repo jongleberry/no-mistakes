@@ -1,7 +1,7 @@
 use super::eval::{eval_children_list, eval_path_template};
 use super::syntax::call_arg_nodes;
 use super::syntax::split_call_target;
-use super::{clean_ident, PathTemplate};
+use super::{clean_ident, PathPart, PathTemplate};
 use std::collections::BTreeMap;
 use tree_sitter::Node;
 
@@ -110,7 +110,9 @@ fn record_list_adds(
                     let args = call_arg_nodes(node);
                     if args.len() == 1 && clean_ident(args[0], source) == item_name {
                         if let Some(entry) = bindings.get_mut(&list) {
-                            entry.parts.extend(added.parts.iter().cloned());
+                            // The loop may run zero times, or control flow may
+                            // bypass Add. Keep the skip branch through later joins.
+                            entry.parts.push(PathPart::Optional(added.clone()));
                         }
                     }
                 }

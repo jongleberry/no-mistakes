@@ -134,9 +134,12 @@ fn record_sink_arg(
     if is_temp_path(arg, source) {
         return;
     }
-    if let Some(path) = eval_path_template(arg, source, bindings).and_then(|t| t.as_literals()) {
-        facts.direct_paths.push(path);
-        return;
+    if let Some(template) = eval_path_template(arg, source, bindings) {
+        let paths = template.literal_paths();
+        if !paths.is_empty() {
+            facts.direct_paths.extend(paths);
+            return;
+        }
     }
     if arg.kind() == "invocation_expression" {
         if let Some(call) = build_helper_call(arg, source, bindings, true) {

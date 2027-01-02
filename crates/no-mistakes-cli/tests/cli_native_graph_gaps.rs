@@ -411,3 +411,39 @@ fn native_reader_paths_preserve_both_languages_in_mixed_relationships() {
         );
     }
 }
+
+#[test]
+fn native_reader_paths_optional_foreach_keeps_both_resource_plans() {
+    let root = analysis_fixture("native-reader-paths");
+    for (changed, expected) in [
+        ("data/fallback.json", "Checks/ExtraTests.cs"),
+        ("data/sub/fallback.json", "Checks/ExtraTests.cs"),
+        ("data/loop.json", "Checks/LoopTests.cs"),
+        ("data/sub/loop.json", "Checks/LoopTests.cs"),
+    ] {
+        let out = run(&[
+            "tests",
+            "plan",
+            "dotnet",
+            "--root",
+            root.to_str().unwrap(),
+            "--changed-file",
+            changed,
+            "--json",
+        ]);
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let plan: Value = serde_json::from_slice(&out.stdout).unwrap();
+        let selected = &plan["selected_tests"][0];
+        assert_eq!(selected["test_file"], expected, "{plan}");
+        assert_eq!(
+            selected["reasons"][0]["via"],
+            serde_json::json!(["resource"]),
+            "{plan}"
+        );
+        assert_eq!(plan["fallback_triggered"], false);
+    }
+}

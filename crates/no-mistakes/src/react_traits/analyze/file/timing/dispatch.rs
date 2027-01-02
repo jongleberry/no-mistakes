@@ -2,7 +2,7 @@
 //! Keep possible members separate from methods we can actually dispatch to.
 use super::{resolve::Arguments, Timing};
 use crate::react_traits::analyze::import_table::ImportTable;
-use oxc_ast::ast::{Expression, MemberExpression, Program};
+use oxc_ast::ast::{Argument, CallExpression, Expression, MemberExpression, Program};
 use oxc_ast_visit::Visit;
 use oxc_semantic::{IsGlobalReference, Scoping};
 use oxc_span::Span;
@@ -15,6 +15,7 @@ impl<'a> Timing<'a> {
     ) -> Self {
         let mut index = Self::default();
         index.visit_program(program);
+        index.constructor_assignments(scoping);
         for (&class, definition) in &index.instances.classes {
             let Some(base) = &definition.heritage else {
                 continue;
@@ -53,6 +54,33 @@ impl<'a> Timing<'a> {
             }
         }
         index
+    }
+
+    fn constructor_assignments(&mut self, scoping: Option<&Scoping>) {
+        for (&class, entries) in &self.constructors {
+            for call in entries
+                .iter()
+                .filter_map(|entry| self.calls.get(entry))
+                .flatten()
+            {
+                let Some(sources) = assigned_to_this(call, scoping) else {
+                    continue;
+                };
+                let keys = self.instances.assigned.entry(class).or_default();
+                for source in sources {
+                    // Spreads and opaque sources may install any member.
+                    if let Some(Expression::ObjectExpression(object)) =
+                        source.as_expression().map(Expression::get_inner_expression)
+                    {
+                        keys.extend(object.properties.iter().map(|property| {
+                            property.key()?.static_name()?.as_str().map(str::to_owned)
+                        }));
+                    } else {
+                        keys.push(None);
+                    }
+                }
+            }
+        }
     }
 
     pub(super) fn assigned_member(&mut self, member: &MemberExpression<'_>) {
@@ -114,4 +142,23 @@ impl<'a> Timing<'a> {
         // A cyclic or excessively deep base chain is incomplete too.
         true
     }
+}
+
+fn assigned_to_this<'a>(
+    call: &'a CallExpression<'a>,
+    scoping: Option<&Scoping>,
+) -> Option<&'a [Argument<'a>]> {
+    let member = call.callee.get_inner_expression().as_member_expression()?;
+    let Expression::Identifier(id) = member.object().get_inner_expression() else {
+        return None;
+    };
+    let (target, sources) = call.arguments.split_first()?;
+    (id.name == "Object"
+        && member.static_property_name()? == "assign"
+        && matches!(
+            target.as_expression()?.get_inner_expression(),
+            Expression::ThisExpression(_)
+        )
+        && scoping.is_none_or(|scope| id.is_global_reference(scope)))
+    .then_some(sources)
 }

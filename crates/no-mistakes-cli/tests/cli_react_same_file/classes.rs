@@ -377,3 +377,37 @@ fn branching_self_writes_finish_and_preserve_known_fetches() {
         "{row}"
     );
 }
+
+#[test]
+fn constructor_members_keep_render_checks_incomplete() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-usages/selected-fetch/fixture");
+    for (file, expected) in [
+        ("ParamProps.tsx", 2),
+        ("Show.tsx", 2),
+        ("SpreadAssignment.tsx", 2),
+        ("OtherAssignments.tsx", 0),
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args([
+                "react",
+                "check",
+                file,
+                "--assert-no-fetch",
+                "--json",
+                "--profile",
+                "ci",
+                "--root",
+            ])
+            .arg(&root)
+            .output()
+            .unwrap();
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(expected), "{file}: {stderr}");
+        assert_eq!(
+            stderr.contains("Page calls an instance method"),
+            expected == 2,
+            "{file}: {stderr}"
+        );
+    }
+}

@@ -30,9 +30,8 @@ pub(crate) fn run_sql_rule_with_glob_filters<O: DeserializeOwned + Default, C>(
         facts,
     } = context;
     let observer = no_mistakes_core::diagnostics::current();
-    let applications = config.rule_applications(rule_id);
-    let multiple = applications.len() > 1;
-    let all: Result<Vec<super::PostgresFindings>> = applications
+    let all: Result<Vec<super::PostgresFindings>> = config
+        .rule_applications(rule_id)
         .into_par_iter()
         .enumerate()
         .map(|(index, rule)| {
@@ -49,31 +48,19 @@ pub(crate) fn run_sql_rule_with_glob_filters<O: DeserializeOwned + Default, C>(
                         && config.effective_rule_analysis(rule)?.effort
                             == no_mistakes_core::config::v2::Effort::Low
                     {
-                        Some(
-                            facts
-                                .for_sql_application_with_advice(index, rule.name.as_deref())
-                                .with_low_sql(rule_id),
+                        facts
+                            .for_sql_application_with_advice(index, rule.name.as_deref())
+                            .with_low_sql(rule_id)
+                    } else if rule_id == super::postgres_bounded_statements::RULE_ID
+                        && super::postgres_bounded_statements::application_advice_requested(
+                            &rule.options,
                         )
-                    } else if multiple
-                        || rule.name.is_some()
-                        || rule_id == super::postgres_bounded_statements::RULE_ID
-                            && super::postgres_bounded_statements::application_advice_requested(
-                                &rule.options,
-                            )
                     {
-                        Some(facts.for_sql_application_with_advice(index, rule.name.as_deref()))
+                        facts.for_sql_application_with_advice(index, rule.name.as_deref())
                     } else {
-                        facts.for_sql_application(index, rule.name.as_deref())
+                        facts.for_sql_application_gaps(index, rule.name.as_deref())
                     };
-                scan(
-                    root,
-                    &compiled,
-                    &files,
-                    sources,
-                    view.as_ref()
-                        .map_or(facts as &dyn SqlFactContext, |view| view),
-                    rule,
-                )
+                scan(root, &compiled, &files, sources, &view, rule)
             })
         })
         .collect();

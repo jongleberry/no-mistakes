@@ -97,7 +97,7 @@ fn check_with_files_sources_and_optional_facts(
             Some(facts) => {
                 let replay = crate::postgres::has_migration_scope(config, rule)
                     .then(|| ConfigAnchor::resolve(root, config, Some(sources), rule));
-                let view = facts.for_sql_application_with_advice(index, rule.name.as_deref());
+                let view = facts.for_sql_application_gaps(index, rule.name.as_deref());
                 scan::prepared(
                     root,
                     config.requested_rule_analysis(rule)?.effort

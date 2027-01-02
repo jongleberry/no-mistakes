@@ -62,7 +62,7 @@ pub(crate) fn check_with_files_sources_and_facts(
             compiled.allow_rust = config.requested_rule_analysis(rule)?.effort
                 != no_mistakes_core::config::v2::Effort::Low;
             compiled.delegate_sql_gaps = rule.delegate_sql_gaps;
-            let view = facts.for_sql_application_with_advice(index, rule.name.as_deref());
+            let view = facts.for_sql_application_gaps(index, rule.name.as_deref());
             let anchor =
                 super::config_diagnostic::ConfigAnchor::resolve(root, config, Some(sources), rule);
             scan::scan(

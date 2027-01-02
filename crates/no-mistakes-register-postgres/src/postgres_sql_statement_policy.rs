@@ -131,7 +131,7 @@ pub(super) fn check_in_scope(
             .collect();
         let mut files = super::path_filter::filter_rule_files(root, config, rule, &files)?;
         files.retain(|path| compiled.paths.includes(&sql_rel(root, path)));
-        let view = facts.for_sql_application_with_advice(index, rule.name.as_deref());
+        let view = facts.for_sql_application_gaps(index, rule.name.as_deref());
         findings.extend(scan::scan(root, &compiled, &files, sources, scope, &view)?);
     }
     Ok(findings.finish())

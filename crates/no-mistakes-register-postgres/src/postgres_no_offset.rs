@@ -49,7 +49,6 @@ pub(crate) fn check_with_files_sources_and_facts(
                             )
                         })
                         .collect();
-                    let view = facts.for_sql_application_with_advice(index, rule.name.as_deref());
                     if config.effective_rule_analysis(rule)?.effort
                         == no_mistakes_core::config::v2::Effort::Low
                     {
@@ -61,6 +60,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                             .collect::<Vec<_>>();
                         return low::scan(root, &compiled, &files, facts, index, rule, sources);
                     }
+                    let view = facts.for_sql_application_gaps(index, rule.name.as_deref());
                     scan(root, &compiled, &files, &view, sources)
                 },
             )

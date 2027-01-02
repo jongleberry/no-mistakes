@@ -94,7 +94,7 @@ fn check_applications(
                 .into_iter()
                 .filter(|path| query_set.contains(path) || schema_set.contains(path))
                 .collect();
-            let view = facts.for_sql_application_with_advice(index, rule.name.as_deref());
+            let view = facts.for_sql_application_gaps(index, rule.name.as_deref());
             let anchor =
                 super::config_diagnostic::ConfigAnchor::resolve(root, config, Some(sources), rule);
             scan::scan(

@@ -128,9 +128,14 @@ helpers; direct files use the same route extension list. For
 route arrays, unreadable `flatRoutes` options (`ignoredRouteFiles` or
 `rootDirectory`), or unreadable Remix Vite configs (`defineConfig` callbacks,
 `export default config`, `export { config as default }`, mutated plugin arrays,
-or conditional/wrapped plugin entries) before deleting exports. When only
-`ignoredRouteFiles` is unreadable and `rootDirectory` is known, files outside
-`rootDirectory` and dot-prefixed entries are reported dead.
+or conditional/wrapped plugin entries) before deleting exports.
+When a `flatRoutes()` call in `app/routes.ts` has an unreadable
+`ignoredRouteFiles` and a known `rootDirectory`, files that no flat route can
+select are still reported dead: files outside `rootDirectory`, dot-prefixed
+entries, direct files without a route extension, files in a route folder other
+than its selected `route` or `index` module, and files nested deeper. An
+unreadable `ignoredRouteFiles` in the Remix plugin or `remix.config` keeps
+possible framework exports uncertain instead.
 Only the root consumes `Layout`. The client entry runs for side effects.
 
 Yes/no on whether anything still imports the given exports (all exports if no

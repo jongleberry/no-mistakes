@@ -119,10 +119,15 @@ or contributes a name to paths output.
   config`, `export { config as default }`, mutated plugin arrays, conditional or
   locally wrapped plugin entries, or non-literal plugin options such as
   `routes`, `presets`, or spreads) leave possible framework exports uncertain
-  (`react-router-unknown`). When only `ignoredRouteFiles` is unreadable while
-  `rootDirectory` is known, files outside `rootDirectory` and dot-prefixed
-  entries are still reported dead. Known registrations in the same list still
-  count.
+  (`react-router-unknown`).
+  When a `flatRoutes()` call in `app/routes.ts` has an unreadable
+  `ignoredRouteFiles` and a known `rootDirectory`, files that no flat route
+  can select are still reported dead: files outside `rootDirectory`,
+  dot-prefixed entries, direct files without a route extension, files in a
+  route folder other than its selected `route` or `index` module, and files
+  nested deeper. An unreadable `ignoredRouteFiles` in the Remix plugin or
+  `remix.config` keeps possible framework exports uncertain instead. Known
+  registrations in the same list still count.
   For Remix, `app/routes.ts` applies only when `future.v3_routeConfig` is
   enabled. Flat routes recognize only supported route extensions for both
   direct files and directory `route`/`index` entries.

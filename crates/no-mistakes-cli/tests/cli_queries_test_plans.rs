@@ -233,3 +233,5 @@ mod vitest_storybook;
 
 #[path = "cli_test_plan_playwright_use_factories.rs"]
 mod cli_test_plan_playwright_use_factories;
+#[path = "cli_vitest_hoisted_mock_boundaries.rs"]
+mod cli_vitest_hoisted_mock_boundaries;

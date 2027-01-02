@@ -154,7 +154,6 @@ crates/no-mistakes-test-plan/src/configured_plan/dep_trigger_patterns.rs
 crates/no-mistakes-test-plan/src/configured_plan/generate.rs
 crates/no-mistakes-test-plan/src/configured_plan/generate_tail.rs
 crates/no-mistakes-test-plan/src/configured_plan_candidates/bfs.rs
-crates/no-mistakes-test-plan/src/configured_plan_candidates/direct.rs
 crates/no-mistakes-test-plan/src/configured_plan_candidates/graph.rs
 crates/no-mistakes-test-plan/src/configured_plan_candidates/reason.rs
 crates/no-mistakes-test-plan/src/plan/bfs.rs

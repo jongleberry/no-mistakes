@@ -18,6 +18,9 @@ pub struct GraphBuildPlan {
     /// Retain root-local module-mock projections for call policies.
     #[doc(hidden)]
     pub mock_boundaries: bool,
+    /// Collect proven full hoisted Vitest mock boundaries for test planning.
+    #[doc(hidden)]
+    pub vitest_mock_boundaries: bool,
     /// Explicit assertion ownership contracts, excluded from default graphs.
     pub assertion_owners: bool,
     /// Built-in receiver proofs. Excluded from `all()` and from assertion ownership.

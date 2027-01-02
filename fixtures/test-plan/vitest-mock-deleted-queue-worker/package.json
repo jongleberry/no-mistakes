@@ -1,0 +1,5 @@
+{
+  "name": "vitest-mock-deleted-queue-worker",
+  "private": true,
+  "type": "module"
+}

@@ -145,6 +145,33 @@ fn default_method_through_derived_interface_and_cast() {
             "{rows}"
         );
     }
+    assert_eq!(impact["warnings"][0]["type"], "inferred-receiver");
+    assert!(impact["warnings"][0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("base"));
     let dead = query(root, &["dead-exports", file, "Label"]);
     assert_eq!(dead["results"][0]["importerCount"], 2, "{dead}");
+}
+
+#[test]
+fn generic_base_class_call_is_definite() {
+    let fixture = saved_fixture::materialize("symbols", "csharp-inheritance");
+    let root = fixture.path();
+    let file = "Shop/Box.cs";
+    let impact = query(
+        root,
+        &[
+            "symbols",
+            file,
+            "--mode",
+            "signature-impact",
+            "--symbol",
+            "Store",
+        ],
+    );
+    let sites = query(root, &["call-sites", file, "Store"]);
+    for rows in [&impact["productionCallers"], &sites["callSites"]] {
+        assert_eq!(callers(rows), [("Shop/BoxCall.cs", false)], "{rows}");
+    }
 }

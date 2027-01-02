@@ -153,3 +153,23 @@ fn returned_record<'a>(returned: &'a ast::ReturnStatement<'a>) -> Option<(&'a st
     };
     Some((object.name.as_str(), key.name.as_str(), object.span.start))
 }
+
+/// The caller has already checked that every guard tests this lookup
+/// and at least one requires an own key. Reject objects with coercion
+/// hooks and any guard that can return a different value.
+pub(super) fn throws_on_invalid_key(body: &ast::FunctionBody<'_>, key: &str) -> bool {
+    let mut string = false;
+    for statement in body.statements.iter().rev().skip(1) {
+        let Statement::IfStatement(guard) = statement else {
+            return false;
+        };
+        string |= typeof_string(&guard.test, key);
+        match &guard.consequent {
+            Statement::ThrowStatement(_) => {}
+            Statement::BlockStatement(block)
+                if matches!(block.body.as_slice(), [Statement::ThrowStatement(_)]) => {}
+            _ => return false,
+        }
+    }
+    string
+}

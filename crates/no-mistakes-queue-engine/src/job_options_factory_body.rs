@@ -21,7 +21,9 @@ pub(crate) fn note_factory_function<'a>(visitor: &mut QueueVisitor<'a>, func: &F
     let (Some(id), Some(body)) = (&func.id, &func.body) else {
         return;
     };
-    if let Some(defaults) = inspect_body(visitor, &func.params, |f| f.visit_function_body(body)) {
+    if let Some(defaults) = inspect_body(visitor, &id.name, &func.params, |f| {
+        f.visit_function_body(body);
+    }) {
         visitor
             .facts
             .factory_defaults
@@ -40,7 +42,9 @@ pub(crate) fn note_factory_default_function<'a>(
     let Some(body) = &func.body else {
         return;
     };
-    if let Some(defaults) = inspect_body(visitor, &func.params, |f| f.visit_function_body(body)) {
+    if let Some(defaults) = inspect_body(visitor, "default", &func.params, |f| {
+        f.visit_function_body(body);
+    }) {
         if let Some(id) = &func.id {
             visitor
                 .facts
@@ -66,12 +70,11 @@ pub(crate) fn note_factory_variable<'a>(
     }
     let defaults = match unwrap_ts_wrappers(init) {
         Expression::ArrowFunctionExpression(arrow) => {
-            inspect_arrow_body(visitor, &arrow.params, &arrow.body)
+            inspect_arrow_body(visitor, name, &arrow.params, &arrow.body)
         }
-        Expression::FunctionExpression(func) => func
-            .body
-            .as_ref()
-            .and_then(|body| inspect_body(visitor, &func.params, |f| f.visit_function_body(body))),
+        Expression::FunctionExpression(func) => func.body.as_ref().and_then(|body| {
+            inspect_body(visitor, name, &func.params, |f| f.visit_function_body(body))
+        }),
         _ => None,
     };
     if let Some(defaults) = defaults {
@@ -85,16 +88,22 @@ pub(crate) fn note_factory_variable<'a>(
 
 fn can_construct_queue(visitor: &QueueVisitor<'_>) -> bool {
     visitor.facts.has_queue_package_import
+        || !visitor.facts.imports.is_empty()
+        || visitor.static_require
         || !visitor.queue_classes.is_empty()
         || !visitor.namespace_imports.is_empty()
 }
 
 fn inspect_arrow_body<'a>(
-    visitor: &QueueVisitor<'a>,
+    visitor: &mut QueueVisitor<'a>,
+    name: &str,
     params: &FormalParameters<'a>,
     body: &ArrowFunctionBody<'a>,
 ) -> Option<FactoryBodyDefaults> {
-    inspect_body(visitor, params, |finder| {
+    inspect_body(visitor, name, params, |finder| {
+        if let Some(value) = body.as_expression() {
+            finder.note_return(value);
+        }
         finder.visit_arrow_function_body(body);
     })
 }

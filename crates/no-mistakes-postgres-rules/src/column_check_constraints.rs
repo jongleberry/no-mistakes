@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 
 mod compile;
 mod proof;
+pub(crate) use proof::check_expression;
 mod scan;
 
 pub use compile::{compile, Compiled};

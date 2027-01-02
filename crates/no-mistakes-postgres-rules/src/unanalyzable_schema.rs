@@ -45,12 +45,17 @@ pub fn append_diagnostics(
         | "postgres-idempotent-insert" => file.script_gaps(),
         _ => &file.unanalyzable_statements,
     };
-    for (line, head, advisory_by_default) in statements_with_gaps(
+    let statements = statements_with_gaps(
         file,
         gaps,
         rule_id == "postgres-generated-column-predicates",
         |site| moves.contains(&site) || applied.is_some_and(|sites| sites.contains(&site)),
-    ) {
+    );
+    let partial = (rule_id == crate::table_shape::RULE_ID)
+        .then(|| crate::table_shape::source_declarations(file).filter_map(column_gap))
+        .into_iter()
+        .flatten();
+    for (line, head, advisory_by_default) in statements.chain(partial) {
         let line = line.max(1);
         let policy = if advisory_by_default && !explicit_policy {
             Unanalyzable::Advise
@@ -71,4 +76,20 @@ pub fn append_diagnostics(
             },
         );
     }
+}
+
+fn column_gap(
+    event: &no_mistakes_postgres_sql::schema_state::SqlSchemaEvent,
+) -> Option<(usize, &str, bool)> {
+    use no_mistakes_postgres_sql::schema_state::SqlSchemaEventKind;
+    let head = match &event.kind {
+        SqlSchemaEventKind::CreateTable(table) if table.of_type => "CREATE TABLE OF",
+        SqlSchemaEventKind::CreateTable(table) if !table.likes.is_empty() => "CREATE TABLE LIKE",
+        SqlSchemaEventKind::CreateTable(table) if !table.inherits.is_empty() => {
+            "CREATE TABLE INHERITS"
+        }
+        SqlSchemaEventKind::AlterTable { .. } => "ALTER TABLE INHERIT",
+        _ => return None,
+    };
+    Some((event.line, head, true))
 }

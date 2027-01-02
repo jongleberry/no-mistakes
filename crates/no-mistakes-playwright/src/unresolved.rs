@@ -33,7 +33,7 @@ impl UnresolvedPlaywrightCause {
             Self::Wrapper => {
                 "A wrapper can change the config name. Export a named config directly or use Playwright’s defineConfig."
             }
-            Self::StorageState => "Cannot determine the Playwright storageState path. Changes to that file may miss tests. Use a literal path.",
+            Self::StorageState => "Cannot determine the Playwright storageState path. Changes to that file may miss tests. Write the project’s use object inline. If it loads a state file, set use.storageState to its literal path after any spreads. Otherwise remove opaque spreads so the absence of a state file is visible.",
             Self::List => "Use an inline array of project objects.",
             Self::Directory => {
                 "The effective testDir is unknown. Set a literal testDir after any spreads or computed keys."

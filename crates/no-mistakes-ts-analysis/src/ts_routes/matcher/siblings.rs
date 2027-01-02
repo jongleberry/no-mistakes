@@ -1,8 +1,13 @@
 use super::segment::{parse_defined_segment, parse_reference_segment, SegmentPiece};
 
 /// Treat an open-ended interpolation as intending the plain route when
-/// both variants are available. Only compare already eligible targets.
-pub fn prefer_plain_siblings<T>(request: &str, matches: &mut Vec<T>, pattern: impl Fn(&T) -> &str) {
+/// both variants are available and the plain one can serve this request.
+pub fn prefer_plain_siblings<T>(
+    request: &str,
+    matches: &mut Vec<T>,
+    pattern: impl Fn(&T) -> &str,
+    can_serve: impl Fn(&T) -> bool,
+) {
     if matches.len() < 2 {
         return;
     }
@@ -19,6 +24,7 @@ pub fn prefer_plain_siblings<T>(request: &str, matches: &mut Vec<T>, pattern: im
     }
     let plain: rustc_hash::FxHashSet<_> = matches
         .iter()
+        .filter(|item| can_serve(item))
         .filter_map(|item| {
             let (stem, suffix) = variant(pattern(item))?;
             suffix.is_empty().then(|| stem.to_owned())

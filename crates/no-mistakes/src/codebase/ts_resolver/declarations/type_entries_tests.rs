@@ -41,6 +41,7 @@ fn type_root_package_entry_follows_manifest_types_then_index_files() {
         );
     };
     expect("types-field", "worker.d.ts");
+    expect("null-exports", "worker.d.ts");
     expect("typings-field", "worker.d.ts");
     expect("index-after-manifest", "index.d.ts");
     expect("non-string-types", "index.d.ts");

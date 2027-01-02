@@ -19,6 +19,14 @@ pub enum Aggregate {
     File,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum LcovProviderMode {
+    #[default]
+    PreserveHits,
+    ExecutableLines,
+}
+
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CoveragePatchRuleOptions {
@@ -30,6 +38,8 @@ pub struct CoveragePatchRuleOptions {
     pub lcov_files: Vec<String>,
     #[serde(default)]
     pub lcov_providers: no_mistakes_rule_kernel::lcov_providers::LcovProviders,
+    #[serde(default)]
+    pub lcov_provider_mode: LcovProviderMode,
     #[serde(default)]
     pub require_records: bool,
     pub min: u32,

@@ -901,7 +901,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "queries/check.sql",
           "line": 2,
-          "message": "queries/check.sql:2: SQL could not be parsed, so duplicate keyed lookups cannot be checked; check that each branch emits a complete PostgreSQL statement, or set unanalyzable: ignore",
+          "message": "queries/check.sql:2: SQL could not be parsed, so duplicate keyed lookups cannot be checked; make it a complete PostgreSQL statement, in every branch if assembled conditionally, or set unanalyzable: ignore",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "INSERT INTO current_posts SELECT DISTINCT id FROM posts WHERE id::text COLLATE \"C\" =;",
           "target": "native-sql-parse"

@@ -1,0 +1,3 @@
+enum ShellRoute {
+    case home
+}

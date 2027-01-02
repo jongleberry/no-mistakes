@@ -270,10 +270,23 @@ Key flags:
   `Package.swift` and `Package.resolved`. Without a usable baseline, matching
   `fullSuiteTriggers` still apply to all these Swift and .NET files.
   A deleted Swift manifest selects the full suite when a trigger matches.
-  Otherwise native fallback selects its package tests. If the fallback reason
-  says the selection exceeded the threshold, use `--full-suite-threshold off`
-  to see the selected files.
+  Otherwise native fallback selects its package tests. Without a matching
+  trigger, a non-deleted `Package.swift` without a baseline still seeds its own
+  package tests and downstream local packages that depend on it while keeping
+  `dependency-baseline-missing` (global fallback remains opt-in). If the
+  fallback reason says the selection exceeded the threshold, use
+  `--full-suite-threshold off` to see the selected files.
   Supply `--base` for dependency analysis even if that trigger selected tests.
+  Static C# and Swift file-read calls (and static path/reader helpers) add
+  `resource` edges so tests reading changed source or markup files stay in
+  `selected_tests` even without a project reference.
+  For C# readers, check the positions in `[InlineData]`, `[TestCase]` and
+  `[DataRow]`, including non-string values. Named helper arguments, literal
+  string defaults and `params` path segments can supply the path. For XML,
+  use a local `XmlDocument` instance or construct it at the call site.
+  For Swift, check the helper's target dependencies and the path label on
+  the actual read, including `Data(contentsOf:)` inside `String(data:encoding:)`
+  and the corresponding `NSData` and `NSString` initializers.
   `fallback_triggered: true` is not completeness. A dynamic Vitest
   `setupFiles` fallback can still select only that project's tests.
   Example: only `package.json`, `tooling/package.json`, and `pnpm-lock.yaml`
@@ -797,6 +810,31 @@ Resolved setup edges use `via: ["vitest-setup"]`; optional aligned
 `via_details` records `{ type: "vitest-setup", field: "setupFiles" |
 "globalSetup" | "runner" | "environment" | "snapshotEnvironment" | "poolOptions.workers" | "cloudflareTest" }`. `tests why` and `tests graph` expose the same structured
 `detail`.
+
+#### Vitest aliases
+
+For `resolve.alias` and `test.alias`, use a plain object or an array of
+`{ find, replacement }` entries. Local constants, imported maps and arrays,
+and their spreads work. String keys match whole segments, including prefixes
+like `@lib/`. Arrays also accept supported regex literals without flags.
+The planner follows those regexes, but runtime checks treat them as unknown.
+For a static map, the identity conversion
+`Object.entries(map).map(([find, replacement]) => ({ find, replacement }))`
+also works.
+
+Use string replacements, config-relative `path.resolve(__dirname, ...)`,
+or `fileURLToPath(new URL(..., import.meta.url))` with a literal path.
+Avoid percent-encoded paths. Use `process.cwd()` in `resolve` only when
+the command runs from the repository root. Rewrite flagged regexes,
+`customResolver`, environment reads, arbitrary calls, transformed mappings
+and mutated maps as explicit static entries.
+
+Each affected config or imported file gets one `test-config-fallback`
+warning per field with the first unreadable line, count and rewrite advice.
+`--unresolved-config error` exits 2. Otherwise an unreached non-test change
+selects the owning project's tests, or all discovered Vitest tests if the
+owner is unknown, within the remaining global limit. Changes already traced
+through readable entries keep their narrow selection.
 
 ### Rails mixins
 

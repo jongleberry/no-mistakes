@@ -1,0 +1,23 @@
+version: 2
+effort: max
+rules:
+  - rule: postgres-lock-inventory
+    scope: repository
+    options:
+      baselineFile: baseline.json
+      baselineUnanalyzed: true
+      include: [reads.ts]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      executorTypeNames: [Query]
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      materializedBodies: report
+      sqlInclude: ["*.sql"]
+      include: ["*.ts", "*.sql"]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      executorTypeNames: [Query]
+      unanalyzableSql: fail

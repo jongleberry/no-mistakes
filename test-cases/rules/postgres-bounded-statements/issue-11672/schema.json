@@ -1,0 +1,55 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "books": {
+      "columns": {
+        "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "author_id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 2 },
+        "title": { "dataType": "text", "nullable": true, "ordinalPosition": 3 }
+      },
+      "primaryKey": { "columns": ["id"] },
+      "relationKind": "table",
+      "indexes": {
+        "books_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "keys": [{ "column": "id", "expression": "id" }]
+        }
+      }
+    },
+    "editions": {
+      "columns": {
+        "book_id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
+        "edition": { "dataType": "int", "nullable": false, "ordinalPosition": 2 }
+      },
+      "primaryKey": { "columns": ["book_id", "edition"] },
+      "relationKind": "table",
+      "indexes": {
+        "editions_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "keys": [
+            { "column": "book_id", "expression": "book_id" },
+            { "column": "edition", "expression": "edition" }
+          ]
+        }
+      }
+    }
+  }
+}

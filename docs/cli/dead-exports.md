@@ -50,18 +50,60 @@ or contributes a name to paths output.
   is uncertain and its importer count stays zero. Named helpers still need
   references. Without a WXT dependency, these paths receive no special handling.
   If the nearest manifest cannot be read, the default stays uncertain.
-- In a package that declares Next.js, an App Router page default or framework value export
-  (`next-page`), a Next config default (`next-config`), or an
-  HTTP method export of an App Router route file (`next-route`) has a
-  framework consumer. Pages can supply `metadata`, `generateMetadata`,
-  `viewport`, `generateViewport`, `generateStaticParams` and route segment
-  settings (`dynamic`, `dynamicParams`, `revalidate`, `fetchCache`, `runtime`,
-  `preferredRegion` and `maxDuration`). A type-only export with the same name
-  stays subject to the check. A configured `nextjs` project can have its own app and
-  config under a package that declares Next.js. The deepest matching project
-  root inside that package takes precedence. A root `app` directory takes precedence over `src/app`.
-  In that case, unused page defaults and route methods under `src/app` can
-  be reported dead. A named helper in the same file gets no exemption.
+- Next.js reads App Router exports without application imports. The nearest
+  package must declare Next.js. The deepest matching `nextjs` project root in
+  that package owns the app and config. The package root is the fallback.
+  A root `app` shadows `src/app`. Unused exports in the shadowed tree and
+  private folders beginning with `_` can still be reported dead.
+  The Next config default at the project root has reason `next-config`.
+  Type-only names and unrelated helpers stay eligible for removal.
+  A feature counts when the declared Next.js range includes a supporting
+  version. An unreadable version such as a workspace reference cannot rule
+  out a consumer.
+  - Pages (`next-page`) and layouts (`next-layout`) supply a default component,
+    `generateStaticParams` and segment settings since Next 13. Next 13.2 adds
+    `metadata` and `generateMetadata`. Next 14 adds `viewport` and
+    `generateViewport`. Only Next 15 reads `experimental_ppr`. Next 16.3 adds
+    `instant` and `prefetch`, and 16.4 adds `ensureStatic`. These page and
+    layout options do not protect names in route handlers or helper files.
+  - Since Next 13, templates, loading and error boundaries and not-found
+    components supply only the default export (`next-component`). Next 13.1
+    adds root global errors and 13.3 adds parallel route defaults.
+    Next 15.1 adds the `forbidden` and `unauthorized`
+    defaults in any segment. Next 15.4 adds the `global-not-found` default
+    at the active app root only.
+  - Since Next 13.2, route handlers (`next-route`) supply named exports
+    `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`,
+    `generateStaticParams` and segment settings. A default function named
+    `GET` still needs a consumer.
+  - Since Next 13.3, metadata routes (`next-metadata`) supply a default and
+    segment settings.
+    These include root robots and manifest files, sitemaps (also
+    `generateSitemaps` since 13.3.2), icons, apple icons, Open Graph images and Twitter
+    images. Images can supply `size`, `contentType` and `generateImageMetadata`.
+    Only Open Graph and Twitter images also supply `alt`.
+  - Shared segment settings are `dynamic`, `dynamicParams`, `revalidate`,
+    `fetchCache`, `runtime`, `preferredRegion` and, since Next 13.4.10,
+    `maxDuration`. The check does not infer the rendering mode.
+  - At the project root or directly in `src`, Next.js recognizes these
+    entry files. The same names inside a route or a nested utility folder
+    have no special meaning.
+    - `instrumentation` supplies `register` since 13.2 and `onRequestError`
+      since 15 (`next-instrumentation`). Client instrumentation in
+      `instrumentation-client` supplies `onRouterTransitionStart` since
+      15.3 (`next-instrumentation-client`).
+    - `middleware` supplies a default or named `middleware` function and
+      `config` since 12 (`next-middleware`). Next 16 adds `proxy`, with a
+      default or named `proxy` function and `config` (`next-proxy`).
+    - `mdx-components` supplies `useMDXComponents` since 13.1.2
+      (`next-mdx-components`).
+- Playwright and commitlint can consume a config default without an import
+  (`playwright-config`, `commitlint-config`). An explicit Playwright test
+  configuration or a package script selecting a config supplies that evidence.
+  Scripts in any ancestor package up to the analysis root can select a nested
+  config. Each script starts in its own package directory.
+  A script using default discovery protects the first matching config.
+  A shadowed file, an unselected config and a named helper remain removable.
 - React Router framework mode and Remix consume registered route exports
   (`react-router-route`), root exports including `Layout` (`react-router-root`)
   and the server entry default and hooks (`react-router-server-entry`).

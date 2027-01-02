@@ -88,3 +88,33 @@ fn verdict_recording_errors_when_embedded_path_has_no_statement_facts() {
         "{error}"
     );
 }
+
+#[test]
+fn advising_applications_leave_advisories_unstamped_without_verdict_sink() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check/postgres-query-groups/advisories");
+    let mut config: NoMistakesConfig = serde_yaml::from_str(include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/check/postgres-query-groups/advisories/generated-predicates.yml"
+    )))
+    .unwrap();
+    config.materialize_analysis_defaults().unwrap();
+    let paths = [root.join("schema.sql"), root.join("predicates.sql")];
+    let sources = no_mistakes_core::codebase::rules::source_store_for_files(&paths);
+    let facts = crate::postgres::prepare_rule_sql_facts(
+        &root,
+        &paths,
+        sources.clone(),
+        &config,
+        &[RULE_ID],
+    )
+    .unwrap();
+    let findings =
+        check_with_files_sources_and_facts(&root, &config, &paths, &sources, &facts).unwrap();
+    assert!(findings.is_empty(), "{findings:?}");
+    let verdicts = facts.sql_verdicts();
+    assert_eq!(verdicts.len(), 2, "{verdicts:?}");
+    assert!(verdicts
+        .iter()
+        .all(|verdict| verdict.advisory && verdict.application.is_none()));
+}

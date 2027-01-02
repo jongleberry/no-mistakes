@@ -175,8 +175,13 @@ impl DepGraph {
                     else {
                         continue;
                     };
-                    if self.narrows_barrel_consumer(*kind, reachability, neighbor, file)
-                        && !matches!(neighbor, NodeId::File(importer) if barrels.triggers_fallback(importer, file))
+                    if self.narrows_barrel_consumer(
+                        *kind,
+                        current.reachability,
+                        reachability,
+                        neighbor,
+                        file,
+                    ) && !matches!(neighbor, NodeId::File(importer) if barrels.triggers_fallback(importer, file))
                     {
                         continue;
                     }

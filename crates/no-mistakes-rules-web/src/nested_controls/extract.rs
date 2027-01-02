@@ -3,8 +3,10 @@ mod content;
 mod definition;
 mod escapes;
 mod facts;
+mod interactive;
 mod lines;
 mod loads;
+mod messages;
 mod module;
 mod native;
 mod parameters;
@@ -22,7 +24,8 @@ use oxc_semantic::{Scoping, Semantic, SemanticBuilder};
 use no_mistakes_core::fx::{FxHashMap, FxHashSet};
 
 pub(crate) use facts::{Component, DynamicLoad, Export, FileControls, Item, Loaded, Target};
-pub(crate) use props::{Ancestor, Kind, Location, UnanalyzableReason};
+pub(crate) use interactive::{Interactive, UncertainInteractive};
+pub(crate) use props::{Ancestor, Kind, Location, ReportMode, UnanalyzableReason};
 pub(crate) use render::{Render, Supply};
 
 struct Owner<'p, 'a> {
@@ -37,7 +40,7 @@ struct Collector<'s, 'p, 'a> {
     fields: FxHashMap<oxc_semantic::SymbolId, FxHashSet<String>>,
     held: FxHashMap<oxc_semantic::SymbolId, Render>,
     ancestor: Option<Ancestor>,
-    matches: Vec<(u32, Kind)>,
+    matches: Vec<(u32, Kind, ReportMode)>,
     facts: FileControls,
     owner: Option<Owner<'p, 'a>>,
     /// Where a reference is part of a form that is followed.

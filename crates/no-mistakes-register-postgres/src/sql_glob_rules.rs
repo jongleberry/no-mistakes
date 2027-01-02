@@ -48,29 +48,19 @@ pub(crate) fn run_sql_rule_with_glob_filters<O: DeserializeOwned + Default, C>(
                         && config.effective_rule_analysis(rule)?.effort
                             == no_mistakes_core::config::v2::Effort::Low
                     {
-                        Some(
-                            facts
-                                .for_sql_application_with_advice(index, rule.name.as_deref())
-                                .with_low_sql(rule_id),
-                        )
+                        facts
+                            .for_sql_application_with_advice(index, rule.name.as_deref())
+                            .with_low_sql(rule_id)
                     } else if rule_id == super::postgres_bounded_statements::RULE_ID
                         && super::postgres_bounded_statements::application_advice_requested(
                             &rule.options,
                         )
                     {
-                        Some(facts.for_sql_application_with_advice(index, rule.name.as_deref()))
+                        facts.for_sql_application_with_advice(index, rule.name.as_deref())
                     } else {
-                        facts.for_sql_application(index, rule.name.as_deref())
+                        facts.for_sql_application_gaps(index, rule.name.as_deref())
                     };
-                scan(
-                    root,
-                    &compiled,
-                    &files,
-                    sources,
-                    view.as_ref()
-                        .map_or(facts as &dyn SqlFactContext, |view| view),
-                    rule,
-                )
+                scan(root, &compiled, &files, sources, &view, rule)
             })
         })
         .collect();

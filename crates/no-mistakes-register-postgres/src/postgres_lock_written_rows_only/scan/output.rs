@@ -1,9 +1,10 @@
 use super::{relation_matches, CompiledOptions, Mode, RuleFinding, Site, SqlFactContext, RULE_ID};
 use crate::postgres::{SqlObligationVerdict, SqlVerdictStatus};
+use no_mistakes_core::codebase::rules::PostgresFindings;
 pub(super) struct Output<'a> {
     options: &'a CompiledOptions,
     facts: &'a dyn SqlFactContext,
-    findings: no_mistakes_core::codebase::rules::PostgresFindings,
+    findings: PostgresFindings,
 }
 impl<'a> Output<'a> {
     pub fn new(options: &'a CompiledOptions, facts: &'a dyn SqlFactContext) -> Self {
@@ -32,20 +33,23 @@ impl no_mistakes_postgres_rules::lock_written_rows_only::scan::Output for Output
     }
     fn unresolved(&mut self, site: &Site<'_>, message: &str) {
         self.options.incomplete_files.insert(site.file.into());
-        self.push(
-            site,
-            "unanalyzable",
-            None,
-            None,
-            message,
-            self.options.unanalyzable,
-        );
+        let mode = self.options.unanalyzable;
+        self.push(site, "unanalyzable", None, None, message, mode);
     }
-    fn unresolved_sql_recovery(&mut self, site: &Site<'_>, covered_by_ratchet: bool) {
+    fn unresolved_sql_recovery(
+        &mut self,
+        site: &Site<'_>,
+        span: (u32, u32),
+        covered_by_ratchet: bool,
+    ) {
         if self.options.delegate_sql_gaps && covered_by_ratchet {
             self.options.incomplete_files.insert(site.file.into());
         } else {
+            let index = self.findings.len();
             self.unresolved(site, "executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked");
+            if let Some(row) = self.findings.0.get(index) {
+                crate::query_gap::recovery(self.facts, site.call, span, &row.finding);
+            }
         }
     }
     fn mode(&self, check: &str) -> Mode {
@@ -59,14 +63,8 @@ impl no_mistakes_postgres_rules::lock_written_rows_only::scan::Output for Output
         key: Option<&str>,
         message: &str,
     ) {
-        self.push(
-            site,
-            check,
-            relation,
-            key,
-            message,
-            self.options.mode(check),
-        );
+        let mode = self.options.mode(check);
+        self.push(site, check, relation, key, message, mode);
     }
 }
 impl Output<'_> {
@@ -96,19 +94,19 @@ impl Output<'_> {
         if allowed {
             return;
         }
-        let verb = if check == super::super::ANNOTATION_CLAIMS_LOCK {
-            "runs"
-        } else {
-            "locks"
+        let verb = match check {
+            super::super::ANNOTATION_CLAIMS_LOCK => "runs",
+            _ => "locks",
         };
         let message = site.call.lock_helper.as_deref().map_or_else(
             || message.to_owned(),
             |(name, line)| format!("{message}; helper {name} {verb} at line {line}"),
         );
         if mode == Mode::Fail {
+            let line = site.call.line as usize;
             self.findings.push(finding(
                 site.file,
-                site.call.line as usize,
+                line,
                 check,
                 &format!("{check}: {message}"),
             ));
@@ -139,10 +137,10 @@ impl Output<'_> {
             });
         }
     }
-    pub fn into_findings(self) -> no_mistakes_core::codebase::rules::PostgresFindings {
+    pub fn into_findings(self) -> PostgresFindings {
         self.findings
     }
-    pub fn extend(&mut self, findings: no_mistakes_core::codebase::rules::PostgresFindings) {
+    pub fn extend(&mut self, findings: PostgresFindings) {
         self.findings.extend(findings);
     }
     fn complete(&self, file: Option<&str>) -> bool {
@@ -154,7 +152,7 @@ impl Output<'_> {
             },
         )
     }
-    pub fn finish(mut self) -> no_mistakes_core::codebase::rules::PostgresFindings {
+    pub fn finish(mut self) -> PostgresFindings {
         self.findings.extend(
             self.options
                 .allow_audit

@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: [vitest.write-spread.config.ts]

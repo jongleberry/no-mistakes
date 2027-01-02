@@ -38,7 +38,7 @@ fn add_page_siblings(
                         && defs_frontend::intercepting_owner_dir(relative).is_none()
                 })
             {
-                defs.push(RouteDef::wildcard(file, pattern));
+                defs.push(RouteDef::page(file, pattern));
             }
         }
     }

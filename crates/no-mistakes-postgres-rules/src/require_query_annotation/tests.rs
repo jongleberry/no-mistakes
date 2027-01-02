@@ -79,6 +79,7 @@ fn invalid_only_and_exhaustive_variants_have_distinct_verdicts() {
             recovered_placeholder_positions: Vec::new(),
             append_sites: Vec::new(),
             first_append_offset: None,
+            lookup_disjoint: false,
             variants_truncated: false,
             poisoned_member: false,
             poisoned_member_position: None,

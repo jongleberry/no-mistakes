@@ -129,6 +129,9 @@ pub(crate) fn note_exported_declaration(
         Declaration::VariableDeclaration(var_decl) => {
             for declarator in &var_decl.declarations {
                 let Some(name) = binding_name(&declarator.id) else {
+                    for id in declarator.id.get_binding_identifiers() {
+                        visitor.facts.exported_values.insert(id.name.to_string());
+                    }
                     continue;
                 };
                 visitor.facts.exported_values.insert(name.clone());

@@ -10,6 +10,7 @@ pub mod csharp_exports;
 mod csharp_exports_helpers;
 mod csharp_exports_scope;
 mod csharp_exports_walk;
+pub(crate) mod csharp_file_reads;
 #[doc(hidden)]
 pub mod csharp_http;
 pub(crate) mod csharp_invocations;

@@ -1183,6 +1183,31 @@ declare the same entry, all enabled targets are returned deterministically.
 Configured package scopes still apply to the declaring packages; external
 entries do not make neighboring helpers or other packages eligible.
 
+### Vitest aliases
+
+For `resolve.alias` and `test.alias`, use a plain object or an array of
+`{ find, replacement }` entries. Local constants, imported maps and arrays,
+and their spreads work. String keys match whole segments, including prefixes
+like `@lib/`. Arrays also accept supported regex literals without flags.
+The planner follows those regexes, but runtime checks treat them as unknown.
+For a static map, the identity conversion
+`Object.entries(map).map(([find, replacement]) => ({ find, replacement }))`
+also works.
+
+Use string replacements, config-relative `path.resolve(__dirname, ...)`,
+or `fileURLToPath(new URL(..., import.meta.url))` with a literal path.
+Avoid percent-encoded paths. Use `process.cwd()` in `resolve` only when
+the command runs from the repository root. Rewrite flagged regexes,
+`customResolver`, environment reads, arbitrary calls, transformed mappings
+and mutated maps as explicit static entries.
+
+Each affected config or imported file gets one `test-config-fallback`
+warning per field with the first unreadable line, count and rewrite advice.
+`--unresolved-config error` exits 2. Otherwise an unreached non-test change
+selects the owning project's tests, or all discovered Vitest tests if the
+owner is unknown, within the remaining global limit. Changes already traced
+through readable entries keep their narrow selection.
+
 ### Vitest barrel tracing
 
 Vitest dependency selection traces named imports through pure re-export

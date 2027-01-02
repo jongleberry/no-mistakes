@@ -10,7 +10,15 @@ same DOM hooks.
 
 The check follows a test-ID key from the caller's spread through the
 component's props. The finding points to the component opening tag and
-names the intrinsic element that receives the attribute.
+names the intrinsic element that receives the attribute. When an explicit
+attribute travels through another component's spread, the finding identifies
+the explicit attribute at its source.
+
+The receiving component can rule out a key even when the caller spreads
+unknown props. For example, `function Stamp({ ink }) { return <i title={ink} />; }`
+only reads `ink`. Extra keys in `<Stamp {...settings} />` cannot reach the
+element through that parameter. Collecting `...rest` and spreading it on the
+element leaves the test ID uncertain.
 
 A direct call such as `<Button {...styles({ "data-testid": "save" })} />`
 can carry the same key. The rule follows a local function declaration that

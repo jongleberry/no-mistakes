@@ -8,7 +8,7 @@ use oxc_ast::ast::{CallExpression, Expression, NewExpression};
 use std::path::PathBuf;
 
 /// The root, or `Err` when the value is not proven. `None` is the config's own folder.
-pub(super) fn config_root(
+pub(in crate::integration_tests::test_config::vitest) fn config_root(
     value: &Expression<'_>,
     ctx: &Ctx<'_, '_>,
 ) -> Result<Option<PathBuf>, ()> {
@@ -23,12 +23,12 @@ pub(super) fn config_root(
         .ok_or(())
 }
 
-fn is_undefined(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
+pub(super) fn is_undefined(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
     matches!(unwrap_ts_wrappers(value), Expression::Identifier(name)
         if name.name == "undefined" && is_global("undefined", ctx))
 }
 
-fn is_global(name: &str, ctx: &Ctx<'_, '_>) -> bool {
+pub(super) fn is_global(name: &str, ctx: &Ctx<'_, '_>) -> bool {
     !ctx.bindings.contains_key(name)
         && !ctx.imports.contains_key(name)
         && !ctx.functions.contains_key(name)
@@ -65,6 +65,12 @@ fn static_path(value: &Expression<'_>, ctx: &Ctx<'_, '_>, names_left: usize) -> 
             if member.property.name == "dirname" && is_import_meta(&member.object) =>
         {
             folder()
+        }
+        Expression::StaticMemberExpression(member) if member.property.name == "pathname" => {
+            let Expression::NewExpression(url) = unwrap_ts_wrappers(&member.object) else {
+                return None;
+            };
+            file_url(url, ctx)
         }
         Expression::CallExpression(call) => called_path(call, ctx, names_left),
         _ => None,

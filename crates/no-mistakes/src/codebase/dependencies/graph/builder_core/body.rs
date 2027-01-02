@@ -96,7 +96,8 @@
         let edge_sources = graph_edge_sources(&session, &edge_inputs);
         let needs_workspace = plan.imports || plan.resources || plan.workspace || plan.package
             || plan.assets || plan.symbols || plan.symbol_import_selectors
-            || plan.barrel_reexport_selectors || plan.calls || plan.extends;
+            || plan.barrel_reexport_selectors || plan.calls || plan.extends
+            || (plan.generated_sources && config_options.is_some_and(|o| !o.generated_sources.is_empty()));
         let owned_workspace = (needs_workspace && edge_inputs.workspace.is_none()).then(|| {
             load_indexed_from_files(root, graph_files.all()).unwrap_or_default()
         });
@@ -124,7 +125,7 @@
         for file in files {
             edge_state.forward.entry(NodeId::file_in(&edge_inputs.interner, file)).or_default();
         }
-        let parsed_imports = parsed_imports_for_plan(plan, files, facts)?;
+        let parsed_imports = parsed_imports_for_plan(plan, config_options, files, facts)?;
         crate::invocation::check_timeout()?;
         let mut fact_diagnostics = graph_fact_diagnostics(fact_plan, files, facts, root, graph_files, &resolver);
         for (path, gap) in component_gaps {

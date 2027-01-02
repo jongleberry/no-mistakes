@@ -2,7 +2,7 @@ use super::super::super::value::PlaceholderPositions;
 use super::super::{pins, query, Scope};
 use crate::erased_visit::VisitErased;
 use crate::statements::SqlBoundItem;
-use sqlparser::ast::{Expr, InTarget, Query, TableFactor, Visit, Visitor};
+use sqlparser::ast::{BinaryOperator, Expr, InTarget, Query, TableFactor, Visit, Visitor};
 use std::{cell::OnceCell, ops::ControlFlow};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -11,6 +11,7 @@ enum Context {
     Probe,
     Scalar,
     Pool(usize),
+    AnyList(usize),
     List,
 }
 
@@ -50,10 +51,10 @@ impl Visitor for Expressions<'_> {
             Expr::Exists { .. } => Context::Probe,
             Expr::Subquery(query) => {
                 let identity = std::ptr::from_ref::<Query>(query.as_ref()) as usize;
-                if self.contexts.last() == Some(&Context::Pool(identity)) {
-                    Context::Pool(identity)
-                } else {
-                    Context::Scalar
+                match self.contexts.last() {
+                    Some(Context::AnyList(id)) if *id == identity => Context::List,
+                    Some(Context::Pool(id)) if *id == identity => Context::Pool(identity),
+                    _ => Context::Scalar,
                 }
             }
             Expr::In {
@@ -61,6 +62,15 @@ impl Visitor for Expressions<'_> {
                 ..
             } => Context::List,
             Expr::Function(function) if super::super::is_array_subquery(function) => Context::List,
+            // Only the direct RHS of = ANY is an IN list. The left operand
+            // may itself be a scalar subquery.
+            Expr::AnyOp {
+                compare_op: BinaryOperator::Eq,
+                right,
+                ..
+            } if let Expr::Subquery(query) = right.as_ref() => {
+                Context::AnyList(std::ptr::from_ref::<Query>(query.as_ref()) as usize)
+            }
             Expr::AnyOp { right, .. } | Expr::AllOp { right, .. } => {
                 match crate::idents::unwrap_expr(right) {
                     Expr::Subquery(query) => {

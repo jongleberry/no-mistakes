@@ -26,6 +26,12 @@ pub(in crate::integration_tests) fn load_config_projects_from_program(
                 program, source, path, config_dir, resolver, policy,
             );
             let mut parsed = parsed?;
+            crate::integration_tests::runner_config::record_playwright_config_projects(
+                path,
+                crate::codebase::ts_source::relative_slash_path(root, path),
+                parsed.declared_names_complete,
+                parsed.declared_project_names.clone(),
+            );
             crate::integration_tests::resolve_setup_dependencies(
                 parsed.setups.iter_mut(),
                 config_dir,

@@ -35,3 +35,5 @@ impl DepGraph {
         .then_some(boundaries)
     }
 }
+
+include!("vitest_mock_plan.rs");

@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "catalog": {
@@ -124,7 +124,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/singleton.ts",
           "line": 23,
-          "message": "src/singleton.ts:23: row-lock-unwritten-relation: locked row in settings is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "message": "src/singleton.ts:23: row-lock-unwritten-relation: locked row in settings is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"SELECT 1 FROM ONLY settings WHERE is_singleton = $1 FOR UPDATE\", [true]);",
           "target": "row-lock-unwritten-relation"

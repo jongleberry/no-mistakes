@@ -1,0 +1,114 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "bound-inserts": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/record.mts",
+          "line": 35,
+          "message": "new PostgreSQL lock site (for-update, 9dac7d3e58e0743e7be07693ba76e70c#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "entry.query(sql`SELECT id FROM receipts FOR UPDATE`) // LOCK",
+          "target": "for-update"
+        },
+        {
+          "file": "src/record.mts",
+          "line": 41,
+          "message": "new PostgreSQL lock site (for-update, 9dac7d3e58e0743e7be07693ba76e70c#2). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "entry.query(sql`SELECT id FROM receipts FOR UPDATE`) // LOCK",
+          "target": "for-update"
+        },
+        {
+          "file": "src/record.mts",
+          "line": 49,
+          "message": "new PostgreSQL lock site (for-update, 9dac7d3e58e0743e7be07693ba76e70c#3). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "entry.query(sql`SELECT id FROM receipts FOR UPDATE`) // LOCK",
+          "target": "for-update"
+        },
+        {
+          "file": "src/record.mts",
+          "line": 56,
+          "message": "new PostgreSQL lock site (for-update, 9dac7d3e58e0743e7be07693ba76e70c#4). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT id FROM receipts FOR UPDATE`) // LOCK",
+          "target": "for-update"
+        },
+        {
+          "file": "src/record.mts",
+          "line": 60,
+          "message": "new PostgreSQL lock site (for-update, 9dac7d3e58e0743e7be07693ba76e70c#5). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "run(sql`SELECT id FROM receipts FOR UPDATE`) // LOCK",
+          "target": "for-update"
+        },
+        {
+          "file": "src/record.mts",
+          "line": 66,
+          "message": "unanalyzed PostgreSQL lock inputs grew (executor SQL could not be resolved: 1 current, 0 baselined). Make the configured SQL or helper call statically analyzable or record the reviewed count in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT id FROM receipts FOR UPDATE`) // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/record.mts",
+          "line": 70,
+          "message": "unanalyzed PostgreSQL lock inputs grew (executor SQL could not be resolved: 1 current, 0 baselined). Make the configured SQL or helper call statically analyzable or record the reviewed count in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT id FROM receipts FOR UPDATE`) // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/record.mts",
+          "line": 74,
+          "message": "unanalyzed PostgreSQL lock inputs grew (executor SQL could not be resolved: 1 current, 0 baselined). Make the configured SQL or helper call statically analyzable or record the reviewed count in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT id FROM receipts FOR UPDATE`) // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/record.mts",
+          "line": 78,
+          "message": "unanalyzed PostgreSQL lock inputs grew (executor SQL could not be resolved: 1 current, 0 baselined). Make the configured SQL or helper call statically analyzable or record the reviewed count in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT id FROM receipts FOR UPDATE`) // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/record.mts",
+          "line": 83,
+          "message": "unanalyzed PostgreSQL lock inputs grew (executor SQL could not be resolved: 1 current, 0 baselined). Make the configured SQL or helper call statically analyzable or record the reviewed count in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT id FROM receipts FOR UPDATE`) // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/record.mts",
+          "line": 87,
+          "message": "unanalyzed PostgreSQL lock inputs grew (executor SQL could not be resolved: 1 current, 0 baselined). Make the configured SQL or helper call statically analyzable or record the reviewed count in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT id FROM receipts FOR UPDATE`) // GAP",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

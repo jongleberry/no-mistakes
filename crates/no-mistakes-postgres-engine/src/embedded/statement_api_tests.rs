@@ -42,6 +42,7 @@ fn public_call_versions_are_readable_and_legacy_construction_is_explicit() {
         poisoned_member_position: None,
         deferred_template: None,
         identifier_failure: None,
+        unresolved_input: None,
         unproven_receiver_evidence: None,
         lock_scope_analysis: false,
         track_share_lock_writes: false,

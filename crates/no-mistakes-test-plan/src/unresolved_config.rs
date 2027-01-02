@@ -8,6 +8,7 @@ mod diagnostic_kind;
 #[cfg(test)]
 mod diagnostic_kind_tests;
 pub mod jest;
+mod playwright_missing;
 pub(super) mod runner_warnings;
 mod storage_state;
 pub use diagnostic_kind::warning_type;
@@ -73,25 +74,7 @@ pub fn apply(
         return Ok(());
     }
     if matches!(args.framework, None | Some(TestFramework::Playwright)) {
-        let entry_files = crate::entrypoint_diagnostics::entry_files(
-            &prepared.root,
-            &args.entrypoints,
-            &args.entrypoint_symbols,
-        )
-        .collect::<Vec<_>>();
-        apply_project_warnings(
-            &prepared.root,
-            &prepared.unresolved_playwright_projects(),
-            prepared
-                .collected
-                .inventory_files
-                .iter()
-                .chain(&entry_files),
-            &prepared.collected.deleted,
-            &prepared.collected.diff_files,
-            prepared.source_store(),
-            plan,
-        );
+        runner_warnings::apply_playwright_plan_warnings(args, prepared, plan);
         let warnings = prepared.playwright_matcher_fallbacks(plan)?;
         if !warnings.is_empty() {
             plan.fallback_triggered = true;

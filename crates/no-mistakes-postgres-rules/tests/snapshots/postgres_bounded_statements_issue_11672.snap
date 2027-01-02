@@ -133,6 +133,70 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "open.sql",
+          "line": 26,
+          "message": "open.sql:26: SELECT can return every row of books; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "AND a.title = ANY (SELECT b.title FROM books b WHERE b.author_id = a.id);",
+          "target": "table:books"
+        },
+        {
+          "file": "open.sql",
+          "line": 26,
+          "message": "open.sql:26: subquery can build an unbounded candidate pool from books; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "AND a.title = ANY (SELECT b.title FROM books b WHERE b.author_id = a.id);",
+          "target": "table:books"
+        },
+        {
+          "file": "open.sql",
+          "line": 29,
+          "message": "open.sql:29: subquery can build an unbounded candidate pool from books; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "AND a.title <> ALL (SELECT b.title FROM books b WHERE b.author_id = a.id);",
+          "target": "table:books"
+        },
+        {
+          "file": "open.sql",
+          "line": 32,
+          "message": "open.sql:32: SELECT can return every row of books; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "AND a.title = ANY (ARRAY(SELECT b.title FROM books b WHERE b.author_id = a.id));",
+          "target": "table:books"
+        },
+        {
+          "file": "open.sql",
+          "line": 32,
+          "message": "open.sql:32: subquery can build an unbounded candidate pool from books; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "AND a.title = ANY (ARRAY(SELECT b.title FROM books b WHERE b.author_id = a.id));",
+          "target": "table:books"
+        },
+        {
+          "file": "open.sql",
+          "line": 35,
+          "message": "open.sql:35: subquery can build an unbounded candidate pool from editions; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "AND 1 = ANY (SELECT e.edition FROM editions e WHERE e.book_id = a.id);",
+          "target": "table:editions"
+        },
+        {
+          "file": "open.sql",
+          "line": 38,
+          "message": "open.sql:38: SELECT can return every row of books; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "AND a.title = ANY (SELECT b.title FROM books b WHERE b.isbn IS NOT DISTINCT FROM a.isbn);",
+          "target": "table:books"
+        },
+        {
+          "file": "open.sql",
+          "line": 38,
+          "message": "open.sql:38: subquery can build an unbounded candidate pool from books; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "AND a.title = ANY (SELECT b.title FROM books b WHERE b.isbn IS NOT DISTINCT FROM a.isbn);",
+          "target": "table:books"
+        },
+        {
+          "file": "open.sql",
           "line": 4,
           "message": "open.sql:4: subquery can build an unbounded candidate pool from editions; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
           "rule": "postgres-bounded-statements",
@@ -184,7 +248,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "missing.ts",
           "line": 6,
-          "reason": "object is not a configured executor",
+          "reason": "object is not a configured executor; annotate the receiver or its query property with a configured executor type",
           "receiver": "r",
           "sourceLine": "return r.query(sql`SELECT ${k}`)"
         }

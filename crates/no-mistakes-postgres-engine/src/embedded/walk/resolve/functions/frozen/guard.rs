@@ -87,7 +87,12 @@ fn guard_mentions(test: &Expression<'_>, record: &str, key: &str, saw_own: &mut 
 }
 
 fn typeof_string(test: &Expression<'_>, key: &str) -> bool {
-    let Expression::BinaryExpression(binary) = unwrap_ts_wrappers(test) else {
+    let test = unwrap_ts_wrappers(test);
+    if let Expression::LogicalExpression(logic) = test {
+        return logic.operator == LogicalOperator::Or
+            && (typeof_string(&logic.left, key) || typeof_string(&logic.right, key));
+    }
+    let Expression::BinaryExpression(binary) = test else {
         return false;
     };
     if !matches!(

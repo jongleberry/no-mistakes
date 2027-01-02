@@ -24,3 +24,4 @@ pub mod syntax_helpers;
 #[cfg(test)]
 pub(crate) mod test_support;
 pub mod unread;
+pub mod vitest_mock_plan;

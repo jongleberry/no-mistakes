@@ -35,6 +35,7 @@ pub(super) fn graph_plan(plan: &CheckFactPlan) -> CheckFactPlan {
         call_site_paths: plan.call_site_paths.clone(),
         nested_control_paths: plan.nested_control_paths.clone(),
         shared_pending_id_paths: plan.shared_pending_id_paths.clone(),
+        retry_idempotency: plan.retry_idempotency,
         vitest_default_exclude_paths: plan.vitest_default_exclude_paths.clone(),
         csp_allowed_origins_paths: plan.csp_allowed_origins_paths.clone(),
         dynamodb_access_safety_scans: plan.dynamodb_access_safety_scans.clone(),

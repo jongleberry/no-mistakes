@@ -7,7 +7,8 @@
       "columns": {
         "id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 1 },
         "author_id": { "dataType": "uuid", "nullable": false, "ordinalPosition": 2 },
-        "title": { "dataType": "text", "nullable": true, "ordinalPosition": 3 }
+        "title": { "dataType": "text", "nullable": true, "ordinalPosition": 3 },
+        "isbn": { "dataType": "text", "nullable": true, "ordinalPosition": 4 }
       },
       "primaryKey": { "columns": ["id"] },
       "relationKind": "table",
@@ -23,6 +24,18 @@
           "immediate": true,
           "predicate": null,
           "keys": [{ "column": "id", "expression": "id" }]
+        },
+        "books_isbn_key": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": false,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "immediate": true,
+          "predicate": null,
+          "keys": [{ "column": "isbn", "expression": "isbn" }]
         }
       }
     },

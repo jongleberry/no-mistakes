@@ -1,0 +1,11 @@
+generatedSources:
+  - name: dual-esm
+    inputs:
+      - packages/dual/esm.schema
+    outputs:
+      - packages/dual/src/gql/esm.mjs
+  - name: dual-cjs
+    inputs:
+      - packages/dual/cjs.schema
+    outputs:
+      - packages/dual/src/gql/cjs.cjs

@@ -20,6 +20,41 @@ pub(crate) fn compile_globset(patterns: &[String]) -> Option<GlobSet> {
     builder.build().ok()
 }
 
+/// Compiled matcher for all declared `generatedSources[].outputs` patterns.
+#[derive(Default)]
+pub(crate) struct DeclaredOutputs {
+    outputs: Option<GlobSet>,
+}
+
+impl DeclaredOutputs {
+    pub(crate) fn from_declarations(declarations: &[GeneratedSourceConfig]) -> Self {
+        let mut builder = GlobSetBuilder::new();
+        let mut any = false;
+        for decl in declarations {
+            for pattern in &decl.outputs {
+                if let Ok(glob) = GlobBuilder::new(without_dot_slash(pattern))
+                    .literal_separator(false)
+                    .build()
+                {
+                    builder.add(glob);
+                    any = true;
+                }
+            }
+        }
+        Self {
+            outputs: any.then(|| builder.build().ok()).flatten(),
+        }
+    }
+
+    pub(crate) fn matches(&self, root: &Path, path: &Path) -> bool {
+        let Some(outputs) = &self.outputs else {
+            return false;
+        };
+        path.strip_prefix(root)
+            .is_ok_and(|_| outputs.is_match(relative_slash_path(root, path)))
+    }
+}
+
 /// Returns whether `path` matches any declared `generatedSources[].outputs` pattern.
 pub(crate) fn matches_declared_output(
     root: &Path,

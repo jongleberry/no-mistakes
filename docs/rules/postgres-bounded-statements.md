@@ -60,12 +60,18 @@ and a `CHECK` keeps it in lower case. It still reports the query when a partial 
 the query does not state, or when another `OR` arm tests a column that is not unique.
 
 With `materializedBodies: report`, the same key proof applies inside
-`ARRAY(SELECT ...)`, `IN (SELECT ...)` and `= ANY(ARRAY(SELECT ...))`.
+`ARRAY(SELECT ...)`, `IN (SELECT ...)`, `NOT IN (SELECT ...)`,
+`= ANY (SELECT ...)` and `= ANY(ARRAY(SELECT ...))`.
 For example, `ARRAY(SELECT b.title FROM books b WHERE b.id = a.book_id)`
 returns at most one title per outer row when `books.id` is unique. Another
 condition joined with `AND` can only remove rows. An `OR` that admits other
 books, a partial key or an inner alias that hides `a` leaves the pool unbounded.
-The outer query still needs its own bound.
+Negating membership changes which outer rows pass. It does not change how
+many rows the body reads. A `NOT IN` body needs no bound of its own when
+a two-part reference such as `a.author_id`, from the query directly around it, fixes
+a complete key. A schema-qualified outer column, or one from a query further out,
+is not followed yet, so that body still needs its own bound. The outer query still
+needs its own bound too.
 
 The [bounded lookups](../../test-cases/rules/postgres-bounded-statements/issue-9081/fixture/lookups.sql)
 and [open queries](../../test-cases/rules/postgres-bounded-statements/issue-9081/fixture/open.sql)

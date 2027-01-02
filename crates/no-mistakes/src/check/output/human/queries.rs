@@ -127,7 +127,7 @@ impl<'a> Group<'a> {
         self.line = row.line;
         self.members.insert(row);
         self.reasons.insert(gap.reason);
-        self.context.insert(&gap.context);
+        self.context.extend(gap.context.iter().map(String::as_str));
         let labels = if blocking {
             &mut self.blocking
         } else {

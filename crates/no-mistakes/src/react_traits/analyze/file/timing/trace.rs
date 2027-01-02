@@ -57,7 +57,8 @@ impl Timing<'_> {
                 Deferred
             };
         };
-        let mut pending = vec![(root, vec![], Render)];
+        let mut pending = super::reach::Pending::default();
+        pending.push((root, vec![], Render));
         let mut visited = HashSet::new();
         let mut reached = None;
         while let Some((owner, args, when)) = pending.pop() {
@@ -120,7 +121,7 @@ impl Timing<'_> {
                             if !matches!(self.params[&local].get(i), Some(Some(_))) {
                                 self.enqueue(expr, owner, &args, when.min(Unknown), &mut pending);
                             }
-                            self.resolve(expr, owner, &mut captured)
+                            self.argument_value(expr, owner, &mut captured)
                         })
                         .collect();
                     let bound = self.arguments(local, call, &captured, values, 0);
@@ -163,13 +164,24 @@ impl Timing<'_> {
         let Some(target) = target else {
             return Deferred;
         };
+        // A proven render already returned above. An unfinished search cannot
+        // establish that the remaining fetch is deferred or unreachable.
+        if pending.incomplete {
+            return Unknown;
+        }
         reached.unwrap_or_else(|| {
             // Reached class values already propagated their timing to both methods.
             let nested = self
                 .renders
                 .values()
                 .any(|methods| methods.contains(&target));
-            if !component.contains_inclusive(target) || self.inactive(target) || nested {
+            if !component.contains_inclusive(target)
+                || self.inactive(target)
+                || nested
+                || self
+                    .enclosing_class(target)
+                    .is_some_and(|class| self.inactive(class))
+            {
                 Deferred
             } else {
                 Unknown

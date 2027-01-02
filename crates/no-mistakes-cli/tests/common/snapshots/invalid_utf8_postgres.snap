@@ -266,7 +266,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 3,
-          "message": "src/query.ts:3: table-lock: LOCK TABLE widens contention on `orders`; lock only the row being written",
+          "message": "src/query.ts:3: table-lock: LOCK TABLE widens contention on `orders`. Check whether DDL requires this lock or a specific lock order before narrowing it to the rows being written",
           "rule": "postgres-lock-written-rows-only",
           "target": "table-lock"
         }

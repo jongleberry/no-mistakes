@@ -473,6 +473,7 @@ fn member_receiver_types_check_json_snapshot() {
             ("parameters", "member-types", "member-types.yml"),
             ("nullable", "member-nullable", "member-types.yml"),
             ("workspace", "member-workspace", "member-workspace.yml"),
+            ("forwarded", "member-forwarded", "member-forwarded.yml"),
         ]
         .map(|(name, fixture, config)| {
             (

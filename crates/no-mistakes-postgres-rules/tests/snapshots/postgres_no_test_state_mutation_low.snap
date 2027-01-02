@@ -487,12 +487,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 7,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "p",
           "sourceLine": "p.query('DROP TABLE app.imported_member'); // imported member receiver advisory"
         },
         {
           "file": "tests/mutation.test.ts",
           "line": 8,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "obj",
           "sourceLine": "obj.query('DROP TABLE app.object_member'); // unrelated local member stays outside scope"
         }
@@ -809,66 +811,77 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 13,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "p",
           "sourceLine": "p.query(t); // ADVISE: local const SQL"
         },
         {
           "file": "tests/member.test.ts",
           "line": 15,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "p",
           "sourceLine": "p.query('DROP TABLE app.concat_' + 'sql'); // ADVISE: concatenation"
         },
         {
           "file": "tests/member.test.ts",
           "line": 16,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "p",
           "sourceLine": "p.query(String.raw`DROP TABLE app.raw_sql`); // ADVISE: String.raw"
         },
         {
           "file": "tests/member.test.ts",
           "line": 23,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "p2",
           "sourceLine": "p2.query(t); // ADVISE: local receiver alias"
         },
         {
           "file": "tests/member.test.ts",
           "line": 27,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "letAlias",
           "sourceLine": "letAlias.query(t); // ADVISE: let receiver alias"
         },
         {
           "file": "tests/member.test.ts",
           "line": 29,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "varAlias",
           "sourceLine": "varAlias.query(t); // ADVISE: var receiver alias"
         },
         {
           "file": "tests/member.test.ts",
           "line": 31,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "db2",
           "sourceLine": "db2.query(t); // ADVISE: default receiver alias"
         },
         {
           "file": "tests/member.test.ts",
           "line": 37,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "localAlias",
           "sourceLine": "localAlias.query(t); // OUTSIDE: unrelated local receiver"
         },
         {
           "file": "tests/member.test.ts",
           "line": 39,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "otherAlias",
           "sourceLine": "otherAlias.query(t); // OUTSIDE: unrelated imported receiver"
         },
         {
           "file": "tests/member.test.ts",
           "line": 40,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "erasedPool",
           "sourceLine": "erasedPool.query(t); // OUTSIDE: erased import is not a runtime receiver"
         },
         {
           "file": "tests/member.test.ts",
           "line": 44,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "p",
           "sourceLine": "p.query(t); // OUTSIDE: same-spelling shadow is not the imported receiver"
         }

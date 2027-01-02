@@ -443,6 +443,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/calls.test.ts",
           "line": 18,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "pool",
           "sourceLine": "(pool.query)('DROP TABLE paren_control');"
         }

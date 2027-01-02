@@ -85,6 +85,14 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
             workers_for_job
         };
         if workers_for_job.is_empty() && !checks::wildcard_covers_job(&wildcards, &key, &job.job) {
+            matching::add_imported_sends(
+                root,
+                job,
+                producers_for_job,
+                facts,
+                test_scope,
+                &mut relationships,
+            );
             checks::record_unmatched_producers(
                 root,
                 producers_for_job,

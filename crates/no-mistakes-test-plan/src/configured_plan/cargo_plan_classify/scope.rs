@@ -152,7 +152,7 @@ impl CargoTriggerContext<'_> {
         triggers: &mut BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
     ) {
         let packages = &self.view.configured_packages;
-        for file in changes {
+        for file in changes.filter(|file| !self.facts.is_bench_only(file)) {
             let rel = relative_path(self.root, file);
             let reached =
                 |test: &SelectedTest| test.reasons.iter().any(|why| why.changed_file == rel);

@@ -1,7 +1,6 @@
 //! Construction visits every base. Rendering dispatches once, after construction.
 use super::{reach::Pending, resolve::Arguments, Timing, When};
-use oxc_ast::ast::Expression;
-use oxc_span::{GetSpan, Span};
+use oxc_span::Span;
 
 impl Timing<'_> {
     pub(super) fn expand(
@@ -38,40 +37,6 @@ impl Timing<'_> {
                 break;
             };
             class = parent;
-        }
-    }
-
-    // An unresolved join may select a class, a constructed instance, or a
-    // callback. Visit the leaves without assuming a particular branch ran.
-    pub(super) fn alternatives(
-        &self,
-        value: &Expression<'_>,
-        owner: Span,
-        args: &Arguments,
-        pending: &mut Pending,
-    ) {
-        let mut choices = vec![value];
-        while let Some(choice) = choices.pop() {
-            if let Some(previous) = self.ambiguous.get(&choice.span()) {
-                choices.extend(
-                    previous
-                        .iter()
-                        .filter_map(|span| self.initializers.get(span).copied()),
-                );
-            }
-            match choice.get_inner_expression() {
-                Expression::ConditionalExpression(expr) => {
-                    choices.extend([&expr.consequent, &expr.alternate]);
-                }
-                Expression::LogicalExpression(expr) => choices.extend([&expr.left, &expr.right]),
-                _ => {
-                    let mut captured = args.clone();
-                    if let Some(span) = self.resolve(choice, owner, &mut captured) {
-                        let target = self.instance_class(span, &mut captured, 0).unwrap_or(span);
-                        pending.push((target, captured, When::Unknown));
-                    }
-                }
-            }
         }
     }
 }

@@ -9,22 +9,25 @@ impl SharedCheckContext {
         tsconfig: &no_mistakes::codebase::ts_resolver::TsConfig,
         workspace: std::sync::Arc<no_mistakes::codebase::workspace_resolution::IndexedWorkspaceMap>,
     ) -> Result<Self> {
-        use no_mistakes::check_runner::enabled::{
-            fact_plan, integration_configured, ConfiguredChecks, EnabledChecks,
-        };
+        use cr::enabled::{fact_plan, integration_configured, ConfiguredChecks, EnabledChecks};
         use no_mistakes::check_tasks as tasks;
+        use no_mistakes::{
+            check_discovery as disc, check_runner as cr,
+            codebase::{postgres as pg, rules as r},
+            playwright::rules as pw,
+        };
         let deadlines = options.deadlines;
         let session = session.scoped_checks();
         session.enable_partial_checks();
         let root = root.to_path_buf();
-        let mut prepared = no_mistakes::check_runner::prepared::prepare_from_shared(
+        let mut prepared = cr::prepared::prepare_from_shared(
             &root,
             options.config_path,
             options.tsconfig_path,
             visible_paths,
             config.clone(),
             tsconfig.clone(),
-            no_mistakes::check_runner::prepared::SharedWorkspace {
+            cr::prepared::SharedWorkspace {
                 map: Some(workspace),
                 deadlines,
                 test_body_selection: options.test_body_selection,
@@ -45,14 +48,14 @@ impl SharedCheckContext {
         let unique_exports_enabled = tasks::unique_exports_configured(config);
         let enabled = ConfiguredChecks::from_config(config);
         let filesystem_rules_enabled = tasks::filesystem_rules_configured(config);
-        let playwright_rules_enabled = no_mistakes::playwright::rules::configured(config);
-        let mut graph_plan = no_mistakes::codebase::rules::try_canonical_graph_plan(config)?;
+        let playwright_rules_enabled = pw::configured(config);
+        let mut graph_plan = r::try_canonical_graph_plan(config)?;
         let mut graph_requires_full_file_universe =
-            no_mistakes::codebase::rules::canonical_graph_requires_full_file_universe(config);
+            r::canonical_graph_requires_full_file_universe(config);
         let mut playwright_fact_plan = prepared
             .playwright
             .as_ref()
-            .map(no_mistakes::playwright::rules::PreparedPlaywrightRules::fact_plan);
+            .map(pw::PreparedPlaywrightRules::fact_plan);
         let integration_enabled = integration_configured(config);
         let react_enabled = prepared.react.enabled();
         let mut plan = fact_plan(EnabledChecks {
@@ -68,16 +71,15 @@ impl SharedCheckContext {
             integration: integration_enabled,
             unique_exports: unique_exports_enabled,
             embedded_sql: enabled.embedded_sql,
+            retry_idempotency: enabled.retry_idempotency,
         });
         if queues_enabled {
             plan.graph_context.kafka_ts_glob =
                 no_mistakes::codebase::lang_frontends::kafka_ts_glob_from_v2(config);
         }
         prepared.test_body_selection.configure_plan(&mut plan);
-        no_mistakes::codebase::rules::nextjs_no_caching::configure_effort_plan(config, &mut plan)?;
-        no_mistakes::codebase::rules::require_storybook_stories::configure_effort_plan(
-            config, &mut plan,
-        )?;
+        r::nextjs_no_caching::configure_effort_plan(config, &mut plan)?;
+        r::require_storybook_stories::configure_effort_plan(config, &mut plan)?;
         let postgres = no_mistakes::codebase::postgres_analysis::hooks();
         (postgres.configure_profiles)(&root, config, &mut plan)?;
         plan.query_annotation_catalog = Some(std::sync::Arc::clone(&prepared.tsconfig_catalog));
@@ -90,8 +92,9 @@ impl SharedCheckContext {
         plan.graph.imports |= !plan.production_import_paths.is_empty();
         configure_scopes((&session, &root), &prepared, config, &mut plan)?;
         (postgres.configure_plan)(&root, config, &mut plan)?;
-        no_mistakes::codebase::postgres::configure_catalog_supplement_plan(config, &mut plan, options.live_catalog)?;
-        prepare_legacy_ownerless(&root, &prepared, &mut plan, &mut graph_plan, &mut graph_requires_full_file_universe)?;
+        pg::configure_catalog_supplement_plan(config, &mut plan, options.live_catalog)?;
+        let graph_full = &mut graph_requires_full_file_universe;
+        prepare_legacy_ownerless(&root, &prepared, &mut plan, &mut graph_plan, graph_full)?;
         let graph_rules_enabled = graph_plan.is_some();
         let prepare_runner_configs = if deadlines {
             no_mistakes::integration_tests::prepare_runner_configs_with_deadline_evidence
@@ -107,10 +110,10 @@ impl SharedCheckContext {
                 prepared.visible_paths.source_store_for(&root),
             )));
         }
-        let prepared_graph = no_mistakes::check_runner::graph_plan::prepare(
+        let prepared_graph = cr::graph_plan::prepare(
             &root,
             config,
-            no_mistakes::check_runner::graph_plan::PreparedInputs {
+            cr::graph_plan::PreparedInputs {
                 session: &session,
                 codebase_config: &prepared.codebase_config,
                 tsconfig: &prepared.tsconfig,
@@ -123,21 +126,15 @@ impl SharedCheckContext {
             &mut plan,
         )?;
         demand_per_item_calls(config, &mut plan);
-        no_mistakes::codebase::rules::forbidden_calls::configure_argument_facts(
-            &root, config, &mut plan,
-        );
-        let mut fact_demand = no_mistakes::check_runner::finite_set_plan::prepare(
+        r::forbidden_calls::configure_argument_facts(&root, config, &mut plan);
+        let mut fact_demand = cr::finite_set_plan::prepare(
             &root,
             config,
             &mut plan,
             graph_rules_enabled,
             playwright_fact_plan.is_some(),
         )?;
-        let views = no_mistakes::check_discovery::discover_for_check(
-            &root,
-            &mut prepared,
-            unique_exports_enabled,
-        )?;
+        let views = disc::discover_for_check(&root, &mut prepared, unique_exports_enabled)?;
         let config = &prepared.config;
         let sources = prepared.visible_paths.source_store_for(&root);
         fact_demand.include_discovered_files(
@@ -151,7 +148,7 @@ impl SharedCheckContext {
         let disable_directives =
             prepare_disable_directives(&session, &root, config, &views.filesystem, &prepared)?;
         let needs_shared_facts = fact_demand.needs_shared_facts();
-        let (discovered, graph_files) = no_mistakes::check_discovery::select_graph_files(
+        let (discovered, graph_files) = disc::select_graph_files(
             views,
             needs_shared_facts,
             graph_requires_full_file_universe,
@@ -171,7 +168,7 @@ impl SharedCheckContext {
         let fs_files = if keep_filesystem_scope {
             discovered
         } else {
-            Vec::new()
+            vec![]
         };
         Ok(Self {
             session,

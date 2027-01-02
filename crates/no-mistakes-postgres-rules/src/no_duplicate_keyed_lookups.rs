@@ -67,9 +67,21 @@ pub fn judge(statement: &SqlStatementFileFacts) -> SqlBranchJudgment {
         SqlBranchJudgment::violation(true)
     }
 }
-pub fn finding(file: &str, lookup: &SqlDuplicateKeyedLookupFact) -> RuleFinding {
+pub fn finding(
+    file: &str,
+    lookup: &SqlDuplicateKeyedLookupFact,
+    first_file: Option<&str>,
+    caller: Option<usize>,
+) -> RuleFinding {
     let line = lookup.line.max(1);
     let first_line = lookup.first_line.max(1);
+    let first = first_file.map_or_else(
+        || format!("line {first_line}"),
+        |path| format!("{path}:{first_line}"),
+    );
+    let context = caller.map_or_else(String::new, |line| {
+        format!(" in SQL executed at {file}:{line}")
+    });
     RuleFinding {
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
@@ -77,7 +89,7 @@ pub fn finding(file: &str, lookup: &SqlDuplicateKeyedLookupFact) -> RuleFinding 
         file: file.to_owned(),
         line,
         message: format!(
-            "{file}:{line}: duplicate keyed lookup of `{}` on `{}` (already looked up at line {first_line}). Verify that consolidation preserves row multiplicity and unmatched rows.",
+            "{file}:{line}: duplicate keyed lookup of `{}` on `{}` (already looked up at {first}{context}). Verify that consolidation preserves row multiplicity and unmatched rows.",
             lookup.relation, lookup.key_display
         ),
         import: None,

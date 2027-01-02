@@ -2,11 +2,16 @@ use super::super::super::lex::{Boundary, CaseArm, Word};
 use super::super::case_unset::{
     has_catchall, subject_vars_from_header, CaseLiterals, CaseUnsetCtx, ResolvedUnset,
 };
-use super::Command;
-use rustc_hash::FxHashMap;
+use super::{Command, State};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 enum CaseSlot {
-    FnBarrier(FxHashMap<String, (String, bool)>, bool),
+    FnBarrier(
+        FxHashMap<String, (String, bool)>,
+        FxHashMap<String, Vec<String>>,
+        FxHashSet<String>,
+        bool,
+    ),
     Case {
         literals: CaseLiterals,
         exhaustive: bool,
@@ -17,24 +22,49 @@ enum CaseSlot {
 pub(super) struct WriteCaseStack {
     slots: Vec<CaseSlot>,
     pub derived: FxHashMap<String, (String, bool)>,
+    pub static_elements: FxHashMap<String, Vec<String>>,
+    pub static_blocked: FxHashSet<String>,
     pub nocasematch: bool,
 }
 
 impl WriteCaseStack {
-    pub fn open_isolated(&mut self, function: bool) {
-        let saved = if function {
-            std::mem::take(&mut self.derived)
+    pub fn command_state(&mut self, unconditional: bool) -> State {
+        let mut state = State::collect_writes();
+        state.derived_from = std::mem::take(&mut self.derived);
+        state.static_blocked = std::mem::take(&mut self.static_blocked);
+        state.static_elements = if unconditional {
+            std::mem::take(&mut self.static_elements)
         } else {
-            self.derived.clone()
+            self.static_elements.clone()
         };
-        self.slots
-            .push(CaseSlot::FnBarrier(saved, self.nocasematch));
+        state.nocasematch = self.nocasematch;
+        state
+    }
+
+    pub fn open_isolated(&mut self, function: bool) {
+        let (saved, saved_static) = if function {
+            (
+                std::mem::take(&mut self.derived),
+                std::mem::take(&mut self.static_elements),
+            )
+        } else {
+            (self.derived.clone(), self.static_elements.clone())
+        };
+        // Functions can inherit attributes, but expand arrays only when called.
+        self.slots.push(CaseSlot::FnBarrier(
+            saved,
+            saved_static,
+            self.static_blocked.clone(),
+            self.nocasematch,
+        ));
     }
 
     pub fn close_isolated(&mut self) {
         while let Some(slot) = self.slots.pop() {
-            if let CaseSlot::FnBarrier(saved, nocasematch) = slot {
+            if let CaseSlot::FnBarrier(saved, saved_static, blocked, nocasematch) = slot {
                 self.derived = saved;
+                self.static_elements = saved_static;
+                self.static_blocked = blocked;
                 self.nocasematch = nocasematch;
                 return;
             }
@@ -110,12 +140,37 @@ impl CaseUnsetCtx for WriteCaseStack {
     }
 
     fn invalidate_arithmetic(&mut self, var: Option<&str>) {
+        match var {
+            Some(name) => {
+                self.static_elements.remove(name);
+            }
+            None => self.static_elements.clear(),
+        }
         for slot in self.slots.iter_mut().rev() {
             match slot {
                 CaseSlot::FnBarrier(..) => return,
                 CaseSlot::Case { literals, .. } => literals.invalidate_var(var),
             }
         }
+    }
+}
+
+pub(super) fn invalidate_static(
+    map: &mut FxHashMap<String, Vec<String>>,
+    touches: &FxHashSet<String>,
+    empties: &FxHashSet<String>,
+    ci_empties: &FxHashSet<String>,
+    clear_all: bool,
+) {
+    if clear_all {
+        map.clear();
+        return;
+    }
+    for name in touches.iter().chain(empties) {
+        map.remove(name);
+    }
+    for lower in ci_empties {
+        map.retain(|k, _| !k.eq_ignore_ascii_case(lower));
     }
 }
 

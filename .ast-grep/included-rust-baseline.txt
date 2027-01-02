@@ -607,7 +607,6 @@ crates/no-mistakes/src/codebase/ts_source/discovery/skip_components.rs
 crates/no-mistakes/src/codebase/ts_source/discovery/skipped_candidates.rs
 crates/no-mistakes/src/codebase/ts_source/discovery/visible.rs
 crates/no-mistakes/src/codebase/ts_source/discovery_preserve.rs
-crates/no-mistakes/src/codebase/ts_source/facts/domain_visible.rs
 crates/no-mistakes/src/codebase/ts_source/visible_snapshot.rs
 crates/no-mistakes/src/codebase/workspaces/loading.rs
 crates/no-mistakes/src/codebase/workspaces/package.rs

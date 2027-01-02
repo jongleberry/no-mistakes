@@ -1,0 +1,11 @@
+export default {};
+export const beforeAll = async () => {};
+export const beforeEach = async () => {};
+export const afterEach = async () => {};
+export const runStep = async (_label: string, run: () => Promise<void>) => run();
+export const testingLibraryRender = () => ({ unmount: () => {} });
+export const render = () => null;
+export const renderToCanvas = () => {};
+export const applyDecorators = (fn: () => unknown) => fn;
+export const mount = () => async () => ({});
+export const play = async () => {};

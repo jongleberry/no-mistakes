@@ -187,6 +187,37 @@ or contributes a name to paths output.
   optionally with one label before `.config.` (for example,
   `vite.unit.config.ts`). The label accepts ASCII letters, digits, underscores
   and hyphens. An unused default in `Button.tsx` still counts as dead.
+- Storybook consumers apply only when active Storybook `main` config files are
+  explicitly listed under `tests.storybook.configs` in `.no-mistakes.yml` (for
+  example `tests.storybook.configs: .storybook/main.ts` or a list of config
+  paths). Each configured `main` file retains its default value export—or, for a
+  CommonJS `main` config without a `default` export, its CommonJS exported
+  properties (`storybook-config`). The active sibling `preview` file in that
+  config directory (first existing match in `.js`, `.ts`, `.jsx`, `.tsx`,
+  `.mjs`, `.mts`, `.mtsx`, `.cjs`, `.cts`, `.ctsx` order) retains its default
+  value export and Storybook project-annotation named value exports
+  (`parameters`, `decorators`, `loaders`, `argTypes`, `argTypesEnhancers`,
+  `args`, `argsEnhancers`, `globals`, `globalTypes`, `initialGlobals`, `tags`,
+  `beforeAll`, `beforeEach`, `afterEach`, `render`, `renderToCanvas`,
+  `applyDecorators`, `runStep`, `mount`, `testingLibraryRender`) with reason
+  `storybook-preview`, while shadowed previews and unrelated helpers remain
+  dead. A non-declaration module with a default value export that matches a
+  configured `main` file's static `stories` globs (string globs, directory
+  shorthand including directory names containing dots, or `{ directory, files? }`
+  entries, with slash-sensitive `*` matching Storybook's picomatch semantics)
+  retains its default export, `__namedExportsOrder`, and named value exports
+  permitted by static `includeStories` and `excludeStories` arrays or regex
+  literals (`storybook-story`); type-only exports, excluded helpers, modules
+  without a default export, and unmatched story files remain dead. When a
+  configured `main` file is missing, unreadable, unparseable, uses an
+  unsupported or multi-argument config wrapper call, overwrites or mutates
+  `module.exports`, or has dynamic or unreadable `stories` entries,
+  `dead-exports` sets `partial: true` with an entry in `incompleteFiles`
+  (`operational-error`, `parse-error`, or `unresolved-glob`) and marks affected
+  candidate exports `uncertain: true`. When a matched story file's meta export
+  or `includeStories`/`excludeStories` filter cannot be statically evaluated,
+  its default export and `__namedExportsOrder` stay retained while undecided
+  named value exports are marked `uncertain: true`.
 - In Angular CLI (`angular.json`) and Nx (`project.json`) projects, parsed as
   JSONC (allowing comments and trailing commas), targets that use
   `@angular/build:*`, `@angular-devkit/build-angular:*`, or the `@nx/angular:*`

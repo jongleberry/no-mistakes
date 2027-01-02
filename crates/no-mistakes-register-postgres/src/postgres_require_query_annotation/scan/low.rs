@@ -99,7 +99,7 @@ pub(super) fn scan(
                     residual_reasons: if status == SqlVerdictStatus::Abstain {
                         vec![value.map_or_else(
                             || format!("leading annotation is not visible at effort low; {REWRITE}"),
-                            |name| format!("leading annotation is not visible at effort low for `{name}`; start the SQL passed as `{name}` with a literal /* name */ at this call or in a local const passed directly. Keep bind values separate."),
+                            |name| format!("leading annotation is not visible at effort low for `{name}`; {REWRITE}"),
                         )]
                     } else {
                         Vec::new()

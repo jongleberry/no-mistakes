@@ -134,7 +134,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "parameter.ts",
           "line": 6,
-          "message": "parameter.ts:6: leading annotation is not visible at effort low for `query.text`; start the SQL passed as `query.text` with a literal /* name */ at this call or in a local const passed directly. Keep bind values separate.",
+          "message": "parameter.ts:6: leading annotation is not visible at effort low for `query.text`; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "return read(query.text, query.values)",
           "target": "leading-annotation"

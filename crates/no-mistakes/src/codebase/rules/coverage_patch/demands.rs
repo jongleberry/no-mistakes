@@ -6,7 +6,7 @@ use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
-use no_mistakes_testing_engine::coverage_patch::CoveragePatchRuleOptions;
+use no_mistakes_testing_engine::coverage_patch::{CoveragePatchRuleOptions, LcovProviderMode};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -41,6 +41,8 @@ pub(in crate::codebase::rules) fn add_demands(
             continue;
         };
         let structural_lines = !options.lcov_providers.is_empty() && options.head.is_none();
+        let reexport_lines =
+            structural_lines && options.lcov_provider_mode == LcovProviderMode::ExecutableLines;
         if !declarations && !structural_lines {
             continue;
         }
@@ -64,6 +66,7 @@ pub(in crate::codebase::rules) fn add_demands(
                 .include(ComplexityDemand {
                     declarations,
                     structural_lines,
+                    reexport_lines,
                     ..ComplexityDemand::default()
                 });
         }

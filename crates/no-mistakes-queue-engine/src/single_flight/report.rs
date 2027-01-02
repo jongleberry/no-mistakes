@@ -1,5 +1,6 @@
+use super::ordering_key::producer_supports_ordering;
 use crate::extract::ProducerSite;
-use crate::extract_model::{OrderingKey, QueueLibrary};
+use crate::extract_model::OrderingKey;
 use crate::graph_model::{dedup_sorted, CheckFinding, InternalProducer, InternalWorker};
 use crate::source::relative_string;
 use crate::types::{Diagnostic, DiagnosticKind, JobKey, Severity};
@@ -163,10 +164,6 @@ fn finding(root: &Path, module: &str, export: &str, sites: LaneSites<'_>) -> Opt
         }
     }
     None
-}
-
-fn producer_supports_ordering(producer: &InternalProducer) -> bool {
-    producer.library != Some(QueueLibrary::BullMq)
 }
 
 #[cfg(test)]

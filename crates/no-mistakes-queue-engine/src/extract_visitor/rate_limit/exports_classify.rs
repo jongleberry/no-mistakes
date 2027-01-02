@@ -82,7 +82,10 @@ fn classify_member_rate_limit(object: &Expression<'_>, index: &ExportIndex) -> R
                 })
         }
         Expression::StaticMemberExpression(inner)
-            if matches!(inner.property.name.as_str(), "Worker" | "TestWorker") =>
+            if matches!(
+                inner.property.name.as_str(),
+                "Worker" | "TestWorker" | "BroadcastWorker"
+            ) =>
         {
             let Expression::Identifier(ns) = inner.object.get_inner_expression() else {
                 return RateLimitExport::Opaque;

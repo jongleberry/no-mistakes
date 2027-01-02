@@ -15,6 +15,9 @@ Check stderr for unresolved iterations at the registration line.
 Configure the Next.js project root to include explicit HTTP exports in
 App Router `route.{js,jsx,ts,tsx}` modules. GET and HEAD appear separately
 when both are exported. A backend route glob does not select Next.js files.
+To clear the warning, replace the runtime `export *` with named exports such
+as `export { GET, POST } from "./handlers"`. Adding names alongside the star
+lists those handlers but leaves the warning in place.
 
 Next.js App Router metadata files found by the existing app discovery
 contribute GET routes under framework `nextjs`. Generated `robots`,
@@ -164,9 +167,11 @@ cannot match. Check for a computed tail, an encoded dot or a separate
 catch-all registration if a test is still selected.
 
 For `dependents` and test plans, check for a plain sibling. Given both
-`/posts/:id` and `/posts/:id.csv`, a request for `/posts/${value}` selects only
-the plain route. Without that sibling, the computed request keeps the CSV
-route. Write `/posts/${value}.csv` explicitly if the caller intends the CSV
+`/posts/:id` and `/posts/:id.csv`, a request for `/posts/${value}` favors the
+plain route only if it serves the known method. Pages serve GET and HEAD.
+An unknown request method keeps both candidates. Check for an explicit HEAD
+among the remaining targets before relying on GET as a fallback.
+Write `/posts/${value}.csv` explicitly if the caller intends the CSV
 handler, since a suffix supplied entirely at runtime can be missed.
 
 For Fastify, follow the `@fastify/autoload` registration to check a plugin's

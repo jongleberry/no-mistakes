@@ -23,14 +23,24 @@ pub(super) fn findings_for_file(
             if original.sql_text.is_some() && prepared.is_none() {
                 return Err(anyhow::anyhow!("prepared SQL facts are missing"));
             }
-            output.extend(findings_for_prepared_call(
-                file,
-                waivers[call_index].version(0),
-                original,
-                opts,
-                catalog,
-                prepared,
-            ));
+            output.extend(
+                findings_for_prepared_call(
+                    file,
+                    waivers[call_index].version(0),
+                    original,
+                    opts,
+                    catalog,
+                    prepared,
+                )
+                .into_iter()
+                .map(|finding| {
+                    if original.sql_text.is_none() {
+                        crate::query_gap::unread(facts, embedded, call_index, finding)
+                    } else {
+                        finding
+                    }
+                }),
+            );
         } else {
             for (variant_index, call) in original.statement_calls().enumerate() {
                 let statement = statements

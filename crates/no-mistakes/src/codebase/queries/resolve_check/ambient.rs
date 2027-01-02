@@ -189,7 +189,9 @@ fn push_walk_warning(
     dir: &Path,
     err: ignore::Error,
 ) {
-    warnings.push(make_warning(root, dir, &format!("cannot walk {err}")));
+    if err.io_error().map(std::io::Error::kind) != Some(std::io::ErrorKind::NotFound) {
+        warnings.push(make_warning(root, dir, &format!("cannot walk {err}")));
+    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

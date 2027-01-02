@@ -1,5 +1,9 @@
 import type * as Api from "./index";
-import type { DiagnosticOperations, DiagnosticsResult } from "./diagnostics-types";
+import type {
+  DiagnosticArguments,
+  DiagnosticOperations,
+  DiagnosticsResult,
+} from "./diagnostics-types";
 
 export function collectDiagnostics(
   operation: "dependencies",
@@ -102,6 +106,10 @@ export function collectDiagnostics(
   options: Api.WithInvocationOptions<Api.ConfigResolveOptions>,
 ): Promise<DiagnosticsResult<Api.WithInvocationResult<Api.ResolvedConfig | Api.DeclaredConfig>>>;
 export function collectDiagnostics(
+  operation: "postgresTableInventory",
+  sources: Api.PostgresSqlSource[],
+): Promise<DiagnosticsResult<Api.PostgresTableInventory[]>>;
+export function collectDiagnostics(
   operation: "parsePostgresSql",
   source: Api.PostgresSqlSource,
 ): Promise<DiagnosticsResult<Api.PostgresSqlFacts>>;
@@ -190,12 +198,6 @@ export function collectDiagnostics(
     Api.ServerRouteRelatedOptions & { includeDiagnostics?: false }
   >,
 ): Promise<DiagnosticsResult<Api.GraphEdge[]>>;
-/** Arguments must satisfy every operation in a selector union. */
-export type DiagnosticArguments<K extends keyof DiagnosticOperations> = (
-  K extends unknown ? (...args: Parameters<DiagnosticOperations[K]>) => void : never
-) extends (...args: infer Args) => void
-  ? Args
-  : never;
 
 /** Collect verbose diagnostics without stderr output or changing the operation result. */
 export function collectDiagnostics<K extends keyof DiagnosticOperations>(

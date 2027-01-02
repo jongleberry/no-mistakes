@@ -4,6 +4,10 @@ use super::{
 };
 use oxc_syntax::{node::NodeId, symbol::SymbolId};
 
+#[path = "picked.rs"]
+mod picked;
+pub use picked::picked_call_export;
+
 /// Export names a `typeof import("x")` type provably selects, or `None` for a
 /// whole-module type. `Pick<typeof import("x"), "a" | "b">` selects `a` and
 /// `b`. A type argument of the `importOriginal` parameter, or an `as`

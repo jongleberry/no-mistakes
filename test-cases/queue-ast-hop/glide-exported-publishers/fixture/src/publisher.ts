@@ -1,0 +1,28 @@
+import { events } from "./streams";
+import stream, { orders as renamed, cache, pending } from "./index";
+import * as streams from "./index";
+
+events.publish("created", {});
+renamed.publish("created", {});
+stream.publish("created", {});
+streams.orders.publish("created", {});
+pending.publish("created", {});
+require("./streams").events.publish("created", {});
+cache.publish("created", {});
+import { local } from "./streams";
+local.publish("created", {});
+require("./common.cjs").events.publish("created", {});
+import { events as alias } from "@/streams";
+import { orders as packaged } from "@workspace/events";
+import { mutable, legacy, nested } from "./streams";
+import { makeBroadcast } from "@/factories";
+import { redis } from "third-party";
+alias.publish("created", {});
+packaged.publish("created", {});
+mutable.publish("created", {});
+legacy.publish("created", {});
+nested.publish("created", {});
+(await makeBroadcast()).publish("created", {});
+redis.publish("created", {});
+import { create } from "@workspace/events";
+create().publish("created", {});

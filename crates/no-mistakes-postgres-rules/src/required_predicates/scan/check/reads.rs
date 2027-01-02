@@ -33,7 +33,7 @@ pub(super) fn textual_findings(
         findings.extend(
             textual_require(file, &read, configured, line, catalog)
                 .into_iter()
-                .map(|finding| (site.clone(), finding.into())),
+                .map(|finding| (site.clone(), finding)),
         );
     }
     if !matched
@@ -46,7 +46,7 @@ pub(super) fn textual_findings(
         findings.extend(
             textual_require(file, &read, configured, select.line, catalog)
                 .into_iter()
-                .map(|finding| (SqlFactSite::Select(select_index), finding.into())),
+                .map(|finding| (SqlFactSite::Select(select_index), finding)),
         );
     }
     findings

@@ -1,0 +1,11 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: ["src/unparseable.mts"]
+    options:
+      base: HEAD^
+      min: 95
+      lcovFiles: ["bun.info"]
+      lcovProviders:
+        "bun.info": bun
+      lcovProviderMode: executable-lines

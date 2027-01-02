@@ -1,0 +1,12 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: ["src/crlf.mts"]
+    options:
+      base: HEAD^
+      head: HEAD
+      min: 95
+      lcovFiles: ["bun.info"]
+      lcovProviders:
+        "bun.info": bun
+      lcovProviderMode: executable-lines

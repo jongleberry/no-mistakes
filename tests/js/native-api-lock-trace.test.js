@@ -48,6 +48,7 @@ test("lock trace excludes lock-free pure and primitive N-API methods", () => {
     assert.equal(installNativeApiLockTrace({ addonPath, logPath }), true);
     const fakeAddon = require("../../fixtures/ci/native-api-tests/runner/lock-free-addon.cjs");
     fakeAddon.parsePostgresSqlJson(Buffer.from("{}"));
+    fakeAddon.postgresTableInventoryJson(Buffer.from("[]"));
     fakeAddon.extractExecutedPostgresSqlJson(Buffer.from("{}"));
     fakeAddon.postgresIdempotentInsertJson(Buffer.from("{}"));
     fakeAddon.postgresRequireMatchesJson(Buffer.from("{}"));

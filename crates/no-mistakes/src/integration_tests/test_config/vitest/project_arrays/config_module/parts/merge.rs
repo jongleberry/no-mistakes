@@ -41,7 +41,7 @@ pub(in super::super) fn read_merge(
     result
 }
 
-use crate::integration_tests::test_config::vitest::options::combined_aliases;
+use crate::integration_tests::test_config::vitest::options::combined_vitest_aliases;
 
 impl Config {
     /// Vite merges nested objects, joins arrays, and lets the later scalar win.
@@ -61,9 +61,9 @@ impl Config {
         );
         base.unread_storybook = next.unread_storybook.or(base.unread_storybook.take());
         base.conditions = std::mem::take(&mut base.conditions).merged(next.conditions);
-        base.aliases = combined_aliases(next.aliases, std::mem::take(&mut base.aliases));
+        base.aliases = combined_vitest_aliases(next.aliases, std::mem::take(&mut base.aliases));
         base.test_aliases =
-            combined_aliases(next.test_aliases, std::mem::take(&mut base.test_aliases));
+            combined_vitest_aliases(next.test_aliases, std::mem::take(&mut base.test_aliases));
         base.suites = std::mem::take(&mut base.suites).merged(next.suites);
         base.deadlines.overlay(next.deadlines);
         base.concurrent = next.concurrent.or(base.concurrent);

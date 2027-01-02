@@ -1,0 +1,62 @@
+[
+  { "fileName": "set-local", "sql": "SET LOCAL statement_timeout = 0" },
+  { "fileName": "set-constraints", "sql": "SET CONSTRAINTS ALL DEFERRED" },
+  { "fileName": "select-then-copy-table", "sql": "SELECT 1; COPY posts TO STDOUT" },
+  { "fileName": "copy-table-alone", "sql": "COPY posts TO STDOUT" },
+  { "fileName": "copy-from", "sql": "COPY posts FROM STDIN" },
+  {
+    "fileName": "copy-query-valid",
+    "sql": "COPY (SELECT p.id FROM posts p JOIN eligibility e ON p.id = e.post_id) TO STDOUT"
+  },
+  { "fileName": "execute-alone", "sql": "EXECUTE read_posts" },
+  { "fileName": "call-alone", "sql": "CALL read_posts()" },
+  { "fileName": "explain-plan-only", "sql": "EXPLAIN SELECT p.id FROM posts p" },
+  { "fileName": "explain-analyze-violation", "sql": "EXPLAIN ANALYZE SELECT p.id FROM posts p" },
+  { "fileName": "explain-analyse-violation", "sql": "EXPLAIN (ANALYSE) SELECT p.id FROM posts p" },
+  {
+    "fileName": "explain-analyze-valid",
+    "sql": "EXPLAIN (ANALYZE) SELECT p.id FROM posts p JOIN eligibility e ON p.id = e.post_id"
+  },
+  { "fileName": "explain-unknown-option", "sql": "EXPLAIN (UNKNOWN_OPT) SELECT p.id FROM posts p" },
+  { "fileName": "explain-analyze-execute", "sql": "EXPLAIN ANALYZE EXECUTE read_posts" },
+  { "fileName": "do-empty", "sql": "DO $$ BEGIN NULL; END $$" },
+  { "fileName": "do-perform-read", "sql": "DO $$ BEGIN PERFORM id FROM posts; END $$" },
+  {
+    "fileName": "valid-before-copy",
+    "sql": "SELECT p.id FROM posts p JOIN eligibility e ON p.id = e.post_id; COPY posts TO STDOUT"
+  },
+  {
+    "fileName": "copy-before-valid",
+    "sql": "COPY posts TO STDOUT; SELECT p.id FROM posts p JOIN eligibility e ON p.id = e.post_id"
+  },
+  {
+    "fileName": "valid-before-execute",
+    "sql": "SELECT p.id FROM posts p JOIN eligibility e ON p.id = e.post_id; EXECUTE read_posts"
+  },
+  {
+    "fileName": "execute-before-valid",
+    "sql": "EXECUTE read_posts; SELECT p.id FROM posts p JOIN eligibility e ON p.id = e.post_id"
+  },
+  {
+    "fileName": "valid-before-call",
+    "sql": "SELECT p.id FROM posts p JOIN eligibility e ON p.id = e.post_id; CALL read_posts()"
+  },
+  {
+    "fileName": "call-before-valid",
+    "sql": "CALL read_posts(); SELECT p.id FROM posts p JOIN eligibility e ON p.id = e.post_id"
+  },
+  {
+    "fileName": "valid-before-do",
+    "sql": "SELECT p.id FROM posts p JOIN eligibility e ON p.id = e.post_id; DO $$ BEGIN NULL; END $$"
+  },
+  {
+    "fileName": "do-before-valid",
+    "sql": "DO $$ BEGIN NULL; END $$; SELECT p.id FROM posts p JOIN eligibility e ON p.id = e.post_id"
+  },
+  { "fileName": "violation-before-copy", "sql": "SELECT p.id FROM posts p; COPY posts TO STDOUT" },
+  {
+    "fileName": "set-before-valid",
+    "sql": "SET LOCAL statement_timeout = 0; SELECT p.id FROM posts p JOIN eligibility e ON p.id = e.post_id"
+  },
+  { "fileName": "comment-only", "sql": "-- comment only\n   " }
+]

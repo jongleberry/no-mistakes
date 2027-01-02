@@ -1,5 +1,4 @@
 use super::QueueVisitor;
-use crate::extract_helpers::is_queue_package;
 use crate::extract_model::ProducerBinding;
 use crate::namespace_lookup::NamespaceLookup;
 use no_mistakes_ts_facts::ast::namespace_path::{COMPUTED, SEPARATOR};
@@ -14,12 +13,6 @@ impl<'a> QueueVisitor<'a> {
             || !self.fields.known.is_empty()
             // The index sees CommonJS constructors even below the calling function.
             || self.queue_require
-    }
-
-    pub(super) fn required_constructor(&self, expr: &Expression<'_>, class: &str) -> bool {
-        self.requires
-            .resolve(expr)
-            .is_some_and(|(source, name)| is_queue_package(&source) && name == class)
     }
 
     pub(crate) fn required_receiver(
@@ -69,6 +62,10 @@ impl<'a> QueueVisitor<'a> {
                 }
             }
             let exported = export_name(exported);
+            self.export_publish_result(&exported, value, false);
+            if self.facts.exported_publish_results.contains_key(&exported) {
+                self.facts.exported_values.insert(exported.clone());
+            }
             if self.is_builtin_non_queue_init(value) {
                 self.facts.exported_values.insert(exported.clone());
                 self.facts.forwarding.ordinary_exports.insert(exported);

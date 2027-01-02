@@ -87,7 +87,11 @@ fn proves_top_level_hoisted_mock_forms() {
             "erased for {name}"
         );
         assert!(!facts.has_global_bypass, "global bypass for {name}");
-        assert!(facts.bypassed_specifiers.is_empty(), "bypassed for {name}: {:?}", facts.bypassed_specifiers);
+        assert!(
+            facts.bypassed_specifiers.is_empty(),
+            "bypassed for {name}: {:?}",
+            facts.bypassed_specifiers
+        );
     }
 }
 
@@ -281,8 +285,14 @@ fn rejects_near_misses_and_records_bypasses() {
             "must not erase mock import for {name}: {:?}",
             facts.erased_mock_specifiers
         );
-        assert_eq!(facts.has_global_bypass, expected_global, "global bypass for {name}");
-        assert_eq!(facts.bypassed_specifiers, expected_bypassed, "bypassed for {name}");
+        assert_eq!(
+            facts.has_global_bypass, expected_global,
+            "global bypass for {name}"
+        );
+        assert_eq!(
+            facts.bypassed_specifiers, expected_bypassed,
+            "bypassed for {name}"
+        );
     }
 }
 

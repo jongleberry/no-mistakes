@@ -72,9 +72,10 @@ pub(super) fn is_vitest_binding(ident: &IdentifierReference<'_>, semantic: &Sema
 pub(super) fn static_string_expr(expr: &Expression<'_>) -> Option<String> {
     match unwrap_ts_wrappers(expr) {
         Expression::StringLiteral(s) => Some(ast::js_literal(s).into_owned()),
-        Expression::TemplateLiteral(t) if t.expressions.is_empty() => {
-            t.quasis.first().map(|q| ast::template_quasi_text(q).into_owned())
-        }
+        Expression::TemplateLiteral(t) if t.expressions.is_empty() => t
+            .quasis
+            .first()
+            .map(|q| ast::template_quasi_text(q).into_owned()),
         _ => None,
     }
 }

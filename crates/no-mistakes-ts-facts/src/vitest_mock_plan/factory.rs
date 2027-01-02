@@ -1,9 +1,7 @@
 use super::hoisted;
 use crate::ast;
 use crate::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{
-    ArrowFunctionBody, Expression, ObjectExpression, ObjectPropertyKind,
-};
+use oxc_ast::ast::{ArrowFunctionBody, Expression, ObjectExpression, ObjectPropertyKind};
 use oxc_semantic::{Semantic, SymbolId};
 use oxc_span::{GetSpan, Span};
 

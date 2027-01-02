@@ -66,8 +66,10 @@ fn enclosing_top_level_declarator<'a>(
             AstKind::VariableDeclarator(decl) => {
                 let parent = semantic.nodes().parent_id(node);
                 let grand = semantic.nodes().parent_id(parent);
-                let top = matches!(semantic.nodes().kind(parent), AstKind::VariableDeclaration(_))
-                    && matches!(semantic.nodes().kind(grand), AstKind::Program(_));
+                let top = matches!(
+                    semantic.nodes().kind(parent),
+                    AstKind::VariableDeclaration(_)
+                ) && matches!(semantic.nodes().kind(grand), AstKind::Program(_));
                 return top.then_some(decl);
             }
             AstKind::BindingIdentifier(_)
@@ -93,10 +95,10 @@ fn pattern_has_no_computed_keys(pat: &BindingPattern<'_>) -> bool {
         }
         BindingPattern::ArrayPattern(arr) => {
             arr.rest.is_none()
-                && arr
-                    .elements
-                    .iter()
-                    .all(|e| e.as_binding_pattern().is_none_or(pattern_has_no_computed_keys))
+                && arr.elements.iter().all(|e| {
+                    e.as_binding_pattern()
+                        .is_none_or(pattern_has_no_computed_keys)
+                })
         }
         BindingPattern::AssignmentPattern(_) => false,
     }

@@ -47,7 +47,10 @@ impl VitestMockFilter<'_> {
         while let Some((curr, in_global)) = queue.pop_front() {
             if let Some(file) = node_file(&curr) {
                 if self.changed_set.contains(file) && !reached.contains_key(file) {
-                    reached.insert(file.to_path_buf(), reconstruct(&(curr.clone(), in_global), &parents));
+                    reached.insert(
+                        file.to_path_buf(),
+                        reconstruct(&(curr.clone(), in_global), &parents),
+                    );
                 }
                 if !in_global {
                     if let Some(facts) = self.graph.vitest_mock_facts(file) {

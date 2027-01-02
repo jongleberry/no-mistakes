@@ -79,13 +79,13 @@ impl Ctx<'_, '_, '_> {
                         .is_none_or(|r| self.pattern_isolated(&r.argument))
             }
             BindingPattern::ArrayPattern(arr) => {
-                arr.elements
-                    .iter()
-                    .all(|e| e.as_binding_pattern().is_none_or(|p| self.pattern_isolated(p)))
-                    && arr
-                        .rest
-                        .as_ref()
-                        .is_none_or(|r| self.pattern_isolated(&r.argument))
+                arr.elements.iter().all(|e| {
+                    e.as_binding_pattern()
+                        .is_none_or(|p| self.pattern_isolated(p))
+                }) && arr
+                    .rest
+                    .as_ref()
+                    .is_none_or(|r| self.pattern_isolated(&r.argument))
             }
             BindingPattern::AssignmentPattern(assign) => {
                 self.pattern_isolated(&assign.left) && self.expr(&assign.right)

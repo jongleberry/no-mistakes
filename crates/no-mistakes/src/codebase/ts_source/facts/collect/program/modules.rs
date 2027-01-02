@@ -107,10 +107,12 @@ pub(super) fn vitest_mock_plan(
         return None;
     }
     if !parsed {
-        return Some(no_mistakes_ts_facts::vitest_mock_plan::VitestMockPlanFacts {
-            has_global_bypass: true,
-            ..Default::default()
-        });
+        return Some(
+            no_mistakes_ts_facts::vitest_mock_plan::VitestMockPlanFacts {
+                has_global_bypass: true,
+                ..Default::default()
+            },
+        );
     }
     no_mistakes_ts_facts::vitest_mock_plan::collect(program, semantic.map(|s| &s.semantic))
 }

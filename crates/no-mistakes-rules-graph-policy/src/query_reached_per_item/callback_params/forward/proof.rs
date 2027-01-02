@@ -1,3 +1,12 @@
+fn complete_single_dispatch_target(site: &ResolvedCallSite) -> bool {
+    let known_node_count = site.target_nodes().count();
+    let nodeless_target_count = site
+        .targets()
+        .filter(|candidate| candidate.node.is_none())
+        .count();
+    known_node_count + nodeless_target_count == 1 && !site.has_unknown_target()
+}
+
 fn update_foreign_proof(
     foreign_params: &mut ForeignProvenParams,
     single_target: bool,

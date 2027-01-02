@@ -68,9 +68,7 @@ pub(super) fn proof(
     {
         return None;
     }
-    let Some(caller_appended) = single_read_or_trusted_appends(syntax, result, reference) else {
-        return None;
-    };
+    let caller_appended = single_read_or_trusted_appends(syntax, result, reference)?;
     let helper = bindings.owner(*callee).filter(|owner| !owner.imported)?;
     let helper_span = super::source::stable_declaration(syntax, bindings, helper)?;
     let (_, field) = syntax
@@ -84,9 +82,7 @@ pub(super) fn proof(
     if root.1 >= field.0 || !bindings.declaration_safe(root) {
         return None;
     }
-    let Some(local_appended) = single_read_or_trusted_appends(syntax, local, *field) else {
-        return None;
-    };
+    let local_appended = single_read_or_trusted_appends(syntax, local, *field)?;
     let head = *syntax.constants.get(&root)?;
     // A trusted append preserves a complete leading comment, but an
     // incomplete prefix cannot prove that the final annotation is missing.

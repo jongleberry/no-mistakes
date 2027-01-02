@@ -14,6 +14,10 @@ use std::path::PathBuf;
 #[path = "forward_tests.rs"]
 mod tests;
 
+#[cfg(test)]
+#[path = "forward_dispatch_tests.rs"]
+mod dispatch_tests;
+
 include!("forward/proof.rs");
 
 pub(super) fn incomplete_params(ctx: &PropagateCtx<'_>) -> ParamIndices {
@@ -25,15 +29,6 @@ pub(super) fn incomplete_params(ctx: &PropagateCtx<'_>) -> ParamIndices {
         propagate_callers(ctx, &mut params, pending, &mut proofs);
     }
     params
-}
-
-fn complete_single_dispatch_target(site: &ResolvedCallSite) -> bool {
-    let known_node_count = site.target_nodes().count();
-    let nodeless_target_count = site
-        .targets()
-        .filter(|candidate| candidate.node.is_none())
-        .count();
-    known_node_count + nodeless_target_count == 1 && !site.has_unknown_target()
 }
 
 pub(super) fn propagate_transitive(

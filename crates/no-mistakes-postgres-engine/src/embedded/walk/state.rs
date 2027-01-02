@@ -79,6 +79,7 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(crate) ratchet_member_sql: bool,
     pub(crate) source: &'a str,
     pub(crate) configured_module: String,
+    pub(super) inputs: Option<std::sync::Arc<super::handoffs::Inputs>>,
     pub(super) method_parameters: HashSet<u32>,
     pub(super) executor_options: &'a super::super::EmbeddedSqlOptions,
     pub(crate) query_members: bool,

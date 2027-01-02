@@ -6,6 +6,12 @@
 the check report. `check({ includeSqlVerdicts: true })` and a check report in
 `analyzeProject()` expose the same array. The field is absent by default.
 
+A module-private function can forward a complete SQL string through a
+parameter or the field of a fresh record when every caller supplies the same
+text. A single synchronous return can also pass the string to the executor.
+The verdict belongs to the execution site. If callers disagree or the record
+escapes, that evidence cannot establish the SQL.
+
 Each row identifies a configured executor profile, rule application, enabled subcheck,
 source file, half-open byte span of the call, and one status:
 

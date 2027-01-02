@@ -14,6 +14,7 @@ pub struct WalkReuseSignals {
 #[doc(hidden)]
 #[derive(Default)]
 pub struct SharedWalkInputs {
+    pub(in crate::embedded::walk) inputs: OnceCell<std::sync::Arc<super::super::handoffs::Inputs>>,
     sql_statement_types: OnceCell<HashSet<String>>,
     forwarded: OnceCell<crate::forwarding::ForwardedFunctions>,
     vitest_it_imports: [OnceCell<FxHashSet<String>>; 2],

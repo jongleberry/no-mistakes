@@ -35,12 +35,9 @@ pub(crate) fn executor_call_at(
     attribute_forms_limit(|| resolve_call_at(visitor, call, callee, sql_index))
 }
 
-/// One call's forms multiplication runs synchronously inside `resolve`. The
-/// thread-local note is cleared before and read after, so an over-limit
-/// statement stamps only the call whose own composition hit the limit, never
-/// an unrelated dynamic call in the same file. The note is always consumed:
-/// a nested resolution reads and clears its own hits first, and a hit this
-/// call survives cannot belong to any outer scope.
+/// Each synchronous resolution consumes its own thread-local forms limit.
+/// Clear it before and after, so nested calls and later dynamic calls cannot
+/// inherit a hit from another statement.
 fn attribute_forms_limit(resolve: impl FnOnce() -> EmbeddedSqlCall) -> EmbeddedSqlCall {
     crate::embedded::forms_limit::clear();
     let mut recovered = resolve();
@@ -105,6 +102,9 @@ pub(crate) fn argument_call(
     argument: Option<&Expression<'_>>,
 ) -> EmbeddedSqlCall {
     let mut recovered = legacy::legacy_executor_call(visitor, call, callee, argument);
+    if visitor.recover_handoff(call, argument, &mut recovered) {
+        return recovered;
+    }
     if let Some(argument) = argument {
         if super::super::variants::template::identifiers::expand(visitor, argument, &mut recovered)
         {

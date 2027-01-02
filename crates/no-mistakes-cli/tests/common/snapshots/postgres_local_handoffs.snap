@@ -1,0 +1,401 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "local-handoffs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "read.mts",
+          "line": 10,
+          "message": "read.mts:10: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(text)",
+          "target": "offset#2"
+        },
+        {
+          "file": "read.mts",
+          "line": 15,
+          "message": "read.mts:15: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(options.text)",
+          "target": "offset#3"
+        },
+        {
+          "file": "read.mts",
+          "line": 22,
+          "message": "read.mts:22: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(pass('SELECT id FROM books OFFSET 4'))",
+          "target": "offset#4"
+        },
+        {
+          "file": "read.mts",
+          "line": 28,
+          "message": "read.mts:28: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "session(run => run('SELECT id FROM books OFFSET 5'))",
+          "target": "offset#5"
+        },
+        {
+          "file": "read.mts",
+          "line": 4,
+          "message": "read.mts:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return run('SELECT id FROM books OFFSET 1')",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "local-handoffs-controls": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "controls.mts",
+          "line": 108,
+          "message": "controls.mts:108: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `task`. Pass it directly to a helper with a visible SQL literal",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return task(tx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 114,
+          "message": "controls.mts:114: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `task`. Pass it directly to a helper with a visible SQL literal",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return task(tx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 124,
+          "message": "controls.mts:124: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `sql`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "function optionalText(sql) { return query?.(sql) }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 124,
+          "message": "controls.mts:124: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "function optionalText(sql) { return query?.(sql) }",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 134,
+          "message": "controls.mts:134: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `selected`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(selected())",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 134,
+          "message": "controls.mts:134: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(selected())",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 40,
+          "message": "controls.mts:40: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `external`. Pass it directly to a helper with a visible SQL literal",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "external(tx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 41,
+          "message": "controls.mts:41: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `alsoExported`. Pass it directly to a helper with a visible SQL literal",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "alsoExported(tx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 42,
+          "message": "controls.mts:42: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `escaped`. Pass it directly to a helper with a visible SQL literal",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "escaped(tx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 43,
+          "message": "controls.mts:43: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `mixed`. Pass it directly to a helper with a visible SQL literal",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "mixed(tx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 44,
+          "message": "controls.mts:44: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `reassigned`. Pass it directly to a helper with a visible SQL literal",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "reassigned(tx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 45,
+          "message": "controls.mts:45: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `conditional`. Pass it directly to a helper with a visible SQL literal",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "conditional(tx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 46,
+          "message": "controls.mts:46: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `tx`. Pass it directly to a helper with a visible SQL literal",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "conditional(flag ? tx : unknown)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 47,
+          "message": "controls.mts:47: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `optional`. Pass it directly to a helper with a visible SQL literal",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "optional(tx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 49,
+          "message": "controls.mts:49: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `shadowed`. Pass it directly to a helper with a visible SQL literal",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "shadowed(tx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 50,
+          "message": "controls.mts:50: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `unknown`. Pass it directly to a helper with a visible SQL literal",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "unknown(tx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 53,
+          "message": "controls.mts:53: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `value`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "function text(value) { return query(value) }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 53,
+          "message": "controls.mts:53: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "function text(value) { return query(value) }",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 59,
+          "message": "controls.mts:59: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `input.text`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(input.text)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 59,
+          "message": "controls.mts:59: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(input.text)",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 62,
+          "message": "controls.mts:62: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `input.text`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "function computed(input) { return query(input.text) }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 62,
+          "message": "controls.mts:62: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "function computed(input) { return query(input.text) }",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 64,
+          "message": "controls.mts:64: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `input?.text`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "function optionalField(input) { return query(input?.text) }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 64,
+          "message": "controls.mts:64: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "function optionalField(input) { return query(input?.text) }",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 67,
+          "message": "controls.mts:67: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `choose`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(choose(unknown()))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 67,
+          "message": "controls.mts:67: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(choose(unknown()))",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 70,
+          "message": "controls.mts:70: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `input`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(input)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 70,
+          "message": "controls.mts:70: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return query(input)",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 73,
+          "message": "controls.mts:73: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `value`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "function variable(value) { return query(value) }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 73,
+          "message": "controls.mts:73: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "function variable(value) { return query(value) }",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 76,
+          "message": "controls.mts:76: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `value`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "function spread(value) { return query(value) }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 76,
+          "message": "controls.mts:76: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "function spread(value) { return query(value) }",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 81,
+          "message": "controls.mts:81: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `task`. Pass it directly to a helper with a visible SQL literal",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return task(tx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 88,
+          "message": "controls.mts:88: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `task`. Pass it directly to a helper with a visible SQL literal",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return task(tx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 93,
+          "message": "controls.mts:93: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `task`. Pass it directly to a helper with a visible SQL literal",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "task(tx)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 99,
+          "message": "controls.mts:99: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `task`. Pass it directly to a helper with a visible SQL literal",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return task(tx)",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "controls.mts",
+          "line": 104,
+          "message": "controls.mts:104: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query('SELECT 1 OFFSET 99')",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 137,
+          "message": "controls.mts:137: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "const privateTask = run => run('SELECT 1 OFFSET 106')",
+          "target": "offset#2"
+        },
+        {
+          "file": "controls.mts",
+          "line": 139,
+          "message": "controls.mts:139: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "function constant() { return 'SELECT 1 OFFSET 107' }",
+          "target": "offset#3"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

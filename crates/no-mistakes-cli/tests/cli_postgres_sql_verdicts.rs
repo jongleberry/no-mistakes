@@ -445,3 +445,50 @@ fn postgres_fragment_inputs_check_json_snapshot() {
         }
     }
 }
+
+#[test]
+fn postgres_local_handoffs_check_json_snapshot() {
+    use super::check_json_batch::assert_saved_fixture_batched_report;
+    use super::check_json_snapshot::rules_path;
+
+    let cases = ["local-handoffs", "local-handoffs-controls"].map(|label| {
+        let root = rules_path("postgres-sql-verdicts", "fixture", label);
+        let config = root.join(".no-mistakes.yml");
+        (label, root, config)
+    });
+    let reports = assert_saved_fixture_batched_report("postgres_local_handoffs", &cases);
+    let positive = &reports["local-handoffs"]["report"];
+    let controls = &reports["local-handoffs-controls"]["report"];
+    let mut lines: Vec<_> = positive["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| {
+            assert_eq!(row["rule"], "postgres-no-offset");
+            row["line"].as_u64().unwrap()
+        })
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, [4, 10, 15, 22, 28]);
+    assert!(positive["advisories"].as_array().unwrap().is_empty());
+    let lines_for = |rows: &str, rule: &str| {
+        let mut lines: Vec<_> = controls[rows]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|row| row["rule"] == rule)
+            .map(|row| row["line"].as_u64().unwrap())
+            .collect();
+        lines.sort_unstable();
+        lines
+    };
+    assert_eq!(controls["rules"].as_array().unwrap().len(), 3);
+    assert_eq!(lines_for("rules", "postgres-no-offset"), [104, 137, 139]);
+    assert_eq!(
+        lines_for("advisories", "postgres-lock-reason"),
+        [
+            40, 41, 42, 43, 44, 45, 46, 47, 49, 50, 53, 59, 62, 64, 67, 70, 73, 76, 81, 88, 93, 99,
+            108, 114, 124, 134
+        ]
+    );
+}

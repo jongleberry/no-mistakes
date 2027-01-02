@@ -174,6 +174,13 @@ call needs no reason and no advisory. Functions of the configured
 `postgres-lock-inventory`: they are not read, and passing only a transaction,
 names and values to one raises no advisory. Every other package keeps it.
 
+A private function can run a lock through an untyped parameter. For example,
+if every call to `read(run)` passes a configured executor, a lock in
+`run("SELECT id FROM books FOR UPDATE")` needs a reason there. A local callback
+can carry the same proof when every invocation passes an executor and every
+callback body is visible. Exporting the helper, passing it as a value, or
+reassigning the parameter leaves the handoff unproven.
+
 The library is trusted for its own code, not for SQL given to it. The rules do
 not read the library, so `libraryFunctions` declares which argument of a
 function carries the statement, or that none does. Only that argument can be

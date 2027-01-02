@@ -11,6 +11,12 @@ re-exports by default, including renames and chains. Use the original export
 name in `executorNames`. If `export *` leaves the configured origin ambiguous,
 the call is unanalyzable. Re-export the name explicitly to disambiguate.
 
+For an untyped helper, keep the function declaration private to its module
+and call it directly with a configured executor at every call site. Pass an
+inline arrow for a callback or a private `const` arrow used only there. Keep
+the executor in the first callback parameter. A missing helper body or an
+unknown caller keeps the handoff unresolved.
+
 ## Setup
 
 Enable `postgres-lock-reason` to require a reason comment on every configured

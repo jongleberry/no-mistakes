@@ -6,7 +6,6 @@ use crate::embedded::{
     scoped_bindings::ScopedExecutors, EmbeddedSqlOptions, SqlProjectionDemand,
 };
 use oxc_ast::ast::Program;
-use oxc_ast_visit::Visit;
 use std::collections::{BTreeMap, HashSet};
 
 mod finish;
@@ -49,10 +48,9 @@ pub(crate) fn collect_calls<'a>(
         |s| s.local_arrays(program, source, head_calls_only),
     );
     let collect = || super::collected::collect_functions(program, source, options, head_calls_only);
-    let functions = match demand.functions {
-        Some(cell) => cell.get_or_init(collect).clone(),
-        None => collect(),
-    };
+    let functions = demand
+        .functions
+        .map_or_else(collect, |cell| cell.get_or_init(collect).clone());
     let (inventory_helpers, lock_helpers) = super::collected::collect_helpers(
         program,
         source,
@@ -95,6 +93,7 @@ pub(crate) fn collect_calls<'a>(
         ratchet_member_sql: demand.ratchet_member_sql,
         source,
         configured_module: options.import_specifier.clone(),
+        inputs: None,
         method_parameters: HashSet::new(),
         executor_options: options,
         query_members: !options.import_specifier.is_empty()
@@ -192,9 +191,7 @@ pub(crate) fn collect_calls<'a>(
         arrays,
         site_groups: Default::default(),
     };
-    let opened_walk = visitor.prepare_opened_walk(program);
-    visitor.visit_program(program);
-    visitor.finish_opened_transaction_gaps(opened_walk);
+    visitor.walk_with_inputs(program, shared);
     finish::finish(visitor)
 }
 #[cfg(all(test, feature = "test-instrumentation"))]

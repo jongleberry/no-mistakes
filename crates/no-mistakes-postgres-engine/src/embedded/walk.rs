@@ -17,6 +17,7 @@ mod forwarded_reflect;
 mod forwarded_wrappers;
 mod frozen_alias;
 mod guarded_sql;
+mod handoffs;
 mod head_calls;
 mod iife;
 mod imported;

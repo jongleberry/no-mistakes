@@ -99,13 +99,18 @@ fn apply_accessor(
 ) {
     options.conditions.unknown |=
         matches!(name, Some("ssr" | "resolve" | "browser" | "environment"));
+    let unknown_alias = |field| {
+        let offset = property.span.start;
+        let line = crate::codebase::ts_source::line_number(ctx.source, offset) as u32;
+        VitestAliases::unknown_at(ctx.path.to_path_buf(), line, offset, field)
+    };
     match name {
         Some("dir") if ctx.test_scope.is_nested() => options.discovery_dir = Some(Err(())),
         Some("alias") if ctx.test_scope.is_nested() => {
-            options.test_aliases = VitestAliases::unknown();
+            options.test_aliases = unknown_alias("test.alias");
         }
         Some("resolve") if !ctx.test_scope.is_nested() => {
-            options.aliases = VitestAliases::unknown();
+            options.aliases = unknown_alias("resolve");
         }
         Some("sequence") if !nested_test => options.concurrent = Some(true),
         Some("testTimeout") if !nested_test => {
@@ -126,7 +131,7 @@ fn apply_accessor(
             options.clear_test_root();
             options.discovery_dir = Some(Err(()));
             options.conditions.unknown = true;
-            options.test_aliases = VitestAliases::unknown();
+            options.test_aliases = unknown_alias("test.alias");
             options.concurrent = Some(true);
             options.nested_test_scope = true;
             deadlines::obscure(
@@ -172,7 +177,7 @@ fn replace_test_object(
         _ => {
             options.clear_replaced_test_fields();
             options.conditions.unknown = true;
-            options.test_aliases = VitestAliases::unknown();
+            options.test_aliases = VitestAliases::unknown_silent();
             options.incomplete_projects = true;
             options.concurrent = Some(true);
             options.nested_test_scope = true;

@@ -1,0 +1,87 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "external": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/color.ts",
+          "line": 2,
+          "message": "production export `paint` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const paint = \"green\"",
+          "target": "paint"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "no-empty-or-comments-only-files",
+          "selector": "production-exports-only-used-by-tests"
+        },
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-email-domain-policy",
+          "selector": "production-exports-only-used-by-tests"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "outside_git": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/color.ts",
+          "line": 2,
+          "message": "production export `paint` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const paint = \"green\"",
+          "target": "paint"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "no-empty-or-comments-only-files",
+          "selector": "production-exports-only-used-by-tests"
+        },
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-email-domain-policy",
+          "selector": "production-exports-only-used-by-tests"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

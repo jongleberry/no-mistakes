@@ -2,13 +2,11 @@
 use super::{
     bindings, callback_heads, effects, finite_comments, helper_heads, helper_records,
     literal_helpers, loop_carried, namespace_heads, parameter_heads, primitive_results,
-    returned_params, syntax, trusted_append, AnnotationHeads, HeadCallSpans, HeadProof,
+    returned_params, syntax, trusted_append, AnnotationHeads, HeadCallSpans, HeadInput, HeadProof,
     PreparedLoopHeads, Span,
 };
-use crate::query_annotation::heads::HeadInput;
 mod call_proofs;
 use oxc_ast::ast::Program;
-
 pub fn collect_prepared(
     program: &Program<'_>,
     ts: &HeadInput,
@@ -34,17 +32,19 @@ pub fn collect_prepared(
     syntax.helper_arguments.retain(|call, _| {
         executor_calls.confirmed.contains(call) || executor_calls.pending.contains(call)
     });
+    let arguments = call_proofs::arguments(
+        &syntax,
+        &executor_calls.confirmed,
+        &executor_calls.pending,
+        program.source_text,
+    );
     let executor_calls = executor_calls.confirmed;
     if include_all_calls {
         super::factory_roots::register(&mut syntax, program, ts.module_bindings.as_deref());
         syntax.confirmed_builder_reads = helper_records::confirmed_reads(&syntax, &executor_calls);
     }
-    let bindings = bindings::Bindings::new(
-        &syntax,
-        ts,
-        executor_calls.iter().copied(),
-        include_all_calls,
-    );
+    let confirmed = executor_calls.iter().copied();
+    let bindings = bindings::Bindings::new(&syntax, ts, confirmed, include_all_calls);
     let loop_carried_missing = loop_carried::proofs(&syntax, &bindings);
     let mut calls = call_proofs::proofs(&syntax, &bindings, candidates, include_all_calls);
     // Only low publishes the opaque-prefix proof; max keeps its legacy fallback.
@@ -167,6 +167,7 @@ pub fn collect_prepared(
         Default::default()
     };
     AnnotationHeads {
+        arguments,
         exported_async_returns,
         pending_async_returns,
         exported_helpers,

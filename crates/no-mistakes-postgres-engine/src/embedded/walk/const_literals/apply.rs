@@ -92,6 +92,7 @@ pub(super) fn apply_variant(objects: &LiteralObjects, variant: &mut EmbeddedSqlV
     };
     let already_truncated = variant.variants_truncated;
     variant.sql_text = outcome.sql;
+    variant.lookup_disjoint = false;
     variant.sql_source_offsets.clear();
     move_positions(
         &outcome.spliced,

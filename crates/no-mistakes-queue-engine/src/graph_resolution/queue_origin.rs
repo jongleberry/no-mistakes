@@ -60,7 +60,15 @@ pub(super) fn receiver_declaration<R: ImportResolverFacade>(
         let ProducerBinding::Local(declaration) = binding else {
             return None;
         };
-        return Some((path.to_path_buf(), *declaration));
+        return Some(
+            facts[path]
+                .class_fields
+                .members
+                .origins
+                .get(declaration)
+                .cloned()
+                .unwrap_or_else(|| (path.to_path_buf(), *declaration)),
+        );
     };
     let origin = imported_origin(facts, resolver, remapper, path, name)?;
     let file = facts.get(&origin.file)?;

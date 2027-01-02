@@ -3,7 +3,7 @@ use crate::syntax_helpers::static_property_key_name;
 use oxc_ast::{
     ast::{
         BindingPattern, Expression, IdentifierReference, TSSignature, TSType, TSTypeName,
-        TSTypeQueryExprName,
+        TSTypeQueryExprName, TSTypeReference,
     },
     AstKind,
 };
@@ -41,19 +41,13 @@ pub fn picked_call_export(
         return None;
     }
     let ty = &param.type_annotation.as_ref()?.type_annotation;
-    let ty = projected_type(ty, path, semantic)?;
-    let TSType::TSTypeReference(reference) = ty else {
-        return None;
-    };
-    let [TSType::TSTypeQuery(query), _] = reference.type_arguments.as_ref()?.params.as_slice()
-    else {
+    let TSType::TSTypeQuery(query) = projected_type(ty, path, export, semantic)? else {
         return None;
     };
     let TSTypeQueryExprName::TSImportType(import) = &query.expr_name else {
         return None;
     };
-    let keys = super::selected(import, import.node_id.get(), semantic)?;
-    keys.iter().any(|key| key == export).then(|| {
+    (import.qualifier.is_none() && import.type_arguments.is_none()).then(|| {
         (
             crate::ast::js_literal(&import.source).into_owned(),
             export.to_owned(),
@@ -64,13 +58,20 @@ pub fn picked_call_export(
 fn projected_type<'a>(
     mut ty: &'a TSType<'a>,
     mut path: Vec<&str>,
+    export: &str,
     semantic: &Semantic<'a>,
 ) -> Option<&'a TSType<'a>> {
     // A recursive alias may be visited again after consuming a member.
     let mut seen = crate::fx::fx_set();
+    let mut selected = false;
     loop {
         match ty {
-            TSType::TSTypeReference(reference) if reference.type_arguments.is_none() => {
+            TSType::TSTypeReference(reference) if reference.type_arguments.is_some() => {
+                let key = path.last().copied().unwrap_or(export);
+                ty = selected_source(reference, key, semantic)?;
+                selected = true;
+            }
+            TSType::TSTypeReference(reference) => {
                 let TSTypeName::IdentifierReference(name) = &reference.type_name else {
                     return None;
                 };
@@ -82,7 +83,7 @@ fn projected_type<'a>(
                 }
                 ty = &alias.type_annotation;
             }
-            _ if path.is_empty() => return Some(ty),
+            _ if path.is_empty() => return selected.then_some(ty),
             TSType::TSTypeLiteral(object) => {
                 let property = path.pop()?;
                 ty = object.members.iter().find_map(|signature| {
@@ -96,4 +97,29 @@ fn projected_type<'a>(
             _ => return None,
         }
     }
+}
+
+fn selected_source<'a>(
+    reference: &'a TSTypeReference<'a>,
+    key: &str,
+    semantic: &Semantic<'a>,
+) -> Option<&'a TSType<'a>> {
+    let TSTypeName::IdentifierReference(name) = &reference.type_name else {
+        return None;
+    };
+    let [source, keys] = reference.type_arguments.as_ref()?.params.as_slice() else {
+        return None;
+    };
+    if declaration(name, semantic).is_some() {
+        return None;
+    }
+    let pick = match name.name.as_str() {
+        "Pick" => true,
+        "Omit" => false,
+        _ => return None,
+    };
+    // An unknown key set cannot rule out a possible caller.
+    super::literal_keys(keys)
+        .is_none_or(|keys| keys.iter().any(|name| name == key) == pick)
+        .then_some(source)
 }

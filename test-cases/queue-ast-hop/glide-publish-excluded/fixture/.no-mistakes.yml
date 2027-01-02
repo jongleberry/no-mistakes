@@ -1,0 +1,14 @@
+queues:
+  factories:
+    worker:
+      - callee: createWorker
+        name: 0
+        processor: 1
+version: 2
+projects:
+  service:
+    type: server
+    root: src
+    queues:
+      enqueues: ["publisher.ts"]
+      workers: ["publisher.ts"]

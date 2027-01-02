@@ -11,7 +11,9 @@ pub(super) fn project<'a>(
     let approved: Vec<_> = reads
         .iter()
         .filter(|read| {
-            super::qualified::reads_outer(std::slice::from_ref(read), catalog)
+            read.outer_table.as_ref().is_none_or(|name| {
+                catalog.relation(name).is_some() || catalog.view_relation(name).is_some()
+            }) && super::qualified::reads_outer(std::slice::from_ref(read), catalog)
                 && read.scopes.iter().all(|scope| {
                     !scope.unknown
                         && scope.tables.iter().all(|table| {

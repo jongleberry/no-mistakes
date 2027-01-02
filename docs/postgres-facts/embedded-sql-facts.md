@@ -34,9 +34,10 @@ When the parameter is unknown, the check follows both branches. In a
 takes one parameter regardless of list length. A callback that can append to
 the statement still needs a separate proof.
 
-A helper that computes data and directly returns a fresh
-`sql-template-strings` statement has fixed SQL even when a caller supplies
-complex arguments. Every interpolation binds one value. For a zero-argument
+When a helper directly returns a fresh `sql-template-strings` statement,
+the reader can follow a call with `new Date(...)`, an object with an arithmetic
+or template field, or a value with `?? null`. It must prove that every
+interpolation binds one value. For a zero-argument
 factory, the reader can also follow conditional appends when it can account
 for every suffix. A shared builder or unknown suffix stays unresolved.
 

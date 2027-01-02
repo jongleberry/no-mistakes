@@ -96,36 +96,42 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "caller.ts",
           "line": 11,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "c.db",
           "sourceLine": "c.db.query('TRUNCATE after_join')"
         },
         {
           "file": "caller.ts",
           "line": 18,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "c.db",
           "sourceLine": "c.db.query('TRUNCATE after_loop_write')"
         },
         {
           "file": "caller.ts",
           "line": 23,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "c.db",
           "sourceLine": "const run = () => c.db.query('TRUNCATE deferred')"
         },
         {
           "file": "caller.ts",
           "line": 31,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "c.db",
           "sourceLine": "if (!first) c.db.query('TRUNCATE later_iteration')"
         },
         {
           "file": "caller.ts",
           "line": 41,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "c.db",
           "sourceLine": "const run = () => c.db.query('TRUNCATE deferred_imported')"
         },
         {
           "file": "caller.ts",
           "line": 73,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "c.db",
           "sourceLine": "c.db.query('TRUNCATE shared_argument')"
         }
@@ -203,7 +209,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "caller.ts",
           "line": 16,
-          "reason": "object is not a configured executor",
+          "reason": "object is not a configured executor; annotate the receiver or its query property with a configured executor type",
           "receiver": "logger",
           "sourceLine": "withLogger(logger => logger.query('TRUNCATE log'))"
         },
@@ -217,6 +223,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "caller.ts",
           "line": 25,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "q",
           "sourceLine": "helper(...prefix, q => q.query('TRUNCATE spread'))"
         },
@@ -230,13 +237,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "caller.ts",
           "line": 31,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "(await changed.connect())",
           "sourceLine": ";(await changed.connect()).query('TRUNCATE replaced')"
         },
         {
           "file": "caller.ts",
           "line": 8,
-          "reason": "object is not a configured executor",
+          "reason": "object is not a configured executor; annotate the receiver or its query property with a configured executor type",
           "receiver": "input",
           "sourceLine": "input.query('TRUNCATE unrelated')"
         }
@@ -275,7 +283,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "edges.ts",
           "line": 10,
-          "reason": "generic or qualified type",
+          "reason": "generic or qualified type; use a concrete named executor type",
           "receiver": "c",
           "sourceLine": "export function generic(c: Box<PoolClient>) { c.query('TRUNCATE generic') }"
         },
@@ -383,6 +391,76 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "forwarded": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "caller.mts",
+          "line": 10,
+          "message": "caller.mts:10: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "task.query('TRUNCATE callable')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.mts",
+          "line": 15,
+          "message": "caller.mts:15: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "visit(item => item.connection.query('TRUNCATE concrete'))",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.mts",
+          "line": 6,
+          "message": "caller.mts:6: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "real.query('TRUNCATE acquired')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.mts",
+          "line": 9,
+          "message": "caller.mts:9: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "box.connection.query('TRUNCATE qualified')",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "caller.mts",
+          "line": 16,
+          "reason": "generic function; declare a concrete executor type",
+          "receiver": "value.connection",
+          "sourceLine": "shadow(value => value.connection.query('TRUNCATE generic'))"
+        },
+        {
+          "file": "caller.mts",
+          "line": 8,
+          "reason": "acquire() returns: object is not a configured executor",
+          "receiver": "foreign",
+          "sourceLine": "foreign.query('TRUNCATE foreign_client')"
+        }
+      ],
+      "unprovenMemberQuerySql": 2,
+      "warnings": []
+    }
+  },
   "immediate": {
     "exitCode": 1,
     "report": {
@@ -413,18 +491,21 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "caller.ts",
           "line": 10,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "c.db",
           "sourceLine": "(function (u: Pool) { c.db.query('TRUNCATE fake_function') })(c.db = fakePool)"
         },
         {
           "file": "caller.ts",
           "line": 14,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "c.db",
           "sourceLine": "((u: Pool) => c.db.query('TRUNCATE fake_nested'))((() => c.db = fakePool)())"
         },
         {
           "file": "caller.ts",
           "line": 6,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "c.db",
           "sourceLine": "((u: Pool) => c.db.query('TRUNCATE fake_arrow'))(c.db = fakePool)"
         }
@@ -633,6 +714,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "controls.ts",
           "line": 40,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client?.query('TRUNCATE destructured_named')"
         },
@@ -901,18 +983,21 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "caller.ts",
           "line": 15,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "c.context.db",
           "sourceLine": "c.context.db.query('TRUNCATE after_context')"
         },
         {
           "file": "caller.ts",
           "line": 21,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "c.db",
           "sourceLine": "c.db.query('TRUNCATE after_computed')"
         },
         {
           "file": "caller.ts",
           "line": 8,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "c.db",
           "sourceLine": "c.db.query('TRUNCATE after_write')"
         }
@@ -1060,24 +1145,28 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "caller.ts",
           "line": 12,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "c.db",
           "sourceLine": "c.db.query('TRUNCATE replaced_default')"
         },
         {
           "file": "caller.ts",
           "line": 17,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "c.db",
           "sourceLine": "c.db.query('TRUNCATE replaced_object')"
         },
         {
           "file": "caller.ts",
           "line": 22,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "c.db",
           "sourceLine": "c.db.query('TRUNCATE replaced_wrapped')"
         },
         {
           "file": "caller.ts",
           "line": 7,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "c.db",
           "sourceLine": "c.db.query('TRUNCATE after_replacement')"
         }
@@ -1170,6 +1259,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "unconfigured.ts",
           "line": 3,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "tx.client",
           "sourceLine": "tx.client.query('TRUNCATE unconfigured')"
         }
@@ -1245,6 +1335,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "app/declared.mts",
+          "line": 44,
+          "message": "app/declared.mts:44: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client.query('TRUNCATE declared_merged_overloads')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/declared.mts",
+          "line": 48,
+          "message": "app/declared.mts:48: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client.query('TRUNCATE declared_member_overloads')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/declared.mts",
           "line": 55,
           "message": "app/declared.mts:55: executed SQL must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",
@@ -1257,6 +1363,30 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "app/declared.mts:7: executed SQL must not use TRUNCATE",
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "await client.query('TRUNCATE declared_extends')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/gaps.mts",
+          "line": 17,
+          "message": "app/gaps.mts:17: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await client.query('TRUNCATE gap_overloaded')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/overloads.mts",
+          "line": 22,
+          "message": "app/overloads.mts:22: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "client.query('TRUNCATE alias_client')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "app/overloads.mts",
+          "line": 23,
+          "message": "app/overloads.mts:23: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "source.same().query('TRUNCATE same_result')",
           "target": "TRUNCATE"
         },
         {
@@ -1333,18 +1463,21 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "app/chains.mts",
           "line": 14,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "first",
           "sourceLine": "await first.query('TRUNCATE chain_cycle')"
         },
         {
           "file": "app/chains.mts",
           "line": 5,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('TRUNCATE chain_namespaced_constructor')"
         },
         {
           "file": "app/chains.mts",
           "line": 9,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('TRUNCATE chain_optional_call')"
         },
@@ -1365,7 +1498,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "app/declared.mts",
           "line": 24,
-          "reason": "missing method connect",
+          "reason": "missing method connect for this argument count; declare a matching executor return type",
           "receiver": "client",
           "sourceLine": "await client.query('TRUNCATE declared_missing_method')"
         },
@@ -1413,20 +1546,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "app/declared.mts",
-          "line": 44,
-          "reason": "method connect is overloaded",
-          "receiver": "client",
-          "sourceLine": "await client.query('TRUNCATE declared_merged_overloads')"
-        },
-        {
-          "file": "app/declared.mts",
-          "line": 48,
-          "reason": "method connect is overloaded",
-          "receiver": "client",
-          "sourceLine": "await client.query('TRUNCATE declared_member_overloads')"
-        },
-        {
-          "file": "app/declared.mts",
           "line": 52,
           "reason": "make() returns: generic method",
           "receiver": "client",
@@ -1449,7 +1568,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "app/gaps.mts",
           "line": 10,
-          "reason": "object is not a configured executor",
+          "reason": "object is not a configured executor; annotate the receiver or its query property with a configured executor type",
           "receiver": "input",
           "sourceLine": "export function literal(input: { query: QueryExecutor }) { input.query('TRUNCATE gap_property_not_callable') }"
         },
@@ -1462,13 +1581,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "app/gaps.mts",
-          "line": 17,
-          "reason": "method connect is overloaded",
-          "receiver": "client",
-          "sourceLine": "await client.query('TRUNCATE gap_overloaded')"
-        },
-        {
-          "file": "app/gaps.mts",
           "line": 5,
           "reason": "intersection member: any",
           "receiver": "q.client",
@@ -1477,7 +1589,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "app/gaps.mts",
           "line": 6,
-          "reason": "generic or qualified type",
+          "reason": "generic or qualified type; use a concrete named executor type",
           "receiver": "q.client",
           "sourceLine": "export function generic(q: Generic<number>) { q.client.query('TRUNCATE gap_generic_alias') }"
         },
@@ -1505,12 +1617,70 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "app/local-class.mts",
           "line": 5,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('TRUNCATE local_class_shadow')"
         },
         {
+          "file": "app/overloads.mts",
+          "line": 24,
+          "reason": "mixed() overload returns: unknown; narrow the call or declare an executor return on every matching overload",
+          "receiver": "source.mixed()",
+          "sourceLine": "source.mixed().query('TRUNCATE optional_argument')"
+        },
+        {
+          "file": "app/overloads.mts",
+          "line": 25,
+          "reason": "rest() overload returns: unknown; narrow the call or declare an executor return on every matching overload",
+          "receiver": "source.rest()",
+          "sourceLine": "source.rest().query('TRUNCATE rest_argument')"
+        },
+        {
+          "file": "app/overloads.mts",
+          "line": 26,
+          "reason": "missing() overload returns: unresolved type Unknown from ./missing.mjs; narrow the call or declare an executor return on every matching overload",
+          "receiver": "source.missing()",
+          "sourceLine": "source.missing().query('TRUNCATE missing_declaration')"
+        },
+        {
+          "file": "app/overloads.mts",
+          "line": 27,
+          "reason": "generic() overload returns: generic method; narrow the call or declare an executor return on every matching overload",
+          "receiver": "source.generic()",
+          "sourceLine": "source.generic().query('TRUNCATE generic_shadow')"
+        },
+        {
+          "file": "app/overloads.mts",
+          "line": 29,
+          "reason": "take() overload returns: not a configured executor; narrow the call or declare an executor return on every matching overload",
+          "receiver": "spread",
+          "sourceLine": "spread.query('TRUNCATE spread_argument')"
+        },
+        {
+          "file": "app/overloads.mts",
+          "line": 31,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
+          "receiver": "optional",
+          "sourceLine": "optional.query('TRUNCATE optional_receiver')"
+        },
+        {
+          "file": "app/overloads.mts",
+          "line": 34,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
+          "receiver": "changed",
+          "sourceLine": "changed.query('TRUNCATE changed_client')"
+        },
+        {
+          "file": "app/overloads.mts",
+          "line": 36,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
+          "receiver": "choice",
+          "sourceLine": "choice.query('TRUNCATE conditional_client')"
+        },
+        {
           "file": "app/shadow.mts",
           "line": 4,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('TRUNCATE shadow_typed')"
         },
@@ -1522,7 +1692,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "sourceLine": "export function vendored(dependency: QueryExecutor) { dependency.query('TRUNCATE vendor_in_member_node_modules') }"
         }
       ],
-      "unprovenMemberQuerySql": 31,
+      "unprovenMemberQuerySql": 36,
       "warnings": []
     }
   }

@@ -1,6 +1,3 @@
-use crate::extract_helpers::JobFrame;
-use crate::extract_model::FileData;
-use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BinaryExpression, BlockStatement,
     CallExpression, CatchClause, Class, ComputedMemberExpression, ExportAllDeclaration,
@@ -10,75 +7,31 @@ use oxc_ast::ast::{
     VariableDeclaration, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
-use oxc_syntax::{scope::ScopeFlags, symbol::SymbolId};
-use std::collections::{HashMap, HashSet};
-use std::path::Path;
+use oxc_syntax::scope::ScopeFlags;
 mod bindings;
 mod branches;
+mod broadcast;
 mod commonjs;
 mod enqueue_calls;
 pub(super) mod forwarding;
 mod helpers;
 mod import_reference;
+mod member_exports;
+mod member_fields;
 mod owners;
 mod processor;
+mod publish;
+mod publisher_value;
 pub(crate) use processor::{arms, ProcessorBindings};
 mod queue_bindings;
 mod rate_limit;
 pub(super) use rate_limit::State as RateLimitState;
+mod state;
 mod wait_wrappers;
 mod waits;
+mod worker_constructor;
 mod worker_sites;
-pub(super) struct QueueVisitor<'a> {
-    pub path: &'a Path,
-    pub source: &'a str,
-    pub facts: FileData,
-    pub sender_imports: crate::enqueue_wrapper::returned::imports::Pending<'a>,
-    pub processor_consts: ProcessorBindings<'a>,
-    pub const_strings: HashMap<String, String>,
-    pub dispatch_strings: FxHashMap<SymbolId, String>,
-    pub job_id_consts: FxHashMap<SymbolId, String>,
-    pub job_id_flows: FxHashSet<SymbolId>,
-    pub job_id_queues: FxHashSet<SymbolId>,
-    pub job_id_pending: Vec<super::extract_job_id::PendingCheck>,
-    pub binding_is_const: bool,
-    pub queue_classes: HashSet<String>,
-    pub worker_classes: HashSet<String>,
-    pub flow_classes: HashSet<String>,
-    pub flow_bindings: HashSet<u32>,
-    pub non_queue_declarations: HashSet<u32>,
-    pub configured_factory_names: &'a [String],
-    pub roles: &'a no_mistakes_rule_kernel::config::queues::QueueFactoryRoles,
-    pub queue_name_index: HashMap<String, usize>,
-    pub wrapper_mutations: super::enqueue_wrapper::Mutations,
-    pub wrapper_factories: super::enqueue_wrapper::Factories<'a>,
-    pub forwarding: FxHashMap<u32, forwarding::Forwarding>,
-    pub enqueue_factories: HashMap<String, (usize, usize, Option<usize>)>,
-    pub worker_factories: HashMap<String, (usize, usize)>,
-    pub scheduler_factories: FxHashMap<SymbolId, usize>,
-    pub object_bindings: super::object_bindings::ObjectBindings<'a>,
-    pub fields: super::class_fields::FieldQueues<'a>,
-    pub job_frames: Vec<JobFrame>,
-    pub record_waits: bool,
-    pub scoping: Option<&'a oxc_semantic::Scoping>,
-    pub wait_aliases: FxHashMap<SymbolId, u32>,
-    pub current_case: Option<crate::dedup_case::DedupCase>,
-    pub entry_guard: Option<u32>,
-    pub sweep_labels: Vec<String>,
-    pub single_flight: super::single_flight::State,
-    pub queue_require: bool,
-    pub requires: no_mistakes_ts_facts::commonjs::Requires<'a>,
-    pub namespace_imports: HashMap<String, String>,
-    pub processor_spans: Vec<(u32, u32, u32)>, // (start, end, worker declaration start)
-    pub claimed_processors: Vec<usize>,
-    pub active_processor: Option<u32>, // Function start of its parameters.
-    pub workers: owners::WorkerOwners,
-    pub dispatch_scopes: HashSet<u32>, // Functions that noted a job.
-    pub function_stack: Vec<u32>,
-    pub top_level_callables: u32,
-    pub worker_rate_limit: super::extract_worker_rate_limit::State,
-    pub shared_rate_limit: rate_limit::State,
-}
+pub(super) use state::QueueVisitor;
 impl<'a> Visit<'a> for QueueVisitor<'a> {
     fn visit_import_declaration(&mut self, import: &ImportDeclaration<'a>) {
         self.register_import(import);
@@ -111,6 +64,7 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
         walk::walk_new_expression(self, new_expr);
     }
     fn visit_assignment_expression(&mut self, expr: &AssignmentExpression<'a>) {
+        self.publisher_assignment(expr);
         self.note_callable_default(expr);
         super::extract_worker_rate_limit::note_assignment(self, expr);
         walk::walk_assignment_expression(self, expr);

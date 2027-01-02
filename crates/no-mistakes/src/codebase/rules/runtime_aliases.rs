@@ -57,6 +57,9 @@ impl Aliases {
         let replacement = mapped.first().cloned().or_else(|| {
             aliases.iter().find_map(|(key, target)| {
                 let rest = specifier.strip_prefix(key)?;
+                if key.ends_with('/') {
+                    return Some(format!("{}/{rest}", target.trim_end_matches('/')));
+                }
                 (rest.is_empty() || rest.starts_with('/')).then(|| format!("{target}{rest}"))
             })
         });

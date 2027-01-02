@@ -1,7 +1,6 @@
 use super::findings_for_call;
 use anyhow::Context;
-use no_mistakes_core::codebase::check_facts::CheckFactMap;
-use no_mistakes_core::codebase::check_facts::SqlFactContext as _;
+use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 
 pub(crate) fn extend(
@@ -9,7 +8,7 @@ pub(crate) fn extend(
     root: &std::path::Path,
     opts: &super::super::CompiledOptions,
     files: &[std::path::PathBuf],
-    prepared: &CheckFactMap,
+    prepared: &dyn SqlFactContext,
 ) -> anyhow::Result<()> {
     for path in files {
         if !no_mistakes_postgres_engine::prepared::rust_sql::supports(path, &opts.embedded) {

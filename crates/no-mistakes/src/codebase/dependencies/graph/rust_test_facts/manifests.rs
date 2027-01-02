@@ -1,9 +1,11 @@
 use crate::codebase::ts_resolver::normalize_path;
-use crate::fx::{fx_map, FxHashMap, PathSet};
+use crate::fx::{fx_map, PathSet};
+mod package;
 mod targets;
 mod targets_extract;
 pub(super) mod workspace_deps;
 pub(super) mod workspace_deps_resolve;
+pub(super) use package::Package;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 pub(super) use targets::include_inferred_targets;
@@ -40,16 +42,6 @@ struct Named {
     autoexamples: Option<bool>,
     autotests: Option<bool>,
     autobenches: Option<bool>,
-}
-
-#[derive(Clone)]
-pub(super) struct Package {
-    pub(super) library_name: String,
-    pub(super) library: Option<PathBuf>,
-    pub(super) legacy: bool,
-    pub(super) target_editions: FxHashMap<PathBuf, bool>,
-    displaced_targets: PathSet,
-    automatic_targets: [(&'static str, bool); 4],
 }
 
 impl Manifest {
@@ -120,6 +112,9 @@ impl Manifest {
             .autobenches
             .unwrap_or(!legacy || self.bench.is_empty());
         let mut displaced_targets = PathSet::default();
+        let mut non_test_bench_entries = PathSet::default();
+        let mut tested_bench_entries = PathSet::default();
+        let mut non_test_example_entries = PathSet::default();
         for (target_directory, targets) in [
             ("src/bin", self.bin),
             ("examples", self.example),
@@ -134,6 +129,7 @@ impl Manifest {
                     &mut displaced_targets,
                 );
                 let target_legacy = target.edition.as_deref().map(|edition| edition == "2015");
+                let target_tested = target.test == Some(true);
                 for path in target_sources(
                     directory,
                     target_directory,
@@ -145,6 +141,14 @@ impl Manifest {
                 ) {
                     if target_directory == "tests" {
                         tests.insert(path.clone());
+                    } else if target_directory == "benches" {
+                        if target_tested {
+                            tested_bench_entries.insert(path.clone());
+                        } else {
+                            non_test_bench_entries.insert(path.clone());
+                        }
+                    } else if target_directory == "examples" && !target_tested {
+                        non_test_example_entries.insert(path.clone());
                     }
                     if let Some(legacy) = target_legacy {
                         target_editions.insert(path.clone(), legacy);
@@ -153,6 +157,7 @@ impl Manifest {
                 }
             }
         }
+        non_test_bench_entries.retain(|path| !tested_bench_entries.contains(path));
         let main = crate::config::resolve(directory, Path::new("src/main.rs"));
         if discover_bins && !displaced_targets.contains(&main) {
             roots.insert(main);
@@ -169,30 +174,9 @@ impl Manifest {
                 ("examples", discover_examples),
                 ("benches", discover_benches),
             ],
+            non_test_bench_entries,
+            tested_bench_entries,
+            non_test_example_entries,
         })
-    }
-}
-
-impl Package {
-    pub(super) fn legacy<'a>(&self, root: impl FnOnce() -> Option<&'a Path>) -> bool {
-        if self.target_editions.is_empty() {
-            return self.legacy;
-        }
-        root()
-            .and_then(|root| self.target_editions.get(root).copied())
-            .unwrap_or(self.legacy)
-    }
-
-    pub(super) fn inferred_directory(&self, file: &Path, owner: &Path) -> Option<&'static str> {
-        if self.displaced_targets.contains(file) {
-            return None;
-        }
-        self.automatic_targets
-            .iter()
-            .find_map(|&(directory, enabled)| {
-                let relative = enabled.then(|| file.strip_prefix(owner.join(directory)).ok())??;
-                let depth = relative.components().count();
-                (depth == 1 || depth == 2 && relative.ends_with("main.rs")).then_some(directory)
-            })
     }
 }

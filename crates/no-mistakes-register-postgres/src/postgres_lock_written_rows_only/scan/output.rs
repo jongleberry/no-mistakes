@@ -36,14 +36,19 @@ impl no_mistakes_postgres_rules::lock_written_rows_only::scan::Output for Output
         let mode = self.options.unanalyzable;
         self.push(site, "unanalyzable", None, None, message, mode);
     }
-    fn unresolved_sql_recovery(&mut self, site: &Site<'_>, covered_by_ratchet: bool) {
+    fn unresolved_sql_recovery(
+        &mut self,
+        site: &Site<'_>,
+        span: (u32, u32),
+        covered_by_ratchet: bool,
+    ) {
         if self.options.delegate_sql_gaps && covered_by_ratchet {
             self.options.incomplete_files.insert(site.file.into());
         } else {
             let index = self.findings.len();
             self.unresolved(site, "executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked");
             if let Some(row) = self.findings.0.get(index) {
-                crate::query_gap::recovery(self.facts, site.call, &row.finding);
+                crate::query_gap::recovery(self.facts, site.call, span, &row.finding);
             }
         }
     }
@@ -58,14 +63,8 @@ impl no_mistakes_postgres_rules::lock_written_rows_only::scan::Output for Output
         key: Option<&str>,
         message: &str,
     ) {
-        self.push(
-            site,
-            check,
-            relation,
-            key,
-            message,
-            self.options.mode(check),
-        );
+        let mode = self.options.mode(check);
+        self.push(site, check, relation, key, message, mode);
     }
 }
 impl Output<'_> {

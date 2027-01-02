@@ -811,6 +811,31 @@ Resolved setup edges use `via: ["vitest-setup"]`; optional aligned
 "globalSetup" | "runner" | "environment" | "snapshotEnvironment" | "poolOptions.workers" | "cloudflareTest" }`. `tests why` and `tests graph` expose the same structured
 `detail`.
 
+#### Vitest aliases
+
+For `resolve.alias` and `test.alias`, use a plain object or an array of
+`{ find, replacement }` entries. Local constants, imported maps and arrays,
+and their spreads work. String keys match whole segments, including prefixes
+like `@lib/`. Arrays also accept supported regex literals without flags.
+The planner follows those regexes, but runtime checks treat them as unknown.
+For a static map, the identity conversion
+`Object.entries(map).map(([find, replacement]) => ({ find, replacement }))`
+also works.
+
+Use string replacements, config-relative `path.resolve(__dirname, ...)`,
+or `fileURLToPath(new URL(..., import.meta.url))` with a literal path.
+Avoid percent-encoded paths. Use `process.cwd()` in `resolve` only when
+the command runs from the repository root. Rewrite flagged regexes,
+`customResolver`, environment reads, arbitrary calls, transformed mappings
+and mutated maps as explicit static entries.
+
+Each affected config or imported file gets one `test-config-fallback`
+warning per field with the first unreadable line, count and rewrite advice.
+`--unresolved-config error` exits 2. Otherwise an unreached non-test change
+selects the owning project's tests, or all discovered Vitest tests if the
+owner is unknown, within the remaining global limit. Changes already traced
+through readable entries keep their narrow selection.
+
 ### Rails mixins
 
 `ruby-mixin-unresolved` points to the first computed `include` or `prepend`
@@ -1087,7 +1112,17 @@ Other unaccounted changes still select all eligible tests.
 
 For Cargo plans, inspect `cargo-target-unresolved` warnings before executing
 commands: ambiguous helpers or disabled/missing manifest targets intentionally
-have empty `targets`. Package-wide fallback requires `tests.rust.packages`.
+have empty `targets`. Inspect `cargo-bench-skipped` warnings for changed or
+deleted files that belong only to a benchmark target (`[[bench]]` or
+Cargo-discovered `benches/` without `test = true`): Cargo test and nextest do
+not run those targets, so they stop forcing a full-suite fallback (including
+when they hold macros or file reads that cannot be judged), while remaining listed in
+`changed_files`. Files compiled or read by tests, libraries, binaries, examples
+or build scripts stay in scope even when a reference survives deletion.
+`[[bench]]` targets with `test = true`,
+configurations that run all targets (`all: true`, matching `fullSuiteTriggers`,
+or matching `checks.commands` in `impacted-checks`), and workspaces with an
+unreadable `Cargo.toml` keep their existing behavior. Package-wide fallback requires `tests.rust.packages`.
 Visible exact external Cargo target entries retain their selected declaring
 packages; shared entries can return several deterministic target selectors.
 This does not assign neighboring helper files to those packages.

@@ -17,7 +17,17 @@ rules:
       executorNames: [audit]
       unanalyzable: advise
   - rule: postgres-no-offset
+    name: reads
+    message: Check reads
     scope: repository
     options:
       importSpecifier: "@example/db"
-      executorNames: [query, audit]
+      executorNames: [query]
+  - rule: postgres-no-offset
+    name: audits
+    message: Check audits
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [audit]
+      excludeExecutorNames: [query]

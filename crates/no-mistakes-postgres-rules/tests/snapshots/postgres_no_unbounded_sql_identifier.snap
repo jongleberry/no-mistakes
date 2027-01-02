@@ -3001,6 +3001,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 4,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "req",
           "sourceLine": "return req.query(`SELECT id FROM ${process.env.SCHEMA}.users`);"
         }

@@ -4,6 +4,7 @@ use crate::extract_factory::note_self_dedup;
 use crate::extract_model::ProducerBinding;
 use crate::extract_record::{record_enqueue, record_flow};
 use oxc_ast::ast::{CallExpression, Expression};
+use oxc_span::GetSpan;
 
 impl<'a> QueueVisitor<'a> {
     pub(crate) fn receiver_replaced(&self, binding: &ProducerBinding) -> bool {
@@ -15,7 +16,7 @@ impl<'a> QueueVisitor<'a> {
             return;
         };
         let method = member.property.name.as_str();
-        if !matches!(method, "add" | "addAndWait" | "addBulk") {
+        if !matches!(method, "add" | "addAndWait" | "addBulk" | "publish") {
             return;
         }
         if let Some(factory) = self
@@ -31,22 +32,15 @@ impl<'a> QueueVisitor<'a> {
         let body = self.facts.returned.is_body(call.span.start);
         let binding = if body {
             ProducerBinding::Unknown
-        } else if let Some(load) = self.requires.resolve(&member.object) {
-            let Some(binding) = self.required_receiver(&member.object, load, None) else {
-                return;
-            };
-            binding
-        } else if let Expression::Identifier(object) = &member.object {
-            self.producer_binding(object.name.as_str(), call.span.start)
-        } else if matches!(method, "add" | "addAndWait")
-            && self.imported_factory_result(&member.object)
+        } else if let Some(binding) = self.enqueue_receiver(method, &member.object, call.span.start)
         {
-            ProducerBinding::Unknown
-        } else if let Some(binding) = self.member_receiver(&member.object, call.span.start) {
             binding
         } else {
             return;
         };
+        if method == "add" {
+            self.potential_flow(&binding, call);
+        }
         let possible = self.receiver_replaced(&binding);
         let recorded = self.facts.producers.len();
         if method == "add"
@@ -71,7 +65,10 @@ impl<'a> QueueVisitor<'a> {
                 method,
                 self.path,
                 self.source,
-                &self.const_strings,
+                crate::string_name::Names {
+                    bindings: &self.object_bindings,
+                    scoping: self.scoping,
+                },
                 &mut self.facts,
                 call,
             );
@@ -88,13 +85,86 @@ impl<'a> QueueVisitor<'a> {
             self.hold_imported_notes(&binding, |visitor| {
                 if method == "addBulk" {
                     crate::extract_debounce::check_bulk_call(visitor, call);
-                } else {
+                } else if method != "publish" {
                     note_self_dedup(visitor, call, recorded);
                     crate::single_flight::note_ordering_key(visitor, call, 2, recorded);
                 }
             });
         }
         self.stamp_worker(recorded);
+    }
+
+    pub(crate) fn identifier_receiver(
+        &mut self,
+        id: &oxc_ast::ast::IdentifierReference<'_>,
+        expr: &Expression<'_>,
+        at: u32,
+    ) -> ProducerBinding {
+        self.member_field(expr)
+            .map(ProducerBinding::Local)
+            .unwrap_or_else(|| self.producer_binding(&id.name, at))
+    }
+
+    fn enqueue_receiver(
+        &mut self,
+        method: &str,
+        value: &Expression<'a>,
+        at: u32,
+    ) -> Option<ProducerBinding> {
+        let asserted = method == "publish"
+            && self
+                .fields
+                .broadcast_types
+                .contains(&value.get_inner_expression().span().start);
+        let value = if method == "publish" {
+            value.get_inner_expression()
+        } else {
+            value
+        };
+        if let Some(load) = self.requires.resolve(value) {
+            return self.required_receiver(value, load, None);
+        }
+        if let Expression::Identifier(id) = value {
+            if method == "publish" {
+                if let Some(crate::extract_model::LocalQueue::ImportedQueue(key)) =
+                    self.import_reference(value)
+                {
+                    return Some(ProducerBinding::Named(key));
+                }
+            }
+            let binding = self.identifier_receiver(id, value, at);
+            if method == "publish" {
+                if let Some(local) = self.lexical_binding(&id.name, id.span.start) {
+                    let declaration = local.resolve_at;
+                    if asserted
+                        || local.destructuring.is_some_and(|(_, init)| {
+                            matches!(init.get_inner_expression(), Expression::CallExpression(_))
+                        })
+                    {
+                        self.fields.broadcast_types.insert(declaration);
+                    } else if let Some(init) = local.init {
+                        self.note_publish_result(declaration, init);
+                    }
+                    if let Some(imports) = self.fields.imported_types.get(&id.span.start).cloned() {
+                        self.fields
+                            .imported_types
+                            .entry(declaration)
+                            .or_default()
+                            .extend(imports);
+                    }
+                }
+            }
+            return Some(binding);
+        }
+        if method == "publish" {
+            return self
+                .publish_result(value)
+                .or_else(|| self.member_receiver(value, at));
+        }
+        if matches!(method, "add" | "addAndWait") && self.imported_factory_result(value) {
+            return Some(ProducerBinding::Unknown);
+        }
+        self.member_receiver(value, at)
     }
 
     // An imported function can return a queue without being a configured

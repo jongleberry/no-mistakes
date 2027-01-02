@@ -109,6 +109,11 @@ pub fn visit_jobs(
 }
 
 fn include_unreadable_dispatch(worker: &mut InternalWorker) {
+    if worker.site.broadcast && worker.site.subjects_unreadable {
+        worker.site.subjects_unreadable = false;
+        worker.site.subjects.clear();
+        worker.site.wildcard = true;
+    }
     let site = &worker.site;
     if site.dispatch_uncertain || site.jobs.is_empty() {
         let targets = &mut worker.alternative_targets;

@@ -1,5 +1,7 @@
+mod lookups;
 use super::Recovered;
 use crate::embedded::MAX_EMBEDDED_SQL_VARIANTS;
+pub(in crate::embedded::walk) use lookups::Coverage;
 
 pub(super) fn bounded(values: Vec<Recovered>) -> Option<Vec<Recovered>> {
     // Saved fixtures and observer counters check the exploration budget.
@@ -94,10 +96,15 @@ fn select_witnesses(values: Vec<Recovered>, cap: usize) -> Vec<Recovered> {
             count += 1;
         }
     }
+    let coverage = Coverage::omitted(&values, &retained);
     values
         .into_iter()
         .enumerate()
-        .filter_map(|(index, value)| retained[index].then_some(value))
+        .filter_map(|(index, mut value)| {
+            value.lookup.disjoint = coverage.disjoint;
+            value.lookup.source_free = coverage.source_free;
+            retained[index].then_some(value)
+        })
         .collect()
 }
 

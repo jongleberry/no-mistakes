@@ -1,0 +1,5 @@
+tests:
+  vitest:
+    configs: vitest.cwd-diff.config.ts
+    workingDirectories:
+      vitest.cwd-diff.config.ts: ordered

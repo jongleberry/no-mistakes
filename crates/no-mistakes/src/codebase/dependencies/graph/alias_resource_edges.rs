@@ -34,7 +34,11 @@ impl DepGraph {
             all_tests.extend(project.tests.iter().map(|test| normalize_path(test)));
             // A relative Storybook replacement can resolve from different
             // importers. We cannot exclude it from any shared stub.
-            if project.alias_replacements.iter().any(|(_, alias)| !alias.target.is_absolute()) {
+            if project
+                .alias_replacements
+                .iter()
+                .any(|(_, alias)| !alias.target.is_absolute())
+            {
                 project_sites.push(fx_map());
                 continue;
             }
@@ -108,7 +112,9 @@ impl DepGraph {
         let (source, _) = key;
         let covers = |idx: usize| {
             ctx.project_sites[idx].get(key).is_some_and(|sites| {
-                details.iter().all(|site| site.url_start.is_some_and(|start| sites.contains(&start)))
+                details
+                    .iter()
+                    .all(|site| site.url_start.is_some_and(|start| sites.contains(&start)))
             })
         };
         let mut roots = FxHashSet::default();

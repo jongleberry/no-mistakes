@@ -1,0 +1,56 @@
+generatedSources:
+  - name: graphql
+    inputs:
+      - schema.graphql
+      - src/queries/**/*.graphql
+    outputs:
+      - src/gql/**
+  - name: dts-only
+    inputs:
+      - dts.schema
+    outputs:
+      - src/dts/types.d.ts
+  - name: tanstack-router
+    inputs:
+      - src/routes/**
+    outputs:
+      - src/routeTree.gen.ts
+  - name: workspace-gql
+    inputs:
+      - packages/gql/schema.graphql
+    outputs:
+      - packages/gql/src/gql/**
+  - name: unignored-gen
+    inputs:
+      - schema.graphql
+    outputs:
+      - src/unignored/gen.ts
+  - name: unused-gen
+    inputs:
+      - schema.graphql
+    outputs:
+      - src/never-imported/**
+tests:
+  vitest:
+    configs:
+      - vitest.config.ts
+  playwright:
+    configs:
+      - playwright.config.ts
+test_plan:
+  vitest:
+    fullSuiteTriggers:
+      projects: {}
+    environments:
+      prePush:
+        groups:
+          - type: direct
+          - type: dependencies
+  playwright:
+    fullSuiteTriggers:
+      projects: {}
+    environments:
+      prePush:
+        groups:
+          - type: direct
+          - type: dependencies

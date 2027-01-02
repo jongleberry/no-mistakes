@@ -9,7 +9,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "escape.ts",
           "line": 19,
-          "message": "escape.ts:19: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; known SQL prefix \"SELECT * FROM posts\"",
+          "message": "escape.ts:19: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; known SQL prefix \"SELECT * FROM posts\"; cannot determine SQL from `keep`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-catalog-counts",
           "sourceLine": "return read(statement)",
           "target": "sql-counts"
@@ -17,7 +17,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "loops.ts",
           "line": 27,
-          "message": "loops.ts:27: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; known SQL prefix \"SELECT * FROM posts\"",
+          "message": "loops.ts:27: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; known SQL prefix \"SELECT * FROM posts\"; cannot determine SQL from `statement`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-catalog-counts",
           "sourceLine": "return read(statement)",
           "target": "sql-counts"

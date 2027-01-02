@@ -1,7 +1,8 @@
 //! An import of a file that Git ignores is not a missing import.
 
 use super::{ImportRow, ResolveCheckReport, ResolveCheckWarning, Status};
-use crate::codebase::dependencies::extract::ImportKind;
+use crate::codebase::dependencies::extract::{is_indexable, ImportKind};
+use crate::codebase::generated_sources::DeclaredOutputs;
 use crate::codebase::ts_resolver::{
     declaration_sibling, is_declaration_path, ImportResolver, VisiblePathLookup,
 };
@@ -20,8 +21,17 @@ pub(super) struct IgnoredBy {
     pub(super) pattern: String,
 }
 
-/// The files that would have satisfied the emitted load and that Git might be hiding, in
-/// resolver order.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum IgnoredCandidate {
+    Existing,
+    Declared,
+}
+
+/// The files that would have satisfied the emitted load and that Git might be
+/// hiding: existing files and declaration siblings first, then declared
+/// `generatedSources[].outputs` candidates with an extension, then extensionless
+/// ones. Each group keeps resolver order.
+#[expect(clippy::too_many_arguments, reason = "borrowed resolve-check inputs")]
 pub(super) fn import_candidates(
     resolver: &ImportResolver,
     (specifier, operation, conditions): (&str, ImportKind, &[String]),
@@ -30,8 +40,9 @@ pub(super) fn import_candidates(
     root: &Path,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     visible: &dyn VisiblePathLookup,
+    declared_outputs: &DeclaredOutputs,
 ) -> Vec<PathBuf> {
-    let mut found = Vec::new();
+    let mut loadable = Vec::new();
     resolver.visit_unresolved_candidates(
         specifier,
         importing_file,
@@ -39,28 +50,67 @@ pub(super) fn import_candidates(
         visible,
         (operation, conditions),
         |candidate| {
-            let loadable = erased || !is_declaration_path(candidate);
-            if loadable && may_be_ignored_file(candidate, root, visible) {
-                found.push(candidate.to_path_buf());
+            if erased || !is_declaration_path(candidate) {
+                loadable.push(candidate.to_path_buf());
             }
         },
     );
-    found
+    ordered_ignored_candidates(loadable, root, visible, declared_outputs)
 }
 
 /// A rule alone proves nothing, or a typo that matches `*.js` would pass. The
-/// file must be there, or a fresh checkout must still have its declaration.
-pub(super) fn may_be_ignored_file(
+/// file must be there, a fresh checkout must still have its declaration, or it
+/// must match a declared `generatedSources[].outputs` pattern.
+fn classify_ignored_candidate(
     candidate: &Path,
     root: &Path,
     visible: &dyn VisiblePathLookup,
-) -> bool {
-    candidate.strip_prefix(root).is_ok_and(|relative| {
-        (candidate.is_file()
-            || declaration_sibling(candidate)
-                .is_some_and(|declaration| visible.contains_visible(&declaration)))
-            && in_root_repository(root, relative)
-    })
+    declared_outputs: &DeclaredOutputs,
+) -> Option<IgnoredCandidate> {
+    let relative = candidate.strip_prefix(root).ok()?;
+    if !in_root_repository(root, relative) {
+        return None;
+    }
+    if candidate.is_file()
+        || declaration_sibling(candidate)
+            .is_some_and(|declaration| visible.contains_visible(&declaration))
+    {
+        Some(IgnoredCandidate::Existing)
+    } else if declared_outputs.matches(root, candidate)
+        && !candidate.parent().is_some_and(is_indexable)
+        && !candidate
+            .file_stem()
+            .map(Path::new)
+            .is_some_and(is_indexable)
+    {
+        Some(IgnoredCandidate::Declared)
+    } else {
+        None
+    }
+}
+
+pub(super) fn ordered_ignored_candidates(
+    paths: impl IntoIterator<Item = PathBuf>,
+    root: &Path,
+    visible: &dyn VisiblePathLookup,
+    declared_outputs: &DeclaredOutputs,
+) -> Vec<PathBuf> {
+    let mut existing = Vec::new();
+    let mut declared = Vec::new();
+    let mut declared_extensionless = Vec::new();
+    for candidate in paths {
+        match classify_ignored_candidate(&candidate, root, visible, declared_outputs) {
+            Some(IgnoredCandidate::Existing) => existing.push(candidate),
+            Some(IgnoredCandidate::Declared) if candidate.extension().is_some() => {
+                declared.push(candidate);
+            }
+            Some(IgnoredCandidate::Declared) => declared_extensionless.push(candidate),
+            None => {}
+        }
+    }
+    existing.extend(declared);
+    existing.extend(declared_extensionless);
+    existing
 }
 
 /// Git rejects the whole request for one path behind a symlink or inside a

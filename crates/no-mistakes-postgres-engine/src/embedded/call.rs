@@ -2,6 +2,7 @@ use super::{EmbeddedSqlSourcePosition, SqlByteOrigins};
 pub mod forms_limit;
 mod receiver_evidence;
 mod rust_sql;
+mod unresolved;
 mod variants;
 pub use receiver_evidence::EmbeddedSqlReceiverEvidence;
 pub use rust_sql::RustSqlExecution;
@@ -25,6 +26,8 @@ pub struct EmbeddedSqlCall {
     pub identifier_members: Vec<String>,
     #[doc(hidden)]
     pub identifier_failure: Option<String>,
+    #[doc(hidden)]
+    pub unresolved_input: Option<Box<str>>,
     #[doc(hidden)]
     pub unproven_receiver_evidence: Option<EmbeddedSqlReceiverEvidence>,
     pub lock_scope_analysis: bool,

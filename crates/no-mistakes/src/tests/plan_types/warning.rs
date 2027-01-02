@@ -49,6 +49,7 @@ impl Warning {
                 | "unreadable-launch-folder"
                 | "unknown-types-version"
                 | "unplaced-rust-name"
+                | "playwright-project-missing"
                 | "playwright-suffix-filter"
                 | "vitest-substring-filter"
                 | "empty-queue-glob"

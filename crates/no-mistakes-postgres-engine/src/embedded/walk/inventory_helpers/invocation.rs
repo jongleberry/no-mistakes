@@ -21,6 +21,10 @@ impl ScopeVisitor<'_> {
             .or_else(|| self.resolve_inventory_callee(&call.callee));
         let callee_name =
             &self.source[call.callee.span().start as usize..call.callee.span().end as usize];
+        let span = (call.span.start, call.span.end);
+        if let Some(name) = self.inventory_helpers.call_names.get_mut(&span) {
+            callee_name.clone_into(name);
+        }
         let allow_client = !callee
             .as_ref()
             .is_some_and(|c| c.library(&self.inventory_helpers.library))

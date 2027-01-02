@@ -145,7 +145,7 @@ pub(crate) fn call_sites_json_impl(options: serde_json::Value) -> napi::Result<S
 }
 
 mod resolve_check;
-pub(crate) use resolve_check::resolve_check_json_impl;
+pub(crate) use resolve_check::{resolve_check_json_impl, resolve_check_json_impl_with_config};
 
 pub mod sql_relations;
 pub(crate) use sql_relations::{build_sql_relations_args, SqlRelationsOptions};

@@ -29,7 +29,10 @@ show the arguments passed to the exported class or factory-created binding
 In TypeScript, a parameter with `tools: Pick<typeof import("./ink"), "dye">`
 can receive a different implementation. A call to `box.tools.dye(1)` is a
 possible caller of the exported `dye`. Its argument shape is known even
-when the runtime target is uncertain.
+when the runtime target is uncertain. The same applies to calls and
+constructions through nested `Pick` and `Omit` types. If two exports come
+from separate calls to the same factory, a caller of one counts only for
+that binding and its export aliases and re-exports.
 
 Call locations count literal U+2028 and U+2029 as line breaks, as TypeScript
 does. After both characters the call appears two lines later than in an

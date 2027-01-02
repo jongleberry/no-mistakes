@@ -62,6 +62,29 @@ impl<'a> Followed<'a> {
                 files.push((path, embedded));
             }
         }
+        for (path, file) in facts.prepared().ts.iter() {
+            if scanned.contains(path.as_path()) || file.parse_error.is_some() {
+                continue;
+            }
+            let Some(syntax) = file
+                .postgres()
+                .lock_reason_syntax
+                .as_ref()
+                .filter(|syntax| !syntax.fragment_exports.is_empty())
+            else {
+                continue;
+            };
+            let Ok(embedded) = facts.embedded_sql(path, &options.embedded) else {
+                continue;
+            };
+            followed.fragments.record(
+                path,
+                sources,
+                syntax,
+                &embedded.source_comment_spans,
+                &options.marker,
+            );
+        }
         // Calls the rule reports by itself, whatever leads to them.
         let mut reported: FxHashSet<(&Path, (u32, u32))> = FxHashSet::default();
         for &(path, embedded) in &files {

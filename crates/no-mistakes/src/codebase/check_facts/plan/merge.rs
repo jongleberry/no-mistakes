@@ -168,6 +168,7 @@ impl CheckFactPlan {
         self.postgres_conflict_locations |= other.postgres_conflict_locations;
         self.postgres_bounds |= other.postgres_bounds;
         self.postgres_lock_inventory |= other.postgres_lock_inventory;
+        self.postgres_lock_reason |= other.postgres_lock_reason;
         self.postgres_json_writes |= other.postgres_json_writes;
         self.postgres_duplicate_keyed_lookups |= other.postgres_duplicate_keyed_lookups;
         self.postgres_view_uses |= other.postgres_view_uses;

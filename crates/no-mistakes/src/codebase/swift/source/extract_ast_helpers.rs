@@ -1,6 +1,6 @@
 // Extensions can precede their type. A private alias only restricts the
 // spelling, and an inactive conditional declaration cannot prove visibility.
-fn unconditional_private_types(root: Node<'_>, source: &str) -> FxHashSet<String> {
+pub(super) fn unconditional_private_types(root: Node<'_>, source: &str) -> FxHashSet<String> {
     let mut hidden = crate::fx::fx_set();
     let mut depth = 0usize;
     let mut cursor = root.walk();
@@ -24,7 +24,12 @@ fn unconditional_private_types(root: Node<'_>, source: &str) -> FxHashSet<String
     hidden
 }
 
-fn is_visible(node: Node<'_>, source: &str, default_visible: bool) -> bool {
+pub(super) fn member_visibility(
+    node: Node<'_>,
+    source: &str,
+    default_vis: crate::codebase::swift::exports::SwiftVis,
+) -> Option<crate::codebase::swift::exports::SwiftVis> {
+    use crate::codebase::swift::exports::SwiftVis;
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
         if child.kind() != "modifiers" {
@@ -42,12 +47,39 @@ fn is_visible(node: Node<'_>, source: &str, default_visible: bool) -> bool {
             }
             let raw = source[modifier.byte_range()].trim();
             if raw.starts_with("private") || raw.starts_with("fileprivate") {
-                return false;
+                return None;
             }
-            return true;
+            if raw.starts_with("public") || raw.starts_with("open") {
+                return Some(SwiftVis::Public);
+            }
+            if raw.starts_with("package") {
+                return Some(SwiftVis::Package);
+            }
+            return Some(SwiftVis::Internal);
         }
     }
-    default_visible
+    Some(default_vis)
+}
+
+fn is_visible(node: Node<'_>, source: &str, default_visible: bool) -> bool {
+    use crate::codebase::swift::exports::SwiftVis;
+    let default = if default_visible {
+        SwiftVis::Internal
+    } else {
+        return member_visibility(node, source, SwiftVis::Internal)
+            .is_some_and(|vis| vis != SwiftVis::Internal || has_explicit_internal(node, source));
+    };
+    member_visibility(node, source, default).is_some()
+}
+
+fn has_explicit_internal(node: Node<'_>, source: &str) -> bool {
+    node.named_children(&mut node.walk()).any(|child| {
+        child.kind() == "modifiers"
+            && child.named_children(&mut child.walk()).any(|modifier| {
+                modifier.kind() == "visibility_modifier"
+                    && source[modifier.byte_range()].trim() == "internal"
+            })
+    })
 }
 
 fn type_decl_name(node: Node<'_>, source: &str) -> Option<(String, usize)> {

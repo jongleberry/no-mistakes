@@ -9,7 +9,7 @@ mod resolved;
 pub mod scanner;
 mod source;
 mod target_membership;
-mod types;
+pub(crate) mod types;
 #[doc(hidden)]
 pub mod xcode;
 pub(crate) use manifest_files::visible_package_manifests;

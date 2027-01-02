@@ -53,13 +53,17 @@ path cannot be read, when that file could hold another caller.
 
 ## Native member references
 
-A C# call such as `clay.Stamp<int>(3)` refers to `Stamp`. A field in another
-part of the same partial type can supply the receiver type. For a linked
-source file, each project that compiles it can supply callers, fields and
-factory declarations. A local initialized
-by a factory can also get its type from the factory's return declaration.
-Signature impact marks these inferred callers as possible because a local
-binding or another overload can change the result. Parentheses and a null-forgiving operator preserve the initializer's type.
+A C# call such as `clay.Stamp<int>(3)`, `this._field.Run()`, or
+`_field?.Flush()` refers to the member through a field in another part of the
+same partial type (same namespace, nesting, and compilation). When that field
+is unconditional, unambiguously resolves to one type in scope, and is not
+shadowed by a local or parameter, the caller is reported as definite.
+Conditional or ambiguous fields, factory results, and alternative initializer
+branches stay marked as possible because a local binding or another overload
+can change the result. For a linked source file, each project that compiles it
+can supply callers, fields and factory declarations. A local initialized by a
+factory can also get its type from the factory's return declaration.
+Parentheses and a null-forgiving operator preserve the initializer's type.
 A cast or `as` supplies its own target type. When the arms of a conditional
 or `??` yield different receiver types, either can be a possible caller
 binding. Awaiting a known task uses its result type, including when a
@@ -69,10 +73,13 @@ inside an arbitrary factory argument does not establish the return type.
 In Swift, an extension can read a property of the extended type without
 writing `self.`. This includes properties declared in another extension of
 a nested type such as `Shell.Core` or a module-qualified type such as
-`Forge.Bellows`. Signature impact retains these possible reads because local
-names can shadow the property. When several files declare the same Swift
-function or property name, a name match alone does not identify its owner.
-The caller stays visible with a warning about that ambiguity.
+`Forge.Bellows`. When the read is not shadowed by locals, parameters, or labels,
+matches the property's static/instance kind, satisfies module import and
+visibility boundaries, and has one owner in the target, signature impact
+reports the caller as definite. Out-of-scope, shadowed, and private-member near
+misses are excluded. When the owner is ambiguous within the target or several
+files declare the same Swift function or property name, the caller stays
+visible with a warning about that uncertainty.
 
 ## C# extension callers
 

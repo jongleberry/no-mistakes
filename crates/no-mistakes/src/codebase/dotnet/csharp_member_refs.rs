@@ -2,6 +2,7 @@ mod inferred;
 mod initializer;
 mod local;
 mod retention;
+mod shadow;
 mod static_imports;
 use super::csharp_declarations::Visibility;
 use std::collections::{BTreeSet, HashMap};
@@ -16,11 +17,13 @@ pub(super) fn extract_csharp_member_refs(
     let mut bindings = HashMap::<String, BTreeSet<String>>::new();
     let mut static_usings = BTreeSet::new();
     let mut accesses = Vec::new();
+    let mut cond_accesses = Vec::new();
     let mut factories = inferred::Factories::default();
     let mut stack = vec![root];
     while let Some(node) = stack.pop() {
         match node.kind() {
             "member_access_expression" => accesses.push(node),
+            "conditional_access_expression" => cond_accesses.push(node),
             "method_declaration" => factories.method(node, source, visibility),
             "variable_declaration" => {
                 local::record_var_decl(node, source, &mut bindings, visibility, &mut factories);
@@ -68,13 +71,39 @@ pub(super) fn extract_csharp_member_refs(
             .constructions
             .retain(expr, source, &member, visibility);
         factories.alias_refs(expr, source, &member, &mut refs);
-        factories.record(expr, source, &member, visibility);
+        record_field_or_local(&factories, expr, source, &member, visibility);
         for owner in resolve_receiver_types(expr, source, &bindings) {
             refs.insert((owner, member.clone()));
         }
     }
+    for node in cond_accesses {
+        if let Some((cond, member)) = shadow::conditional_access_target(node, source) {
+            record_field_or_local(&factories, cond, source, &member, visibility);
+        }
+    }
     static_imports::collect(tree, source, &static_usings, &mut refs);
     refs
+}
+
+fn record_field_or_local<'a>(
+    factories: &inferred::Factories<'a>,
+    expr: Node<'a>,
+    source: &str,
+    member: &str,
+    visibility: &mut Visibility,
+) {
+    if expr.kind() == "member_access_expression" {
+        if let (Some(target), Some(field)) = (
+            expr.child_by_field_name("expression"),
+            expr.child_by_field_name("name"),
+        ) {
+            if matches!(target.kind(), "this" | "this_expression") && field.kind() == "identifier" {
+                factories.record(field, source, member, visibility, true);
+            }
+        }
+        return;
+    }
+    factories.record(expr, source, member, visibility, false);
 }
 
 fn record_static_using(node: Node<'_>, source: &str, static_usings: &mut BTreeSet<String>) {

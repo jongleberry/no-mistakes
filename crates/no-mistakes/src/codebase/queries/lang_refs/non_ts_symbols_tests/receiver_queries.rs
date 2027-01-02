@@ -23,12 +23,6 @@ fn native_receiver_queries_keep_possible_uses() {
             ],
             "Shop/Glaze.Part.cs",
         ),
-        (
-            "native-receivers",
-            "Forge/Sources/Forge/Heated.swift",
-            &["temperature"],
-            "Forge/Sources/Forge/Ready.swift",
-        ),
     ] {
         let root = no_mistakes_invocation::RepoPath::resolve_os_path(
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
@@ -102,11 +96,30 @@ fn native_receiver_queries_nested_owner_and_warnings() {
         let calls = super::call_val(&root, file, name);
         for rows in [&impact["productionCallers"], &calls["callSites"]] {
             assert_eq!(caller_files(rows), [caller], "{name}: {rows}");
-            assert_eq!(rows[0]["possible"], true);
+            assert!(rows[0].get("possible").is_none(), "{name}: {rows}");
         }
         let dead = super::dead_val(&root, file, &[name]);
-        assert_eq!(super::dead_row(&dead, name)["uncertain"], true);
+        assert_eq!(super::dead_row(&dead, name)["referenced"], true);
+        assert_eq!(super::dead_row(&dead, name)["importerCount"], 1);
     }
+    let heated_root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/symbols/native-receivers",
+    );
+    let heated_dead = super::dead_val(
+        &heated_root,
+        "Forge/Sources/Forge/Heated.swift",
+        &["temperature"],
+    );
+    assert_eq!(
+        super::dead_row(&heated_dead, "temperature")["referenced"],
+        true
+    );
+    assert_eq!(
+        super::dead_row(&heated_dead, "temperature")["importerCount"],
+        1
+    );
+
     let mut args = super::symbol_args(&root, "Forge/Sources/Forge/Bellows.swift");
     args.mode = super::SymbolsMode::SignatureImpact;
     args.symbol = Some("pressure".into());
@@ -114,10 +127,20 @@ fn native_receiver_queries_nested_owner_and_warnings() {
         let mut output = Vec::new();
         super::super::symbols::write_symbols(&args, format, &mut output).unwrap();
         let text = String::from_utf8(output).unwrap();
-        assert!(
-            text.contains("implicit-self") && text.contains("ambiguous-member"),
-            "{text}"
-        );
+        assert!(text.contains("ambiguous-member"), "{text}");
+    }
+    let dup_root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/retained-exports/native-receiver-uses",
+    );
+    let mut dup_args = super::symbol_args(&dup_root, "SwiftPkg/Sources/Core/DupA.swift");
+    dup_args.mode = super::SymbolsMode::SignatureImpact;
+    dup_args.symbol = Some("reading".into());
+    for format in [super::Format::Human, super::Format::Md] {
+        let mut output = Vec::new();
+        super::super::symbols::write_symbols(&dup_args, format, &mut output).unwrap();
+        let text = String::from_utf8(output).unwrap();
+        assert!(text.contains("implicit-self"), "{text}");
     }
 }
 
@@ -180,12 +203,12 @@ fn native_receiver_queries_linked_compilations() {
             for row in rows.as_array().unwrap() {
                 assert_eq!(
                     row["possible"] == true,
-                    name != "Parameter",
+                    !matches!(name, "Field" | "Parameter"),
                     "{name}: {row}"
                 );
             }
         }
-        let status = if name == "Parameter" {
+        let status = if matches!(name, "Field" | "Parameter") {
             "referenced"
         } else {
             "uncertain"

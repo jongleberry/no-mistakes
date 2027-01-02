@@ -6,18 +6,51 @@ use super::{
     Node, Visibility,
 };
 
-pub(super) fn field(node: Node<'_>, name: &str, ty: &str, visibility: &mut Visibility) {
+pub(super) fn field(
+    node: Node<'_>,
+    ty_node: Node<'_>,
+    name: &str,
+    ty: &str,
+    source: &str,
+    visibility: &mut Visibility,
+) {
     if visibility.parts.is_empty() {
         return;
     }
     let Some(field) = node.parent().filter(|n| n.kind() == "field_declaration") else {
         return;
     };
-    if let Some(owner) = field.parent().and_then(|body| body.parent()) {
+    let mut parent = field.parent();
+    while let Some(p) = parent {
+        if p.kind() == "declaration_list" {
+            parent = p.parent();
+            break;
+        }
+        if !matches!(p.kind(), "preproc_if" | "preproc_elif" | "preproc_else") {
+            return;
+        }
+        parent = p.parent();
+    }
+    if let Some(owner) = parent {
         if visibility.parts.contains_key(&owner.start_byte()) {
+            if super::shadow::is_type_parameter(ty, owner, source) {
+                return;
+            }
+            let Some((type_id, global_qualified)) =
+                crate::codebase::dotnet::csharp_declarations::type_identity(ty_node, source)
+            else {
+                return;
+            };
             visibility
                 .fields
-                .push((owner.start_byte(), name.into(), ty.into()));
+                .push(crate::codebase::dotnet::csharp_declarations::PartialField {
+                    owner_offset: owner.start_byte(),
+                    name: name.into(),
+                    type_id,
+                    global_qualified,
+                    is_static: super::shadow::has_static_modifier(field, source),
+                    conditional: super::shadow::is_conditional(field),
+                });
         }
     }
 }
@@ -97,11 +130,14 @@ impl<'a> Factories<'a> {
         source: &str,
         member: &str,
         visibility: &mut Visibility,
+        this_qualified: bool,
     ) {
         if expr.kind() != "identifier" {
             return;
         }
-        let locals = self.locals.get(&source[expr.byte_range()]);
+        let locals = (!this_qualified)
+            .then(|| self.locals.get(&source[expr.byte_range()]))
+            .flatten();
         if locals.is_none() && visibility.parts.is_empty() {
             return;
         }
@@ -121,11 +157,26 @@ impl<'a> Factories<'a> {
                     scope = parent;
                 }
                 if visibility.parts.contains_key(&owner) {
-                    visibility
-                        .reads
-                        .push((owner, clean_ident(expr, source), member.into()));
+                    let in_static = super::shadow::in_static_context(expr, parent, source);
+                    let record_read = if this_qualified {
+                        !in_static
+                    } else {
+                        !super::shadow::is_shadowed_by_local(expr, parent, source)
+                    };
+                    if record_read {
+                        visibility.reads.push(
+                            crate::codebase::dotnet::csharp_declarations::PartialRead {
+                                owner_offset: owner,
+                                receiver: clean_ident(expr, source),
+                                member: member.into(),
+                                in_static,
+                            },
+                        );
+                    }
                 }
-                self.follow(expr, scope, owner, source, member, visibility);
+                if !this_qualified {
+                    self.follow(expr, scope, owner, source, member, visibility);
+                }
                 break;
             }
             scope = cursor;

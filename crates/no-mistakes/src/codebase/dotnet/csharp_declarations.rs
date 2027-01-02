@@ -1,7 +1,10 @@
 use crate::codebase::lang_frontends::declaration_lines::DeclarationRecords;
 use std::collections::{BTreeMap, BTreeSet};
+mod fields;
 mod scopes;
 mod visibility;
+pub(in crate::codebase::dotnet) use fields::type_identity;
+pub(crate) use fields::{MemberOwner, PartialField, PartialRead};
 pub(crate) use scopes::Visibility;
 use std::ops::Range;
 use tree_sitter::{Node, Tree};
@@ -162,6 +165,8 @@ fn record_named(
         if has_modifier(node, source, "override") {
             sink.visibility.overrides.insert(name.to_owned());
         }
+        sink.visibility
+            .record_member_owner(node, name, hidden, source);
         if let Some(owner) = enclosing_type_name(node, source) {
             sink.member_owners
                 .entry(name.to_string())

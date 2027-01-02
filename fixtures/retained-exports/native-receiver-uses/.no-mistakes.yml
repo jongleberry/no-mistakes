@@ -1,0 +1,9 @@
+tests:
+  dotnet:
+    projects:
+      main:
+        project: Main/Main.csproj
+      other:
+        project: Other/Other.csproj
+  swift:
+    packages: ["SwiftPkg"]

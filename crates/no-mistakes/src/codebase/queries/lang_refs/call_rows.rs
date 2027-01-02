@@ -74,7 +74,13 @@ pub(super) fn build_call_rows(view: &view::View, export_name: &str) -> Result<Ca
                 .or_insert(found_line);
         },
     );
-    let mut possible = super::receivers::candidates(view, export_name);
+    let (proven, mut possible) = super::receivers::split_candidates(view, export_name);
+    for path in proven {
+        if let std::collections::btree_map::Entry::Vacant(entry) = site_lines.entry(path) {
+            let line = lines::reference_line(&view.sources, entry.key(), export_name);
+            entry.insert(Some(line));
+        }
+    }
     possible.retain(|path| !site_lines.contains_key(path));
     for path in &possible {
         site_lines.insert(

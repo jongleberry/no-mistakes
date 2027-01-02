@@ -6,6 +6,7 @@ pub(crate) use check::{project_failures, project_failures_with_files};
 mod csharp;
 mod csharp_attributes;
 mod csharp_declarations;
+pub(crate) use csharp_declarations::{MemberOwner, PartialField, PartialRead};
 pub mod csharp_exports;
 mod csharp_exports_helpers;
 mod csharp_exports_scope;

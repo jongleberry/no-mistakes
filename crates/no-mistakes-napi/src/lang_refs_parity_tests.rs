@@ -5,6 +5,7 @@ use no_mistakes::codebase::symbols::{run_json as symbols_json, Include, SymbolsA
 use serde_json::{json, Value};
 use std::path::PathBuf;
 
+mod native_receivers;
 mod rust_includes;
 mod rust_reexports;
 

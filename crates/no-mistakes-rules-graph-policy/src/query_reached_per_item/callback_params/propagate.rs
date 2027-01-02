@@ -1,4 +1,4 @@
-use super::super::config::exempt;
+use super::super::config::{exempt, Sinks};
 use super::super::traces::source_node;
 use super::super::{CheckFactMap, DepGraph, NodeId};
 use super::forward::{incomplete_params, propagate_transitive, PropagateCtx};
@@ -6,7 +6,6 @@ use super::index::EagerEdge;
 use super::page_reads;
 use super::{EffectParamIndex, PerItemParamIndex};
 use no_mistakes_core::codebase::dependencies::extract::CallableId;
-use no_mistakes_core::config::v2::schema::EffectKindConfig;
 use no_mistakes_core::fx::{FxHashMap, FxHashSet};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -20,10 +19,12 @@ impl PerItemParamIndex {
         &'a self,
         graph: &'a DepGraph,
         facts: &CheckFactMap,
-        effect: &EffectKindConfig,
+        sinks: &Sinks<'_>,
+        other_sinks: &[Sinks<'_>],
         excluded: &[NodeId],
         exempt_capped_cursor_page_reads: bool,
     ) -> EffectParamIndex<'a> {
+        let effect = sinks.effect();
         let excluded_sites: BTreeSet<(PathBuf, u32, String)> = graph
             .resolved_call_sites()
             .iter()
@@ -45,8 +46,33 @@ impl PerItemParamIndex {
                 )
             })
             .collect();
+        let mut proven_sites: FxHashMap<(PathBuf, u32, String), bool> = FxHashMap::default();
+        let mut other_proven_sites: FxHashMap<(PathBuf, u32, String), bool> = FxHashMap::default();
+        for site in graph.resolved_call_sites() {
+            let key = (
+                site.file.to_path_buf(),
+                site.offset,
+                site.source_callee.to_string(),
+            );
+            if let Some(transaction) = sinks.match_proven_site(site) {
+                proven_sites
+                    .entry(key.clone())
+                    .and_modify(|existing| *existing = *existing && transaction)
+                    .or_insert(transaction);
+            } else {
+                for other in other_sinks {
+                    if let Some(transaction) = other.match_proven_site(site) {
+                        other_proven_sites
+                            .entry(key.clone())
+                            .and_modify(|existing| *existing = *existing && transaction)
+                            .or_insert(transaction);
+                    }
+                }
+            }
+        }
         let mut params = super::ParamIndices::new();
         let mut param_call_sites: BTreeMap<(PathBuf, u32, String), CallableId> = BTreeMap::new();
+        let mut proven_params = super::ProvenParams::new();
         for (id, site) in self.direct_params.iter().enumerate() {
             let key = (site.file.clone(), site.offset, site.callee.clone());
             if exempt(effect, &site.callee)
@@ -56,6 +82,9 @@ impl PerItemParamIndex {
                     excluded_sites.contains(&(site.file.clone(), *off, callee.clone()))
                 })
             {
+                continue;
+            }
+            if !proven_sites.contains_key(&key) && other_proven_sites.contains_key(&key) {
                 continue;
             }
             if repetition_within(
@@ -82,6 +111,12 @@ impl PerItemParamIndex {
                     },
                     Vec::new(),
                 );
+            if let Some(transaction) = proven_sites.get(&key).copied() {
+                proven_params
+                    .entry((site.file.clone(), site.owner, site.param_idx))
+                    .and_modify(|(_, existing)| *existing = *existing && transaction)
+                    .or_insert_with(|| (site.callee.clone(), transaction));
+            }
             param_call_sites.insert(key, site.owner);
         }
         let repetition = super::repetition::Repetition::build(
@@ -102,7 +137,7 @@ impl PerItemParamIndex {
             excluded_sites: &excluded_sites,
             excluded,
         };
-        propagate_transitive(&ctx, &mut params);
+        propagate_transitive(&ctx, &mut params, &mut proven_params);
         let incomplete_params = incomplete_params(&ctx);
         EffectParamIndex {
             sites: graph.resolved_call_sites(),
@@ -111,6 +146,7 @@ impl PerItemParamIndex {
             params,
             incomplete_params,
             param_call_sites,
+            proven_params,
         }
     }
 }

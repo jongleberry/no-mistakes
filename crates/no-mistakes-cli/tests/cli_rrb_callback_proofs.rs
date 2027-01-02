@@ -98,6 +98,18 @@ fn query_reached_per_item_callback_followups_check_json_snapshot() {
 }
 
 #[test]
+fn query_reached_per_item_typed_forwarding_check_json_snapshot() {
+    assert_saved_fixture(
+        "query_reached_per_item_typed_forwarding",
+        &[rule(
+            "typed_forwarding",
+            "query-reached-per-item/typed-forwarding-fixture",
+            ".no-mistakes.yml",
+        )],
+    );
+}
+
+#[test]
 fn query_reached_per_item_chunk_mapper_results_check_json_snapshot() {
     assert_saved_fixture(
         "query_reached_per_item_chunk_mapper_results",

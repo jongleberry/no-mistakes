@@ -20,7 +20,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "routes.mts",
           "import": "both",
           "line": 41,
-          "message": "per-item callback argument to `both` has an unresolved target via both → b (routes.mts:31)",
+          "message": "per-item callback argument to `both` has an unresolved target via both → b (routes.mts:31); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await both(write, select(), ids);"
         }

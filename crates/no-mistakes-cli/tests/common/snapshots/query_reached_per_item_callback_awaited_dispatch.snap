@@ -20,7 +20,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "runBatch",
           "line": 17,
-          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (src/entry.mts:8)",
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (src/entry.mts:8); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await (optional ?? (async () => {})));"
         },
@@ -38,7 +38,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "runBatch",
           "line": 18,
-          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (src/entry.mts:8)",
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (src/entry.mts:8); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await (optional || (async () => {})));"
         }

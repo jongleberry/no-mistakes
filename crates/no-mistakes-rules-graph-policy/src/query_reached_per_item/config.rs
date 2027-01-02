@@ -1,6 +1,8 @@
 use super::RULE_ID;
 use anyhow::{bail, Result};
-use no_mistakes_core::codebase::dependencies::graph::{KnownCallTargetRef, ResolvedCallSite};
+use no_mistakes_core::codebase::dependencies::graph::{
+    DepGraph, KnownCallTargetRef, ResolvedCallSite,
+};
 use no_mistakes_core::config::v2::{schema::EffectKindConfig, NoMistakesConfig};
 pub(crate) use no_mistakes_rule_kernel::effect_policy::{
     Allowance, QueryReachedPerItemOptions as Options,
@@ -48,6 +50,10 @@ impl<'a> Sinks<'a> {
             targets,
             nodes,
         }
+    }
+
+    pub(crate) fn effect(&self) -> &'a EffectKindConfig {
+        self.config
     }
 
     pub(crate) fn match_site(&self, site: &ResolvedCallSite) -> Option<bool> {
@@ -143,6 +149,20 @@ impl<'a> Sinks<'a> {
     }
 }
 
+pub(crate) fn other_sinks<'a>(
+    config: &'a NoMistakesConfig,
+    options: &Options,
+    kind: &str,
+    graph: &DepGraph,
+) -> Vec<Sinks<'a>> {
+    options
+        .effects
+        .iter()
+        .filter(|other| other.as_str() != kind)
+        .map(|other| Sinks::new(&config.effects[other], graph))
+        .collect()
+}
+
 pub(super) fn sink(config: &EffectKindConfig, name: &str) -> Option<bool> {
     if config
         .transaction_functions
@@ -175,4 +195,5 @@ pub(super) fn exempt(config: &EffectKindConfig, name: &str) -> bool {
     })
 }
 
+include!("config_proven.rs");
 include!("config_validation.rs");

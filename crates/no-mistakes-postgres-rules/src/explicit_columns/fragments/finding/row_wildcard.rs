@@ -82,7 +82,7 @@ impl FileScanner<'_> {
                 line,
                 &format!("unresolved:{kind}"),
                 star.returning,
-                format!("unresolved relation `{ident}` for {kind} in SQL fragment"),
+                format!("unresolved relation `{ident}` for {kind} in SQL fragment; list explicit columns or make the relation and its output columns statically visible"),
             );
             return;
         }

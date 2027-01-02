@@ -1,0 +1,91 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "typed_forwarding": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "causes": [
+            {
+              "callee": "forwardSpelling",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 38,
+              "sourceLine": "await forwardSpelling(query)"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "forwardSpelling",
+          "line": 38,
+          "message": "per-item callback argument to `forwardSpelling` has an unresolved target via forwardSpelling → spellingLeaf → query (src/entry.mts:25); pass a statically visible function or call the query helper directly in the loop",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forwardSpelling(query)"
+        },
+        {
+          "causes": [
+            {
+              "callee": "forwardUntyped",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 56,
+              "sourceLine": "await forwardUntyped(run)"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "forwardUntyped",
+          "line": 56,
+          "message": "per-item callback argument to `forwardUntyped` has an unresolved target via forwardUntyped → untypedLeaf → run (src/entry.mts:43); pass a statically visible function or call the query helper directly in the loop",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forwardUntyped(run)"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/entry.mts",
+          "import": "executor",
+          "line": 5,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `executor` reaches `postgres` via typedLeaf → executor (transaction client only; merge statements instead of parallelizing)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await executor(`UPDATE ${table} SET forwarded = true`)",
+          "target": "postgres: typedLeaf → executor"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "forwardTyped",
+          "line": 18,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forwardTyped` reaches `postgres` via forwardedTyped → forwardTyped → typedLeaf → executor (src/entry.mts:5) → executor (transaction client only; merge statements instead of parallelizing)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forwardTyped(executor)",
+          "target": "postgres: forwardedTyped → forwardTyped → typedLeaf → executor (src/entry.mts:5) → executor"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "query",
+          "line": 25,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `query` reaches `postgres` via spellingLeaf → query (transaction client only; merge statements instead of parallelizing)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await query(`UPDATE ${table} SET forwarded = true`)",
+          "target": "postgres: spellingLeaf → query"
+        },
+        {
+          "file": "src/entry.mts",
+          "import": "typedLeaf",
+          "line": 10,
+          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `typedLeaf` reaches `postgres` via forwardTyped → typedLeaf → executor (src/entry.mts:5) → executor (transaction client only; merge statements instead of parallelizing)",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await typedLeaf(executor)",
+          "target": "postgres: forwardTyped → typedLeaf → executor (src/entry.mts:5) → executor"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

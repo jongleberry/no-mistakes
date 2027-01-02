@@ -309,3 +309,24 @@ fn issue_4768_annotation_claims_lock_snapshot() {
     advise_lines.sort_unstable();
     assert_eq!(advise_lines, fail_lines);
 }
+
+#[test]
+fn postgres_lock_written_rows_documented_guard_snapshot() {
+    let root = rules_path(RULE, "fixture", "documented-guard");
+    let report = assert_saved_fixture_report(
+        "postgres_lock_written_rows_documented_guard",
+        &[("documented", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = report["documented"]["report"]["rules"].as_array().unwrap();
+    let mut lines: Vec<_> = findings
+        .iter()
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, [5, 30, 40, 47], "{findings:?}");
+    assert!(findings
+        .iter()
+        .all(|finding| finding["target"] == "guard-exists-lock"));
+}

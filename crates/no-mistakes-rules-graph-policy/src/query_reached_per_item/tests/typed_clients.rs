@@ -26,9 +26,14 @@ fn configured_types_and_factory_members_preserve_exact_binding_provenance() {
             ("src/entry.mts", 20),
             ("src/entry.mts", 22),
             ("src/forwarded.mts", 6),
+            ("src/forwarded.mts", 9),
+            ("src/forwarded.mts", 10),
             ("src/forwarded.mts", 13),
+            ("src/forwarded.mts", 17),
+            ("src/forwarded.mts", 18),
             ("src/forwarded.mts", 21),
             ("src/forwarded.mts", 28),
+            ("src/forwarded.mts", 31),
             ("src/reexports.mts", 4)
         ],
         "{findings:#?}"

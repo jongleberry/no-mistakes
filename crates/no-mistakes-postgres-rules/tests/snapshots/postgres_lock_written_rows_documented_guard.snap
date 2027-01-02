@@ -1,0 +1,59 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+assertion_line: 172
+---
+{
+  "documented": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/query.ts",
+          "line": 30,
+          "message": "src/query.ts:30: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 40,
+          "message": "src/query.ts:40: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 47,
+          "message": "src/query.ts:47: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 5,
+          "message": "src/query.ts:5: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(",
+          "target": "guard-exists-lock"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -81,6 +81,33 @@ fn validates_accounting_options() {
     }
 }
 #[test]
+fn lock_reason_markers_keep_the_default_and_add_configured_markers() {
+    let config: NoMistakesConfig = serde_yaml::from_str(
+        r#"version: 2
+rules:
+  - rule: postgres-lock-reason
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      marker: because-lock
+      helpers: [documentedLock, write.documentedLock]
+"#,
+    )
+    .unwrap();
+    assert_eq!(
+        configured_lock_reason_markers(&config),
+        ["because-lock", "lock-reason"]
+    );
+    assert_eq!(
+        configured_lock_reason_helpers(&config),
+        BTreeSet::from([
+            "documentedLock".to_string(),
+            "write.documentedLock".to_string()
+        ])
+    );
+}
+
+#[test]
 fn annotation_claims_lock_runs_via_standalone_check_with_files() {
     let root = fixture("annotation-claims-lock");
     let config: NoMistakesConfig =

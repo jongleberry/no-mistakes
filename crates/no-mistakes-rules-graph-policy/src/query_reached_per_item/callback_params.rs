@@ -69,6 +69,7 @@ pub(super) struct EffectParamIndex<'a> {
     params: ParamIndices,
     incomplete_params: ParamIndices,
     param_call_sites: BTreeMap<(PathBuf, u32, String), CallableId>,
+    proven_params: ProvenParams,
 }
 
 // A shorter single-use path must never mask an independently repeated path.
@@ -80,10 +81,12 @@ struct Route {
 }
 type Routes = BTreeMap<Route, Vec<String>>;
 type ParamIndices = BTreeMap<(PathBuf, CallableId), BTreeMap<usize, Routes>>;
+type ProvenParams = BTreeMap<(PathBuf, CallableId, usize), (String, bool)>;
 
 pub(super) struct CallbackArgCandidate<'a> {
     pub site: &'a ResolvedCallSite,
     pub known: ArgOutcome,
+    callee_parameter: bool,
     uncertain: bool,
     routes: Routes,
     repeated: bool,

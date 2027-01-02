@@ -33,7 +33,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "queries.ts",
           "line": 26,
-          "message": "queries.ts:26: unresolved relation `public.events_202603` for SELECT * in SQL fragment",
+          "message": "queries.ts:26: unresolved relation `public.events_202603` for SELECT * in SQL fragment; list explicit columns or make the relation and its output columns statically visible",
           "rule": "postgres-explicit-columns",
           "sourceLine": "? \"SELECT * FROM public.events_202603\"",
           "target": "select-star"
@@ -229,7 +229,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "placeholders.ts",
           "line": 8,
-          "message": "placeholders.ts:8: unresolved interpolated relation for SELECT * in SQL fragment",
+          "message": "placeholders.ts:8: unresolved interpolated relation for SELECT * in SQL fragment; use a closed union of table-name literals or list explicit columns",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(`SELECT * FROM ${table} WHERE event_id > 0`);",
           "target": "select-star"

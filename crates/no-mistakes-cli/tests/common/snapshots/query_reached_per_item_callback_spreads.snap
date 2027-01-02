@@ -20,7 +20,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "run",
           "line": 57,
-          "message": "per-item callback argument to `run` has an unresolved target via run → cb (src/entry.mts:11)",
+          "message": "per-item callback argument to `run` has an unresolved target via run → cb (src/entry.mts:11); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await run(...unknown);"
         },
@@ -38,7 +38,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "run",
           "line": 62,
-          "message": "per-item callback argument to `run` has an unresolved target via run → cb (src/entry.mts:11)",
+          "message": "per-item callback argument to `run` has an unresolved target via run → cb (src/entry.mts:11); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await run(...mutated);"
         },
@@ -56,7 +56,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "run",
           "line": 64,
-          "message": "per-item callback argument to `run` has an unresolved target via run → cb (src/entry.mts:11)",
+          "message": "per-item callback argument to `run` has an unresolved target via run → cb (src/entry.mts:11); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await run.call(...(unknownCall as [unknown, Callback]));"
         },
@@ -74,7 +74,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "run",
           "line": 79,
-          "message": "per-item callback argument to `run` has an unresolved target via run → cb (src/entry.mts:11)",
+          "message": "per-item callback argument to `run` has an unresolved target via run → cb (src/entry.mts:11); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await run(...([write, [noop]] as const)[index]);"
         },
@@ -92,7 +92,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "run",
           "line": 81,
-          "message": "per-item callback argument to `run` has an unresolved target via run → cb (src/entry.mts:11)",
+          "message": "per-item callback argument to `run` has an unresolved target via run → cb (src/entry.mts:11); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await run(...selected);"
         },
@@ -110,7 +110,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "runAt1",
           "line": 58,
-          "message": "per-item callback argument to `runAt1` has an unresolved target via runAt1 → cb (src/entry.mts:23)",
+          "message": "per-item callback argument to `runAt1` has an unresolved target via runAt1 → cb (src/entry.mts:23); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await runAt1(...unknownPair);"
         }
@@ -215,7 +215,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "domain": "advisories",
           "file": "src/suppressed.mts",
           "line": 16,
-          "reason": "per-item callback argument to `run` has an unresolved target via run → cb (src/suppressed.mts:8)",
+          "reason": "per-item callback argument to `run` has an unresolved target via run → cb (src/suppressed.mts:8); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceFile": "src/suppressed.mts",
           "sourceLine": "await run(...unknown);"

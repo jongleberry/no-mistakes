@@ -1,5 +1,6 @@
 //! Direct local field or paired `{ text, values }` extraction from one helper result.
 use super::{span, Syntax};
+use crate::fx::FxHashSet;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, CallExpression, Expression, VariableDeclarator};
 use oxc_span::GetSpan;
@@ -18,22 +19,30 @@ impl Syntax {
         let BindingPattern::ObjectPattern(object) = &declaration.id else {
             return;
         };
-        if object.rest.is_some() || object.properties.len() > 2 {
-            return;
-        }
         let Some(init) = &declaration.init else {
             return;
         };
         let Some(callee) = super::super::helper_heads::callee(init) else {
             return;
         };
-        if let [property] = object.properties.as_slice() {
-            let BindingPattern::BindingIdentifier(local) = &property.value else {
-                return;
-            };
+        if object.rest.is_some() {
+            return;
+        }
+        let mut keys = FxHashSet::default();
+        for property in &object.properties {
             if property.key.is_computed() {
                 return;
             }
+            if no_mistakes_ts_facts::ast::property_key_name(&property.key)
+                .is_some_and(|key| !keys.insert(key.to_string()))
+            {
+                return;
+            }
+        }
+        for property in &object.properties {
+            let BindingPattern::BindingIdentifier(local) = &property.value else {
+                continue;
+            };
             if let Some(key) = no_mistakes_ts_facts::ast::property_key_name(&property.key) {
                 self.contexts
                     .insert(span(local.span), self.current_function);
@@ -42,7 +51,6 @@ impl Syntax {
                     (key.to_string(), callee, span(init.span())),
                 );
             }
-            return;
         }
         let mut text = None;
         let mut values = None;

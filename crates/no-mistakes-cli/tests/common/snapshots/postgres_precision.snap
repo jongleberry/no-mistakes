@@ -155,7 +155,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries.ts",
           "line": 57,
-          "message": "src/queries.ts:57: unresolved relation `unrelated` for RETURNING * in SQL fragment",
+          "message": "src/queries.ts:57: unresolved relation `unrelated` for RETURNING * in SQL fragment; list explicit columns or make the relation and its output columns statically visible",
           "rule": "postgres-explicit-columns",
           "sourceLine": "unrelated.*`);",
           "target": "returning-star"

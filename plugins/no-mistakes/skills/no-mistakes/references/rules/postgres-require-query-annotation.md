@@ -587,6 +587,12 @@ template as its `text` property. A caller may also extract exactly
 `const { text, values } = helper(args)` and pass those bindings once to a
 configured executor. The text binding needs a fixed leading name; renamed,
 mutable, or parameter-derived text remains unresolved.
+A fresh trusted builder may instead be returned as one ordinary field beside
+metadata. Before the return or before the executor it may be chained or receive
+discarded trusted suffix appends. The caller may destructure that field beside
+other plain fields, including under a local rename. Reassignment, escapes,
+duplicate or spread record fields, duplicate key extraction, default or rest
+destructuring, and optional appends stay unresolved.
 An inline callback that forwards its parameter directly to a configured
 executor can also retain a fixed named head supplied through a direct imported
 source helper. The helper must prove every callback invocation's payload from

@@ -1,6 +1,6 @@
 use super::{
     ddl, rows, sequences, settings, statement_checks, statements, triggers, writes, BTreeMap,
-    BTreeSet, Mode, Output, SchemaCatalog, Site, Triggers, CHECKS,
+    BTreeSet, Mode, Output, SchemaCatalog, Site, CHECKS,
 };
 use no_mistakes_postgres_engine::{
     EmbeddedSqlFileFacts, EmbeddedSqlOptions, SqlStatementFileFacts,
@@ -12,8 +12,13 @@ pub fn evaluate<'a>(
     statements: &[SqlStatementFileFacts],
     sites: impl Iterator<Item = super::super::annotation::CallerSite<'a>>,
     options: &EmbeddedSqlOptions,
-    (triggers, catalog): (&Triggers<'_>, Option<&SchemaCatalog>),
+    context: super::ScanContext<'_>,
 ) {
+    let super::ScanContext {
+        triggers,
+        catalog,
+        documented,
+    } = context;
     let enabled = |check: &str| output.mode(check) != Mode::Ignore;
     if !CHECKS.iter().any(|check| enabled(check)) {
         return;
@@ -64,7 +69,7 @@ pub fn evaluate<'a>(
             statement_checks::annotations(output, &site, versions, callers.as_ref());
             continue;
         }
-        for version in versions {
+        for (variant_index, version) in versions.iter().enumerate() {
             let access = &version.lock_writes;
             statement_checks::emit(
                 output,
@@ -72,6 +77,8 @@ pub fn evaluate<'a>(
                 access,
                 catalog.zip(catalog_invalidations.as_ref()),
                 &unresolved,
+                documented,
+                variant_index,
             );
             statement_checks::annotations(output, &site, &[*version], callers.as_ref());
             for (lock, relation) in access.table_locks.iter().enumerate() {

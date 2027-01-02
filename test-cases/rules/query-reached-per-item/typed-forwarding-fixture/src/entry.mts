@@ -1,0 +1,57 @@
+import type { TransactionQuery } from './types.mts'
+
+async function typedLeaf(executor: TransactionQuery) {
+  for (const table of ['alpha', 'beta']) {
+    await executor(`UPDATE ${table} SET forwarded = true`)
+  }
+}
+
+async function forwardTyped(executor: TransactionQuery) {
+  await typedLeaf(executor)
+}
+
+export async function forwardedTyped(
+  ids: string[],
+  begin: () => Promise<TransactionQuery>,
+) {
+  const executor = await begin()
+  await forwardTyped(executor)
+}
+
+type UntypedQuery = (sql: string) => Promise<unknown>
+
+async function spellingLeaf(query: UntypedQuery) {
+  for (const table of ['alpha', 'beta']) {
+    await query(`UPDATE ${table} SET forwarded = true`)
+  }
+}
+
+async function forwardSpelling(query: UntypedQuery) {
+  await spellingLeaf(query)
+}
+
+export async function forwardedSpelling(
+  ids: string[],
+  begin: () => Promise<UntypedQuery>,
+) {
+  const query = await begin()
+  await forwardSpelling(query)
+}
+
+async function untypedLeaf(run: UntypedQuery) {
+  for (const table of ['alpha', 'beta']) {
+    await run(`UPDATE ${table} SET forwarded = true`)
+  }
+}
+
+async function forwardUntyped(run: UntypedQuery) {
+  await untypedLeaf(run)
+}
+
+export async function forwardedUntyped(
+  ids: string[],
+  begin: () => Promise<UntypedQuery>,
+) {
+  const run = await begin()
+  await forwardUntyped(run)
+}

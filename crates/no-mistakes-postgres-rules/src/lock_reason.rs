@@ -12,7 +12,7 @@ pub mod ratchet;
 mod scan;
 mod site_identity;
 mod typescript;
-pub use embedded::{is_unresolved_call, HandOffs};
+pub use embedded::{documented_row_lock_variants, is_unresolved_call, HandOffs};
 pub use gaps::statement_is_judged;
 pub use scan::check_native;
 pub use typescript::TypeScriptFile;

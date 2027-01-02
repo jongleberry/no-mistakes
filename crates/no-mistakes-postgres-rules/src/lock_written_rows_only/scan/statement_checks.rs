@@ -19,6 +19,8 @@ pub(super) fn emit(
     access: &LockWriteFacts,
     catalog: Option<(&SchemaCatalog, &CatalogInvalidations<'_>)>,
     unresolved: &BTreeSet<u32>,
+    documented: &super::DocumentedRowLocks,
+    variant_index: usize,
 ) {
     for check in &access.statement_checks {
         let (id, relation, message) = match check {
@@ -64,7 +66,10 @@ pub(super) fn emit(
             }
             StatementLockCheck::Guard => (GUARD_EXISTS, None, GUARD_MESSAGE),
         };
-        out.emit(site, id, relation, None, message);
+        if id != GUARD_EXISTS || !documented.contains(&(site.call.execution_range.0, variant_index))
+        {
+            out.emit(site, id, relation, None, message);
+        }
     }
 }
 

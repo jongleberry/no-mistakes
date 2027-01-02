@@ -30,7 +30,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "domain": "advisories",
           "file": "entry.mts",
           "line": 58,
-          "reason": "per-item callback argument to `load` has an unresolved target via load → assemble → readPages → execute (entry.mts:9)",
+          "reason": "per-item callback argument to `load` has an unresolved target via load → assemble → readPages → execute (entry.mts:9); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceFile": "entry.mts",
           "sourceLine": "return load(select());"

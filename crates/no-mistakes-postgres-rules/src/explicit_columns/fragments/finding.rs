@@ -60,8 +60,8 @@ impl FileScanner<'_> {
                         return;
                     }
                     let detail = match &star.qualifier {
-                        Some(q) => format!("unresolved relation `{q}` for {kind} in SQL fragment"),
-                        None => format!("unresolved relation for {kind} in SQL fragment"),
+                        Some(q) => format!("unresolved relation `{q}` for {kind} in SQL fragment; list explicit columns or make the relation and its output columns statically visible"),
+                        None => format!("unresolved relation for {kind} in SQL fragment; list explicit columns or make the relation and its output columns statically visible"),
                     };
                     self.emit_advisory(
                         origin,
@@ -122,7 +122,7 @@ impl FileScanner<'_> {
                 line,
                 &format!("placeholder:{kind}"),
                 returning,
-                format!("unresolved interpolated relation for {kind} in SQL fragment"),
+                format!("unresolved interpolated relation for {kind} in SQL fragment; use a closed union of table-name literals or list explicit columns"),
             );
             return;
         }
@@ -165,7 +165,7 @@ impl FileScanner<'_> {
                 line,
                 &format!("assumed-narrowing:{relation}"),
                 returning,
-                format!("{kind} on `{relation}` may be narrowed by SQL the analyzer cannot see in this builder"),
+                format!("{kind} on `{relation}` may be narrowed by SQL the analyzer cannot see in this builder; list explicit columns or make the consuming projection statically visible"),
             );
         }
     }

@@ -20,7 +20,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "batch.ts",
           "import": "repeat",
           "line": 24,
-          "message": "per-item callback argument to `repeat` has an unresolved target via repeat → next (batch.ts:5)",
+          "message": "per-item callback argument to `repeat` has an unresolved target via repeat → next (batch.ts:5); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "repeat(rows, writer());"
         },
@@ -38,7 +38,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "batch.ts",
           "import": "repeat",
           "line": 28,
-          "message": "per-item callback argument to `repeat` has an unresolved target via repeat → next (batch.ts:5)",
+          "message": "per-item callback argument to `repeat` has an unresolved target via repeat → next (batch.ts:5); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "repeat(rows, counter());"
         },
@@ -56,7 +56,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "batch.ts",
           "import": "repeat",
           "line": 39,
-          "message": "per-item callback argument to `repeat` has an unresolved target via repeat → next (batch.ts:5)",
+          "message": "per-item callback argument to `repeat` has an unresolved target via repeat → next (batch.ts:5); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "export const runChanged = (rows: number[]) => repeat(rows, replaced());"
         },
@@ -74,7 +74,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "batch.ts",
           "import": "repeat",
           "line": 49,
-          "message": "per-item callback argument to `repeat` has an unresolved target via repeat → next (batch.ts:5)",
+          "message": "per-item callback argument to `repeat` has an unresolved target via repeat → next (batch.ts:5); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "export const runEarly = (rows: number[]) => repeat(rows, early());"
         },
@@ -92,7 +92,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "batch.ts",
           "import": "repeat",
           "line": 58,
-          "message": "per-item callback argument to `repeat` has an unresolved target via repeat → next (batch.ts:5)",
+          "message": "per-item callback argument to `repeat` has an unresolved target via repeat → next (batch.ts:5); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "export const runRead = (rows: number[]) => repeat(rows, readValue());"
         },

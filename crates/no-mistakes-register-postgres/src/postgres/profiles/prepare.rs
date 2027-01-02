@@ -97,7 +97,8 @@ pub fn prepare_rule_sql_facts(
         postgres_body_bounds: rule_ids.contains(&"postgres-bounded-statements")
             && super::plan::body_bounds_requested(config),
         postgres_lock_inventory: rule_ids.contains(&"postgres-lock-inventory")
-            || rule_ids.contains(&"postgres-lock-reason"),
+            || rule_ids.contains(&"postgres-lock-reason")
+            || super::plan::guard_locks_requested(config),
         postgres_json_writes: rule_ids.contains(&"postgres-json-relation-ids")
             && config
                 .rule_applications("postgres-json-relation-ids")

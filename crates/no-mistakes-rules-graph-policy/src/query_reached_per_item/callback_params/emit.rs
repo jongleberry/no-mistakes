@@ -8,6 +8,7 @@ use crate::call_site_allow as allow_rules;
 use no_mistakes_core::codebase::analysis_session::AnalysisSession;
 use no_mistakes_core::codebase::rules::allow_audit::AllowAudit;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::finding::{FindingCause, RuleFinding};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -66,7 +67,12 @@ pub(in super::super) fn emit_findings(
             path.insert(0, site.source_callee.to_string());
             let mut location = None;
             if let Some(id) = route.origin {
-                let (file, line, _, callee) = ctx.invocation(id);
+                let (file, line, offset, callee) = ctx.invocation(id);
+                if candidate.callee_parameter
+                    && ctx.reported_offsets.contains(&(file.to_path_buf(), offset))
+                {
+                    continue;
+                }
                 let source = relative_slash_path(ctx.root, file);
                 path.push(format!("{callee} ({source}:{line})"));
                 // The inner directive cannot justify an outer loop over the helper.
@@ -106,11 +112,12 @@ pub(in super::super) fn emit_findings(
                         .message
                         .push_str(&format!(" via {}", path.join(" → ")));
                 }
-                finding.message =
-                    no_mistakes_rule_kernel::config::rules::entry_message::with_message(
-                        ctx.rule_message,
-                        finding.message,
-                    );
+                finding.message.push_str(if candidate.uncertain && !route.repeated {
+                    "; pass the callback explicitly or make the initializer target statically visible"
+                } else {
+                    "; pass a statically visible function or call the query helper directly in the loop"
+                });
+                finding.message = with_message(ctx.rule_message, finding.message);
                 Pending::new(site.offset, finding)
             };
             item.invocation = route.origin.map(|id| ctx.invocation(id).2);
@@ -120,41 +127,7 @@ pub(in super::super) fn emit_findings(
     }
 }
 
-fn unresolved_finding(
-    site: &no_mistakes_core::codebase::dependencies::graph::ResolvedCallSite,
-    file: String,
-    uncertain_default: bool,
-) -> RuleFinding {
-    let line = site.line as usize;
-    let callee = &site.source_callee;
-    let (detail, message) = if uncertain_default {
-        (
-            "bound arguments may omit the value or supply undefined",
-            format!("per-item callback argument to `{callee}` may run in a default initializer"),
-        )
-    } else {
-        (
-            "a possible callback target could not be resolved",
-            format!("per-item callback argument to `{callee}` has an unresolved target"),
-        )
-    };
-    RuleFinding {
-        rule: super::super::RULE_ID.to_string(),
-        causes: vec![FindingCause {
-            kind: "unresolved-dispatch",
-            file: file.clone(),
-            line: Some(line),
-            callee: Some(callee.to_string()),
-            detail: detail.to_string(),
-        }],
-        uncovered_lines: Vec::new(),
-        file,
-        line,
-        message,
-        import: Some(callee.to_string()),
-        target: None,
-    }
-}
+include!("emit/unresolved.rs");
 
 impl EmitContext<'_> {
     /// File, line, offset and callee of a call that runs a parameter. The table

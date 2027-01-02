@@ -1,8 +1,16 @@
 use super::{Mode, CHECKS};
 pub use file::evaluate;
+
+pub type DocumentedRowLocks = BTreeSet<(u32, usize)>;
 use no_mistakes_postgres_engine::{EmbeddedSqlCall, SchemaCatalog};
 use std::collections::{BTreeMap, BTreeSet};
 pub use triggers::Triggers;
+
+pub struct ScanContext<'a> {
+    pub triggers: &'a Triggers<'a>,
+    pub catalog: Option<&'a SchemaCatalog>,
+    pub documented: &'a DocumentedRowLocks,
+}
 mod ddl;
 mod file;
 

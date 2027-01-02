@@ -59,5 +59,12 @@ fn destructured_builder_field_preserves_only_unambiguous_heads() {
                 .unwrap_or(Unproven)
         })
         .collect::<Vec<_>>();
-    assert_eq!(proofs, [Literal, Missing, Unproven, Unproven]);
+    assert_eq!(
+        proofs,
+        [
+            Literal, Literal, Literal, Literal, Literal, Literal, Literal, Unproven, Literal,
+            Unproven, Unproven, Unproven, Unproven, Unproven, Unproven, Unproven, Missing,
+            Unproven, Unproven, Literal,
+        ]
+    );
 }

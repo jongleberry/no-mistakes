@@ -99,6 +99,7 @@ impl<'a> Receivers<'_, 'a> {
                 found.push(CallbackArgCandidate {
                     site,
                     known,
+                    callee_parameter: false,
                     incomplete: ArgOutcome::default(),
                     routes: BTreeMap::from([(route, climb.path.clone())]),
                     repeated: self.params.repetition.repeated(site),

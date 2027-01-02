@@ -21,6 +21,14 @@ collection in one round trip. Mapping a single-item helper across that same
 collection still makes a separate request for each item, even if the caller
 awaits all the promises together.
 
+A helper can forward an executor selected by the effect configuration. The
+rule carries typed, returned, or configured-target leaf evidence through exact
+parameter forwarding, including when the caller's executor value is a factory
+result that cannot itself be resolved. A transaction-function spelling proves
+the helper body but not the caller's opaque value, so it does not forward.
+Executor evidence for one configured effect family does not seed a different
+family; overlapping selectors still belong to both.
+
 For Python, a loop that appends `str(item)` to a local list stays clean.
 An imported database call such as `from db import query` followed by
 `query(item)` reaches the configured `db.query` target. In Go, a helper

@@ -54,9 +54,12 @@ spelling alone.
 
 An ordinary template produces a fresh key if any interpolation always
 contributes a fresh value, even when another interpolation can reuse a
-stored value. A tag can discard its inputs, so a tagged template with a
-fresh substitution goes through `unanalyzable`. Optional property reads
-such as `ids?.key` follow the same analysis as `ids.key`. Reading a key
+stored value. A tagged template whose tag is a configured producer or a
+resolved helper returning a fresh key produces a fresh key; an unresolved tag
+can discard its inputs, so a tagged template with a fresh substitution goes
+through `unanalyzable`. Optional property reads such as `ids?.key` and
+`ids?.key!` follow the same analysis as `ids.key`, while optional calls
+(including `fn?.()!`) keep their unknown alternative. Reading a key
 from an object rest binding also goes through `unanalyzable` when the
 remaining properties may carry a fresh value.
 

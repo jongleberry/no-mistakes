@@ -1,7 +1,7 @@
-use super::super::facts::{ExprFact, FnId};
+use super::super::facts::{ExprFact, FnId, Target};
 use super::body::ExtractCtx;
 use super::callee::{resolve_target, static_member_name, unwrap_expr};
-use oxc_ast::ast::{Argument, CallExpression, Expression};
+use oxc_ast::ast::{Argument, CallExpression, Expression, TaggedTemplateExpression};
 
 const STRING_TRANSFORMS: &[&str] = &[
     "replace",
@@ -65,15 +65,7 @@ impl ExtractCtx<'_, '_> {
                 return ExprFact::Derived(args);
             }
         }
-        let target = match unwrap_expr(&call.callee) {
-            Expression::ArrowFunctionExpression(arrow) => Some(
-                super::super::facts::Target::Immediate(self.extract_arrow(fn_id, arrow, None)),
-            ),
-            Expression::FunctionExpression(func) => Some(super::super::facts::Target::Immediate(
-                self.extract_fn_expr(fn_id, func, None),
-            )),
-            other => resolve_target(other, self.facts, self.scoping, self.local_aliases),
-        };
+        let target = self.call_target(fn_id, &call.callee);
         let mut args = Vec::new();
         let mut spread = None;
         for arg in &call.arguments {
@@ -95,6 +87,44 @@ impl ExtractCtx<'_, '_> {
             args,
             spread,
             line: call.span.start as usize,
+        }
+    }
+
+    fn call_target(&mut self, fn_id: FnId, callee: &Expression<'_>) -> Option<Target> {
+        match unwrap_expr(callee) {
+            Expression::ArrowFunctionExpression(arrow) => {
+                Some(Target::Immediate(self.extract_arrow(fn_id, arrow, None)))
+            }
+            Expression::FunctionExpression(func) => {
+                Some(Target::Immediate(self.extract_fn_expr(fn_id, func, None)))
+            }
+            other => resolve_target(other, self.facts, self.scoping, self.local_aliases),
+        }
+    }
+
+    pub(super) fn tagged_template_fact(
+        &mut self,
+        fn_id: FnId,
+        tagged: &TaggedTemplateExpression<'_>,
+    ) -> ExprFact {
+        let mut args = Vec::with_capacity(tagged.quasi.expressions.len() + 1);
+        args.push(ExprFact::Defined);
+        args.extend(
+            tagged
+                .quasi
+                .expressions
+                .iter()
+                .map(|part| self.expr_fact(fn_id, part)),
+        );
+        let Some(target) = self.call_target(fn_id, &tagged.tag) else {
+            args.push(self.expr_fact(fn_id, &tagged.tag));
+            return ExprFact::Opaque(args);
+        };
+        ExprFact::Call {
+            callee: target,
+            args,
+            spread: None,
+            line: tagged.span.start as usize,
         }
     }
 }

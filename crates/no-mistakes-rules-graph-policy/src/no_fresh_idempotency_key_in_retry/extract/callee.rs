@@ -84,6 +84,9 @@ pub(super) fn peel_member_chain<'a>(
             Expression::ChainExpression(chain) => {
                 expr = match &chain.expression {
                     oxc_ast::ast::ChainElement::CallExpression(_) => return None,
+                    oxc_ast::ast::ChainElement::TSNonNullExpression(non_null) => {
+                        &non_null.expression
+                    }
                     other => {
                         let member = other.as_member_expression()?;
                         parts.push(static_member_name(member)?);

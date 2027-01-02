@@ -32,14 +32,9 @@ impl ExtractCtx<'_, '_> {
                 self.member_expr_fact(expr, &member.object, member.property.name.as_str())
             }
             Expression::ComputedMemberExpression(comp) => self.computed_value(fn_id, expr, comp),
-            Expression::TaggedTemplateExpression(tagged) => ExprFact::Opaque(
-                tagged
-                    .quasi
-                    .expressions
-                    .iter()
-                    .map(|part| self.expr_fact(fn_id, part))
-                    .collect(),
-            ),
+            Expression::TaggedTemplateExpression(tagged) => {
+                self.tagged_template_fact(fn_id, tagged)
+            }
             Expression::TemplateLiteral(tpl) => {
                 let items = tpl
                     .expressions
@@ -95,6 +90,13 @@ impl ExtractCtx<'_, '_> {
             ChainElement::ComputedMemberExpression(comp) => self.computed_value(fn_id, expr, comp),
             ChainElement::CallExpression(call) => {
                 ExprFact::Conditional(vec![ExprFact::Unknown, self.call_expr_fact(fn_id, call)])
+            }
+            ChainElement::TSNonNullExpression(non_null) => {
+                if let Expression::CallExpression(call) = unwrap_expr(&non_null.expression) {
+                    ExprFact::Conditional(vec![ExprFact::Unknown, self.call_expr_fact(fn_id, call)])
+                } else {
+                    self.expr_fact(fn_id, &non_null.expression)
+                }
             }
             _ => ExprFact::Unknown,
         }

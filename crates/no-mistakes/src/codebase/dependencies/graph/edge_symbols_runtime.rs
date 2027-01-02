@@ -71,8 +71,6 @@ fn symbol_http_targets(
     calls: &[FunctionCall],
     route_defs: &[RouteDef],
 ) -> Vec<PathBuf> {
-    use crate::codebase::lang_frontends::call_method_matches_route;
-
     let mut targets = Vec::new();
     for call in calls {
         if !is_http_callee(&call.callee) {
@@ -81,22 +79,11 @@ fn symbol_http_targets(
         let Some(static_arg) = call.static_arg.as_deref() else {
             continue;
         };
-        let call_method = dotted_callee_parts(&call.callee)
-            .map(|(_, method)| method.to_ascii_uppercase());
-        let (explicit_head, matched) =
-            route_def_matches_call(route_defs, static_arg, call_method.as_deref(), false);
-        for idx in matched {
-            let def = &route_defs[idx];
-            if def.file != path
-                && call_method_matches_route(
-                    call_method.as_deref(),
-                    &def.method,
-                    def.implicit_head,
-                    explicit_head,
-                )
-            {
-                targets.push(def.file.clone());
-            }
+        let call_method =
+            dotted_callee_parts(&call.callee).map(|(_, method)| method.to_ascii_uppercase());
+        for def in matching_http_routes(path, static_arg, call_method.as_deref(), false, route_defs)
+        {
+            targets.push(def.file.clone());
         }
     }
     targets.sort();

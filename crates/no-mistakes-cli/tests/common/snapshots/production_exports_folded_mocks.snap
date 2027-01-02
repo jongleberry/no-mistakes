@@ -9,7 +9,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "other/factory.mts",
           "line": 3,
-          "message": "cannot analyze production export importers: symbol consumers of `selected` include an unknown import selector: other/factory.mts:3 `../src/factory.mjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: symbol consumers of `selected` include an unknown import selector: other/factory.mts:3 `../src/factory.mjs` (dynamic or require selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "vi.doMock(import(target), (actual) => actual());",
           "target": "unanalyzable"
@@ -17,7 +17,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "other/runtime.mts",
           "line": 3,
-          "message": "cannot analyze production export importers: symbol consumers of `selected` include an unknown import selector: other/runtime.mts:3 `../src/runtime.mjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: symbol consumers of `selected` include an unknown import selector: other/runtime.mts:3 `../src/runtime.mjs` (dynamic or require selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "vi.doMock(import(target), () => ({ selected: 0 })); console.log(await import(target));",
           "target": "unanalyzable"
@@ -101,7 +101,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "other/factory.mts",
           "line": 3,
-          "message": "cannot analyze production export importers: symbol consumers of `selected` include an unknown import selector: other/factory.mts:3 `../src/factory.mjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: symbol consumers of `selected` include an unknown import selector: other/factory.mts:3 `../src/factory.mjs` (dynamic or require selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "vi.doMock(import(target), (actual) => actual());",
           "target": "unanalyzable"
@@ -109,7 +109,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "other/runtime.mts",
           "line": 3,
-          "message": "cannot analyze production export importers: symbol consumers of `selected` include an unknown import selector: other/runtime.mts:3 `../src/runtime.mjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: symbol consumers of `selected` include an unknown import selector: other/runtime.mts:3 `../src/runtime.mjs` (dynamic or require selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "vi.doMock(import(target), () => ({ selected: 0 })); console.log(await import(target));",
           "target": "unanalyzable"

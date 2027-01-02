@@ -15,6 +15,8 @@ use crate::{
 };
 use anyhow::Context;
 use no_mistakes_core::integration_tests::test_config::vitest::setup_resolution::SetupPathDemand;
+mod named_specs;
+
 impl PreparedTestPlanInputs {
     pub fn prepare(args: &PlanArgs) -> Result<Self> {
         no_mistakes_core::perf_trace::trace("tests_plan.inventory", || {
@@ -144,7 +146,7 @@ impl PreparedTestPlanInputs {
         let diffs = deps.lockfile_analysis.diff_by_lockfile.iter();
         prepared_graph_config.enable_lock_imports(diffs.map(|(path, _)| path.as_path()));
         deps.sources.report_python_import_gaps();
-        Ok(PreparedTestPlanRequest {
+        let mut request = PreparedTestPlanRequest {
             output: Default::default(),
             args: self.args,
             root: self.root,
@@ -185,6 +187,8 @@ impl PreparedTestPlanInputs {
             graph_builds: AtomicUsize::new(0),
             sql_inputs: Default::default(),
             framework_discoveries: AtomicUsize::new(0),
-        })
+        };
+        request.prepare_named_specs()?;
+        Ok(request)
     }
 }

@@ -190,7 +190,6 @@ fn route_head_plan_keeps_explicit_handlers_and_get_alternatives() {
             assert_eq!(selected, [format!("src/{scenario}.test.ts")], "{changed}");
         }
     }
-    // Without sibling narrowing, the suffixed HEAD handler stays reachable.
     assert_eq!(planned_in(root, "api/hidden.ts"), ["src/other.test.ts"]);
 }
 
@@ -222,8 +221,12 @@ fn route_affix_navigation_stays_narrow_while_requests_stay_wide() {
         ["src/guide-card.test.ts"]
     );
     assert_eq!(
-        planned_in(root, "web/app/user/[id]/page.tsx"),
+        planned_in(root.clone(), "web/app/user/[id]/page.tsx"),
         ["src/user-link.test.ts", "src/user-nav-item.test.ts"]
+    );
+    assert_eq!(
+        planned_in(root, "web/app/docs/[...slug]/page.tsx"),
+        ["src/docs-link.test.ts"]
     );
 
     let fr_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))

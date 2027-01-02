@@ -15,9 +15,10 @@ pub(super) enum Fixture {
 }
 
 impl Fixture {
-    pub(super) fn resolve(self, target: &super::PlaywrightRequestTarget, base: &urls::BaseUrlInfo<'_>) -> urls::TargetResolution {
+    pub(super) fn resolve(self, target: &super::PlaywrightRequestTarget, base: &urls::BaseUrlInfo<'_>, is_custom: bool) -> urls::TargetResolution {
         match self {
             Self::Verified => urls::resolve_target(target, base),
+            Self::Unresolved if is_custom => urls::TargetResolution::Silent,
             Self::Unresolved => urls::TargetResolution::Warn,
             Self::Other => urls::TargetResolution::Silent,
         }
@@ -180,7 +181,7 @@ pub(crate) fn resolved_playwright_route_refs(
                 .entry((source.clone(), imported.clone(), call.custom_fixture.clone()))
                 .or_insert_with(|| verify_fixture(path, source, imported, call.custom_fixture.as_ref(), facts, resolver)),
         };
-        match fixture.resolve(&call.target, &base) {
+        match fixture.resolve(&call.target, &base, call.custom_fixture.is_some()) {
             urls::TargetResolution::Refs { patterns, warn } => {
                 if warn {
                     warnings.push((call.line, base.failure.clone()));

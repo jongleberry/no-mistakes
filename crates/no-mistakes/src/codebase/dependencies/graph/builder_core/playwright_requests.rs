@@ -116,7 +116,7 @@ pub(super) fn project(
                         detail,
                     );
                 };
-                match fixture.resolve(&call.target, &base) {
+                match fixture.resolve(&call.target, &base, call.custom_fixture.is_some()) {
                     urls::TargetResolution::Refs { patterns, warn } => {
                         if warn {
                             warn_once(base.failure.clone());

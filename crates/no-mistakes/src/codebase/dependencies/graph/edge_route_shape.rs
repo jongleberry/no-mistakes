@@ -1,4 +1,4 @@
-fn route_shape(pattern: &str) -> String {
+pub(crate) fn route_shape(pattern: &str) -> String {
     pattern
         .split('/')
         .map(|seg| {

@@ -53,9 +53,11 @@ fn client_call_relationships(
         }
         for (reference, method, kind) in references {
             let has_certain_page = kind == RouteRefKind::Navigation && page_patterns.iter().any(|page| matcher::match_certainty(&reference, page) == Some(MatchCertainty::Certain));
-            let explicit_head = method.as_deref().is_some_and(|m| m.eq_ignore_ascii_case("HEAD"))
-                && patterns.iter().any(|(_, rm, pattern, _)| rm.eq_ignore_ascii_case("HEAD") && matcher::matches(&reference, pattern));
+            let head_shapes: Vec<String> = if method.as_deref().is_some_and(|m| m.eq_ignore_ascii_case("HEAD")) {
+                patterns.iter().filter(|(_, rm, pattern, _)| rm.eq_ignore_ascii_case("HEAD") && matcher::matches(&reference, pattern)).map(|(_, _, pattern, _)| crate::codebase::dependencies::graph::route_shape(pattern)).collect()
+            } else { Vec::new() };
             relationships.extend(patterns.iter().filter_map(|(route, route_method, pattern, implicit_head)| {
+                let explicit_head = head_shapes.contains(&crate::codebase::dependencies::graph::route_shape(pattern));
                 if !call_method_matches_route(method.as_deref(), route_method, *implicit_head, explicit_head) {
                     return None;
                 }
@@ -73,7 +75,7 @@ fn client_call_relationships(
     relationships
 }
 
-fn stored_client_call_relationships(
+pub(super) fn stored_client_call_relationships(
     facts: &FileFactsMap,
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
     routes: &[ServerRoute],
@@ -121,14 +123,25 @@ fn stored_client_call_relationships(
     }
     for (path, calls) in native_calls {
         for call in calls {
-            let explicit_head = call.method.eq_ignore_ascii_case("HEAD")
-                && patterns.iter().any(|(_, method, pattern, _)| {
-                    method.eq_ignore_ascii_case("HEAD") && matcher::matches(&call.path, pattern)
-                });
+            let head_shapes: Vec<String> = if call.method.eq_ignore_ascii_case("HEAD") {
+                patterns
+                    .iter()
+                    .filter(|(_, method, pattern, _)| {
+                        method.eq_ignore_ascii_case("HEAD") && matcher::matches(&call.path, pattern)
+                    })
+                    .map(|(_, _, pattern, _)| {
+                        crate::codebase::dependencies::graph::route_shape(pattern)
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            };
             relationships.extend(
                 patterns
                     .iter()
                     .filter_map(|(route, method, pattern, implicit_head)| {
+                        let explicit_head = head_shapes
+                            .contains(&crate::codebase::dependencies::graph::route_shape(pattern));
                         if !call_method_matches_route(
                             Some(&call.method),
                             method,

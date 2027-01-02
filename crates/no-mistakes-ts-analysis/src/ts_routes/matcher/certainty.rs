@@ -57,8 +57,8 @@ pub fn match_certainty(reference: &str, defined_pattern: &str) -> Option<MatchCe
     })
 }
 
-/// Returns `true` when a navigation reference should drop a non-page route
-/// match because a configured page already matches the path with certainty.
+/// Returns `true` when a navigation reference should drop an uncertain non-page
+/// route match because a configured page already matches the path with certainty.
 pub fn navigation_suppressed_by_certain_page(
     kind: crate::ts_routes::refs::RouteRefKind,
     has_certain_page: bool,

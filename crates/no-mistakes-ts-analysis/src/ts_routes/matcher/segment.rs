@@ -58,7 +58,7 @@ pub(super) fn outer_affixes<'a>(parts: &[SegmentPiece<'a>]) -> (&'a str, &'a str
     (pre, suf)
 }
 
-pub(super) fn has_affix_or_converter(defined: &str) -> bool {
+pub fn has_affix_or_converter(defined: &str) -> bool {
     if let Some((prefix, capture)) = defined.split_once('<') {
         if let Some((parameter, suffix)) = capture.split_once('>') {
             let kind = parameter.split_once(':').map_or("str", |(kind, _)| kind);

@@ -95,7 +95,7 @@ fn collect_router_bindings_from_var_decl<'a>(
     bindings: &mut RouterBindings<'a>,
 ) {
     for decl in &var_decl.declarations {
-        remove_shadowed_binding(&decl.id, bindings);
+        remove_shadowed_var_decl(decl, bindings);
         if let Some(init) = decl.init.as_ref() {
             if is_use_router_call(init) {
                 add_router_binding_pattern(&decl.id, bindings);

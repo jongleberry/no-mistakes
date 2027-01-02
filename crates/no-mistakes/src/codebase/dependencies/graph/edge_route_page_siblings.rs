@@ -6,15 +6,29 @@ fn add_page_siblings(
     files: &[PathBuf],
     facts: Option<&dyn TsFactLookup>,
 ) {
-    use crate::codebase::ts_routes::matcher::dynamic_route_variant;
+    use crate::codebase::ts_routes::matcher::{
+        has_affix_or_converter, is_dynamic_definition_segment, match_certainty, MatchCertainty,
+    };
 
-    let stems: rustc_hash::FxHashSet<_> = defs
+    let probes: rustc_hash::FxHashSet<String> = defs
         .iter()
-        .filter_map(|def| dynamic_route_variant(&def.pattern))
-        .filter(|(_, suffix)| !suffix.is_empty())
-        .map(|(stem, _)| stem.to_owned())
+        .filter(|def| !def.is_page)
+        .filter(|def| def.pattern.split('/').any(has_affix_or_converter))
+        .map(|def| {
+            def.pattern
+                .split('/')
+                .map(|seg| {
+                    if is_dynamic_definition_segment(seg) {
+                        "*"
+                    } else {
+                        seg
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join("/")
+        })
         .collect();
-    if stems.is_empty() {
+    if probes.is_empty() {
         return;
     }
     for (file, pattern) in
@@ -23,8 +37,9 @@ fn add_page_siblings(
             file.parse_error.is_none().then(|| file.next_mount.clone())
         })
     {
-        if dynamic_route_variant(&pattern)
-            .is_some_and(|(stem, suffix)| suffix.is_empty() && stems.contains(stem))
+        if probes
+            .iter()
+            .any(|probe| match_certainty(probe, &pattern) == Some(MatchCertainty::Certain))
         {
             defs.push(RouteDef::page(file, pattern));
         }

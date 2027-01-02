@@ -184,6 +184,9 @@ impl RouteRefVisitor<'_, '_> {
                 }
             }
         }
+        let consume = client.custom_fixture.is_none()
+            && !(matches!(origin, PlaywrightTestOrigin::Imported { .. })
+                && client.base == ContextBase::Project);
         self.playwright.requests.push(PlaywrightRequestCall {
             file: self.file.to_string(),
             line,
@@ -192,6 +195,6 @@ impl RouteRefVisitor<'_, '_> {
             origin,
             custom_fixture: client.custom_fixture,
         });
-        true
+        consume
     }
 }

@@ -51,6 +51,21 @@ class AssignedWrappedLoader {
   }
 }
 
+class AssignedWrappedAliasLoader {
+  load: () => unknown;
+  constructor(_id: unknown, fn: () => unknown) {
+    const saved = fn;
+    this.load = wrap(saved);
+  }
+}
+
+class AssignedJsxLoader {
+  view: () => unknown;
+  constructor(_id: unknown, Child: () => unknown) {
+    this.view = () => <Child />;
+  }
+}
+
 class AssignedExtraParamLoader {
   load: () => unknown;
   constructor(_id: unknown, fn: () => unknown, _note?: unknown) {
@@ -69,6 +84,10 @@ const assignedDefaultBefore = new AssignedDefaultLoader(...spreadPair);
 const assignedDefaultAfterSafe = new AssignedDefaultLoader(0, undefined, ...extra);
 const assignedClosureBefore = new AssignedClosureLoader(...spreadPair, empty);
 const assignedWrappedBefore = new AssignedWrappedLoader(...spreadPair, empty);
+const assignedWrappedAliasBefore = new AssignedWrappedAliasLoader(...spreadPair, empty);
+const assignedWrappedAliasAfterSafe = new AssignedWrappedAliasLoader(0, empty, ...extra);
+const assignedJsxBefore = new AssignedJsxLoader(...spreadPair, empty);
+const assignedJsxAfterSafe = new AssignedJsxLoader(0, empty, ...extra);
 const assignedAfterFetch = new AssignedLoader(0, loadOrders, ...extra);
 const assignedAfterSafe = new AssignedLoader(0, empty, ...extra);
 const assignedExtraParamAfterSafe = new AssignedExtraParamLoader(0, empty, ...extra);
@@ -115,6 +134,26 @@ export function AssignedClosureSpreadBefore() {
 
 export function AssignedWrappedSpreadBefore() {
   return assignedWrappedBefore.load();
+}
+
+export function AssignedWrappedAliasSpreadBefore() {
+  return assignedWrappedAliasBefore.load();
+}
+
+export function AssignedWrappedAliasSpreadAfterSafe() {
+  return assignedWrappedAliasAfterSafe.load();
+}
+
+export function AssignedJsxSpreadBefore() {
+  return assignedJsxBefore.view();
+}
+
+export function AssignedJsxSpreadAfterSafe() {
+  return assignedJsxAfterSafe.view();
+}
+
+export function AssignedJsxSpreadBeforeDeferred() {
+  return <button onClick={() => assignedJsxBefore.view()}>Go</button>;
 }
 
 export function AssignedSpreadAfterFetch() {

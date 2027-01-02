@@ -105,7 +105,17 @@ impl Timing<'_> {
         owner: Span,
         args: &mut Arguments,
     ) -> BoundArg {
-        if let Some(span) = self.resolve(expr, owner, args) {
+        self.argument_value_at(expr, owner, args, 0)
+    }
+
+    pub(super) fn argument_value_at(
+        &self,
+        expr: &Expression<'_>,
+        owner: Span,
+        args: &mut Arguments,
+        depth: usize,
+    ) -> BoundArg {
+        if let Some(span) = self.value(expr, owner, args, depth) {
             return BoundArg::Known(span);
         }
         if self.spread_or_missing(expr, owner, args) == BoundArg::Spread {

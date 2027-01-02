@@ -140,9 +140,7 @@ impl Timing<'_> {
                     .iter()
                     .map(|a| {
                         a.as_expression().map_or(BoundArg::Missing, |e| {
-                            self.value(e, owner, args, depth + 1)
-                                .map(BoundArg::Known)
-                                .unwrap_or_else(|| self.spread_or_missing(e, owner, args))
+                            self.argument_value_at(e, owner, args, depth + 1)
                         })
                     })
                     .collect();

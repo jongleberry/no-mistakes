@@ -1,7 +1,7 @@
 //! Follow values at their use sites. A failed lookup can still have local
 //! candidates, such as the different return values of a factory.
 use super::{
-    choices::{Choice, Step},
+    choices::{BoundArg, Choice, Step},
     resolve::Arguments,
     Timing, When,
 };
@@ -84,9 +84,13 @@ impl Timing<'_> {
         };
         let mut captured = args.clone();
         let Some(mut span) = self.lookup(&name, tag.span, owner, &mut captured, 0) else {
-            if let Some(binding) = self.binding(&name, tag.span, owner, args) {
-                let path = suffix.as_deref().into_iter().map(Some).collect();
-                self.lost_binding(binding, owner, args, path, when.min(When::Unknown), pending);
+            match self.binding_arg(&name, tag.span, owner, args) {
+                BoundArg::Known(binding) => {
+                    let path = suffix.as_deref().into_iter().map(Some).collect();
+                    self.lost_binding(binding, owner, args, path, when.min(When::Unknown), pending);
+                }
+                BoundArg::Spread if when != When::Deferred => pending.incomplete = true,
+                BoundArg::Spread | BoundArg::Missing => {}
             }
             return;
         };

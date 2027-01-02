@@ -131,7 +131,7 @@ fn apply_accessor(
             options.clear_test_root();
             options.discovery_dir = Some(Err(()));
             options.conditions.unknown = true;
-            options.test_aliases = VitestAliases::unknown_silent();
+            options.test_aliases = unknown_alias("test.alias");
             options.concurrent = Some(true);
             options.nested_test_scope = true;
             deadlines::obscure(

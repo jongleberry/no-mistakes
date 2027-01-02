@@ -79,25 +79,10 @@ If the planner cannot resolve a package's typecheck settings, it reports
 fail the plan even for an unrelated change. This applies to inferred and
 explicitly listed package configs.
 
-Vitest `resolve.alias` and `test.alias` accept plain objects, arrays of
-`{ find, replacement }` entries with fixed string keys, `const` or imported
-alias maps, arrays, and spreads, `Object.entries(map).map(([find, replacement])
-=> ({ find, replacement }))` over a readable map, and static string,
-`path.resolve` (with a config-relative base path, or `process.cwd()` when the
-Vitest command runs from the repository root), or `fileURLToPath(new URL(...))`
-replacements (where percent-encoded URL targets may still be rejected), including
-trailing-slash prefixes. Regular expression `find` patterns, `customResolver`
-entries, environment-derived values, `process.cwd()` replacements whose project
-run directory is different or unknown, function calls, non-identity `.map(...)`,
-and mutated spreads cannot be read statically: the plan emits one
-`test-config-fallback` warning per config file and field with the first
-unreadable entry's line, the count of unreadable entries, and rewrite guidance.
-For changed non-test modules that are not already reached normally, the planner
-falls back to the owning project's tests when the owner is known (or all
-discovered Vitest tests when the owner is unknown), bounded by any remaining
-global limit, while keeping narrow plans for normally-reached files and leaving
-unrelated known-owner projects unchanged. Strict mode
-(`--unresolved-config error`) fails on these warnings.
+Vitest aliases connect tests to the files the runner actually loads. When
+part of an alias table is unreadable, the plan warns and widens selection
+for changes it cannot otherwise trace. Readable entries still select their
+own tests, so an unrelated project need not run.
 
 A Vitest project that calls Storybook’s `storybookTest` plugin runs the
 stories listed by its Storybook main file within the configured `test.dir`.

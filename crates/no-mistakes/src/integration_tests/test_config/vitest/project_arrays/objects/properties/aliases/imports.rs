@@ -9,7 +9,7 @@ use crate::integration_tests::test_config::vitest::project_arrays::objects::patt
 };
 use crate::integration_tests::test_config::vitest::project_arrays::objects::setup_imports::exported_setup_expression;
 use crate::integration_tests::test_config::vitest::project_arrays::{
-    root_spreads, top_level_function_bodies,
+    config_module, root_spreads, top_level_function_bodies,
 };
 use oxc_ast::ast::Program;
 use oxc_span::GetSpan;
@@ -114,6 +114,7 @@ fn read_exported(
             return true;
         }
         let (mut child_sources, mut child_seen) = (Vec::new(), BTreeSet::new());
+        let prior_unread = state.unread.len();
         let mut child_state = ReadState {
             field: state.field,
             sources: &mut child_sources,
@@ -122,6 +123,16 @@ fn read_exported(
             unread: state.unread,
         };
         read_value(expression, kind, &mut ctx, &mut child_state);
+        // A reassigned binding may already have reported the same unreadable export.
+        if state.unread.len() == prior_unread && !child_sources.is_empty() {
+            let changed = config_module::changed_names(program, &ctx);
+            if child_sources
+                .iter()
+                .any(|source| !source.names.is_disjoint(&changed))
+            {
+                push_unread(state.unread, &ctx, expression.span().start, state.field);
+            }
+        }
         return true;
     }
     if let Some(reexport) = root_spreads::sourced_reexport(program, exported)

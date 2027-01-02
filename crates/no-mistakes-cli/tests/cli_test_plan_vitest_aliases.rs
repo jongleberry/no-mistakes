@@ -428,3 +428,28 @@ fn member_namespace_require_barrel_and_function_entry_forms_work() {
         );
     }
 }
+
+#[test]
+fn imported_map_writes_warn_for_spreads_and_entries() {
+    for mutation in ["assign", "delete", "write"] {
+        for (kind, line) in [("spread", 3), ("entries", 4)] {
+            let report = plan(&format!("{mutation}-{kind}"), &["mocks/card-stub.tsx"]);
+            assert_alias_warning_file(&report, &format!("{mutation}.ts"), line, "resolve.alias", 1);
+            assert_eq!(report["fallback_triggered"], true, "{report}");
+            assert_eq!(
+                selected(&report),
+                vec![
+                    "aliased/banner.test.ts",
+                    "aliased/card.test.ts",
+                    "aliased/other.test.ts"
+                ]
+            );
+        }
+    }
+}
+
+#[test]
+fn test_accessor_warns_for_hidden_aliases() {
+    let report = plan("accessor", &["mocks/card-stub.tsx"]);
+    assert_alias_warning_file(&report, "vitest.accessor.config.ts", 2, "test.alias", 1);
+}

@@ -2,9 +2,9 @@ use crate::ast::{computed_property_name, module_export_name};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::shared_project_arrays::written_binding_names;
 use oxc_ast::ast::{
-    AssignmentOperator, AssignmentTarget, AssignmentTargetIdentifier, BindingPattern,
-    ComputedMemberExpression, Declaration, Expression, IdentifierReference, ObjectExpression,
-    Program, Statement, StaticMemberExpression,
+    AssignmentOperator, AssignmentTarget, BindingPattern, ComputedMemberExpression, Declaration,
+    Expression, IdentifierReference, ObjectExpression, Program, SimpleAssignmentTarget, Statement,
+    StaticMemberExpression,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::{GetSpan, Span};
@@ -17,27 +17,26 @@ pub(super) fn collect_bindings<'a>(program: &'a Program<'a>) -> (ExprMap<'a>, BT
     let mut duplicates = BTreeSet::new();
     for statement in &program.body {
         let declaration = match statement {
-            Statement::FunctionDeclaration(func) => {
-                if let (Some(_), Some(id)) = (&func.body, &func.id) {
+            Statement::FunctionDeclaration(f) => {
+                if let (Some(_), Some(id)) = (&f.body, &f.id) {
                     duplicates.insert(id.name.to_string());
                 }
                 continue;
             }
             Statement::VariableDeclaration(decl) => Some(decl),
-            Statement::ExportDeclaration(export) => match &export.declaration {
+            Statement::ExportDeclaration(e) => match &e.declaration {
                 Declaration::VariableDeclaration(decl) => Some(decl),
                 _ => None,
             },
             _ => None,
         };
-        for declarator in declaration.into_iter().flat_map(|d| &d.declarations) {
-            if let BindingPattern::BindingIdentifier(id) = &declarator.id {
+        for d in declaration.into_iter().flat_map(|d| &d.declarations) {
+            if let BindingPattern::BindingIdentifier(id) = &d.id {
                 let name = id.name.to_string();
-                let duplicate = declarator
-                    .init
+                if d.init
                     .as_ref()
-                    .is_none_or(|init| initial.insert(name.clone(), init).is_some());
-                if duplicate {
+                    .is_none_or(|i| initial.insert(name.clone(), i).is_some())
+                {
                     duplicates.insert(name);
                 }
             }
@@ -55,21 +54,18 @@ pub(super) fn default_export_object<'a>(
     written: &BTreeSet<String>,
     allow_main_forms: bool,
 ) -> Option<&'a ObjectExpression<'a>> {
-    let esm = esm_default_expr(program, bindings);
     let mut seen = BTreeSet::new();
-    if !allow_main_forms {
-        return esm.and_then(|expr| resolve_object(expr, bindings, written, &mut seen, false));
-    }
-    if let Some(expr) = esm {
-        return (!has_cjs_touch(program, None))
-            .then(|| resolve_object(expr, bindings, written, &mut seen, true))
-            .flatten();
-    }
-    let mut cjs = program.body.iter().filter_map(top_level_module_exports);
-    let (left_span, rhs) = cjs.next()?;
-    (cjs.next().is_none() && !has_cjs_touch(program, Some(left_span)))
-        .then(|| resolve_object(rhs, bindings, written, &mut seen, true))
-        .flatten()
+    let expr = match esm_default_expr(program, bindings) {
+        Some(expr) if !allow_main_forms || !has_cjs_touch(program, None) => expr,
+        Some(_) => return None,
+        None if allow_main_forms => {
+            let mut cjs = program.body.iter().filter_map(top_level_module_exports);
+            let (left_span, rhs) = cjs.next()?;
+            (cjs.next().is_none() && !has_cjs_touch(program, Some(left_span))).then_some(rhs)?
+        }
+        None => return None,
+    };
+    resolve_object(expr, bindings, written, &mut seen, allow_main_forms)
 }
 
 fn esm_default_expr<'a>(
@@ -131,43 +127,42 @@ fn is_identity_wrapper(
     bindings: &ExprMap<'_>,
     written: &BTreeSet<String>,
 ) -> bool {
-    match unwrap_ts_wrappers(callee) {
-        Expression::Identifier(id) => {
-            matches!(id.name.as_str(), "defineMain" | "defineConfig")
-                && !bindings.contains_key(id.name.as_str())
-                && !written.contains(id.name.as_str())
+    let name = match unwrap_ts_wrappers(callee) {
+        Expression::Identifier(id)
+            if !bindings.contains_key(id.name.as_str()) && !written.contains(id.name.as_str()) =>
+        {
+            id.name.as_str()
         }
-        Expression::StaticMemberExpression(member) => {
-            matches!(member.property.name.as_str(), "defineMain" | "defineConfig")
-        }
-        _ => false,
-    }
+        Expression::StaticMemberExpression(m) => m.property.name.as_str(),
+        _ => return false,
+    };
+    matches!(name, "defineMain" | "defineConfig")
 }
 
 fn top_level_module_exports<'a>(stmt: &'a Statement<'a>) -> Option<(Span, &'a Expression<'a>)> {
     let Statement::ExpressionStatement(stmt) = stmt else {
         return None;
     };
-    let Expression::AssignmentExpression(assign) = unwrap_ts_wrappers(&stmt.expression) else {
+    let Expression::AssignmentExpression(a) = unwrap_ts_wrappers(&stmt.expression) else {
         return None;
     };
-    let is_target = assign.operator == AssignmentOperator::Assign
-        && match &assign.left {
+    let ok = a.operator == AssignmentOperator::Assign
+        && match &a.left {
             AssignmentTarget::StaticMemberExpression(m) => is_module_exports_static(m),
             AssignmentTarget::ComputedMemberExpression(m) => is_module_exports_computed(m),
             _ => false,
         };
-    is_target.then_some((assign.left.span(), &assign.right))
+    ok.then_some((a.left.span(), &a.right))
 }
 
-fn is_module_ident(expr: &Expression<'_>) -> bool {
-    matches!(unwrap_ts_wrappers(expr), Expression::Identifier(id) if id.name == "module")
-}
 fn is_module_exports_static(m: &StaticMemberExpression<'_>) -> bool {
-    is_module_ident(&m.object) && m.property.name == "exports"
+    matches!(unwrap_ts_wrappers(&m.object), Expression::Identifier(id) if id.name == "module")
+        && m.property.name == "exports"
 }
+
 fn is_module_exports_computed(m: &ComputedMemberExpression<'_>) -> bool {
-    is_module_ident(&m.object) && computed_property_name(m).as_deref() == Some("exports")
+    matches!(unwrap_ts_wrappers(&m.object), Expression::Identifier(id) if id.name == "module")
+        && computed_property_name(m).as_deref() == Some("exports")
 }
 
 fn has_cjs_touch(program: &Program<'_>, allowed_left: Option<Span>) -> bool {
@@ -190,8 +185,13 @@ fn has_cjs_touch(program: &Program<'_>, allowed_left: Option<Span>) -> bool {
         fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
             self.1 |= id.name == "exports";
         }
-        fn visit_assignment_target_identifier(&mut self, id: &AssignmentTargetIdentifier<'a>) {
-            self.1 |= matches!(id.name.as_str(), "exports" | "module");
+        fn visit_simple_assignment_target(&mut self, target: &SimpleAssignmentTarget<'a>) {
+            match target {
+                SimpleAssignmentTarget::AssignmentTargetIdentifier(id) => {
+                    self.1 |= matches!(id.name.as_str(), "exports" | "module");
+                }
+                _ => walk::walk_simple_assignment_target(self, target),
+            }
         }
     }
     let mut visitor = Visitor(allowed_left, false);

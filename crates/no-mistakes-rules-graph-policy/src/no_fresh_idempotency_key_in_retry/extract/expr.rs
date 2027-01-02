@@ -24,6 +24,9 @@ impl ExtractCtx<'_, '_> {
                 ExprFact::Undefined
             }
             Expression::NullLiteral(_) => ExprFact::Null,
+            Expression::StringLiteral(lit) if lit.value.is_empty() => ExprFact::Falsy,
+            Expression::NumericLiteral(lit) if lit.value == 0.0 => ExprFact::Falsy,
+            Expression::BooleanLiteral(lit) if !lit.value => ExprFact::Falsy,
             Expression::StringLiteral(_)
             | Expression::NumericLiteral(_)
             | Expression::BooleanLiteral(_) => ExprFact::Defined,
@@ -36,6 +39,14 @@ impl ExtractCtx<'_, '_> {
                 self.member_expr_fact(expr, &member.object, member.property.name.as_str())
             }
             Expression::ComputedMemberExpression(comp) => self.computed_value(fn_id, expr, comp),
+            Expression::TaggedTemplateExpression(tagged) => ExprFact::Opaque(
+                tagged
+                    .quasi
+                    .expressions
+                    .iter()
+                    .map(|part| self.expr_fact(fn_id, part))
+                    .collect(),
+            ),
             Expression::TemplateLiteral(tpl) => {
                 let items = tpl
                     .expressions
@@ -73,12 +84,25 @@ impl ExtractCtx<'_, '_> {
                 ExprFact::FnRef(self.extract_fn_expr(fn_id, func, None))
             }
             Expression::AwaitExpression(await_e) => self.expr_fact(fn_id, &await_e.argument),
-            Expression::ChainExpression(chain) => match &chain.expression {
-                ChainElement::CallExpression(call) => {
-                    ExprFact::Conditional(vec![ExprFact::Unknown, self.call_expr_fact(fn_id, call)])
-                }
-                _ => ExprFact::Unknown,
-            },
+            Expression::ChainExpression(chain) => self.chain_value(fn_id, expr, &chain.expression),
+            _ => ExprFact::Unknown,
+        }
+    }
+
+    fn chain_value(
+        &mut self,
+        fn_id: FnId,
+        expr: &Expression<'_>,
+        element: &ChainElement<'_>,
+    ) -> ExprFact {
+        match element {
+            ChainElement::StaticMemberExpression(member) => {
+                self.member_expr_fact(expr, &member.object, member.property.name.as_str())
+            }
+            ChainElement::ComputedMemberExpression(comp) => self.computed_value(fn_id, expr, comp),
+            ChainElement::CallExpression(call) => {
+                ExprFact::Conditional(vec![ExprFact::Unknown, self.call_expr_fact(fn_id, call)])
+            }
             _ => ExprFact::Unknown,
         }
     }

@@ -280,3 +280,17 @@ fn retry_idempotency_standalone_collects_enabled_facts() {
         .iter()
         .any(|item| item.file == "direct-field.ts" && item.rule == RULE));
 }
+
+#[test]
+fn retry_idempotency_key_values() {
+    assert_saved_fixture_report(
+        "retry_idempotency_key_values",
+        &[(
+            "key_values",
+            rules_path(RULE, "key-values", "."),
+            rules_path(RULE, "configs", "check.yml"),
+        )],
+        &[],
+        &[],
+    );
+}

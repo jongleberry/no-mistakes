@@ -127,11 +127,7 @@ fn evaluate(
                 reason: "producer passed as a value".into(),
             }
         }
-        ExprFact::Derived(parts) => parts
-            .iter()
-            .map(child)
-            .find(|val| !matches!(val, Freshness::Stable))
-            .unwrap_or(Freshness::Stable),
+        ExprFact::Derived(parts) => Freshness::derived(parts.iter().map(child)),
         ExprFact::Conditional(branches) => alternatives(branches.iter().map(child)),
         ExprFact::NullishFallback { primary, fallback } => match child(primary) {
             Freshness::Stable => child(fallback)

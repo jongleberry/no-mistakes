@@ -1,5 +1,5 @@
 //! A lazy write only reuses storage when the tested place survives the attempt.
-use super::super::facts::{SymId, WriteKind};
+use super::super::facts::{LazyTest, SymId, WriteKind};
 use super::body::ExtractCtx;
 use super::callee::{static_member_name, unwrap_expr};
 use no_mistakes_ts_facts::syntax_helpers::statement_always_exits;
@@ -13,9 +13,14 @@ use oxc_ast_visit::Visit;
 pub(super) struct Place(oxc_semantic::SymbolId, Option<String>);
 
 impl ExtractCtx<'_, '_> {
-    pub(super) fn member_symbol(&self, target: &AssignmentTarget<'_>) -> Option<SymId> {
-        self.assignment_place(target)
-            .map(|place| place.0.index() as SymId)
+    pub(super) fn assignment(
+        &self,
+        target: &AssignmentTarget<'_>,
+        op: AssignmentOperator,
+    ) -> (Option<SymId>, WriteKind) {
+        let place = self.assignment_place(target);
+        let kind = self.assignment_kind(place.as_ref(), op);
+        (place.map(|p| p.0.index() as SymId), kind)
     }
 
     fn symbol(&self, id: &IdentifierReference<'_>) -> Option<oxc_semantic::SymbolId> {
@@ -29,10 +34,13 @@ impl ExtractCtx<'_, '_> {
         Some(Place(self.symbol(id)?, Some(static_member_name(member)?)))
     }
 
-    pub(super) fn assignment_place(&self, target: &AssignmentTarget<'_>) -> Option<Place> {
+    fn assignment_place(&self, target: &AssignmentTarget<'_>) -> Option<Place> {
         match target {
             AssignmentTarget::AssignmentTargetIdentifier(id) => Some(Place(self.symbol(id)?, None)),
-            other => self.member_place(other.as_member_expression()?),
+            other => match other.get_expression().map(unwrap_expr) {
+                Some(Expression::Identifier(id)) => Some(Place(self.symbol(id)?, None)),
+                _ => self.member_place(other.as_member_expression()?),
+            },
         }
     }
 
@@ -46,7 +54,7 @@ impl ExtractCtx<'_, '_> {
 
     // Only the missing-value branch of a test on the exact same storage
     // can discharge a condition. Other paths may preserve an existing key.
-    fn guard(&self, expr: &Expression<'_>, mut when_true: bool) -> Option<Place> {
+    fn guard(&self, expr: &Expression<'_>, mut when_true: bool) -> Option<(Place, LazyTest)> {
         let mut tested = unwrap_expr(expr);
         while let Expression::UnaryExpression(unary) = tested {
             if unary.operator != UnaryOperator::LogicalNot {
@@ -55,7 +63,7 @@ impl ExtractCtx<'_, '_> {
             when_true = !when_true;
             tested = unwrap_expr(&unary.argument);
         }
-        if let Expression::BinaryExpression(bin) = tested {
+        let test = if let Expression::BinaryExpression(bin) = tested {
             let equality = match bin.operator {
                 BinaryOperator::Equality | BinaryOperator::StrictEquality => true,
                 BinaryOperator::Inequality | BinaryOperator::StrictInequality => false,
@@ -80,13 +88,17 @@ impl ExtractCtx<'_, '_> {
             } else {
                 return None;
             };
+            LazyTest::Nullish
         } else if when_true {
             return None;
-        }
-        match tested {
-            Expression::Identifier(id) => Some(Place(self.symbol(id)?, None)),
-            other => self.member_place(other.as_member_expression()?),
-        }
+        } else {
+            LazyTest::Falsy
+        };
+        let place = match tested {
+            Expression::Identifier(id) => Place(self.symbol(id)?, None),
+            other => self.member_place(other.as_member_expression()?)?,
+        };
+        Some((place, test))
     }
 
     pub(super) fn visit_branches(&mut self, branch: &IfStatement<'_>) {
@@ -117,27 +129,23 @@ impl ExtractCtx<'_, '_> {
         };
     }
 
-    pub(super) fn assignment_kind(
-        &self,
-        target: &AssignmentTarget<'_>,
-        op: AssignmentOperator,
-    ) -> WriteKind {
-        let depth = self.frame.conditional;
-        let place = self.assignment_place(target);
-        let lazy = matches!(
-            op,
-            AssignmentOperator::LogicalNullish | AssignmentOperator::LogicalOr
-        );
-        let guarded = depth == 1 && place.is_some() && place == self.frame.guard;
-        if (lazy && depth == 0) || (guarded && (lazy || op == AssignmentOperator::Assign)) {
-            return place.map_or(WriteKind::Conditional, |p| {
-                WriteKind::Lazy(p.0.index() as SymId)
-            });
+    fn assignment_kind(&self, place: Option<&Place>, op: AssignmentOperator) -> WriteKind {
+        if !self.frame.is_conditional() && op == AssignmentOperator::Assign {
+            return WriteKind::Unconditional;
         }
-        if self.frame.is_conditional() || op != AssignmentOperator::Assign {
-            WriteKind::Conditional
-        } else {
-            WriteKind::Unconditional
+        let Some(place) = place else {
+            return WriteKind::Conditional;
+        };
+        let guard = match (self.frame.conditional, &self.frame.guard) {
+            (0, _) => None,
+            (1, Some((tested, test))) if tested == place => Some(*test),
+            _ => return WriteKind::Conditional,
+        };
+        match op {
+            AssignmentOperator::LogicalNullish => WriteKind::Lazy(LazyTest::Nullish),
+            AssignmentOperator::LogicalOr => WriteKind::Lazy(guard.unwrap_or(LazyTest::Falsy)),
+            AssignmentOperator::Assign => guard.map_or(WriteKind::Conditional, WriteKind::Lazy),
+            _ => WriteKind::Conditional,
         }
     }
 }

@@ -44,6 +44,10 @@ pub(super) fn resolve_target(
     };
     let sym_id = symbol.index() as SymId;
     if let Some(alias) = local_aliases.get(&sym_id) {
+        // A property on a local value alias needs the binding's flow facts.
+        if matches!(alias, Target::Local(_)) && !path.is_empty() {
+            return None;
+        }
         return Some(super::module::append_member(alias.clone(), &path));
     }
     if scoping.symbol_scope_id(symbol) == scoping.root_scope_id() {

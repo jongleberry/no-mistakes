@@ -85,6 +85,7 @@ fn convert_expr(expr: &mut ExprFact, line: &impl Fn(usize) -> usize) {
             convert_expr(fallback, line);
         }
         ExprFact::Undefined
+        | ExprFact::Falsy
         | ExprFact::Defined
         | ExprFact::Null
         | ExprFact::Binding { .. }

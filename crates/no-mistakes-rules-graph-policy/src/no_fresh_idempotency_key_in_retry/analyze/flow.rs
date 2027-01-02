@@ -147,6 +147,21 @@ pub(super) fn analyze_fn(
 }
 
 impl Freshness {
+    // Every part contributes, so a definite producer outweighs an uncertain part.
+    pub(super) fn derived(parts: impl Iterator<Item = Self>) -> Self {
+        let mut ambiguous = None;
+        for part in parts {
+            match part {
+                Self::Fresh { .. } => return part,
+                Self::Ambiguous { .. } => {
+                    ambiguous.get_or_insert(part);
+                }
+                Self::Stable => {}
+            }
+        }
+        ambiguous.unwrap_or(Self::Stable)
+    }
+
     pub(super) fn uncertain(self, reason: &str) -> Self {
         match self {
             Self::Fresh { .. } => Self::Ambiguous {

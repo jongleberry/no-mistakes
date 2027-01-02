@@ -1,5 +1,22 @@
 //! A default applies before the next property lookup, in the binding's scope.
-use crate::no_fresh_idempotency_key_in_retry::facts::{ExprFact, FnFacts, Projection};
+use crate::no_fresh_idempotency_key_in_retry::facts::{ExprFact, FnFacts, Parameter, Projection};
+use std::borrow::Cow;
+
+impl Parameter {
+    pub(in super::super) fn value<'a>(&self, source: &'a ExprFact) -> Cow<'a, ExprFact> {
+        // Object rest keeps the projected container, minus the named bindings.
+        match (&self.rest_exclusions, source) {
+            (Some(excluded), ExprFact::Object(props)) => Cow::Owned(ExprFact::Object(
+                props
+                    .iter()
+                    .filter(|(name, _)| !excluded.contains(name))
+                    .cloned()
+                    .collect(),
+            )),
+            _ => Cow::Borrowed(source),
+        }
+    }
+}
 
 impl Projection {
     pub(in super::super) fn project<'a>(
@@ -52,7 +69,8 @@ impl Selection {
     fn for_input(input: &ExprFact) -> Self {
         match input {
             ExprFact::Undefined => Self::Selected,
-            ExprFact::Defined
+            ExprFact::Falsy
+            | ExprFact::Defined
             | ExprFact::Null
             | ExprFact::Object(_)
             | ExprFact::OpaqueContainer(_)

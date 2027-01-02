@@ -1,0 +1,12 @@
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      mode: source
+      sqlInclude: ['broken.sql']
+      shapes:
+        - name: pauses
+          tablePattern: '.'
+          matchColumnPattern: '^paused$'
+          requiredColumns: [{name: resumed_on}]

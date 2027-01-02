@@ -3,6 +3,8 @@ use no_mistakes_postgres_engine::SqlResidualReason;
 
 #[derive(Clone, Copy)]
 pub(super) struct ColumnOwner<'a> {
+    // Keep the SQL spelling for identity checks before catalog fallback.
+    pub(super) source_table: &'a str,
     pub(super) table: &'a str,
     pub(super) column: ColumnUuid,
     pub(super) runtime: bool,
@@ -40,6 +42,7 @@ impl Columns<'_> {
             return Ok(self
                 .column_type(table, name, column)?
                 .map(|column| ColumnOwner {
+                    source_table: table,
                     table: name,
                     column,
                     runtime: false,
@@ -56,6 +59,7 @@ impl Columns<'_> {
             return Err(SqlResidualReason::UnresolvedColumnOwner);
         }
         Ok(Some(ColumnOwner {
+            source_table: table,
             table,
             column: ColumnUuid {
                 uuid: is_uuid(&column.data_type),

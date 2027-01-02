@@ -607,6 +607,16 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "sourceLine": "return this.queue.add(\"static\", {});"
         },
         {
+          "file": "src/unread-callers.ts",
+          "job": "static-job",
+          "kind": "unbounded-job-retention",
+          "line": 40,
+          "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions",
+          "queueFile": "src/unread-callers.ts",
+          "queueName": "unread-static",
+          "sourceLine": "return StaticHolder.queue.add(\"static-job\", {});"
+        },
+        {
           "file": "src/unread-workers.ts",
           "job": "control-both-unsent",
           "kind": "unmatched-worker",

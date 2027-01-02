@@ -1,0 +1,99 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "helpers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "controls.mts",
+          "line": 39,
+          "message": "controls.mts:39: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT ${…}\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(sql`SELECT `.append(shadow(missing)))",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 40,
+          "message": "controls.mts:40: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT ${…}\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(sql`SELECT `.append(alias()))",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 41,
+          "message": "controls.mts:41: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT ${…}\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(sql`SELECT `.append(mutable()))",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 42,
+          "message": "controls.mts:42: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT ${…}\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(sql`SELECT `.append(optional()))",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 43,
+          "message": "controls.mts:43: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT ${…}\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(sql`SELECT `.append(absent()))",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 44,
+          "message": "controls.mts:44: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT ${…}\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(sql`SELECT `.append(supplied(name)))",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 45,
+          "message": "controls.mts:45: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT \"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(sql`SELECT `.append(flag ? columns() : name))",
+          "target": "offset"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "guards.mts",
+          "line": 17,
+          "message": "guards.mts:17: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return sql`SELECT code`.append(clause('all')).append(page ? ' OFFSET 2' : '')",
+          "target": "offset"
+        },
+        {
+          "file": "select.mts",
+          "line": 5,
+          "message": "select.mts:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(sql`SELECT `.append(columns('x')).append(' FROM items x OFFSET 1'))",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

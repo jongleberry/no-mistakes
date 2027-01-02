@@ -78,6 +78,7 @@ pub(super) fn extract_manifest_targets(
                         .and_then(toml::Value::as_str)
                         .map(Into::into),
                     edition: None,
+                    test: None,
                 };
                 for entry in
                     super::target_sources(directory, base, name, target, legacy, has_library, files)

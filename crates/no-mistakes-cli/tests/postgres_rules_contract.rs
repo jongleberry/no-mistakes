@@ -415,7 +415,7 @@ fn prepared_materialized_view_shape_dispatch_preserves_findings_and_view_paths()
             .iter()
             .filter(|finding| finding.rule == "postgres-materialized-view-shape")
             .count(),
-        5
+        4
     );
     assert!(view_paths.iter().any(|finding| finding
         .message

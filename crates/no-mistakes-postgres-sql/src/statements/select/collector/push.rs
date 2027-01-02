@@ -115,13 +115,20 @@ impl<P: Projection> Collector<'_, '_, '_, P> {
             );
         }
         let child_outer = stars::StarScope::with_outer(local_scope.clone(), self.outer_scopes);
+        let nested_start = out.len();
         nested::collect_at(select, scope, &child_outer, child_policy, out);
-        let relations = super::super::super::predicates::select_relations_projected(
+        let mut relations = super::super::super::predicates::select_relations_projected(
             policy.ranked,
             select,
             ctes,
             policy.positions,
             policy.projection,
+        );
+        crate::statements::joined_nulls::attach(
+            select,
+            ctes,
+            &mut relations,
+            &mut out[nested_start..],
         );
         let shapes = shapes::collect(select);
         let line = super::super::line::select_line(select, &tables);

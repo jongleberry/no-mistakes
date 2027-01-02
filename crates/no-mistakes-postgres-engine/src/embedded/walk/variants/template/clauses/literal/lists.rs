@@ -101,6 +101,12 @@ pub(in crate::embedded::walk::variants) fn joined(
     let can_be_empty =
         versions.len() < total && !visitor.arrays.nonempty_joins.contains(&call.span);
     for version in &mut versions {
+        // An omitted empty join contributes no relation or key. Keep
+        // earlier caps and loop uncertainty, even when empty is possible.
+        if can_be_empty && !version.variants_truncated {
+            version.lookup.disjoint = true;
+            version.lookup.source_free = true;
+        }
         version.variants_truncated |= can_be_empty;
         version.enumerated = true;
         // Text after the join belongs to the template, not to the last push.

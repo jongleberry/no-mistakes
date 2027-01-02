@@ -1,0 +1,10 @@
+import { Jobs } from "./jobs";
+Jobs.flow.add(tree);
+Jobs.flow.addBulk([{ name: "bulk", queueName: "mail", data: {} }]);
+Jobs.flow.addBulk(trees);
+const child = { name: "loop", queueName: "mail", children: [child] };
+Jobs.flow.add({ name: "root", queueName: "mail", children: [child] });
+const { flow } = Jobs;
+flow.add(tree);
+flow.addBulk([tree]);
+Jobs.flow.add({ name: "letter", queueName: "mail", data: {} });

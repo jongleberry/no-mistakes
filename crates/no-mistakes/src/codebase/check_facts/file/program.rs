@@ -1,7 +1,7 @@
 use super::super::{playwright_facts::Visits, CheckFileFacts};
 use super::{plan::ts_extract_plan, program_walk, should_store_source, CheckFactVariant};
 use crate::codebase::ts_source::facts::react_analysis::{self, component::FileAnalysis};
-use crate::codebase::{playwright_hooks, postgres_analysis};
+use crate::codebase::{check_facts::family_scope, playwright_hooks, postgres_analysis};
 use std::{path::Path, sync::Arc};
 #[doc(hidden)]
 pub fn collect_file_facts_from_program_with_discovery(
@@ -66,8 +66,7 @@ pub fn collect_with_postgres(
         stored_source.clone(),
     );
     let ts = prepared.ts;
-    let react = ((plan.react
-        && crate::codebase::check_facts::family_scope::applies(&plan.react_paths, path))
+    let react = ((plan.react && family_scope::applies(&plan.react_paths, path))
         || plan.graph.react)
         .then(|| {
             Arc::new(FileAnalysis {
@@ -79,16 +78,15 @@ pub fn collect_with_postgres(
     let react_usages = plan
         .react_usages
         .then(|| (react_analysis::hooks().extract_usages)(path, source, program, semantic));
-    let integration = (plan.integration
-        && crate::codebase::check_facts::family_scope::applies(&plan.integration_paths, path))
-    .then(|| {
-        (crate::codebase::testing_analysis::hooks().analyze_integration_program)(
-            path,
-            program,
-            source,
-            variant.collect_tests,
-        )
-    });
+    let integration = (plan.integration && family_scope::applies(&plan.integration_paths, path))
+        .then(|| {
+            (crate::codebase::testing_analysis::hooks().analyze_integration_program)(
+                path,
+                program,
+                source,
+                variant.collect_tests,
+            )
+        });
     let integration_runner_config = plan.integration_runner_configs.as_ref().and_then(|runner| {
         (crate::codebase::testing_analysis::hooks().runner_parse_program)(
             runner, path, program, source,
@@ -138,7 +136,10 @@ pub fn collect_with_postgres(
     let hooks = react_analysis::hooks();
     let nested = plan.nested_control_paths.contains(path);
     let shared = plan.shared_pending_id_paths.contains(path);
-    let symbols = ts.symbols.clone();
+    use crate::codebase::rules::no_fresh_idempotency_key_in_retry::collect_program_opaque as retry;
+    let retry_idempotency = plan
+        .retry_idempotency
+        .then(|| retry(source, program, semantic));
     let csp = crate::codebase::rule_analysis_hooks::collect_csp_allowed_origins;
     let cx = crate::codebase::rules::complexity::collect_for_plan;
     let dups = super::duplicate_body_directives;
@@ -146,6 +147,7 @@ pub fn collect_with_postgres(
         nested_controls: nested.then(|| (hooks.extract_nested_controls)(source, program, semantic)),
         shared_pending_id: shared
             .then(|| (hooks.extract_shared_pending_id)(source, program, semantic)),
+        retry_idempotency,
         fact_extraction_panicked: false,
         test_reliability: prepared.test_reliability,
         duplicate_body_directives: dups(plan, path, source, program, false),
@@ -168,10 +170,10 @@ pub fn collect_with_postgres(
         csp_allowed_origins: csp(path, source, program, plan),
         dynamodb_access_safety: prepared.dynamodb_access_safety,
         complexity: cx(root, path, source, program, plan),
+        symbols: ts.symbols.clone(),
         ts: ts.into(),
         production_imports: None,
         source: stored_source,
-        symbols,
         legacy_symbols: None,
         react,
         react_usages,

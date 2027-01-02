@@ -114,3 +114,55 @@ fn ranked_predicates_check_json_snapshot() {
     assert_eq!(findings.len(), 14);
     assert!(findings.iter().all(|finding| finding["rule"] == RULE));
 }
+
+#[test]
+fn appended_owner_predicates_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "appended-owner");
+    let result = assert_saved_fixture_report(
+        "postgres_required_predicates_appended_owner",
+        &[("guards", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rules = result["guards"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 2);
+    assert!(rules.iter().all(|finding| finding["line"] == 12));
+}
+
+#[test]
+fn joined_guards_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "joined-guards");
+    let result = assert_saved_fixture_report(
+        "postgres_required_predicates_joined_guards",
+        &[
+            ("safe", root.clone(), root.join(".no-mistakes.yml")),
+            ("split", root.clone(), root.join("split.yml")),
+            ("unsafe", root.clone(), root.join("unsafe.yml")),
+            ("absent", root.clone(), root.join("absent.yml")),
+            ("fail", root.clone(), root.join("absent-fail.yml")),
+            ("advice", root.clone(), root.join("embedded-absent.yml")),
+            ("ignore", root.clone(), root.join("embedded-ignore.yml")),
+            ("embedded", root.clone(), root.join("embedded.yml")),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(result["safe"]["exitCode"], 0);
+    assert_eq!(result["split"]["exitCode"], 0);
+    assert_eq!(result["unsafe"]["exitCode"], 1);
+    assert_eq!(result["absent"]["exitCode"], 0);
+    assert_eq!(
+        result["advice"]["report"]["rules"],
+        result["ignore"]["report"]["rules"]
+    );
+    assert_eq!(
+        result["ignore"]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|finding| finding["line"].as_u64().unwrap())
+            .collect::<Vec<_>>(),
+        [14, 14, 23, 23]
+    );
+    assert_eq!(result["fail"]["exitCode"], 1);
+}

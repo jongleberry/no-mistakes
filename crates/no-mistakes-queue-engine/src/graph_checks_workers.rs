@@ -6,7 +6,7 @@ use crate::types::{Diagnostic, DiagnosticKind, JobKey, QueueKey, Severity};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-const FIELD_ONLY_MESSAGE: &str = "unmatched-worker was not judged because only a class field declares this queue, and calls through inherited fields, getters or other objects are not read";
+const FIELD_ONLY_MESSAGE: &str = "unmatched-worker was not judged because this queue is declared only in a class field or object property, and some callers may be unresolved";
 const CLASS_WORKER_MESSAGE: &str = "unmatched-worker was not judged because this worker is a class, and queues injected into its producers are not read";
 
 pub(in crate::graph_build) fn unmatched_workers(
@@ -28,6 +28,21 @@ pub(in crate::graph_build) fn unmatched_workers(
             || !crate::file_scope::judges_unmatched_worker(root, worker, test_scope)
         {
             continue;
+        }
+        // The edge index omits rejected handlers even when their job is produced.
+        if let Some(queue) = &worker.queue {
+            for job in &worker.site.jobs {
+                if !crate::broadcast::possibly_accepts_subject(&worker.site, job) {
+                    out.push(worker.unmatched(
+                        root,
+                        &JobKey {
+                            queue_file: queue.queue_file.clone(),
+                            queue_name: queue.queue_name.clone(),
+                            job: job.clone(),
+                        },
+                    ));
+                }
+            }
         }
         let mut not_judged = None;
         for (job, _) in worker.job_keys() {

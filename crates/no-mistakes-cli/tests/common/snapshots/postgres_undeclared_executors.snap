@@ -206,120 +206,140 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-constructor-alias.ts",
           "line": 4,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "connection",
           "sourceLine": "connection.query(\"SELECT 1\"); // diagnostic"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 11,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "unrelated",
           "sourceLine": "unrelated.query('SELECT 6');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 13,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "omitted",
           "sourceLine": "function nested(omitted: unknown) { omitted.query('SELECT 7'); }"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 14,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "omitted",
           "sourceLine": "{ const omitted = unrelated; omitted.query('SELECT 8'); }"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 15,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "omitted",
           "sourceLine": "omitted.query('SELECT 9');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 18,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "client.query('SELECT 10');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 20,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "annotated",
           "sourceLine": "annotated.query('SELECT 11');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 21,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "receiver",
           "sourceLine": "const arrow = (receiver: Client) => receiver.query('SELECT 12');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 23,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "receiver",
           "sourceLine": "receiver.query('SELECT ignored');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 24,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "untyped",
           "sourceLine": "untyped.query('SELECT ignored');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 25,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "primitive",
           "sourceLine": "primitive.query('SELECT ignored');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 34,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "acquire()",
           "sourceLine": "acquire().query('SELECT ignored');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 36,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "alias",
           "sourceLine": "alias.query('SELECT 13');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 40,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "mutable",
           "sourceLine": "mutable.query('SELECT ignored');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 43,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "local",
           "sourceLine": "local.query('SELECT ignored');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 45,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "Client",
           "sourceLine": "Client.query('SELECT ignored'); // Type-only imports have no runtime receiver."
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 48,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "explicitlyDeclared",
           "sourceLine": "explicitlyDeclared.query('SELECT unresolved');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 6,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "declared",
           "sourceLine": "declared.query('SELECT 1');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 7,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "omitted",
           "sourceLine": "omitted.query('SELECT 2');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 8,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "omitted",
           "sourceLine": "omitted['query']('SELECT 3');"
         }
@@ -618,6 +638,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-constructor-alias.ts",
           "line": 4,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "connection",
           "sourceLine": "connection.query(\"SELECT 1\"); // diagnostic"
         },
@@ -638,6 +659,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-executor-types.ts",
           "line": 14,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "omitted",
           "sourceLine": "{ const omitted = unrelated; omitted.query('SELECT 8'); }"
         },
@@ -651,12 +673,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-executor-types.ts",
           "line": 18,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "client.query('SELECT 10');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 20,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "annotated",
           "sourceLine": "annotated.query('SELECT 11');"
         },
@@ -670,12 +694,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-executor-types.ts",
           "line": 23,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "receiver",
           "sourceLine": "receiver.query('SELECT ignored');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 24,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "untyped",
           "sourceLine": "untyped.query('SELECT ignored');"
         },
@@ -689,36 +715,42 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-executor-types.ts",
           "line": 34,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "acquire()",
           "sourceLine": "acquire().query('SELECT ignored');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 36,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "alias",
           "sourceLine": "alias.query('SELECT 13');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 40,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "mutable",
           "sourceLine": "mutable.query('SELECT ignored');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 43,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "local",
           "sourceLine": "local.query('SELECT ignored');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 45,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "Client",
           "sourceLine": "Client.query('SELECT ignored'); // Type-only imports have no runtime receiver."
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 48,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "explicitlyDeclared",
           "sourceLine": "explicitlyDeclared.query('SELECT unresolved');"
         },
@@ -771,6 +803,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-constructor-alias.ts",
           "line": 4,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "connection",
           "sourceLine": "connection.query(\"SELECT 1\"); // diagnostic"
         },
@@ -791,6 +824,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-executor-types.ts",
           "line": 14,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "omitted",
           "sourceLine": "{ const omitted = unrelated; omitted.query('SELECT 8'); }"
         },
@@ -804,12 +838,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-executor-types.ts",
           "line": 18,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "client.query('SELECT 10');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 20,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "annotated",
           "sourceLine": "annotated.query('SELECT 11');"
         },
@@ -823,12 +859,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-executor-types.ts",
           "line": 23,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "receiver",
           "sourceLine": "receiver.query('SELECT ignored');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 24,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "untyped",
           "sourceLine": "untyped.query('SELECT ignored');"
         },
@@ -842,36 +880,42 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-executor-types.ts",
           "line": 34,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "acquire()",
           "sourceLine": "acquire().query('SELECT ignored');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 36,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "alias",
           "sourceLine": "alias.query('SELECT 13');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 40,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "mutable",
           "sourceLine": "mutable.query('SELECT ignored');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 43,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "local",
           "sourceLine": "local.query('SELECT ignored');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 45,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "Client",
           "sourceLine": "Client.query('SELECT ignored'); // Type-only imports have no runtime receiver."
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 48,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "explicitlyDeclared",
           "sourceLine": "explicitlyDeclared.query('SELECT unresolved');"
         },
@@ -1005,6 +1049,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-constructor-alias.ts",
           "line": 4,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "connection",
           "sourceLine": "connection.query(\"SELECT 1\"); // diagnostic"
         },
@@ -1025,6 +1070,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-executor-types.ts",
           "line": 14,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "omitted",
           "sourceLine": "{ const omitted = unrelated; omitted.query('SELECT 8'); }"
         },
@@ -1038,12 +1084,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-executor-types.ts",
           "line": 18,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "client.query('SELECT 10');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 20,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "annotated",
           "sourceLine": "annotated.query('SELECT 11');"
         },
@@ -1057,12 +1105,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-executor-types.ts",
           "line": 23,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "receiver",
           "sourceLine": "receiver.query('SELECT ignored');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 24,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "untyped",
           "sourceLine": "untyped.query('SELECT ignored');"
         },
@@ -1076,36 +1126,42 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "undeclared-executor-types.ts",
           "line": 34,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "acquire()",
           "sourceLine": "acquire().query('SELECT ignored');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 36,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "alias",
           "sourceLine": "alias.query('SELECT 13');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 40,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "mutable",
           "sourceLine": "mutable.query('SELECT ignored');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 43,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "local",
           "sourceLine": "local.query('SELECT ignored');"
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 45,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "Client",
           "sourceLine": "Client.query('SELECT ignored'); // Type-only imports have no runtime receiver."
         },
         {
           "file": "undeclared-executor-types.ts",
           "line": 48,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "explicitlyDeclared",
           "sourceLine": "explicitlyDeclared.query('SELECT unresolved');"
         },

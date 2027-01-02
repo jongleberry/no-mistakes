@@ -97,7 +97,7 @@ pub(crate) fn analyze_program(
         let timing = if fetches.is_empty() {
             Timing::default()
         } else {
-            Timing::collect(program)
+            Timing::collect(program, &imports, scoping)
         };
         let mut components = Vec::new();
         for (i, def) in defs.into_iter().enumerate() {

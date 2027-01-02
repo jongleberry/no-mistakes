@@ -5,6 +5,11 @@ target relation more than once on the same normalized key expression within a
 single query — whether through repeated joins, repeated correlated scalar
 subqueries, or a mix of both.
 
+When an advisory names an unresolved input, replace the named fragment with
+literal SQL or branch between complete queries and bind data separately.
+Use an imported tagged `const` only as a direct append to a fresh builder.
+An alias or a mutation in another file can leave all uses unproven.
+
 For TypeScript and JavaScript, `importSpecifier` follows named executor
 re-exports by default, including renames and chains. Use the original export
 name in `executorNames`. If `export *` leaves the configured origin ambiguous,
@@ -15,6 +20,10 @@ the call is unanalyzable. Re-export the name explicitly to disambiguate.
 Repeated joins and independently evaluated correlated scalar subqueries can
 probe the same table on the same key. Those probes can duplicate I/O and CPU
 work.
+
+When the first lookup comes from another file, the diagnostic identifies
+that file and line. When both lookups map to the same line of an imported
+fragment, the executor location identifies the query that repeats it.
 
 Enable this rule on query-heavy services and reporting SQL where queries evolve
 over time by tacking on extra `LEFT JOIN` clauses or inline scalar subqueries

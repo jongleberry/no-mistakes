@@ -77,9 +77,12 @@ or absolute for a global excludes file. Human and Markdown output show the same,
 and `--format paths` does not list the file.
 
 A row is `ignored` only when the specifier is a literal, the file is one that the
-specifier resolves to inside `--root`, Git ignores it, and either it is on disk or
-a declaration file beside it (`x.d.mts` for `x.mts` or `x.mjs`) is visible, as in
-a fresh checkout. A pattern alone is not enough: with `*.js` ignored, the typo
+specifier resolves to inside `--root`, Git ignores it, and either it is on disk,
+a declaration file beside it (`x.d.mts` for `x.mts` or `x.mjs`) is visible, or
+the loadable candidate path matches a declared `generatedSources[].outputs`
+pattern in `.no-mistakes.yml`, as in a fresh checkout before code generation runs. When
+an ignored file already exists on disk, it is preferred over missing declared
+candidates. A pattern alone is not enough: with `*.js` ignored, the typo
 `./typo.js` stays `unresolved`. This covers relative imports, tsconfig aliases,
 missing `Worker` scripts, and workspace packages whose entry is named in
 `exports`. These stay `unresolved`:
@@ -163,7 +166,9 @@ for a matching exact or single-`*` ambient `declare module` declaration (module
 augmentations with top-level `import`/`export`, `.mts`/`.cts`, and
 `moduleDetection: "force"` non-declaration files do not qualify). Ambient
 declarations that live only in un-included files reached via ordinary `import`
-edges are not walked. If a declaration matches, the import stays `external`. If
+edges are not walked. A dangling symlink encountered while walking the
+project or its `typeRoots` contributes no declarations and no warning.
+If a declaration matches, the import stays `external`. If
 the tsconfig, an extended base, a directory, a package manifest (including
 nested subpath manifests), a declaration/script file, or a `typesVersions`-only
 type package without a fallback entry cannot be read or parsed, the import stays

@@ -98,7 +98,7 @@ pub(crate) fn collect_domain_facts(
         source,
         plan,
         &http_prefixes,
-        scoping,
+        semantic,
         &fetch_env,
     );
     let spawns = if plan.process_spawns {

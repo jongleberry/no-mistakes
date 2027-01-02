@@ -14,9 +14,21 @@ fn include_preserved_roots(
 ) -> Vec<PathBuf> {
     let mut git_files_cache = GitFilesCache::new();
     let mut inferred_roots = no_mistakes::codebase::config::InferredRoots::default();
-    collect_preserved_roots(root, config, &mut inferred_roots, |roots, base, include| {
-        push_include_preserved_roots(roots, base, include, skip_directories, &mut git_files_cache);
-    })
+    collect_preserved_roots(
+        root,
+        config,
+        false,
+        &mut inferred_roots,
+        |roots, base, include| {
+            push_include_preserved_roots(
+                roots,
+                base,
+                include,
+                skip_directories,
+                &mut git_files_cache,
+            );
+        },
+    )
 }
 
 fn push_include_preserved_roots(

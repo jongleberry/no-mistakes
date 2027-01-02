@@ -75,16 +75,30 @@ fn appends_json_write(
     })
 }
 
-fn may_hold_json_write(
+fn advice(
     call: &EmbeddedSqlCall,
     embedded: &EmbeddedSqlFileFacts,
     span: (u32, u32),
     columns: &JsonColumns<'_>,
-) -> bool {
-    appends_json_write(embedded, span, columns)
-        || text_may(call, None, embedded, span, |text, open| {
-            may_write_json(text, open, columns)
-        })
+) -> Option<&'static str> {
+    if appends_json_write(embedded, span, columns) {
+        return Some(
+            "Pass statements separated by a semicolon to the executor as separate literals.",
+        );
+    }
+    let starts = embedded.query_starts.get(&span).map(Vec::as_slice);
+    if matches!(starts, Some([start]) if start.bind_rows_only) {
+        return None;
+    }
+    let mut guidance = written::UNKNOWN;
+    let unread = text_may(call, None, embedded, span, |text, open| {
+        let Some(reason) = written::write_advice(text, open, columns) else {
+            return false;
+        };
+        guidance = reason;
+        true
+    });
+    unread.then_some(guidance)
 }
 
 /// One finding for each query that was not read and may write JSON into a column.
@@ -98,25 +112,25 @@ pub fn unread_findings<'a>(
         .iter()
         .zip(&embedded.call_spans)
         .enumerate()
-        .filter(|(index, (call, &span))| {
-            let read = embedded.read_object_query(*index);
-            let query = read.as_ref().map_or(*call, |(read, _)| read);
-            (is_unresolved_call(query) || query.is_unanalyzable())
-                && may_hold_json_write(call, embedded, span, columns)
-        })
-        .map(move |(_, (call, &span))| {
+        .filter_map(move |(index, (call, &span))| {
+            let read = embedded.read_object_query(index);
+            let query = read.as_ref().map_or(call, |(read, _)| read);
+            if !is_unresolved_call(query) && !query.is_unanalyzable() {
+                return None;
+            }
+            let guidance = advice(call, embedded, span, columns)?;
             let line = call.line.max(1) as usize;
-            (span, RuleFinding {
+            Some((span, RuleFinding {
                 rule: RULE_ID.to_string(),
                 file: file.to_string(),
                 line,
                 message: format!(
-                    "{file}:{line}: cannot verify {RULE_ID} (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line {RULE_ID}: reason`, or set options.unanalyzable to ignore."
+                    "{file}:{line}: cannot verify {RULE_ID} (executor SQL could not be resolved). {guidance} Suppress with `// no-mistakes-disable-next-line {RULE_ID}: reason` or set options.unanalyzable to ignore."
                 ),
                 import: None,
                 target: Some("unanalyzable".to_string()),
                 causes: Vec::new(),
                 uncovered_lines: Vec::new(),
-            })
+            }))
         })
 }

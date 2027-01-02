@@ -107,3 +107,12 @@ fn proof_cases_scan_callers() {
     });
     crate::check_json_snapshot::assert_saved_fixture("scan_callers", &cases);
 }
+
+#[test]
+fn advisory_proof_scan_inputs() {
+    let cases = ["directory-url", "direct-require", "imported-temp"].map(|name| {
+        let fixture = root(name);
+        (name, fixture.clone(), fixture.join(".no-mistakes.yml"))
+    });
+    crate::check_json_snapshot::assert_saved_fixture("scan_input_proofs", &cases);
+}

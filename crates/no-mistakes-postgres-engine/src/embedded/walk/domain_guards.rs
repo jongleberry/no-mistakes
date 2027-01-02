@@ -83,7 +83,9 @@ impl<'ast> ScopeVisitor<'ast> {
     pub(super) fn walk_guarded_statements(&mut self, statements: &[Statement<'ast>]) {
         let depth = self.literal_objects.closed.domains.domain_guards.len();
         let narrowing = self.key_narrowing_checkpoint();
+        let mut fresh = None;
         for statement in statements {
+            fresh = self.note_adjacent_append(statement, fresh);
             self.visit_statement(statement);
             self.note_early_exit(statement);
             self.note_key_narrowing(statement);

@@ -1,0 +1,17 @@
+rules:
+  - rule: postgres-generated-column-predicates
+    name: primary
+    scope: repository
+    options:
+      sqlInclude: [schema.sql, predicates.sql]
+      include: [predicates.sql]
+      executorNames: []
+      unanalyzable: advise
+  - rule: postgres-generated-column-predicates
+    name: secondary
+    scope: repository
+    options:
+      sqlInclude: [schema.sql, predicates.sql]
+      include: [predicates.sql]
+      executorNames: []
+      unanalyzable: advise

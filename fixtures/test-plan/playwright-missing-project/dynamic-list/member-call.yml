@@ -1,0 +1,6 @@
+tests:
+  playwright:
+    configs: member-call.config.ts
+    projects:
+      obsolete:
+        include: ['spec/**/*.spec.ts']

@@ -82,6 +82,7 @@ pub(super) fn assert_rows_in(root: PathBuf, case: RowCase<'_>) {
             explicit_tsconfig: explicit_tsconfig.as_deref(),
             session: &target.session,
             workspace: &target.session.workspace(&root),
+            generated_sources: &[],
         },
     )
     .unwrap();

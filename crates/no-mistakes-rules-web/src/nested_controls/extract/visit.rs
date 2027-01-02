@@ -1,7 +1,7 @@
 //! The walk over one file.
 
 use super::bindings::symbol;
-use super::props::{self, Ancestor, ChildrenProp};
+use super::props::{self, Ancestor};
 use super::{Collector, Item, UnanalyzableReason};
 use oxc_ast::ast::{
     CallExpression, ConditionalExpression, ExportNamedDeclaration, Expression, IdentifierReference,
@@ -19,6 +19,7 @@ impl<'a> Visit<'a> for Collector<'_, '_, 'a> {
         let control = props::classify_control(tag, opening);
         let mut reported_opening =
             ancestor.is_some_and(|outer| self.check_inner(element, outer, control));
+        let interactive_opening = self.check_interactive_inner(tag, opening, ancestor, control);
         if matches!(tag, Some("svg" | "math")) {
             self.ancestor = ancestor;
             return;
@@ -40,36 +41,17 @@ impl<'a> Visit<'a> for Collector<'_, '_, 'a> {
                     Some(Ancestor::Definite(_) | Ancestor::UncertainLink)
                 ));
         let has_children = props::has_effective_jsx_children(&element.children);
-        let mut handled_children_attr = None;
-        let mut spent_wrapped_spread = None;
-        if let Some(outer) = through.filter(|_| !has_children) {
-            match props::children_prop(opening) {
-                ChildrenProp::Absent => {}
-                ChildrenProp::Spread(spread) => {
-                    self.spread_children(opening.span.start, spread, outer, reported_opening);
-                }
-                ChildrenProp::Attribute(index, attr) => {
-                    handled_children_attr = Some(index);
-                    self.wrapped_in_control = child_wrapped;
-                    self.children_attribute(attr, through);
-                }
-            }
-        } else if child_wrapped && !has_children {
-            match props::children_prop(opening) {
-                ChildrenProp::Absent => {}
-                ChildrenProp::Spread(spread) => {
-                    if self.carries(&spread.argument) {
-                        self.mark_wrapped_children(opening.span.start);
-                        spent_wrapped_spread = Some(spread.span.start);
-                    }
-                }
-                ChildrenProp::Attribute(index, attr) => {
-                    handled_children_attr = Some(index);
-                    self.wrapped_in_control = true;
-                    self.children_attribute(attr, None);
-                }
-            }
-        }
+        let (handled_children_attr, spent_wrapped_spread) = if has_children {
+            (None, None)
+        } else {
+            self.handle_children_prop(
+                opening,
+                through,
+                child_wrapped,
+                reported_opening,
+                interactive_opening,
+            )
+        };
         for (index, item) in opening.attributes.iter().enumerate() {
             // A spread of `props` is judged above, or JSX children override it.
             let spent = matches!(item, JSXAttributeItem::SpreadAttribute(spread)
@@ -108,6 +90,7 @@ impl<'a> Visit<'a> for Collector<'_, '_, 'a> {
 
     fn visit_formal_parameter(&mut self, param: &oxc_ast::ast::FormalParameter<'a>) {
         self.parameter(param);
+        self.label_parameter(param);
         walk::walk_formal_parameter(self, param);
     }
 
@@ -175,7 +158,6 @@ impl<'a> Visit<'a> for Collector<'_, '_, 'a> {
         }
     }
 
-    // `export { A }` is followed through the module's exports.
     fn visit_export_named_declaration(&mut self, _: &ExportNamedDeclaration<'a>) {}
 
     fn visit_import_expression(&mut self, import: &ImportExpression<'a>) {
@@ -184,6 +166,7 @@ impl<'a> Visit<'a> for Collector<'_, '_, 'a> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        self.map_label(call);
         self.record_dynamic_then(call);
         if matches!(
             &call.callee,

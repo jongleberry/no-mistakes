@@ -442,6 +442,7 @@ test("check rule options compile from the package root", () => {
       join(repositoryRoot, "fixtures/node-api/gh-api-argument-safety/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-step-timeouts/public.mts"),
       join(repositoryRoot, "fixtures/node-api/github-actions-workflow-script-paths/public.mts"),
+      join(repositoryRoot, "fixtures/node-api/no-fresh-idempotency-key-in-retry/public.mts"),
       join(repositoryRoot, "fixtures/node-api/postgres-idempotent-insert/public.mts"),
       join(repositoryRoot, "fixtures/node-api/postgres-lock-inventory/public.mts"),
       join(repositoryRoot, "fixtures/node-api/postgres-sql-statement-policy/public.mts"),
@@ -649,6 +650,31 @@ test("per-item query configuration exports optional capped cursor exemption", ()
     readFileSync(join(packageRoot, "types.d.ts"), "utf8").includes(
       'export type * from "./query-reached-per-item-types";',
     ),
+  );
+});
+
+test("retry idempotency options expose helpers, producers, and keys", () => {
+  const declarations = readFileSync(
+    join(packageRoot, "no-fresh-idempotency-key-in-retry-types.d.ts"),
+    "utf8",
+  );
+  for (const name of [
+    "RetryIdempotencyHelperTarget",
+    "RetryIdempotencyModuleProducer",
+    "RetryIdempotencyGlobalProducer",
+    "NoFreshIdempotencyKeyInRetryOptions",
+  ]) {
+    assert.match(declarations, new RegExp(`export interface ${name}`));
+  }
+  assert.match(declarations, /export type RetryIdempotencyProducerTarget =/);
+  assert.match(declarations, /retries: RetryIdempotencyHelperTarget\[\];/);
+  assert.match(declarations, /producers: RetryIdempotencyProducerTarget\[\];/);
+  assert.match(declarations, /keyFields\?: string\[\];/);
+  assert.match(declarations, /keyHeaders\?: string\[\];/);
+  assert.match(declarations, /unanalyzable\?: Unanalyzable;/);
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export type \* from "\.\/no-fresh-idempotency-key-in-retry-types";/,
   );
 });
 
@@ -1068,6 +1094,17 @@ test("table shape options export catalog comment evidence", () => {
   assert.match(types, /matchColumns\?: string\[\];/);
   assert.match(types, /matchColumnPattern\?: string;/);
   assert.match(types, /matchPrimaryKeyDefaultFunction\?: string;/);
+  assert.match(types, /matchPrimaryKeyColumn\?: string;/);
+  assert.match(types, /mode\?: "catalog" \| "source";/);
+  assert.match(types, /allowedTypes\?: string\[\];/);
+  assert.match(types, /forbiddenTypes\?: string\[\];/);
+  const source = readFileSync(join(packageRoot, "postgres-source-types.d.ts"), "utf8");
+  assert.match(source, /export type PostgresTableDeclaration = Extract<PostgresSqlStatement/);
+  assert.match(source, /export interface PostgresTableInventory/);
+  assert.match(
+    source,
+    /export function postgresTableInventory\(\s*sources: PostgresSqlSource\[\],?\s*\): Promise<PostgresTableInventory\[\]>;/,
+  );
   assert.match(types, /storedColumnsOnly\?: boolean;/);
   assert.match(types, /names: string\[\];/);
   assert.match(types, /generatedFrom\?: PostgresTableShapeGeneratedFrom;/);
@@ -1547,7 +1584,12 @@ test("coverage-patch options expose aggregation, Git range and LCOV path control
   assert.match(declaration, /aggregate\?: CoveragePatchAggregate;/);
   assert.match(declaration, /export type LcovProvider = "bun" \| "vitest-v8";/);
   assert.match(declaration, /export type LcovProviders = Record<string, LcovProvider>;/);
+  assert.match(
+    declaration,
+    /export type LcovProviderMode = "preserve-hits" \| "executable-lines";/,
+  );
   assert.match(declaration, /lcovProviders\?: LcovProviders;/);
+  assert.match(declaration, /lcovProviderMode\?: LcovProviderMode;/);
   assert.match(declaration, /head\?: string;/);
   assert.match(declaration, /ignoreWhitespaceEol\?: boolean;/);
   assert.match(declaration, /requireRecords\?: boolean;/);

@@ -203,6 +203,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "index.ts",
           "line": 16,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "pool",
           "sourceLine": "pool.query('SELECT id FROM posts OFFSET 91');"
         }
@@ -242,6 +243,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "index.ts",
           "line": 7,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "outer",
           "sourceLine": "outer.query('SELECT id FROM posts OFFSET 9');"
         }

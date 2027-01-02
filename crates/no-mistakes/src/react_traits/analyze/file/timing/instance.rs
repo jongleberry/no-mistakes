@@ -7,6 +7,8 @@ use oxc_span::Span;
 
 #[derive(Default)]
 pub(super) struct Instances<'a> {
+    pub(super) assigned: FxHashMap<Span, Vec<Option<String>>>,
+    pub(super) global_bases: crate::fx::FxHashSet<Span>,
     pub(super) sites: FxHashMap<Span, (Span, &'a Expression<'a>)>,
     pub(super) classes: FxHashMap<Span, &'a Class<'a>>,
     pub(super) fields: FxHashMap<Span, FxHashMap<String, &'a Expression<'a>>>,
@@ -26,7 +28,7 @@ impl<'a> Timing<'a> {
         }
     }
 
-    fn enclosing_class(&self, owner: Span) -> Option<Span> {
+    pub(super) fn enclosing_class(&self, owner: Span) -> Option<Span> {
         self.instances
             .classes
             .keys()
@@ -131,7 +133,8 @@ impl<'a> Timing<'a> {
             .as_member_expression()
             .is_some_and(|m| m.static_property_name().is_some_and(|key| key == "render"))
         {
-            return self.resolve(receiver, owner, args).is_some();
+            return self.resolve(receiver, owner, &mut args.clone()).is_some()
+                || self.missing_dispatch(receiver, owner, args);
         }
         if name.is_some_and(|key| key != "render") {
             return false;
@@ -145,8 +148,11 @@ impl<'a> Timing<'a> {
         let Some(site) = self.resolve(receiver, owner, args) else {
             // Callback parameters and joins can hide the construction site.
             return self.instances.sites.values().any(|(scope, callee)| {
-                self.resolve(callee, *scope, &mut args.clone())
-                    .is_some_and(|class| self.instances.classes.contains_key(&class))
+                let mut captured = args.clone();
+                self.resolve(callee, *scope, &mut captured)
+                    .is_some_and(|class| {
+                        self.selectable(class, name.and_then(|key| key.as_str()), &mut captured)
+                    })
             });
         };
         self.instances.sites.contains_key(&site)

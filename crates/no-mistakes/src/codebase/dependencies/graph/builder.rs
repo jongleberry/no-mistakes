@@ -10,8 +10,7 @@ pub struct DepGraph {
     test_plan_queue_edges: FxHashSet<Edge>,
     edges: EdgeIndex<NodeId, EdgeKind>, // Vitest setup edges stay compact until requested.
     edge_roles: EdgeRoles,
-    /// Per-file callable roots stored contiguously to avoid per-file Vec allocations.
-    callable_nodes: Box<[NodeId]>,
+    callable_nodes: Box<[NodeId]>, // Per-file callable roots stored contiguously.
     callable_nodes_by_file: FxHashMap<Arc<Path>, std::ops::Range<usize>>,
     callable_export_resolutions: CallableExportResolutions,
     module_files: FxHashMap<String, FxHashSet<PathBuf>>,
@@ -19,9 +18,10 @@ pub struct DepGraph {
     assertion_call_sites: AssertionCallSites,
     call_execution: CallExecution,
     root_mock_boundaries: FxHashMap<PathBuf, RootMockBoundaries>,
+    vitest_mock_plan: VitestMockPlanData,
     opaque_external_members: FxHashMap<PathBuf, OpaqueExternalMembers>,
     call_prerequisites: CallPrerequisites,
-    /// Class ancestry records; empty unless built with [`GraphBuildPlan::extends`].
+    /// Opt-in class `extends` edges and class declaration records.
     class_declarations: Vec<ClassDeclaration>,
     class_ancestry: Arc<crate::codebase::analysis_session::class_ancestry::ClassAncestry>,
     /// Per-file ranges avoid scanning all sorted `resolved_call_sites`.

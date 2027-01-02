@@ -124,6 +124,7 @@ pub(super) fn materialize_project(
                     .map(|r| expand_root_dir_in_value(&r, &effective_root_dir))
                     .collect(),
                 require_from,
+                alias: None,
             }
         })
         .collect::<Vec<_>>();
@@ -172,6 +173,7 @@ pub(super) fn materialize_project(
         } else {
             Default::default()
         },
+        unread_vitest_aliases: Vec::new(),
         additional_suites: Vec::new(),
         vitest_concurrent: false,
         playwright_storage_state: None,

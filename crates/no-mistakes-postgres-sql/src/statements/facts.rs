@@ -15,6 +15,8 @@ mod parse;
 mod policy;
 mod projection;
 mod query_shapes;
+mod resolved;
+pub use resolved::{extract_resolved_query_batch, ResolvedQueryBatch, ResolvedStatement};
 mod sources;
 use crate::{parse::PreparedSql, statement_facts::SqlLocationDemand};
 use collect::{collect_one, FactOut};

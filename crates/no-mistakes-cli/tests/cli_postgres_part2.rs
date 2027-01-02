@@ -103,6 +103,8 @@ mod cli_check_rules_postgres_variants;
 mod cli_postgres_catalog;
 #[path = "cli_postgres_configured_helper_provenance.rs"]
 mod cli_postgres_configured_helper_provenance;
+#[path = "cli_postgres_fragment_regressions.rs"]
+mod cli_postgres_fragment_regressions;
 #[path = "cli_postgres_sql_verdicts.rs"]
 mod cli_postgres_sql_verdicts;
 #[path = "executed_postgres_boolean_api.rs"]
@@ -127,7 +129,6 @@ mod cli_check_sql_policy_effort;
 
 #[path = "cli_postgres_snapshot_declared_functions.rs"]
 mod cli_postgres_snapshot_declared_functions;
-
 #[path = "cli_postgres_snapshot_executor_recall.rs"]
 mod cli_postgres_snapshot_executor_recall;
 #[path = "cli_postgres_snapshot_function_locations.rs"]

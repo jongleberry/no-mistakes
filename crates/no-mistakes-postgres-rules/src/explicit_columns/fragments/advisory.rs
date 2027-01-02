@@ -4,6 +4,7 @@ use super::super::fragment_parse::find_qualified;
 use super::super::fragment_parse::FragmentContext;
 use super::super::{StarPolicy, RULE_ID};
 pub(crate) use no_mistakes_postgres_engine::catalog::is_placeholder_relation;
+use no_mistakes_postgres_engine::verdict::FRAGMENT_REWRITE;
 use no_mistakes_postgres_engine::{SchemaCatalog, SqlObligationVerdict, SqlVerdictStatus};
 use no_mistakes_postgres_sql::statements::SqlStarProjectionFact;
 
@@ -128,6 +129,11 @@ pub(super) fn advisory(
     returning: bool,
     reason: String,
 ) -> SqlObligationVerdict {
+    let reason = if reason.starts_with("unresolved ") && reason.ends_with("in SQL fragment") {
+        format!("{reason}. {FRAGMENT_REWRITE}")
+    } else {
+        reason
+    };
     let span = line_span(source.unwrap_or_default(), line);
     SqlObligationVerdict {
         profile: opts.embedded.clone(),

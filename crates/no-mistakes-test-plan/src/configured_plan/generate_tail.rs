@@ -162,23 +162,22 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
             }
         }
         if !vitest_setup_fallback.checked_dependency_group() {
-            let remaining_global = global_limit.saturating_sub(used.len());
-            vitest_setup_fallback.apply_without_dependency_group(
-                VitestSetupSelection {
-                    counted: &HashSet::new(),
-                    used: &mut used, selected_map: &mut selected_map,
-                    group_results: &mut group_results, fallback_reasons: &mut fallback_reasons,
-                },
-                remaining_global,
-            );
+            let remaining = global_limit.saturating_sub(used.len());
+            vitest_setup_fallback.apply_without_dependency_group(VitestSetupSelection {
+                counted: &HashSet::new(), used: &mut used, selected_map: &mut selected_map,
+                group_results: &mut group_results, fallback_reasons: &mut fallback_reasons,
+            }, remaining);
         }
-        Ok(Err((
-            selected_map,
-            group_results,
-            warnings,
-            fallback_reasons,
-            vitest_setup_fallback.diagnostics,
-        )))
+        if framework == TestFramework::Vitest {
+            let alias = vitest_alias_fallback::selection(
+                root, changed_files, deleted_files, prepared.setup_projects(framework), discovered_tests, Some(prepared.test_filter()), selected_map.values(),
+            );
+            if let Some(fallback) = alias {
+                let limit = has_global_limit.then(|| global_limit.saturating_sub(used.len()));
+                vitest_alias_fallback::apply_configured(root, all_tests, limit, fallback, vitest_alias_fallback::ConfiguredSelection { used: &mut used, selected_map: &mut selected_map, group_results: &mut group_results, fallback_reasons: &mut fallback_reasons });
+            }
+        }
+        Ok(Err((selected_map, group_results, warnings, fallback_reasons, vitest_setup_fallback.diagnostics)))
     })?;
     let (selected_map, group_results, mut warnings, fallback_reasons, extra_diagnostics) = match fallback_plan_early {
         Ok(plan) => return Ok(plan),

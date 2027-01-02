@@ -42,6 +42,9 @@ pub(super) struct State {
     pub unanalyzable: FxHashMap<String, UnanalyzableReason>,
     pub conditional: FxHashMap<String, Vec<Condition>>,
     pub derived_from: FxHashMap<String, (String, bool)>,
+    pub static_elements: FxHashMap<String, Vec<String>>,
+    pub static_blocked: FxHashSet<String>,
+    pub nameref_seen: bool,
     pub active: bool,
     pub nocasematch: bool,
     pub nounset_effect: Option<bool>,
@@ -130,6 +133,7 @@ impl State {
         }
         self.derived_from.remove(name);
         self.derived_from.retain(|_, (src, _)| src != name);
+        self.static_elements.remove(name);
         self.invalidate_condition_var(name);
     }
 
@@ -174,6 +178,7 @@ impl State {
             self.unanalyzable.remove(name);
             self.guarded_maybe.remove(name);
             self.conditional.remove(name);
+            self.static_elements.remove(name);
         }
         for name in touches {
             if self.arrays.get(name) == Some(&ArrayState::Empty) {
@@ -181,6 +186,7 @@ impl State {
             }
             self.derived_from.remove(name);
             self.derived_from.retain(|_, (src, _)| src != name);
+            self.static_elements.remove(name);
             self.invalidate_condition_var(name);
         }
     }

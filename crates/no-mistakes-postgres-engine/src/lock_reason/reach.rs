@@ -1,8 +1,8 @@
 use super::Collector;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    BindingPattern, CallExpression, ExportDefaultDeclarationKind, Expression, Statement,
-    VariableDeclaration,
+    BindingPattern, CallExpression, Declaration, ExportDefaultDeclarationKind, Expression,
+    Statement, VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_span::GetSpan;
 
@@ -33,6 +33,26 @@ impl<'a> Collector<'_> {
             let start = self.leading_comment_start(arrow.span.start);
             self.syntax.sole_arrows.insert(start);
             value = arrow.get_expression().map(unwrap_ts_wrappers);
+        }
+    }
+
+    pub(super) fn record_fragment_exports(&mut self, statement: &Statement<'a>) {
+        let Statement::ExportDeclaration(export) = statement else {
+            return;
+        };
+        let Declaration::VariableDeclaration(decl) = &export.declaration else {
+            return;
+        };
+        if decl.kind == VariableDeclarationKind::Const {
+            for binding in &decl.declarations {
+                if let Some(Expression::TaggedTemplateExpression(tag)) = &binding.init {
+                    if tag.quasi.expressions.is_empty() {
+                        self.syntax
+                            .fragment_exports
+                            .push((tag.span.start, tag.span.end));
+                    }
+                }
+            }
         }
     }
 

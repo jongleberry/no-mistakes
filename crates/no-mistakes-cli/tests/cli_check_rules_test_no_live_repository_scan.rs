@@ -336,6 +336,8 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
         "unknown",
         "overlap",
         "test-alias",
+        "slash",
+        "imported",
         "merge",
         "inherited",
         "independent",
@@ -378,10 +380,10 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
             &[],
             &["--only", rule],
         );
-        assert_eq!(result["duplicate"]["exitCode"], 0, "{result}");
-        assert_eq!(result["vitest"]["exitCode"], 0, "{result}");
-        assert_eq!(result["test-alias"]["exitCode"], 0, "{result}");
-        for case in ["mutated", "uncertain", "test-helper", "spread"] {
+        for case in ["duplicate", "vitest", "test-alias", "imported"] {
+            assert_eq!(result[case]["exitCode"], 0, "{result}");
+        }
+        for case in ["slash", "mutated", "uncertain", "test-helper", "spread"] {
             let rows = result[case]["report"]["rules"].as_array().unwrap();
             assert_eq!(rows.len(), 1, "{result}");
             assert_eq!(rows[0]["target"], "unanalyzable", "{result}");

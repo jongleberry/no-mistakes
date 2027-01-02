@@ -72,7 +72,7 @@ fn check_site<'a>(
         .iter()
         .filter(|name| **name != options.canonical_attribute)
     {
-        let incoming = flow::site_input(file, site, name, modules, reporter.path);
+        let (incoming, value) = flow::site_input(file, site, name, modules, reporter.path);
         if incoming == Field::Absent {
             continue;
         }
@@ -100,21 +100,22 @@ fn check_site<'a>(
             }
             (Field::Replaced, _) => {}
             _ => {
-                uncertain.get_or_insert((name, sink));
+                uncertain.get_or_insert((name, sink, value));
             }
         }
     }
-    if let Some((name, sink)) = uncertain {
+    if let Some((name, sink, value)) = uncertain {
+        let tag = &site.name;
         let canonical = &options.canonical_attribute;
         let message = match sink {
             Sink::Unresolved => format!(
-                "Cannot resolve the component that may receive '{name}'. Use a direct import of its implementation or pass only named props, using '{canonical}' for test IDs."
+                "Cannot resolve <{tag}> to check whether spreading `{value}` forwards '{name}'. Use a direct import of its implementation or pass only named props, using '{canonical}' for test IDs."
             ),
             Sink::Unknown => format!(
-                "Cannot tell where the component forwards '{name}'. Destructure only the props it needs or pass '{canonical}' directly to the DOM element."
+                "Cannot prove where <{tag}> forwards '{name}' from `{value}`. Destructure only the props it needs or pass '{canonical}' directly to the DOM element."
             ),
             _ => format!(
-                "Cannot tell whether the spread contains '{name}'. List the props explicitly or destructure '{name}' out before spreading and use '{canonical}' for test IDs."
+                "Cannot prove whether `{value}` spread on <{tag}> contains '{name}'. List the props explicitly or destructure '{name}' out before spreading and use '{canonical}' for test IDs."
             ),
         };
         reporter.emit(output, site.line, None, message);

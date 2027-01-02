@@ -148,3 +148,38 @@ impl Machine<'_> {
         Some(compose(woven).unwrap_or_else(empty_sql))
     }
 }
+
+impl super::super::Program {
+    /// A fresh parameterizing tag cannot observe any earlier builder edits.
+    /// Initializers and holes can throw, but on every path reaching the
+    /// executor they only supply data. Do not infer effects on other values.
+    pub fn bound_return(&self) -> Option<RecoveredSql> {
+        use super::super::{Expr, Stmt};
+        let (Stmt::Return(Some(Expr::Sql(pieces, holes, true)), _), setup) =
+            self.body.split_last()?
+        else {
+            return None;
+        };
+        if !setup
+            .iter()
+            .all(|stmt| matches!(stmt, Stmt::Let(..) | Stmt::Destructure(_)))
+        {
+            return None;
+        }
+        let mut parts = Vec::with_capacity(pieces.len() + holes.len());
+        let (first, rest) = pieces.split_first()?;
+        parts.push(first.clone());
+        for (index, ((_, mark), piece)) in holes.iter().zip(rest).enumerate() {
+            parts.push(plain(
+                internal_bind(index + 1),
+                Marker {
+                    line: mark.line,
+                    path: None,
+                    origin: mark.origin,
+                },
+            ));
+            parts.push(piece.clone());
+        }
+        compose(parts)
+    }
+}

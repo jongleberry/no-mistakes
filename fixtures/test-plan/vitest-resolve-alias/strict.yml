@@ -1,0 +1,5 @@
+testPlan:
+  unresolvedConfig: error
+tests:
+  vitest:
+    configs: [vitest.call.config.ts]

@@ -24,6 +24,7 @@ pub(super) fn splice(
     let line = byte_offset_to_line(visitor.source, start as usize);
     let mut value = Recovered::empty(line);
     value.sql = placeholders::internal_placeholder(1);
+    value.lookup.binds = 1;
     value.origins = vec![start; value.sql.len()];
     for version in versions {
         let before = version.sql.strip_suffix('$')?;

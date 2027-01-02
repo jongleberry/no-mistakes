@@ -114,8 +114,18 @@ fn scan(
     }
     for file in inputs.embedded {
         let rel = no_mistakes_core::codebase::ts_source::relative_slash_path(root, &file.path);
-        for call in file.calls.iter().filter(|c| c.is_unanalyzable()) {
-            findings.push(evaluate::unknown(&rel, call.line as usize, "dynamic SQL"));
+        for (index, call) in file
+            .calls
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| c.is_unanalyzable())
+        {
+            findings.push(crate::query_gap::unread(
+                context,
+                file,
+                index,
+                evaluate::unknown(&rel, call.line as usize, "dynamic SQL"),
+            ));
         }
     }
     let mut dedup = VariantFindingDedup::for_root(root, sources);

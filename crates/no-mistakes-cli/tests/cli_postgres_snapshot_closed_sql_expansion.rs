@@ -214,3 +214,29 @@ fn postgres_issues_8455_8456_8467_exact_expanded_statements() {
         "every abstain-optional-clause call must abstain: {abs:?}"
     );
 }
+
+#[test]
+fn helper_expression_proofs_check_json_snapshot() {
+    let root = check_json_snapshot::rules_path(
+        "postgres-no-offset",
+        "fixture",
+        "helper-expression-proofs",
+    );
+    let reports = check_json_snapshot::assert_saved_fixture_report(
+        "postgres_helper_expression_proofs",
+        &[("helpers", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &reports["helpers"]["report"];
+    let findings = report["rules"].as_array().unwrap();
+    let advice = report["advisories"].as_array().unwrap();
+    assert_eq!(findings.len(), 2);
+    for file in ["select.mts", "guards.mts"] {
+        assert!(findings
+            .iter()
+            .any(|site| site["file"] == file && site["target"] == "offset"));
+    }
+    assert_eq!(advice.len(), 7);
+    assert!(advice.iter().all(|site| site["file"] == "controls.mts"));
+}

@@ -1,0 +1,339 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "candidates": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "candidates/columns.sql",
+          "line": 2,
+          "message": "candidates/columns.sql:2: SQL statement `CREATE TABLE INHERITS` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE child (paused boolean, resumed_on text) INHERITS (base);",
+          "target": "CREATE TABLE INHERITS"
+        },
+        {
+          "file": "candidates/columns.sql",
+          "line": 4,
+          "message": "candidates/columns.sql:4: SQL statement `CREATE TABLE LIKE` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE copied (LIKE amounts INCLUDING GENERATED, fee_raw integer, fee_size integer);",
+          "target": "CREATE TABLE LIKE"
+        },
+        {
+          "file": "candidates/columns.sql",
+          "line": 5,
+          "message": "candidates/columns.sql:5: SQL statement `CREATE TABLE LIKE` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE explicit (LIKE amounts, paused boolean, resumed_on text, cancelled_on date);",
+          "target": "CREATE TABLE LIKE"
+        },
+        {
+          "file": "candidates/columns.sql",
+          "line": 6,
+          "message": "candidates/columns.sql:6: SQL statement `CREATE TABLE INHERITS` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE measured (fee_raw integer, fee_size integer, fee_total integer) INHERITS (amounts);",
+          "target": "CREATE TABLE INHERITS"
+        },
+        {
+          "file": "candidates/columns.sql",
+          "line": 7,
+          "message": "candidates/columns.sql:7: SQL statement `CREATE TABLE INHERITS` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE child_default (fee_total integer DEFAULT 0) INHERITS (base);",
+          "target": "CREATE TABLE INHERITS"
+        },
+        {
+          "file": "candidates/columns.sql",
+          "line": 8,
+          "message": "candidates/columns.sql:8: SQL statement `CREATE TABLE INHERITS` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE child_identity (fee_total integer GENERATED ALWAYS AS IDENTITY) INHERITS (base);",
+          "target": "CREATE TABLE INHERITS"
+        },
+        {
+          "file": "candidates/columns.sql",
+          "line": 9,
+          "message": "candidates/columns.sql:9: SQL statement `CREATE TABLE INHERITS` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE child_serial (fee_total serial) INHERITS (base);",
+          "target": "CREATE TABLE INHERITS"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "candidates/columns.sql",
+          "line": 4,
+          "message": "candidates/columns.sql: column:copied.fee_size: (shape copied-plain) requires column fee_size generated as abs(delta)",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE copied (LIKE amounts INCLUDING GENERATED, fee_raw integer, fee_size integer);",
+          "target": "column:copied.fee_size"
+        },
+        {
+          "file": "candidates/columns.sql",
+          "line": 5,
+          "message": "candidates/columns.sql: column:explicit.resumed_on: (shape companion) requires column resumed_on or cancelled_on of type timestamp",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE explicit (LIKE amounts, paused boolean, resumed_on text, cancelled_on date);",
+          "target": "column:explicit.resumed_on"
+        },
+        {
+          "file": "candidates/columns.sql",
+          "line": 5,
+          "message": "candidates/columns.sql: column:explicit.resumed_on: (shape exact) requires column resumed_on of type timestamp",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE explicit (LIKE amounts, paused boolean, resumed_on text, cancelled_on date);",
+          "target": "column:explicit.resumed_on"
+        },
+        {
+          "file": "candidates/columns.sql",
+          "line": 6,
+          "message": "candidates/columns.sql: column:measured.fee_total: (shape wrong-type) requires column fee_total of type bigint generated as abs(delta)",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE measured (fee_raw integer, fee_size integer, fee_total integer) INHERITS (amounts);",
+          "target": "column:measured.fee_total"
+        },
+        {
+          "file": "candidates/columns.sql",
+          "line": 7,
+          "message": "candidates/columns.sql: column:child_default.fee_total: (shape local-value) requires column fee_total generated as abs(delta)",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE child_default (fee_total integer DEFAULT 0) INHERITS (base);",
+          "target": "column:child_default.fee_total"
+        },
+        {
+          "file": "candidates/columns.sql",
+          "line": 8,
+          "message": "candidates/columns.sql: column:child_identity.fee_total: (shape local-value) requires column fee_total generated as abs(delta)",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE child_identity (fee_total integer GENERATED ALWAYS AS IDENTITY) INHERITS (base);",
+          "target": "column:child_identity.fee_total"
+        },
+        {
+          "file": "candidates/columns.sql",
+          "line": 9,
+          "message": "candidates/columns.sql: column:child_serial.fee_total: (shape local-value) requires column fee_total generated as abs(delta)",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE child_serial (fee_total serial) INHERITS (base);",
+          "target": "column:child_serial.fee_total"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "inherits.sql",
+          "line": 3,
+          "message": "inherits.sql: table:restricted: (shape forbidden) forbidden column secret",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE restricted () INHERITS (base);",
+          "target": "table:restricted"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "source": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "alter.sql",
+          "line": 3,
+          "message": "alter.sql:3: SQL statement `ALTER TABLE INHERIT` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "ALTER TABLE attached INHERIT flags;",
+          "target": "ALTER TABLE INHERIT"
+        },
+        {
+          "file": "alter.sql",
+          "line": 6,
+          "message": "alter.sql:6: SQL statement `ALTER TABLE INHERIT` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "ALTER TABLE attached INHERIT flags;",
+          "target": "ALTER TABLE INHERIT"
+        },
+        {
+          "file": "controls.sql",
+          "line": 1,
+          "message": "controls.sql:1: SQL statement `CREATE TABLE LIKE` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE copied (LIKE base, paused boolean);",
+          "target": "CREATE TABLE LIKE"
+        },
+        {
+          "file": "inherits.sql",
+          "line": 2,
+          "message": "inherits.sql:2: SQL statement `CREATE TABLE INHERITS` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE child (paused boolean) INHERITS (base);",
+          "target": "CREATE TABLE INHERITS"
+        },
+        {
+          "file": "inherits.sql",
+          "line": 3,
+          "message": "inherits.sql:3: SQL statement `CREATE TABLE INHERITS` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE restricted () INHERITS (base);",
+          "target": "CREATE TABLE INHERITS"
+        },
+        {
+          "file": "inherits.sql",
+          "line": 4,
+          "message": "inherits.sql:4: SQL statement `CREATE TABLE INHERITS` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE explicit_cost (extra_cents text) INHERITS (base);",
+          "target": "CREATE TABLE INHERITS"
+        },
+        {
+          "file": "rollback.sql",
+          "line": 2,
+          "message": "rollback.sql:2: SQL statement `CREATE TABLE LIKE` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE t (LIKE base, paused boolean);",
+          "target": "CREATE TABLE LIKE"
+        },
+        {
+          "file": "rollback.sql",
+          "line": 3,
+          "message": "rollback.sql:3: SQL statement `CREATE TABLE LIKE` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE selected (LIKE base, visible boolean);",
+          "target": "CREATE TABLE LIKE"
+        },
+        {
+          "file": "rollback.sql",
+          "line": 4,
+          "message": "rollback.sql:4: SQL statement `CREATE TABLE LIKE` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE priced (LIKE base);",
+          "target": "CREATE TABLE LIKE"
+        },
+        {
+          "file": "rollback.sql",
+          "line": 5,
+          "message": "rollback.sql:5: SQL statement `CREATE TABLE INHERITS` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE restricted_pending () INHERITS (base);",
+          "target": "CREATE TABLE INHERITS"
+        },
+        {
+          "file": "typed.sql",
+          "line": 2,
+          "message": "typed.sql:2: SQL statement `CREATE TABLE OF` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE typed OF costs (paused WITH OPTIONS NOT NULL, fee_cents WITH OPTIONS NOT NULL);",
+          "target": "CREATE TABLE OF"
+        },
+        {
+          "file": "typed.sql",
+          "line": 3,
+          "message": "typed.sql:3: SQL statement `CREATE TABLE OF` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE priced OF costs;",
+          "target": "CREATE TABLE OF"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "alter.sql",
+          "line": 2,
+          "message": "alter.sql: column:attached.paused: (shape companion) requires column resumed_on",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE attached (paused boolean);",
+          "target": "column:attached.paused"
+        },
+        {
+          "file": "inherits.sql",
+          "line": 4,
+          "message": "inherits.sql: column:explicit_cost.extra_cents: (shape amounts) expected one of bigint, found text",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE explicit_cost (extra_cents text) INHERITS (base);",
+          "target": "column:explicit_cost.extra_cents"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "strict": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "typed.sql",
+          "line": 2,
+          "message": "typed.sql:2: SQL statement `CREATE TABLE OF` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE typed OF costs (paused WITH OPTIONS NOT NULL, fee_cents WITH OPTIONS NOT NULL);",
+          "target": "CREATE TABLE OF"
+        },
+        {
+          "file": "typed.sql",
+          "line": 3,
+          "message": "typed.sql:3: SQL statement `CREATE TABLE OF` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE priced OF costs;",
+          "target": "CREATE TABLE OF"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

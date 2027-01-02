@@ -35,6 +35,7 @@ pub(super) const IDS: &[&str] = &[
     "nextjs-no-interrupt-below-loading",
     "nextjs-redirect-destinations",
     "no-cross-package-relative-imports",
+    "no-fresh-idempotency-key-in-retry",
     "no-mistakes-config",
     "no-placeholder-never-type-reexports",
     "no-single-enqueue-in-loop",

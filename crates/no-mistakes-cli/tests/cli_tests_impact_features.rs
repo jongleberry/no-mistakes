@@ -158,6 +158,43 @@ fn impact_traverses_next_dynamic_boundary_at_medium_confidence() {
     );
 }
 
+fn dynamic_import_plan(name: &str, changed: &str) -> serde_json::Value {
+    let root = fixture(name);
+    let output = run(&[
+        "tests", "plan", "--root", root.to_str().unwrap(), "--changed-file", changed,
+        "--full-suite-threshold", "off", "--format", "json", "--timeout", "0", "--lock-timeout", "0",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    serde_json::from_str(&stdout(&output)).unwrap()
+}
+
+#[test]
+fn dynamic_import_with_module_suffixes_keeps_warning() {
+    let plan = dynamic_import_plan("plan-module-suffixes", "platform.ios.ts");
+    assert_eq!(selected_files(&plan), ["platform.test.ts"]);
+    assert!(plan["warnings"].as_array().unwrap().iter().any(|warning| {
+        warning["type"] == "dynamic-import" && warning["file"] == "platform.test.ts"
+    }), "{plan}");
+}
+
+#[test]
+fn mixed_dynamic_imports_keep_unproven_siblings_visible() {
+    let plan = dynamic_import_plan("plan-import-evidence", "leaf.ts");
+    assert_eq!(selected_files(&plan), [
+        "alias.test.ts", "choice.test.ts", "external.test.ts", "literal.test.ts",
+        "missing.test.ts", "optional.test.ts", "shadow.test.ts",
+    ]);
+    let mut files = Vec::new();
+    for warning in plan["warnings"].as_array().unwrap() {
+        if warning["type"] == "dynamic-import" {
+            assert!(warning["message"].as_str().unwrap().contains("literal module path"));
+            files.push(warning["file"].as_str().unwrap());
+        }
+    }
+    files.sort_unstable();
+    assert_eq!(files, ["alias.test.ts", "choice.test.ts", "missing.test.ts", "optional.test.ts", "shadow.test.ts"]);
+}
+
 #[test]
 fn impact_traverses_default_export_next_dynamic_boundary() {
     let root = fixture("tests-impact-next-dynamic");

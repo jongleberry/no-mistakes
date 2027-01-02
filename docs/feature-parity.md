@@ -864,7 +864,18 @@ lists can warn without identifying a handler. Go and Rust mount gaps reach
 `dependents` and affected test plans as `omitted-server-route`.
 
 **Queues.** `queues edges`, `queues related`, and `queues check` connect
-TS/JS producers to virtual job nodes to workers. `queues.requiredJobOptions`
+TS/JS producers to virtual job nodes to workers. glide-mq `Broadcast` publishes
+link to same-stream `BroadcastWorker` subscribers through the same edge shape,
+with `subjects` filters (`*` for one segment, a final `>` for trailing segments)
+deciding certain edges. Direct, subclassed, and configured-factory subscribers
+are followed, including factories behind named, renamed, and star re-exports.
+Because glide-mq shares one stream between `Queue` and
+`Broadcast` of the same name, `add`/`Worker` and `publish`/`BroadcastWorker`
+are not separated. Unreadable subjects and filters stay uncertain rather
+than becoming certain links. An unreadable configured-factory implementation
+keeps only the broadcast subscription uncertain; it does not erase the
+factory's ordinary `Queue.add` worker edge. Test plans keep the possible
+publisher/subscriber routes. `queues.requiredJobOptions`
 adds `missing-job-option` when a producer omits a configured key;
 `queues.unboundedJobRetention` adds `unbounded-job-retention` when completed or
 failed jobs are kept without a bound; `queues.jobStateAsRecord` adds advisory
@@ -1830,6 +1841,8 @@ The CLI and async Node check APIs also share TypeScript type re-export and JSX c
 
 The CLI and async Node check APIs share the opt-in [`react-no-nested-buttons-and-links`](rules/react-no-nested-buttons-and-links.md) rule for native buttons and links in selected JSX and TSX files.
 The CLI and async Node check APIs share the opt-in [`react-no-shared-pending-id`](rules/react-no-shared-pending-id.md) rule for single scalar pending IDs shared across concurrent React row mutations.
+
+The CLI and async Node check APIs share the opt-in [`no-fresh-idempotency-key-in-retry`](rules/no-fresh-idempotency-key-in-retry.md) rule for fresh idempotency keys generated inside configured retry callbacks.
 The CLI and async Node check APIs share the opt-in
 [`swift-max-lines-per-file`](rules/swift-max-lines-per-file.md),
 [`swift-no-unguarded-darwin-import`](rules/swift-no-unguarded-darwin-import.md),

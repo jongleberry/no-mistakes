@@ -32,6 +32,20 @@ fn eval_fixture(
 #[test]
 fn option_errors_name_the_field() {
     let cases = [
+        ("mode: source", "requires SQL patterns"),
+        ("mode: source\nsqlInclude: [schema.sql]\nreportWriteOnlyColumns: true", "supports shapes and sqlInclude only"),
+        ("mode: source\nsqlInclude: [schema.sql]\nshapes: [{allowedTypes: [text], forbiddenTypes: [uuid]}]", "choose either"),
+        ("mode: source\nsqlInclude: [schema.sql]\nshapes: [{allowedTypes: []}]", "require matchColumnPattern"),
+        ("mode: source\nsqlInclude: [schema.sql]\nshapes: [{requiredColumns: [{name: x, nullable: true}]}]", "supports only column names"),
+
+        (
+            "schemaCatalogPath: schema.json\nshapes: [{name: s, tablePattern: t, allowedTypes: [uuid]}]",
+            "require source mode",
+        ),
+        (
+            "mode: source\nsqlInclude: [schema.sql]\nshapes: [{name: s, tablePattern: t, matchPrimaryKeyColumn: token}]",
+            "option matchPrimaryKeyColumn: provide a nonblank name",
+        ),
         ("shapes: []\n", "option schemaCatalogPath: required"),
         ("schemaCatalogPath: ' '\n", "option schemaCatalogPath: required"),
         (

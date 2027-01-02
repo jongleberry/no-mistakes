@@ -29,6 +29,8 @@ impl Collector<'_, '_> {
     fn branch(&self, expr: &Expression<'_>) -> Shape {
         match expr.get_inner_expression() {
             Expression::CallExpression(call) => self.factory(call).unwrap_or(Shape::Unknown),
+            // Null and boolean branches contribute no own enumerable keys.
+            Expression::NullLiteral(_) | Expression::BooleanLiteral(_) => Shape::Object(Vec::new()),
             _ => self.fixed_object(expr),
         }
     }

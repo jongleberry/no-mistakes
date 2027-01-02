@@ -294,6 +294,71 @@ test(
 );
 
 test(
+  "Node testsPlan and impactedChecks match the Cargo CLI on benchmark-only rules",
+  { skip: !compiled },
+  async () => {
+    const { impactedChecks, testsPlan } = require("../index.js");
+    const { camelizeValue } = require("../planning-artifact-inputs");
+    const cli =
+      process.env.NO_MISTAKES_TEST_CLI_PATH ||
+      join(dirname(addonPath), process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
+    const base = join(repository, "test-cases/test-plan/cargo-bench-plan");
+    for (const [fixture, changedFile, config] of [
+      ["bench-only", "cli/benches/check_timeout.rs", undefined],
+      ["bench-only", "app/custom/perf.rs", "all-targets.yml"],
+      ["bench-only", "app/benches/auto.rs", "all-targets.yml"],
+      ["bench-shared", "app/benches/path_shared.rs", undefined],
+      ["bench-test-true", "benches/fast.rs", undefined],
+      ["bench-bad-manifest", "broken/benches/perf.rs", undefined],
+    ]) {
+      const workspace = join(base, fixture);
+      const planOptions = {
+        root: workspace,
+        framework: "cargo",
+        fullSuiteThreshold: "off",
+        changedFiles: [changedFile],
+        ...(config ? { config } : {}),
+      };
+      const plan = await testsPlan(planOptions);
+      const planArgs = [
+        "tests",
+        "plan",
+        "cargo",
+        "--full-suite-threshold",
+        "off",
+        "--root",
+        workspace,
+        ...(config ? ["--config", config] : []),
+        "--changed-file",
+        changedFile,
+        "--format",
+        "json",
+      ];
+      const { stdout: planStdout } = await execute(cli, planArgs);
+      assert.deepEqual(plan, camelizeValue(JSON.parse(planStdout)));
+
+      const impact = await impactedChecks({
+        root: workspace,
+        changedFiles: [changedFile],
+        ...(config ? { config } : {}),
+      });
+      const impactArgs = [
+        "impacted-checks",
+        "--root",
+        workspace,
+        ...(config ? ["--config", config] : []),
+        "--changed-file",
+        changedFile,
+        "--format",
+        "json",
+      ];
+      const { stdout: impactStdout } = await execute(cli, impactArgs);
+      assert.deepEqual(impact, JSON.parse(impactStdout));
+    }
+  },
+);
+
+test(
   "Node testsPlan warns on deleted tsconfig and matches environment warning rules",
   { skip: !compiled },
   async () => {

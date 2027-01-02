@@ -41,8 +41,18 @@ exempt without claiming the underlying SQL is complete. `residualReasons`
 names remaining uncertainty. `knownPrefix` and
 `helperLines` appear when prepared analysis has that source evidence. A finite
 `Possible` value with an implicit unknown alternative is not an exhaustive
-union. Overflow beyond the bounded alternative cap also abstains. Standalone
+union. Overflow beyond the bounded alternative cap abstains unless a subcheck
+can prove its result for the omitted alternatives. For duplicate keyed lookups,
+the union can cover all possible lookup pairs even when it does not enumerate
+every combination of filters. Standalone
 SQL-builder fragments are distinct from configured executor calls.
+
+A named import of an exported `const` from a literal
+`sql-template-strings` tag can contribute SQL through `.append()`. The
+reader checks all consumers because the binding is constant but the object
+can change. A fluent chain or consecutive appends to a fresh local builder
+can copy the text. An alias that escapes, an unknown receiver, or a missing
+module leaves the fragment unproven.
 
 An opaque tail leaves the unfinished statement uncertain. The verdict records
 the opaque tail and retains any findings that the known SQL proves. A

@@ -1,0 +1,8 @@
+tests:
+  playwright:
+    configs:
+      - playwright.a.config.ts
+      - playwright.dynamic.config.ts
+    projects:
+      obsolete:
+        include: ['spec/**/*.spec.ts']

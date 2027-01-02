@@ -1,5 +1,5 @@
-use super::sentinel;
-use super::summary::{ImportedSite, PendingImportedSql};
+use super::summary::{ImportedSite, PendingImportedSql, SiteKind};
+use super::{sentinel, Sites};
 use crate::embedded::relative::PendingRelativeCall;
 use crate::embedded::EmbeddedSqlVariant;
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlFragment, EmbeddedSqlKind, QueryStart};
@@ -21,7 +21,7 @@ pub(crate) struct Walked<'a> {
 
 pub(crate) fn finalize(
     walked: Walked<'_>,
-    sites: &[ImportedSite],
+    sites: &Sites,
     groups: &crate::fx::FxHashMap<usize, u32>,
 ) -> Vec<PendingImportedSql> {
     let mut pending = Vec::new();
@@ -75,7 +75,7 @@ fn template_sites_are_constants(call: &EmbeddedSqlCall, sites: &[ImportedSite]) 
 pub(crate) fn take_pending(
     call: &mut EmbeddedSqlCall,
     span: (u32, u32),
-    sites: &[ImportedSite],
+    sites: &Sites,
     groups: &crate::fx::FxHashMap<usize, u32>,
 ) -> Option<PendingImportedSql> {
     let in_text = call.sql_text.as_deref().is_some_and(sentinel::contains);
@@ -85,6 +85,24 @@ pub(crate) fn take_pending(
         .any(|variant| sentinel::contains(&variant.sql_text));
     if !in_text && !in_variants {
         return None;
+    }
+    // A straight-line append already has the statement walk's complete
+    // text. Its alternative uses a different site for the freshness proof,
+    // so it cannot mirror the original hole. Keep the original projection.
+    if in_text
+        && call.kind == EmbeddedSqlKind::Composed
+        && call.variants.len() == 1
+        && !call.variants_truncated()
+        && sentinel::find_all(&call.variants[0].sql_text)
+            .iter()
+            .any(|(_, index)| {
+                sites
+                    .list
+                    .get(*index)
+                    .is_some_and(|site| site.kind == SiteKind::BoundReturn)
+            })
+    {
+        call.variants.clear();
     }
     // A deterministic singleton mirrors complete SQL in both representations.
     // Keep only the variant: splice fills variants and otherwise clones raw SQL.
@@ -102,7 +120,7 @@ pub(crate) fn take_pending(
         && call.variants.len() > 1
         && !call.variants_truncated()
         && in_variants
-        && template_sites_are_constants(call, sites);
+        && template_sites_are_constants(call, &sites.list);
     let complete = if call.variants.is_empty() {
         in_text && call.kind != EmbeddedSqlKind::Dynamic
     } else {
@@ -122,7 +140,7 @@ pub(crate) fn take_pending(
         .sql_text
         .iter()
         .chain(template.variants.iter().map(|variant| &variant.sql_text));
-    let sites = policy::used_sites(texts, sites)?;
+    let sites = policy::used_sites(texts, &sites.list)?;
     let correlation = groups
         .iter()
         .filter(|(index, _)| sites.iter().any(|(seen, _)| seen == *index))

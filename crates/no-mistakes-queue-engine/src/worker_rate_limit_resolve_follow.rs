@@ -18,7 +18,7 @@ impl<R: ImportResolverFacade> ResolveCtx<'_, R> {
     ) -> ResolvedExport {
         if is_queue_package(specifier) {
             return if mode == ResolveMode::Constructor
-                && matches!(exported, "Worker" | "TestWorker")
+                && crate::extract_helpers::is_worker_class(specifier, exported)
             {
                 ResolvedExport::Worker(path.to_path_buf(), None)
             } else {

@@ -100,9 +100,9 @@ pub(crate) fn visit_switch<'a>(visitor: &mut QueueVisitor<'a>, stmt: &SwitchStat
         visitor.facts.const_numbers.clone_from(&case_numbers);
         let label = tracks
             .then(|| {
-                case.test.as_ref().and_then(|test| {
-                    crate::extract_helpers::literal_expr(test, &visitor.const_strings)
-                })
+                case.test
+                    .as_ref()
+                    .and_then(|test| visitor.string_name(test).0)
             })
             .flatten();
         open |= tracks

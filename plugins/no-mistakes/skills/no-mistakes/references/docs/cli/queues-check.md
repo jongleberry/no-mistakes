@@ -172,9 +172,16 @@ is never judged as `unmatched-worker` or
 part of a larger expression, a `process` inherited from a base class, and a
 class that extends another class that extends `Worker`.
 
-The `defaultJobOptions` of a queue are checked wherever it is constructed, also
-in an object literal, an `export default`, or an argument. Such a queue has no
-name a producer can reach it by, so its defaults never apply to a producer.
+The check sees writes in the declaring file and the file that reads the
+field. A third file can replace an exported object's property or a class's
+static or instance field without invalidating the original queue link.
+The check can then apply the original queue's defaults to the send.
+
+The check evaluates `defaultJobOptions` wherever a queue is constructed.
+A producer such as `queues.mail.add("send", {})` inherits those defaults
+when `mail` is a stable field of a `const` object literal. An unbound
+construction, such as a queue passed directly as an argument, supplies
+no defaults to a producer.
 
 Use this before finishing queue edits so every configured enqueue/worker path is
 connected. `check` is empty when the graph is consistent. For explicitly configured enqueue wrappers, object-argument selectors,

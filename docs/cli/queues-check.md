@@ -101,6 +101,17 @@ contents cannot be established. A known queue with a dynamic name
 gives an unresolved producer warning. Unrelated objects with methods named
 `add` or `publish` stay quiet.
 
+The check sees writes in the declaring file and the file that reads the
+field. A third file can replace an exported object's property or a class's
+static or instance field without invalidating the original queue link.
+The check can then apply the original queue's defaults to the send.
+
+The check evaluates `defaultJobOptions` wherever a queue is constructed.
+A producer such as `queues.mail.add("send", {})` inherits those defaults
+when `mail` is a stable field of a `const` object literal. An unbound
+construction, such as a queue passed directly as an argument, supplies
+no defaults to a producer.
+
 Services often keep a queue in a class field. The checks follow a field that
 gets its queue in one place, so the same code is judged the same way with or
 without the class. A field that is a queue of unknown origin, such as an

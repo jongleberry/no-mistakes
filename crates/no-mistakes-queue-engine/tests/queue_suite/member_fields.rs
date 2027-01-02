@@ -346,3 +346,21 @@ fn review_nested_namespace_retains_the_policy_warning() {
         .collect::<Vec<_>>();
     assert_eq!(lines, [3], "{:?}", report.diagnostics);
 }
+
+#[test]
+fn review_missing_factories_and_import_only_wrappers_keep_sends_unresolved() {
+    let report = analyze_project(&fixture("member-missing"), None, &[]).unwrap();
+    assert!(report.edges.is_empty(), "{:?}", report.edges);
+    assert!(
+        report.check.iter().any(|row| {
+            row.kind == "unmatched-worker-unresolved-producers"
+                && row.job.as_deref() == Some("send")
+        }),
+        "{:?}",
+        report.check
+    );
+    assert_eq!(
+        unresolved_sends("member-missing"),
+        [5, 7, 9, 11, 13, 15, 17]
+    );
+}

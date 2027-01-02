@@ -22,13 +22,26 @@ pub(super) fn local<R: ImportResolverFacade>(
         return false;
     };
     names.iter().any(|name| {
-        if let Some(source) = file.namespace_imports.get(name) {
-            return resolver
+        let source = if let Some(source) = file.namespace_imports.get(name) {
+            resolver
                 .resolve(source, path)
                 .and_then(|p| remapper.remap(&p))
-                .is_some_and(|p| evidence(&facts[&p]));
-        }
-        imported_origin(facts, resolver, remapper, path, name)
-            .is_some_and(|origin| evidence(&facts[&origin.file]))
+        } else if file.imports.iter().any(|binding| binding.local == *name) {
+            imported_origin(facts, resolver, remapper, path, name).map(|origin| origin.file)
+        } else {
+            // Mutable destructuring can also record a local identifier.
+            return false;
+        };
+        let Some((path, wrapper)) = source.as_ref().and_then(|p| facts.get_key_value(p)) else {
+            return true;
+        };
+        // A factory can return an imported queue without constructing one.
+        // Check one hop for evidence without inferring a receiver identity.
+        evidence(wrapper)
+            || wrapper.imports.iter().any(|binding| {
+                imported_origin(facts, resolver, remapper, path, &binding.local)
+                    .and_then(|origin| facts.get(&origin.file))
+                    .is_some_and(evidence)
+            })
     })
 }

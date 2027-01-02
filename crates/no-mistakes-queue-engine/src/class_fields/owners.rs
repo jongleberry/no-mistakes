@@ -86,7 +86,8 @@ impl<'a> ClassFields<'a> {
             };
             let name = root.and_then(|value| match value.get_inner_expression() {
                 Expression::Identifier(id) => Some(id.name.to_string()),
-                _ => None,
+                other => no_mistakes_ts_facts::ast::namespace_path::receiver(other)
+                    .map(|(name, _, _)| name.to_owned()),
             });
             for id in decl.id.get_binding_identifiers() {
                 self.owners

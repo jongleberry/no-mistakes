@@ -1,3 +1,4 @@
 import { result as useLabel } from "./consumer";
-const unused = () => 1;
+let unused = () => 1;
+unused = () => 2;
 export const local = (formatLabel: () => string) => [formatLabel(), unused(), useLabel];

@@ -63,6 +63,26 @@ fn generated_names_only_count_where_unbound_and_used() {
         report["results"],
         json!([{"name":"default","referenced":true,"importerCount":3}])
     );
+    let dependents = query(&["dependents", HELPERS]);
+    let files = dependents["files"].as_array().unwrap();
+    let direct: Vec<_> = files
+        .iter()
+        .filter(|f| f["depth"] == 1)
+        .map(|f| f["path"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        direct,
+        [
+            "web/src/MyBadge.vue",
+            "web/src/consumer.js",
+            "web/src/consumer.ts"
+        ],
+        "{dependents}"
+    );
+    let all: Vec<_> = files.iter().map(|f| f["path"].as_str().unwrap()).collect();
+    for absent in ["web/src/reassign.ts", "outside.ts"] {
+        assert!(!all.contains(&absent), "{dependents}");
+    }
 }
 
 #[test]

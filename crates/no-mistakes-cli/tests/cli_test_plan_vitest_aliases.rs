@@ -48,9 +48,9 @@ fn assert_alias_warning_file(report: &Value, file: &str, line: u64, field: &str,
         w["type"] == "test-config-fallback"
             && w["file"] == file
             && w["line"] == line
-            && w["message"]
-                .as_str()
-                .is_some_and(|msg| msg.contains(&expected) && msg.contains("fileURLToPath(new URL(...))"))
+            && w["message"].as_str().is_some_and(|msg| {
+                msg.contains(&expected) && msg.contains("fileURLToPath(new URL(...))")
+            })
     });
     assert!(
         matched,
@@ -264,21 +264,25 @@ fn resolve_object_spread_method_and_non_object_forms_warn_accurately() {
         ("resolve-object-entries", vec!["resolve.alias"]),
     ] {
         let report = plan(form, &["src/math.ts"]);
-        assert_eq!(selected(&report), vec!["unit/math.test.ts"], "{form}: {report}");
+        assert_eq!(
+            selected(&report),
+            vec!["unit/math.test.ts"],
+            "{form}: {report}"
+        );
         assert_eq!(report["fallback_triggered"], false, "{form}: {report}");
         let warnings = report["warnings"].as_array().unwrap();
         assert!(!warnings.is_empty(), "{form}: {report}");
         for field in expected_fields {
-        assert!(
-            warnings.iter().any(|w| {
-                w["type"] == "test-config-fallback"
-                    && w["message"]
-                        .as_str()
-                        .is_some_and(|msg| msg.contains(&format!("`{field}`")))
-            }),
-            "{form} missing warning for `{field}`: {report}"
-        );
-    }
+            assert!(
+                warnings.iter().any(|w| {
+                    w["type"] == "test-config-fallback"
+                        && w["message"]
+                            .as_str()
+                            .is_some_and(|msg| msg.contains(&format!("`{field}`")))
+                }),
+                "{form} missing warning for `{field}`: {report}"
+            );
+        }
     }
 }
 
@@ -291,8 +295,15 @@ fn cwd_root_and_object_entries_map_resolve_and_preserve_order() {
         ("mocks/card-stub.tsx", vec![]),
     ] {
         let report = plan("cwd-root", &[changed]);
-        assert_eq!(report["warnings"], json!([]), "cwd-root {changed}: {report}");
-        assert_eq!(report["fallback_triggered"], false, "cwd-root {changed}: {report}");
+        assert_eq!(
+            report["warnings"],
+            json!([]),
+            "cwd-root {changed}: {report}"
+        );
+        assert_eq!(
+            report["fallback_triggered"], false,
+            "cwd-root {changed}: {report}"
+        );
         assert_eq!(selected(&report), expected, "cwd-root {changed}: {report}");
     }
     for (changed, expected) in [
@@ -302,9 +313,20 @@ fn cwd_root_and_object_entries_map_resolve_and_preserve_order() {
         ("src/other.ts", vec!["ordered/other.test.ts"]),
     ] {
         let report = plan("entries-map-order", &[changed]);
-        assert_eq!(report["warnings"], json!([]), "entries-map-order {changed}: {report}");
-        assert_eq!(report["fallback_triggered"], false, "entries-map-order {changed}: {report}");
-        assert_eq!(selected(&report), expected, "entries-map-order {changed}: {report}");
+        assert_eq!(
+            report["warnings"],
+            json!([]),
+            "entries-map-order {changed}: {report}"
+        );
+        assert_eq!(
+            report["fallback_triggered"], false,
+            "entries-map-order {changed}: {report}"
+        );
+        assert_eq!(
+            selected(&report),
+            expected,
+            "entries-map-order {changed}: {report}"
+        );
     }
 }
 
@@ -312,15 +334,33 @@ fn cwd_root_and_object_entries_map_resolve_and_preserve_order() {
 fn cwd_non_root_unknown_env_and_imported_mutation_stay_unread() {
     let diff_dir = plan("cwd-different-dir", &["web/widget.ts"]);
     assert_alias_warning_file(&diff_dir, "shared-web-alias.ts", 4, "resolve.alias", 1);
-    assert_alias_warning_file(&diff_dir, "vitest.cwd-diff.config.ts", 12, "resolve.alias", 1);
+    assert_alias_warning_file(
+        &diff_dir,
+        "vitest.cwd-diff.config.ts",
+        12,
+        "resolve.alias",
+        1,
+    );
     assert_eq!(diff_dir["fallback_triggered"], true, "{diff_dir}");
 
     let unknown_dir = plan("cwd-unknown-dir", &["web/widget.ts"]);
-    assert_alias_warning_file(&unknown_dir, "sub/vitest.cwd-unknown.config.ts", 10, "resolve.alias", 1);
+    assert_alias_warning_file(
+        &unknown_dir,
+        "sub/vitest.cwd-unknown.config.ts",
+        10,
+        "resolve.alias",
+        1,
+    );
     assert_eq!(unknown_dir["fallback_triggered"], true, "{unknown_dir}");
 
     let env_report = plan("env-value", &["mocks/card-stub.tsx"]);
-    assert_alias_warning_file(&env_report, "vitest.env-value.config.ts", 10, "resolve.alias", 2);
+    assert_alias_warning_file(
+        &env_report,
+        "vitest.env-value.config.ts",
+        10,
+        "resolve.alias",
+        2,
+    );
     assert_eq!(env_report["fallback_triggered"], true, "{env_report}");
 
     let mutated = plan("imported-mutated", &["mocks/card-stub.tsx"]);
@@ -331,9 +371,60 @@ fn cwd_non_root_unknown_env_and_imported_mutation_stay_unread() {
 #[test]
 fn grouped_warnings_report_first_line_and_count_without_double_counting() {
     let readable = plan("grouped-warnings", &["mocks/banner-stub.tsx"]);
-    assert_eq!(readable["warnings"].as_array().unwrap().len(), 2, "{readable}");
+    assert_eq!(
+        readable["warnings"].as_array().unwrap().len(),
+        2,
+        "{readable}"
+    );
     assert_alias_warning_file(&readable, "shared-unread-aliases.ts", 8, "resolve.alias", 4);
-    assert_alias_warning_file(&readable, "vitest.grouped-warnings.config.ts", 14, "resolve.alias", 3);
+    assert_alias_warning_file(
+        &readable,
+        "vitest.grouped-warnings.config.ts",
+        14,
+        "resolve.alias",
+        3,
+    );
     assert_eq!(readable["fallback_triggered"], false, "{readable}");
-    assert_eq!(selected(&readable), vec!["aliased/banner.test.ts"], "{readable}");
+    assert_eq!(
+        selected(&readable),
+        vec!["aliased/banner.test.ts"],
+        "{readable}"
+    );
+}
+
+#[test]
+fn member_namespace_require_barrel_and_function_entry_forms_work() {
+    let report = plan("alias-coverage", &["web/widget.ts"]);
+    let tests = selected(&report);
+    assert!(tests.contains(&"ordered/widget.test.ts"), "{report}");
+    let projects: Vec<_> = report["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["test_file"] == "ordered/widget.test.ts")
+        .unwrap()["targets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|t| t["project"].as_str())
+        .collect();
+    for expected in ["ns", "member", "req", "barrel", "star", "fn-entries"] {
+        assert!(
+            projects.contains(&expected),
+            "missing {expected}: {projects:?}"
+        );
+    }
+    let warnings = report["warnings"].as_array().unwrap();
+    for file in [
+        "vitest.alias-coverage.config.ts",
+        "shared-bundle.ts",
+        "shared-reassigned.ts",
+    ] {
+        assert!(
+            warnings
+                .iter()
+                .any(|w| w["type"] == "test-config-fallback" && w["file"] == file),
+            "missing warning for {file}: {report}"
+        );
+    }
 }

@@ -90,7 +90,7 @@ fn judge(
                     columns::Proof::Missing => return SqlBranchJudgment::violation(false),
                     columns::Proof::NeedsCatalog => {
                         result =
-                            SqlBranchJudgment::abstain(SqlResidualReason::MissingRelationCatalog)
+                            SqlBranchJudgment::abstain(SqlResidualReason::MissingRelationCatalog);
                     }
                     columns::Proof::Present => {}
                 }

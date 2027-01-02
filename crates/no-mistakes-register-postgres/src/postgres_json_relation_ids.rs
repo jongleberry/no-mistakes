@@ -2,8 +2,8 @@ use crate::postgres::statements::SqlFactSite;
 use crate::postgres::{AllowList, SchemaCatalog};
 use crate::CheckFactMapPostgresExt as _;
 use anyhow::Result;
-use no_mistakes_core::codebase::check_facts::CheckFactMap;
-use no_mistakes_core::codebase::check_facts::SqlFactContext as _;
+use no_mistakes_core::codebase::check_facts::QueryApplication;
+use no_mistakes_core::codebase::check_facts::{CheckFactMap, SqlFactContext as _};
 use no_mistakes_core::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_core::config::v2::{NoMistakesConfig, Unanalyzable};
@@ -32,7 +32,8 @@ pub(crate) fn check_with_files_sources_and_facts(
     let all: Result<Vec<PostgresFindings>> = config
         .rule_applications(RULE_ID)
         .into_par_iter()
-        .map(|rule| {
+        .enumerate()
+        .map(|(index, rule)| {
             let opts: Options = rule.try_rule_options()?;
             let compiled = compile::compile_options(&opts)?;
             if compiled.id_key_pattern.is_none() && compiled.fingerprint_name_pattern.is_none() {
@@ -74,16 +75,25 @@ pub(crate) fn check_with_files_sources_and_facts(
             )?;
             let unread = config.effective_rule_analysis(rule)?.unanalyzable;
             if compiled.id_key_pattern.is_some() && unread != Unanalyzable::Ignore {
+                let application = QueryApplication::direct(config, rule, index, unread);
                 let catalog = schema_catalog(&compiled, facts)?;
                 let columns = JsonColumns::new(catalog);
                 for path in &files {
                     let rel = relative_slash_path(root, path);
-                    // SQL files and Rust sources have no TypeScript call to report.
                     if no_mistakes_core::codebase::dependencies::extract::is_indexable(Path::new(
                         &rel,
                     )) {
                         let embedded = facts.embedded_sql(path, &compiled.embedded)?;
-                        findings.extend(unread_findings(&rel, embedded, &columns));
+                        for (span, finding) in unread_findings(&rel, embedded, &columns) {
+                            facts.record_query_gap(
+                                &finding,
+                                span,
+                                crate::postgres::SqlResidualReason::OpaqueSqlTail,
+                                &application,
+                                String::new(),
+                            );
+                            findings.push(finding);
+                        }
                     }
                 }
                 findings.sort();

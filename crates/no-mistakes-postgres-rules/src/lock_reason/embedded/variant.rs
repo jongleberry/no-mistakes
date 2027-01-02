@@ -15,7 +15,9 @@ use crate::lock_reason::{
 };
 use no_mistakes_postgres_engine::lock_inventory::Positions;
 use no_mistakes_postgres_engine::lock_reason::LockReasonSyntax;
-use no_mistakes_postgres_engine::{EmbeddedSqlCall, EmbeddedSqlVariant, SqlStatementFileFacts};
+use no_mistakes_postgres_engine::{
+    EmbeddedSqlCall, EmbeddedSqlVariant, SqlResidualReason, SqlStatementFileFacts,
+};
 use no_mistakes_postgres_sql::statement_facts::SqlIsolation;
 
 struct VariantContext<'a> {
@@ -45,11 +47,15 @@ pub(super) fn check_variant<'c>(
         .get(variant_index)
         .is_some_and(|v| v.variants_truncated)
     {
-        ctx.out.unanalyzable.push(unanalyzable_finding(
-            ctx.rel,
-            call.line as usize,
-            "executor SQL alternatives are incomplete",
-        ));
+        ctx.out.query_gap(
+            call.execution_range,
+            SqlResidualReason::SqlVariantsTruncated,
+            unanalyzable_finding(
+                ctx.rel,
+                call.line as usize,
+                "executor SQL alternatives are incomplete",
+            ),
+        );
         return;
     }
     let has_lock_work = positions.is_some();
@@ -112,8 +118,11 @@ fn record_variant_gaps<'c>(
             .and_then(|locations| locations.position(site))
             .is_some_and(|pos| pos.source_path.is_some());
         let report_line = if imported { call.line as usize } else { line };
-        out.unanalyzable
-            .push(unanalyzable_finding(rel, report_line, PARSE_GAP));
+        out.query_gap(
+            call.execution_range,
+            SqlResidualReason::InvalidSql,
+            unanalyzable_finding(rel, report_line, PARSE_GAP),
+        );
     }
     let unmatched = unmatched_advisories(options, statement).map(|pos| (pos, ADVISORY_GAP));
     for (pos, message) in statement

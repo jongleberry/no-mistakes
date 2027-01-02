@@ -1,5 +1,9 @@
 # Node/N-API Guide
 
+`check()` accepts `generatedModules` in `ProductionExportsOnlyUsedByTestsOptions`.
+An unresolved declared specifier gets generation advice under the same
+uncertainty policy as the CLI.
+
 A C# receiver inferred from a factory or alternative values and a Swift
 extension's bare property read can point to more than one declaration.
 Native call sites return one row per file. A definite reference takes

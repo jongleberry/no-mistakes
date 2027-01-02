@@ -1,7 +1,7 @@
 //! What a value rendered into a control, or passed to a component, can contain.
 
 use super::facts::Item;
-use super::props::{Ancestor, Kind, UnanalyzableReason};
+use super::props::{Ancestor, Kind, ReportMode, UnanalyzableReason};
 use super::{Collector, Render};
 use oxc_ast::ast::{Expression, LogicalOperator};
 use oxc_ast_visit::Visit;
@@ -10,7 +10,7 @@ impl<'a> Collector<'_, '_, 'a> {
     /// File a finding where `outer` says the content ends up.
     pub(super) fn record(&mut self, offset: u32, item: Item, outer: Ancestor) {
         let offset = offset as usize;
-        let kind = match (item, outer) {
+        let (kind, mode) = match (item, outer) {
             (item, Ancestor::Deferred(index)) => {
                 self.facts.uses[index].items.push((offset, item));
                 return;
@@ -19,13 +19,31 @@ impl<'a> Collector<'_, '_, 'a> {
                 self.facts.rendered.push((offset, item, outer));
                 return;
             }
-            (Item::Control(inner), Ancestor::Definite(outer)) => Kind::Nested { inner, outer },
-            (Item::Control(_), Ancestor::UncertainLink) => {
-                Kind::Unanalyzable(UnanalyzableReason::UncertainHref)
+            (Item::Control(inner), Ancestor::Definite(outer)) => {
+                (Kind::Nested { inner, outer }, ReportMode::Always)
             }
-            (Item::Unanalyzable(reason), _) => Kind::Unanalyzable(reason),
+            (Item::Control(_), Ancestor::UncertainLink) => (
+                Kind::Unanalyzable(UnanalyzableReason::UncertainHref),
+                ReportMode::Always,
+            ),
+            (Item::Interactive(inner), Ancestor::Definite(outer)) => (
+                Kind::NestedInteractive { inner, outer },
+                ReportMode::InteractiveOnly,
+            ),
+            (Item::Interactive(_), Ancestor::UncertainLink) => (
+                Kind::Unanalyzable(UnanalyzableReason::UncertainHref),
+                ReportMode::InteractiveOnly,
+            ),
+            (Item::UncertainInteractive(u), _) => (
+                Kind::Unanalyzable(UnanalyzableReason::UncertainInteractive(u)),
+                ReportMode::InteractiveOnly,
+            ),
+            (Item::UnanalyzableUnlessInteractive(reason), _) => {
+                (Kind::Unanalyzable(reason), ReportMode::NonInteractiveOnly)
+            }
+            (Item::Unanalyzable(reason), _) => (Kind::Unanalyzable(reason), ReportMode::Always),
         };
-        self.matches.push((offset as u32, kind));
+        self.matches.push((offset as u32, kind, mode));
     }
 
     /// Mark own `children` placed through a spread inside an unsupported wrapper.

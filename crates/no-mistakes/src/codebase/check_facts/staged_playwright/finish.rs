@@ -64,6 +64,7 @@ pub(super) fn finish_map(input: FinishMapInput) -> CheckFactMap {
         baseline_sql_gaps: None,
         test_body_selection: plan.test_body_selection.clone(),
         duplicate_body_identities: None,
+        query_gaps: Arc::default(),
         sql_advisories: Arc::default(),
         accepted_statement_bounds: super::super::accepted_bounds::empty_sink(),
         companion_import_plans: Arc::clone(&plan.companion_import_plans),

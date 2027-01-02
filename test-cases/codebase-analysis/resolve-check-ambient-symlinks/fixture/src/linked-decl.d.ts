@@ -1,0 +1,1 @@
+../outside/linked-decl.d.ts

@@ -37,6 +37,14 @@ point to that inventory for lock sites in its configured scope, including
 baselined entries. Structured output keeps every finding and advisory as a
 separate entry.
 
+When several PostgreSQL rules cannot read the same executor call, human
+output shows one explanation with the affected rules. The summary counts
+the call once. A blocking rule puts it under blocking findings and the
+other rules that only advise are marked as advisory. Calls on the same
+line have separate byte ranges. A proven violation still has its own row.
+Each rule keeps its own [SQL verdict](../postgres-sql-verdicts.md),
+suppression and exit behavior.
+
 When several PostgreSQL rules cannot read a migration statement, human
 output lists the statement once with the affected rules. If some rules
 advise and others block, the blocking entry also names the advisory rules.

@@ -363,3 +363,76 @@ fn check_json_snapshot_native_button_and_link_nesting() {
         serde_json::json!([])
     );
 }
+
+#[test]
+fn check_json_snapshot_interactive_descendants() {
+    let reports = assert_saved_fixture_report(
+        "react_no_nested_buttons_and_links_interactive",
+        &[
+            (
+                "examples_off",
+                rules_path(RULE, "interactive-examples", "."),
+                rules_path(RULE, "configs", "wrappers-and-defaults.yml"),
+            ),
+            (
+                "examples_on",
+                rules_path(RULE, "interactive-examples", "."),
+                rules_path(RULE, "configs", "interactive-descendants.yml"),
+            ),
+            (
+                "interactive_off",
+                rules_path(RULE, "interactive", "."),
+                rules_path(RULE, "configs", "wrappers-and-defaults.yml"),
+            ),
+            (
+                "interactive_on_advise",
+                rules_path(RULE, "interactive", "."),
+                rules_path(RULE, "configs", "interactive-descendants.yml"),
+            ),
+            (
+                "interactive_on_report",
+                rules_path(RULE, "interactive", "."),
+                rules_path(RULE, "configs", "interactive-descendants-report.yml"),
+            ),
+            (
+                "interactive_on_ignore",
+                rules_path(RULE, "interactive", "."),
+                rules_path(RULE, "configs", "interactive-descendants-ignore.yml"),
+            ),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(reports["examples_off"]["exitCode"], 0);
+    assert_eq!(
+        reports["examples_off"]["report"]["rules"],
+        serde_json::json!([])
+    );
+    assert_eq!(
+        reports["examples_off"]["report"]["advisories"],
+        serde_json::json!([])
+    );
+    assert_eq!(reports["examples_on"]["exitCode"], 1);
+    assert_eq!(
+        reports["examples_on"]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert_eq!(
+        reports["interactive_off"]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .len(),
+        3
+    );
+    assert!(reports["interactive_on_ignore"]["report"]["advisories"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    assert!(reports["interactive_on_report"]["report"]["advisories"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+}

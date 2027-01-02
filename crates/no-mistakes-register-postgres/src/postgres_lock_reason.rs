@@ -1,5 +1,6 @@
 use super::{PreparedRuleContext, RuleFinding};
 use anyhow::Result;
+use no_mistakes_core::codebase::check_facts::QueryApplication;
 use no_mistakes_core::codebase::check_facts::{CheckFactMap, SqlFactContext};
 use no_mistakes_core::codebase::rules::analysis_policy::AnalysisDiagnostics;
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
@@ -90,6 +91,11 @@ pub fn diagnostics_with_files_sources_and_facts(
         let mut out = scan::collect(root, &options, &selected, sources, fact_ctx)?;
         if rule.delegate_sql_gaps {
             out.unanalyzable.clear();
+        } else if policy != no_mistakes_core::config::v2::Unanalyzable::Ignore {
+            let application = QueryApplication::direct(config, rule, index, policy);
+            for (span, finding, reason) in out.query_gaps.drain(..) {
+                facts.record_query_gap(&finding, span, reason, &application, String::new());
+            }
         }
         out.unanalyzable.append(&mut out.rule_local_gaps);
         let mut ratchet = ratchet::apply(

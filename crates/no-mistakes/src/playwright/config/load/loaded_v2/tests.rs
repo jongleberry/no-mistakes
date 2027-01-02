@@ -138,6 +138,20 @@ fn default_frontend_root_falls_back_to_the_bare_literal() {
 }
 
 #[test]
+fn default_frontend_root_uses_single_sveltekit_app() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/playwright/sveltekit-basics"),
+    );
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let visible = snapshot.paths_for(&root);
+
+    assert_eq!(
+        default_frontend_root(&root, "app", &visible, &snapshot),
+        "src/routes"
+    );
+}
+
+#[test]
 fn default_frontend_root_preserves_escaping_relative_prefix() {
     let root = Path::new("/repo/web");
     let visible = vec![PathBuf::from("/repo/app/page.tsx")];

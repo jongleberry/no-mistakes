@@ -125,13 +125,7 @@ fn settings_from_defaults(
                 );
                 if !has_default_app || kit_ws.app_for_frontend_root(&abs_app).is_some() {
                     if let [kit] = kit_ws.apps.as_slice() {
-                        let target = if kit.routes_unreadable {
-                            &kit.package_root
-                        } else {
-                            &kit.routes_dir
-                        };
-                        let rel = crate::codebase::ts_source::relative_slash_path(root, target);
-                        settings.frontend_root = if rel.is_empty() { ".".to_string() } else { rel };
+                        settings.frontend_root = kit.frontend_root(root);
                         settings.selector_roots = vec![settings.frontend_root.clone()];
                     }
                 }

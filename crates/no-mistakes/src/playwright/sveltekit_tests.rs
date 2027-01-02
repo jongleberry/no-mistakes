@@ -142,3 +142,39 @@ fn detect_includes_config_with_kit_without_package_json_and_ignores_non_kit_mani
     assert!(web_ws.apps.is_empty());
     assert_eq!(web_ws.package_dirs, vec![web_root]);
 }
+
+#[test]
+fn frontend_root_uses_package_root_when_routes_unreadable_and_dot_when_empty() {
+    let root = PathBuf::from("/repo");
+    let app = |package_root: PathBuf, routes_dir: PathBuf, routes_unreadable: bool| {
+        DetectedSvelteKitApp {
+            package_root,
+            config_path: None,
+            config: SvelteKitConfig::default(),
+            routes_dir,
+            routes_unreadable,
+        }
+    };
+
+    assert_eq!(
+        app(root.clone(), root.join("src/routes"), false).frontend_root(&root),
+        "src/routes"
+    );
+    assert_eq!(
+        app(
+            root.join("apps/web"),
+            root.join("apps/web/src/routes"),
+            true
+        )
+        .frontend_root(&root),
+        "apps/web"
+    );
+    assert_eq!(
+        app(root.clone(), root.join("src/routes"), true).frontend_root(&root),
+        "."
+    );
+    assert_eq!(
+        app(root.clone(), root.clone(), false).frontend_root(&root),
+        "."
+    );
+}

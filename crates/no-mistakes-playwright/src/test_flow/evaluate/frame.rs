@@ -1,9 +1,10 @@
 use super::{Effects, Frame, Modules, Object, Runtime};
-use crate::test_flow::evaluate::helpers::HelperValue;
 use crate::test_flow::{ContainerFacts, Statement, Value};
+mod access;
 mod args;
 mod control_flow;
 mod member;
+mod ops;
 mod refs;
 
 impl<'a> Frame<'a> {
@@ -112,7 +113,7 @@ impl<'a> Frame<'a> {
             Value::Await(inner) => self.eval_await(inner, line, modules, effects)?,
             Value::New(callee, args) => self.construct(callee, args, line, modules, effects)?,
             Value::Template(operations, _) => return self.template_value(operations),
-            _ => Runtime::literal(value),
+            _ => return self.eval_extended(value, line, modules, effects),
         })
     }
 

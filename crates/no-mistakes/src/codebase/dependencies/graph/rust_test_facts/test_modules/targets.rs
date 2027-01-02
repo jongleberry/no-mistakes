@@ -49,13 +49,13 @@ pub(super) fn target_for_node(
 ) -> Option<RustTestModuleTarget> {
     let is_entry = file == seed.entry;
     let is_test = (is_entry && matches!(seed.flag, "--test" | "--example" | "--bench"))
+        || in_test_mod
         || parsed.is_some_and(|p| {
             p.opaque_item
                 || p.unjudgeable_include
                 || p.test_only
                 || p.has_test_functions
                 || !p.inline.is_empty()
-                || in_test_mod
         });
     if !is_test {
         return None;

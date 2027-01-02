@@ -12,6 +12,7 @@ pub mod effect_policy;
 pub mod file_diagnostics;
 pub mod finding;
 pub mod finite_set;
+pub mod git_partial_clone;
 pub mod lcov_providers;
 pub mod md_links;
 pub mod path_filter;
@@ -34,6 +35,9 @@ pub mod workspace_glob;
 #[doc(hidden)]
 pub use regex_syntax;
 
+#[cfg(test)]
+#[path = "../../no-mistakes-cli/tests/common/allow_shrink_repo.rs"]
+mod allow_shrink_repo;
 #[cfg(test)]
 mod postgres_unanalyzable_schema_tests;
 #[cfg(test)]

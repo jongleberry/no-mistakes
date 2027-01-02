@@ -122,9 +122,7 @@ pub(in crate::test_flow::evaluate) fn unknown<'a>(
     args: &[Runtime<'a>],
 ) -> Result<Runtime<'a>, &'static str> {
     for arg in args {
-        if let Runtime::Record(record) = arg {
-            record.escape();
-        }
+        crate::test_flow::evaluate::helpers::escape_value(arg);
     }
     if args.iter().any(|arg| matches!(arg, Runtime::UnknownEvent)) {
         return Err("could not resolve the Playwright event name");

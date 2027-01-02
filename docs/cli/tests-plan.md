@@ -30,6 +30,11 @@ such as `fixtures/` and build output, even with `filesystem.followBuildOutput`
 enabled. Directory membership alone cannot establish which omitted files the
 import graph would reach.
 
+In a partial Git clone, `--base` and `--from-git-diff` still let Git fetch
+missing objects so the unified diff stays complete, and print one short note
+on stderr saying that Git may download missing objects. The note is omitted
+from JSON `warnings` and from full clones.
+
 Vitest commands run in a subshell when a config declares a working directory.
 The JSON target records that root-relative directory in `cwd`. Its config and
 test arguments are relative to that directory. Test identities stay relative
@@ -911,6 +916,10 @@ makes the template a build input. These files keep their usual selection and
 fallback behavior, including when a reference survives deletion. Configurations
 that run all targets and workspaces with an unreadable manifest also keep
 their existing behavior.
+
+When a test, test helper, library or binary cannot be parsed, nobody can tell
+whether it reads the benchmark. Benchmark files then stay in scope until that
+file parses again.
 
 A workspace can list only some of its packages in `tests.rust.packages`. A file
 that Cargo cannot judge in an unlisted package, changed or not, counts for the

@@ -123,7 +123,8 @@ at the merge base of that ref and HEAD, wherever either side declares it: the
 root config or an auto-discovered fragment. A missing base, or a base Git or a
 base config document cannot read, fails the run before any findings. An
 application with no counterpart at the base is reported as new, with the
-reason.
+reason. In a partial Git clone, reading base configs prints one short note on
+stderr that Git may download missing objects without changing stdout.
 
 PostgreSQL checks retain findings backed by matching migrations when a
 saved catalog is missing. A warning identifies the missing path.

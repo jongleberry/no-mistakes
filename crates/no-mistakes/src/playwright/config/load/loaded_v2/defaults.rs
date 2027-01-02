@@ -30,13 +30,7 @@ pub(super) fn default_frontend_root(
         .apps
         .as_slice()
     {
-        let target = if kit.routes_unreadable {
-            &kit.package_root
-        } else {
-            &kit.routes_dir
-        };
-        let rel = crate::codebase::ts_source::relative_slash_path(root, target);
-        return if rel.is_empty() { ".".to_string() } else { rel };
+        return kit.frontend_root(root);
     }
     nextjs_root.to_string()
 }

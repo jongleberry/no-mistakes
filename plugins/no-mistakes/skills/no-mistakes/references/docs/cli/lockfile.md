@@ -23,6 +23,9 @@ tree, or an unknown explicit lockfile path gives exit 2 and no diff. Node
 `lockfileDiff` rejects the same inputs. Fetch missing history or correct the
 ref and retry. A file can exist on just one side of the comparison. With
 valid revisions and no detected lockfiles, an empty list is a normal result.
+In a partial Git clone, `--base` prints
+`note: partial Git clone; Git may download missing objects from the remote` on
+stderr without changing stdout. Full clones stay silent.
 
 ## Supported lockfiles
 

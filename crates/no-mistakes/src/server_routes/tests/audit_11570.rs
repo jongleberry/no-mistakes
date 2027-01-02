@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: exercises shadowed fetch, custom Playwright fixtures, and uncertain route matching end-to-end
 use super::*;
 use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, NodeId};
 use crate::codebase::ts_resolver::load_tsconfig;

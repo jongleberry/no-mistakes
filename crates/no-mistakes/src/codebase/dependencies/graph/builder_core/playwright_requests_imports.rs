@@ -171,7 +171,7 @@ pub(crate) fn resolved_playwright_route_refs(
 ) -> (Vec<(String, Option<String>)>, Vec<RequestWarning>) {
     let mut warnings = Vec::new();
     let base = projects.base_urls(root, path);
-    let mut cache: FxHashMap<(String, String, Option<(String, PlaywrightFixtureKind)>), Fixture> = FxHashMap::default();
+    let mut cache = FxHashMap::default();
     let mut out = Vec::new();
     for call in &file_facts.playwright_routes.requests {
         let fixture = match &call.origin {

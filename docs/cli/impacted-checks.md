@@ -46,7 +46,9 @@ macros or file reads that cannot be judged. Configured `checks.commands` (such a
 command that runs `--all-targets`) still run. A test, library, binary, example or build script
 that reads or compiles the file keeps it in scope, even if the file was
 deleted. Benchmarks with `test = true` and workspaces with an unreadable
-manifest keep their existing behavior.
+manifest keep their existing behavior. A test, test helper, library or binary
+that cannot be parsed might read the benchmark, so it also keeps benchmark
+files in scope.
 
 When what changed matches a topic a bundled rules skill covers, such as a
 workflow, a lockfile, or selected tests, the report names that skill, so an

@@ -1135,7 +1135,9 @@ or build scripts stay in scope even when a reference survives deletion.
 `[[bench]]` targets with `test = true`,
 configurations that run all targets (`all: true`, matching `fullSuiteTriggers`,
 or matching `checks.commands` in `impacted-checks`), and workspaces with an
-unreadable `Cargo.toml` keep their existing behavior. Package-wide fallback requires `tests.rust.packages`.
+unreadable `Cargo.toml` keep their existing behavior. A test, test helper,
+library or binary that cannot be parsed also keeps benchmark files in scope:
+fix its syntax error to restore the skip. Package-wide fallback requires `tests.rust.packages`.
 Visible exact external Cargo target entries retain their selected declaring
 packages; shared entries can return several deterministic target selectors.
 This does not assign neighboring helper files to those packages.

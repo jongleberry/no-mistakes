@@ -50,6 +50,27 @@ fn unparsed_test_readers_keep_bench_files_in_scope_in_eager_and_deferred_plannin
             false,
             true,
         ),
+        (
+            "bench-unparsed-inferred",
+            "flattest/benches/input.rs",
+            "flattest/tests/broken.rs",
+            true,
+            false,
+        ),
+        (
+            "bench-unparsed-inferred",
+            "nestedtest/benches/input.rs",
+            "nestedtest/tests/broken/main.rs",
+            true,
+            false,
+        ),
+        (
+            "bench-unparsed-inferred",
+            "binparse/benches/input.rs",
+            "binparse/src/bin/broken.rs",
+            false,
+            false,
+        ),
     ] {
         let root = fixture_root(fixture);
         let bench = root.join(bench);

@@ -123,7 +123,9 @@ fn collect_test_module_targets(
             }
         }
         if let Some(pkg) = packages.get(dir) {
-            for &file in modules.inventory.keys() {
+            // Cargo builds a discovered target even when it does not parse here.
+            let parsed = modules.inventory.keys().copied();
+            for file in parsed.chain(facts.failed.iter().map(PathBuf::as_path)) {
                 if let Some(kind) = pkg.inferred_directory(file, dir) {
                     if kind == "tests" && declared_tests.contains(file) {
                         continue;

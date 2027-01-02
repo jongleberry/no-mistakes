@@ -884,6 +884,10 @@ fallback behavior, including when a reference survives deletion. Configurations
 that run all targets and workspaces with an unreadable manifest also keep
 their existing behavior.
 
+When a test, test helper, library or binary cannot be parsed, nobody can tell
+whether it reads the benchmark. Benchmark files then stay in scope until that
+file parses again.
+
 A workspace can list only some of its packages in `tests.rust.packages`. A file
 that Cargo cannot judge in an unlisted package, changed or not, counts for the
 listed packages that depend on it. With no listed dependent it adds nothing

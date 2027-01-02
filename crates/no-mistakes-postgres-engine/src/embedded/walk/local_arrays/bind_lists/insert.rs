@@ -31,7 +31,10 @@ pub(super) fn simple(sql: &str) -> bool {
             let [from] = select.from.as_slice() else {
                 return false;
             };
-            matches!(&from.relation, TableFactor::Derived {subquery, ..} if subquery.with.is_none() && rows(&subquery.body))
+            // Every projected column must come from the checked VALUES row.
+            from.joins.is_empty()
+                && select.lateral_views.is_empty()
+                && matches!(&from.relation, TableFactor::Derived {subquery, ..} if subquery.with.is_none() && rows(&subquery.body))
                 && select.projection.iter().all(|item| match item {
                     SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. } => {
                         scalar(expr)

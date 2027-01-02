@@ -156,6 +156,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "controls.mts",
+          "line": 65,
+          "message": "controls.mts:65: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Spell out the target table, written columns and JSON keys, including any ON CONFLICT assignments. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "query(`INSERT INTO boxes (id, info) SELECT src.k, extra.info FROM (VALUES ${rows.join(',')}) AS src(k) CROSS JOIN (SELECT '{\"ownerId\":7}'::jsonb AS info) AS extra`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 67,
+          "message": "controls.mts:67: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Spell out the target table, written columns and JSON keys, including any ON CONFLICT assignments. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "query(`INSERT INTO boxes (id, info) SELECT src.k, extra.info FROM (VALUES ${rows.join(',')}) AS src(k) LATERAL VIEW explode(ARRAY['{\"ownerId\":7}'::jsonb]) extra AS info`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
           "line": 9,
           "message": "controls.mts:9: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Spell out the target table, written columns and JSON keys, including any ON CONFLICT assignments. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",

@@ -107,6 +107,26 @@ With `idKeyPattern` set, an executed JS/TS query that cannot be read is an
 advisory: "cannot verify postgres-json-relation-ids (executor SQL could not be
 resolved)". It is raised only when the unread part could put JSON into a column.
 
+For a batch insert, start with an empty function-local `const` array. Push
+the same tuple template on every iteration, for example
+`` rows.push(`($${args.length}::integer, 'new')`) ``. Use a literal comma
+separator and make the join the only interpolation in the query template.
+The rule accepts both forms below.
+
+```ts
+query(`INSERT INTO events (id, status) VALUES ${rows.join(', ')}`)
+query(`INSERT INTO events (id, status)
+  SELECT src.k, src.tag FROM (VALUES ${rows.join(',')}) AS src(k, tag)
+  ON CONFLICT (id) DO NOTHING`)
+```
+
+Tuple fields can be numbered binds with an optional simple cast, simple
+quoted labels or `'{}'`. The `SELECT` must read only that one `VALUES` list,
+without joins. Project individual columns, binds, `NULL` or the same safe
+strings. Casts and `CASE` expressions work when each result is also safe.
+An extra row source, a wildcard, a JSON constructor or an
+`ON CONFLICT DO UPDATE` assignment leaves the write unproven.
+
 A loop can build a list of bind tuples for a `VALUES` CTE. The number of
 tuples does not change which columns the statement writes. When a local
 constant holds that CTE and supplies the first interpolation of a plain

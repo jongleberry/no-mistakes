@@ -61,4 +61,8 @@ export function uncertain(input: string[], n: number) {
   const unsafe: string[] = []
   for (const value of input) unsafe.push(`(jsonb_build_object('ownerId', $1))`)
   query(`INSERT INTO boxes (info) VALUES ${unsafe.join(',')}`)
+
+  query(`INSERT INTO boxes (id, info) SELECT src.k, extra.info FROM (VALUES ${rows.join(',')}) AS src(k) CROSS JOIN (SELECT '{"ownerId":7}'::jsonb AS info) AS extra`)
+  // The parser also accepts LATERAL VIEW and stores it separately from joins.
+  query(`INSERT INTO boxes (id, info) SELECT src.k, extra.info FROM (VALUES ${rows.join(',')}) AS src(k) LATERAL VIEW explode(ARRAY['{"ownerId":7}'::jsonb]) extra AS info`)
 }

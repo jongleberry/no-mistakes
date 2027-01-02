@@ -120,6 +120,7 @@ impl DepGraph {
                     depth: 1,
                     via: vec![EdgeKind::AngularFileReplacement],
                     roles: ImportRoles::EMPTY,
+                    uncertain: false,
                 },
             );
             node
@@ -181,6 +182,7 @@ impl DepGraph {
                             depth,
                             via: via.clone(),
                             roles,
+                            uncertain: false,
                         },
                     );
                 }

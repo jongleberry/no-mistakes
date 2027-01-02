@@ -54,7 +54,7 @@ pub(crate) fn apply_append_to(
     // Sequential function-local mutations still compose. Conditional static
     // fragments keep recovered SQL but mark Dynamic so INSERT cannot pass
     // a branch-only ORDER BY as if it always ran.
-    if visitor.append_may_not_run(name) {
+    if visitor.append_may_not_run(name) && !visitor.adjacent_append(call) {
         visitor.mark_dynamic_keep_known_statement(name);
         return;
     }

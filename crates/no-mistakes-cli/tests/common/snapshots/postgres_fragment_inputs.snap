@@ -50,7 +50,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     }
   },
   "fragment-inputs-controls": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [
         {
@@ -466,7 +466,16 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "run.mts",
+          "line": 77,
+          "message": "run.mts:77: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "local.append(sql` AS code`).append(source).append(sql` WHERE id = ${42} OFFSET 1`)",
+          "target": "offset"
+        }
+      ],
       "skills": [
         {
           "name": "postgresql-rules",

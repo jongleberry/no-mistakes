@@ -67,3 +67,14 @@ query(sql`SELECT 15`.append(edited))
 
 const known = ' '
 query(sql`SELECT 16`.append(known).append(makeFilter()))
+
+import { key, source } from './parts.mjs'
+
+export function localPage(active: boolean) {
+  if (active) {
+    const local = sql`SELECT `
+    local.append(key)
+    local.append(sql` AS code`).append(source).append(sql` WHERE id = ${42} OFFSET 1`)
+    return query(local)
+  }
+}

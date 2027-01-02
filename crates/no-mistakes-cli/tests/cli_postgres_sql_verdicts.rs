@@ -414,9 +414,14 @@ fn postgres_fragment_inputs_check_json_snapshot() {
     assert_eq!(positive["rules"][0]["rule"], "postgres-no-offset");
     assert_eq!(positive["rules"][0]["line"], 5);
     assert_eq!(positive["advisories"].as_array().unwrap().len(), 2);
-    assert!(controls["rules"].as_array().unwrap().is_empty());
+    // An entire builder inside a branch runs all its adjacent appends.
+    // The separately guarded append on line 19 still has an unknown outcome.
+    assert_eq!(controls["rules"].as_array().unwrap().len(), 1);
+    assert_eq!(controls["rules"][0]["rule"], "postgres-no-offset");
+    assert_eq!(controls["rules"][0]["line"], 77);
     let gaps = controls["advisories"].as_array().unwrap();
     for (line, input) in [
+        (20, "choice"),
         (43, "unavailable"),
         (44, "makeFilter"),
         (49, "makeFilter"),

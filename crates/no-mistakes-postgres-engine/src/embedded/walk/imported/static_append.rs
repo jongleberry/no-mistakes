@@ -97,6 +97,14 @@ impl ScopeVisitor<'_> {
             .then_some(id.name.as_str())
     }
 
+    /// The declaration and these consecutive calls share a statement list.
+    /// Even in a branch, every execution of this fresh builder runs them.
+    pub(in crate::embedded::walk) fn adjacent_append(&self, call: &CallExpression<'_>) -> bool {
+        self.fragment_uses
+            .fresh_receivers
+            .contains(&call.span.start)
+    }
+
     fn simple_copy(&self, arg: &Expression<'_>) -> bool {
         match arg {
             Expression::StringLiteral(_) => true,

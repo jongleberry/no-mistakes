@@ -12,3 +12,6 @@ export const nested = sql` OFFSET 9`
 export const guarded = sql` OFFSET 10`
 export const edited = sql` OFFSET 11`
 edited.append(' FOR SHARE')
+
+export const key = sql`id`
+export const source = sql` FROM books`

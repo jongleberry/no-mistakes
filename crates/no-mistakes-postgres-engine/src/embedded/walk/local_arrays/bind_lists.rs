@@ -110,7 +110,7 @@ fn tuple(semantic: &Semantic<'_>, expr: &Expression<'_>) -> Option<String> {
 impl super::LocalArrays {
     /// Only direct untagged templates. The joined rows cannot change the
     /// statement boundary, and the suffix still contains the entire upsert.
-    pub(in crate::embedded::walk) fn values_start(
+    pub(super) fn values_template(
         &self,
         argument: &Expression<'_>,
     ) -> Option<crate::embedded::QueryStart> {

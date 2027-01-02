@@ -66,3 +66,34 @@ export function uncertain(input: string[], n: number) {
   // The parser also accepts LATERAL VIEW and stores it separately from joins.
   query(`INSERT INTO boxes (id, info) SELECT src.k, extra.info FROM (VALUES ${rows.join(',')}) AS src(k) LATERAL VIEW explode(ARRAY['{"ownerId":7}'::jsonb]) extra AS info`)
 }
+
+export async function forms(items: string[]) {
+  const rows: string[] = []
+  const args: string[] = []
+  for (const item of items) {
+    args.push(item)
+    rows.push(`($${args.length}::jsonb)`)
+  }
+  await query(`INSERT INTO boxes (info) VALUES ${rows.join(',')}`, args)
+  await query({ text: `INSERT INTO boxes (info) VALUES ${rows.join(',')}`, values: args })
+  const text = `INSERT INTO boxes (info) VALUES ${rows.join(',')}`
+  await query(text, args)
+  await query({ text, values: args })
+
+  let changed = `INSERT INTO boxes (info) VALUES ${rows.join(',')}`
+  changed += unknown()
+  await query(changed, args)
+  await query({ text, values: args, ...unknown() })
+}
+
+export async function casts(items: string[]) {
+  const rows: string[] = []
+  const args: string[] = []
+  for (const item of items) {
+    args.push(item)
+    rows.push(`($${args.length}::text)`)
+  }
+  await query(`INSERT INTO boxes (info) SELECT CAST(CASE WHEN v.x IS NULL THEN '{}' ELSE v.x END AS jsonb) FROM (VALUES ${rows.join(',')}) AS v(x)`, args)
+  await query(`INSERT INTO boxes (info) SELECT (CASE WHEN v.x IS NULL THEN '{}' ELSE v.x END)::jsonb FROM (VALUES ${rows.join(',')}) AS v(x)`, args)
+  await query(`INSERT INTO boxes (info) SELECT (CASE WHEN v.x IS NULL THEN '{"ownerId":7}' ELSE v.x END)::jsonb FROM (VALUES ${rows.join(',')}) AS v(x)`, args)
+}

@@ -120,10 +120,17 @@ query(`INSERT INTO events (id, status)
   ON CONFLICT (id) DO NOTHING`)
 ```
 
+Pass the template directly or store it in a local `const text`. Either can
+also supply the `text` field of an inline query object, as in
+`query({ text, values: args })`. Appending SQL to a mutable string or spreading
+an unknown object after `text` leaves the write unproven.
+
 Tuple fields can be numbered binds with an optional simple cast, simple
 quoted labels or `'{}'`. The `SELECT` must read only that one `VALUES` list,
 without joins. Project individual columns, binds, `NULL` or the same safe
-strings. Casts and `CASE` expressions work when each result is also safe.
+strings. Both `CAST(CASE … END AS jsonb)` and `(CASE … END)::jsonb` work
+when each result is safe. A literal object containing `ownerId` in any
+branch still needs review.
 An extra row source, a wildcard, a JSON constructor or an
 `ON CONFLICT DO UPDATE` assignment leaves the write unproven.
 

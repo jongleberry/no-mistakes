@@ -53,7 +53,7 @@ fn rows(body: &SetExpr) -> bool {
 fn scalar(expr: &Expr) -> bool {
     match expr {
         Expr::Identifier(_) | Expr::CompoundIdentifier(_) => true,
-        Expr::Cast { expr, .. } => scalar(expr),
+        Expr::Cast { expr, .. } | Expr::Nested(expr) => scalar(expr),
         Expr::Value(value) => match &value.value {
             Value::Placeholder(_) | Value::Null => true,
             Value::SingleQuotedString(text) => {

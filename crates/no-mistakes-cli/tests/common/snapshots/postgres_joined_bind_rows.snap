@@ -172,10 +172,42 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "controls.mts",
+          "line": 85,
+          "message": "controls.mts:85: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Spell out the target table, written columns and JSON keys, including any ON CONFLICT assignments. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(changed, args)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 86,
+          "message": "controls.mts:86: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query({ text, values: args, ...unknown() })",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 86,
+          "message": "controls.mts:86: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query({ text, values: args, ...unknown() })",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
           "line": 9,
           "message": "controls.mts:9: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Spell out the target table, written columns and JSON keys, including any ON CONFLICT assignments. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "query(`INSERT INTO boxes (info) VALUES ${rows.join(', ')}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 98,
+          "message": "controls.mts:98: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Spell out the target table, written columns and JSON keys, including any ON CONFLICT assignments. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(`INSERT INTO boxes (info) SELECT (CASE WHEN v.x IS NULL THEN '{\"ownerId\":7}' ELSE v.x END)::jsonb FROM (VALUES ${rows.join(',')}) AS v(x)`, args)",
           "target": "unanalyzable"
         }
       ],

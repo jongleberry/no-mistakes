@@ -5,6 +5,17 @@ use oxc_ast::ast::{CallExpression, Expression};
 use oxc_span::{GetSpan, Span};
 
 impl Timing<'_> {
+    pub(super) fn binding_source(
+        &self,
+        span: Span,
+        owner: Span,
+    ) -> Option<(Span, &Expression<'_>)> {
+        self.argument_sources
+            .get(&span)
+            .copied()
+            .or_else(|| self.initializers.get(&span).map(|&init| (owner, init)))
+    }
+
     pub(super) fn lost(
         &self,
         expr: &Expression<'_>,
@@ -12,11 +23,24 @@ impl Timing<'_> {
         args: &Arguments,
         pending: &mut Pending,
     ) {
-        let mut choices = vec![(expr, owner, Vec::new(), args.clone())];
+        self.lost_path(expr, owner, args, Vec::new(), pending);
+    }
+
+    pub(super) fn lost_path<'a>(
+        &'a self,
+        expr: &'a Expression<'a>,
+        owner: Span,
+        args: &Arguments,
+        path: Vec<Option<&'a str>>,
+        pending: &mut Pending,
+    ) {
+        let mut choices = vec![(expr, owner, path, args.clone())];
         let mut seen = crate::fx::fx_set();
         while let Some((expr, owner, mut path, args)) = choices.pop() {
             let expr = expr.get_inner_expression();
-            if !seen.insert((expr.span(), owner)) {
+            // A self-write like h = h.next grows a different path each time.
+            // Use the same depth bound as value resolution.
+            if path.len() > 32 || !seen.insert((expr.span(), owner, path.clone(), args.clone())) {
                 continue;
             }
             for old in self.ambiguous.get(&expr.span()).into_iter().flatten() {
@@ -36,12 +60,11 @@ impl Timing<'_> {
             }
             match expr {
                 Expression::Identifier(id) => {
-                    if let Some(span) = self.binding(id.name.as_str(), id.span, owner, &args) {
-                        if let Some(&(caller, arg)) = self.argument_sources.get(&span) {
-                            choices.push((arg, caller, path, args));
-                        } else if let Some(init) = self.initializers.get(&span) {
-                            choices.push((init, owner, path, args));
-                        }
+                    if let Some((scope, source)) = self
+                        .binding(id.name.as_str(), id.span, owner, &args)
+                        .and_then(|span| self.binding_source(span, owner))
+                    {
+                        choices.push((source, scope, path, args));
                     }
                 }
                 Expression::ConditionalExpression(choice) => {

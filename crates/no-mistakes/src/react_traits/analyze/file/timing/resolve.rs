@@ -24,7 +24,9 @@ impl Timing<'_> {
                 .is_none_or(|arg| arg.as_expression().is_some_and(Expression::is_undefined))
             {
                 if let Some(default) = self.defaults.get(&(local, i)) {
-                    *value = self.value(default, local, &mut args, depth + 1);
+                    // Retain an unresolved default until the parameter is consumed.
+                    let resolved = self.value(default, local, &mut args, depth + 1);
+                    *value = resolved.or(Some(default.span()));
                 }
             }
         }
@@ -51,9 +53,8 @@ impl Timing<'_> {
         args: &mut Arguments,
     ) -> Option<Span> {
         self.resolve(expr, owner, args).or_else(|| {
-            self.argument_sources
-                .contains_key(&expr.span())
-                .then_some(expr.span())
+            let span = expr.span();
+            self.argument_sources.contains_key(&span).then_some(span)
         })
     }
 
@@ -81,7 +82,10 @@ impl Timing<'_> {
                 return None;
             }
         }
-        self.initial(value, owner, args, depth)
+        match self.initializers.get(&value) {
+            Some(expr) => self.value(expr, owner, args, depth + 1),
+            None => Some(value),
+        }
     }
 
     pub(super) fn binding(
@@ -188,13 +192,6 @@ impl Timing<'_> {
             | Expression::ArrayExpression(_)
             | Expression::ObjectExpression(_) => Some(expr.span()),
             _ => None,
-        }
-    }
-
-    fn initial(&self, span: Span, owner: Span, args: &mut Arguments, depth: usize) -> Option<Span> {
-        match self.initializers.get(&span) {
-            Some(expr) => self.value(expr, owner, args, depth + 1),
-            None => Some(span),
         }
     }
 }

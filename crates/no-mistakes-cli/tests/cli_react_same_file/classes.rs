@@ -324,3 +324,34 @@ fn review_dispatch_unknown_members() {
     }
     assert!(missing.is_empty(), "lost candidates in {missing:?}");
 }
+
+#[test]
+fn render_choices_preserve_possible_fetches() {
+    let rows = report(&["analyze", "RenderChoices.tsx", "--json"]);
+    let rows = rows.as_array().unwrap();
+    assert_eq!(rows.len(), 2, "{rows:?}");
+    for name in ["Pick", "Page"] {
+        let row = rows.iter().find(|row| row["name"] == name).unwrap();
+        assert_eq!(row["fetches"], serde_json::json!([]), "{row}");
+        assert_eq!(
+            row["inheritedFromChildren"]["incompleteFiles"][0]["reason"], "missing-facts",
+            "{row}"
+        );
+    }
+}
+
+#[test]
+fn render_choices_keep_distinct_arguments_and_selected_members() {
+    let rows = report(&["analyze", "RenderNeighbors.tsx", "--json"]);
+    let rows = rows.as_array().unwrap();
+    assert_eq!(rows.len(), 7, "{rows:?}");
+    for row in rows {
+        let name = row["name"].as_str().unwrap();
+        assert_eq!(row["fetches"], serde_json::json!([]), "{row}");
+        assert_eq!(
+            row["inheritedFromChildren"]["incompleteFiles"][0]["reason"].as_str(),
+            (name != "Sibling").then_some("missing-facts"),
+            "{row}"
+        );
+    }
+}

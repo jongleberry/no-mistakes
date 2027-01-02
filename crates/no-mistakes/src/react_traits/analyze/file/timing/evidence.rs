@@ -30,6 +30,7 @@ impl<'a> Timing<'a> {
             if let Some(init) = param.initializer.as_deref() {
                 self.handled(init);
                 self.defaults.insert((span, i), init);
+                self.initializers.insert(init.span(), init);
             }
         }
         self.functions.push(span);

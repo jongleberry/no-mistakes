@@ -67,11 +67,12 @@ impl Timing<'_> {
         let mut captured = args.clone();
         let Some(mut span) = self.lookup(&name, tag.span, owner, &mut captured, 0) else {
             if when != When::Deferred {
-                if let Some(init) = self
+                if let Some((scope, source)) = self
                     .binding(&name, tag.span, owner, args)
-                    .and_then(|s| self.initializers.get(&s))
+                    .and_then(|span| self.binding_source(span, owner))
                 {
-                    self.lost(init, owner, args, pending);
+                    let path = suffix.as_deref().into_iter().map(Some).collect();
+                    self.lost_path(source, scope, args, path, pending);
                 }
             }
             return;

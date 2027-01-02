@@ -469,7 +469,8 @@ machine:
 The pre-push hook compares the checkout with where it left the destination's
 `main` (the merge base), so a branch behind `main` can be pushed. It runs the
 fast local checks (`ast-grep test`, `ast-grep scan`, the fixture and violation
-count baselines, `cargo fmt --all -- --check`, `oxfmt`, `oxlint`, and CSpell).
+count baselines, `cargo fmt --all -- --check`, `check-included-rust.py` for
+files loaded with `include!`, `oxfmt`, `oxlint`, and CSpell).
 It does not run Clippy; CI's `Rust quality (Clippy)` job runs
 `cargo clippy --locked --workspace --all-targets --all-features -- -D warnings`
 on every pull request that touches Rust inputs and gates the required

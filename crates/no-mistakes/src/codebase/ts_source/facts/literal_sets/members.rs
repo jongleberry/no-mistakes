@@ -24,7 +24,7 @@ pub(super) fn from_initializer(
 ) {
     match (target, init.map(|value| helpers.unwrap(value))) {
         (Target::NestedArray { property, .. }, value) => {
-            nested::read(source, property, value, helpers, set)
+            nested::read(source, property, value, helpers, set);
         }
         (Target::Array(_), Some(Expression::ArrayExpression(array))) => {
             for element in &array.elements {

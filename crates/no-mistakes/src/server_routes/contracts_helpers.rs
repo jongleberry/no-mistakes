@@ -10,6 +10,7 @@ impl ServerContractsReport {
 }
 
 struct ClientContractCollector<'a> {
+    endpoints: bool,
     root: &'a Path,
     patterns: &'a [(&'a ServerRoute, String)],
     client_refs: &'a mut Vec<ClientContractRef>,
@@ -20,13 +21,16 @@ struct ClientContractCollector<'a> {
 impl ClientContractCollector<'_> {
     fn push(&mut self, path: &Path, line: u32, pattern: &str, method: Option<&str>) {
         let Some(query_params) = query_params_from_pattern(pattern) else {
+            if self.endpoints {
+                self.endpoint_without_query(path, line, pattern, method);
+            }
             return;
         };
         let route_path = path_without_query(pattern);
         let file = relative_string(self.root, path);
         let matched_route = if let Some(method) = method {
             let matched = matching_route(self.patterns, &route_path, method);
-            if let Some(route) = matched.filter(|route| !is_unextracted_wildcard_route(route)) {
+            if let Some(route) = matched.filter(|route| !has_unknown_query_keys(route)) {
                 let missing = missing_query_params(&query_params, &route.query_params);
                 if !missing.is_empty() {
                     self.mismatches.push(QueryParamMismatch {
@@ -42,9 +46,9 @@ impl ClientContractCollector<'_> {
         } else {
             let candidates = matching_routes(self.patterns, &route_path);
             if let Some(first) = candidates.first() {
-                let has_wildcard_route = candidates
-                    .iter()
-                    .any(|route| is_wildcard_method(&route.method));
+                let has_wildcard_route = candidates.iter().any(|route| {
+                    is_wildcard_method(&route.method) || has_unknown_query_keys(route)
+                });
                 let definitely_missing: Vec<String> = if has_wildcard_route {
                     Vec::new()
                 } else {
@@ -110,8 +114,10 @@ fn is_wildcard_method(method: &str) -> bool {
     method.eq_ignore_ascii_case("all") || method == "*"
 }
 
-fn is_unextracted_wildcard_route(route: &ServerRoute) -> bool {
-    is_wildcard_method(&route.method) && route.query_params.is_empty()
+fn has_unknown_query_keys(route: &ServerRoute) -> bool {
+    // Filesystem handlers may be re-exported. No query-key analysis is available.
+    (is_wildcard_method(&route.method) || filesystem_endpoint(route))
+        && route.query_params.is_empty()
 }
 
 fn matching_route<'a>(
@@ -119,33 +125,29 @@ fn matching_route<'a>(
     route_path: &str,
     method: &str,
 ) -> Option<&'a ServerRoute> {
-    patterns
-        .iter()
-        .find_map(|(route, pattern)| {
-            (route.method.eq_ignore_ascii_case(method) && matcher::matches(route_path, pattern))
-                .then_some(*route)
+    let registration = (0..=3).find_map(|target| {
+        patterns.iter().find_map(|(route, pattern)| {
+            (!filesystem_endpoint(route)
+                && method_priority(route, method) == Some(target)
+                && matcher::matches(route_path, pattern))
+            .then_some(*route)
         })
-        .or_else(|| {
-            method.eq_ignore_ascii_case("head").then(|| {
-                patterns.iter().find_map(|(route, pattern)| {
-                    (route.serves_head_for_get()
-                        && route.method.eq_ignore_ascii_case("get")
-                        && matcher::matches(route_path, pattern))
-                    .then_some(*route)
-                })
-            })?
-        })
-        .or_else(|| {
-            patterns.iter().find_map(|(route, pattern)| {
-                (route.method.eq_ignore_ascii_case("all") && matcher::matches(route_path, pattern))
-                    .then_some(*route)
-            })
-        })
-        .or_else(|| {
-            patterns.iter().find_map(|(route, pattern)| {
-                (route.method == "*" && matcher::matches(route_path, pattern)).then_some(*route)
-            })
-        })
+    });
+    let filesystem = matching_filesystem_route(patterns, route_path, method);
+    match (registration, filesystem) {
+        (Some(reg), Some(fs)) => {
+            if is_dynamic_filesystem_route(fs)
+                || method_priority(reg, method) <= method_priority(fs, method)
+            {
+                Some(reg)
+            } else {
+                Some(fs)
+            }
+        }
+        (Some(reg), None) => Some(reg),
+        (None, Some(fs)) => Some(fs),
+        (None, None) => None,
+    }
 }
 
 fn matching_routes<'a>(

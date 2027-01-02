@@ -1,0 +1,5 @@
+projects:
+  api:
+    type: server
+    routes:
+      - site/pages/**

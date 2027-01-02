@@ -5,6 +5,21 @@
 The inventory lists routes the analyzer can identify from server registrations.
 It makes the exposed endpoint surface available for review.
 
+Packages declaring SvelteKit or Astro contribute filesystem endpoints. For
+example, `src/routes/(shop)/items/[id]/+server.ts` exporting `GET` contributes
+`GET /items/*` in SvelteKit. Astro's `src/pages/rss.xml.ts` contributes
+`/rss.xml`. The inventory describes source handlers, including handlers that
+can generate static output. It cannot establish which run at request time.
+SvelteKit `fallback` and Astro `ALL` appear as `*`. Parameter matchers are
+not executed. A single optional segment yields both paths. For example,
+`opt/[[lang]]/x/+server.ts` contributes `/opt/x` and `/opt/*/x`. Several
+optional segments retain `:name?` syntax, and `**` denotes rest parameters.
+An unreadable route directory or base produces one warning per config file.
+The warning points to the unresolved setting and explains why the app has
+no endpoints in the inventory. An unreadable `package.json` or an `export *`
+wildcard re-export in an endpoint module also produces a warning naming the
+file and line instead of dropping handlers silently.
+
 A registration inside a fixed loop contributes one route per readable path.
 For example, iterating over the keys of `{ "/a.txt": 1, "/b.txt": 2 }` exposes
 both paths at the same registration line. When the list is unknown, a warning

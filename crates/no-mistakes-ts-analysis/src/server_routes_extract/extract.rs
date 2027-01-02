@@ -5,6 +5,7 @@ mod commonjs;
 mod const_strings;
 mod factory;
 mod fastify;
+mod filesystem;
 mod helpers;
 mod hono;
 mod imports;
@@ -40,6 +41,7 @@ pub fn extract_program(
     visitor.visit_with_named_handlers(program);
     visitor.resolve_hono_aliases();
     visitor.apply_mounts(program);
+    visitor.filesystem_facts(program);
     visitor.collect_tanstack_start_routes(program);
     visitor.classify_commonjs_middleware(program);
     visitor.facts

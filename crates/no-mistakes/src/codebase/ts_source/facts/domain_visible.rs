@@ -75,9 +75,11 @@ impl TsFactContext {
 
 impl TsFactContext {
     pub fn matches_server_route(&self, path: &Path) -> bool {
-        self.server_route_filter
-            .as_ref()
-            .is_none_or(|filter| filter.is_match(&self.root, path))
+        is_filesystem_route_config(path)
+            || self
+                .server_route_filter
+                .as_ref()
+                .is_none_or(|filter| filter.is_match(&self.root, path))
     }
 
     pub fn matches_queue_factory(&self, path: &Path) -> bool {
@@ -159,4 +161,20 @@ impl TsFactContext {
         }
         facts
     }
+}
+
+fn is_filesystem_route_config(path: &Path) -> bool {
+    matches!(
+        path.file_name().and_then(|name| name.to_str()),
+        Some(
+            "svelte.config.js"
+                | "svelte.config.ts"
+                | "svelte.config.mjs"
+                | "svelte.config.mts"
+                | "astro.config.mjs"
+                | "astro.config.js"
+                | "astro.config.ts"
+                | "astro.config.mts"
+        )
+    )
 }

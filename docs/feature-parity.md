@@ -836,7 +836,9 @@ graph exists. Full-suite fallback remains explicit opt-in.
 
 **HTTP routes.** `server routes`, `server edges`, `server related`, and
 `server contracts` list configured TS/JS route definitions and static client
-calls. Generated Next.js App Router metadata endpoints join the same projection
+calls. These server reports include SvelteKit and Astro endpoint exports.
+Filesystem endpoints do not add dependencies to Playwright test plans.
+Generated Next.js App Router metadata endpoints join the same projection
 as ordinary GET routes in CLI, Node, and batched project reports; endpoints
 whose generated ids or `basePath` cannot be statically resolved are omitted
 with a diagnostic rather than guessed. NestJS controller aliases and local URI

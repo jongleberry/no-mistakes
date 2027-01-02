@@ -9,10 +9,11 @@ no-mistakes server contracts --format md
 ```
 
 The report lists each extracted route, the query params the backend handler
-appears to read, static client references with query strings, and advisory
-mismatches where a client sends query params the matched handler does not read.
-Matching accepts an omitted `:name?` route segment and reports the same
-normalized route as a request that supplies it.
+appears to read, static client references with query strings (plus query-free
+client references that match a SvelteKit or Astro filesystem endpoint), and
+advisory mismatches where a client sends query params the matched handler does
+not read. Matching accepts an omitted `:name?` route segment and reports the
+same normalized route as a request that supplies it.
 
 Inspect `diagnostics` in JSON or YAML for route warnings before concluding
 a handler is missing. All CLI formats also send each warning once
@@ -24,15 +25,25 @@ and does not emit configured-helper URL warnings. It only reports statically vis
 route refs and statically visible query param reads such as `req.query.foo`,
 destructuring from `req.query`, Hono `c.req.query("foo")`, and direct
 `URLSearchParams(...).get("foo")` reads. A statically known HTTP method matches an exact-method route first, then a
-matching `all` route, and finally a matching `*` route (such as a Remix route
-module or a native handler without a method). `all` and `*` routes whose query
-parameters were never extracted do not report mismatches for known methods. The
+`GET` route that serves implicit `HEAD` for `HEAD` requests, then a matching
+`all` route, and finally a matching `*` route (such as a Remix route module or a
+native handler without a method). For SvelteKit and Astro filesystem endpoints,
+path specificity takes precedence over method fallback: static paths beat
+compound segments, single parameters beat optional segments, and optional
+segments beat rest catch-alls, while routes with segments after a rest or
+optional parameter beat bare ones and exact paths beat trailing rest or
+optional suffixes (for example, `/**/raw` beats `/**`, `[[a]]/[[b]]/about`
+beats `[[a]]/[[b]]`, and `/docs` beats `/docs/**`), so a concrete `ALL` or
+`fallback` endpoint beats a dynamic `GET` route on that path. `all`, `*`, and
+SvelteKit/Astro routes
+whose query parameters were never extracted do not report mismatches for known
+methods. The
 trade-off is that an `all` handler that visibly reads no query parameters is not
 checked for mismatches, so catch-all proxies whose delegated handlers were not
 read do not produce false positives. When a
 `fetch()` call's HTTP method cannot be determined statically, a query parameter
 missing from every route matching that path is still reported in `mismatches`
-unless a matching `all` or `*` route is present, in which case missing
+unless a matching `all`, `*`, or SvelteKit/Astro route is present, in which case missing
 parameters go to `unjudged`; any parameter that only some methods on that path
 accept is also reported in `unjudged` with reason `"unknown-fetch-method"`.
 

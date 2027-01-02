@@ -15,7 +15,7 @@ pub(super) fn collect(
     packages: &FxHashMap<PathBuf, Package>,
     modules: &Modules<'_>,
 ) {
-    if !facts.failed_manifests.is_empty() || facts.has_failed_test_target_or_helper() {
+    if !facts.failed_manifests.is_empty() || facts.has_failed_benchmark_reader() {
         facts.bench_only_files.clear();
         return;
     }
@@ -117,7 +117,7 @@ impl RustTestFacts {
     /// no failed manifest, test target, or test helper leaves benchmark readers unknown.
     pub fn is_bench_only(&self, path: &Path) -> bool {
         if !self.failed_manifests.is_empty()
-            || self.has_failed_test_target_or_helper()
+            || self.has_failed_benchmark_reader()
             || self.non_bench_inputs.contains(path)
         {
             return false;

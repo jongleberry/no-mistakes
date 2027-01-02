@@ -75,6 +75,8 @@ pub struct SqlUnanalyzableStatement {
     #[doc(hidden)]
     pub preserves_table_presence: bool,
     #[doc(hidden)]
+    pub unknown_explain_may_write: Option<bool>,
+    #[doc(hidden)]
     pub column_scope: SqlUnreadColumnScope,
 }
 
@@ -168,10 +170,8 @@ pub struct SqlSchemaFileFacts {
 
 impl SqlSchemaFileFacts {
     pub fn search_path_before(&self, pos: (usize, usize)) -> Option<&super::SqlCreationNamespace> {
-        self.search_path_changes
-            .range(..pos)
-            .next_back()
-            .map(|(_, p)| p)
+        let mut preceding = self.search_path_changes.range(..pos);
+        preceding.next_back().map(|(_, path)| path)
     }
 
     pub fn script_gaps(&self) -> &[SqlUnanalyzableStatement] {

@@ -11,7 +11,7 @@ fn policy_projection_excludes_plan_only_calls_without_changing_syntactic_calls()
     let mut executed = Vec::new();
     for statement in &statements {
         collect(statement, &mut syntactic);
-        collect_executed(statement, &mut executed);
+        let _ = collect_executed(statement, &mut executed);
     }
     assert_eq!(syntactic.len(), 6);
     assert_eq!(executed.len(), 3);
@@ -19,4 +19,13 @@ fn policy_projection_excludes_plan_only_calls_without_changing_syntactic_calls()
         executed.iter().map(|call| call.line).collect::<Vec<_>>(),
         [5, 6, 7]
     );
+    let unknown =
+        crate::parse::parse_postgres_sql("EXPLAIN (ANALYZE, RANGE_TABLE) SELECT pg_sleep(1)")
+            .unwrap();
+    let mut unknown_calls = Vec::new();
+    assert_eq!(
+        collect_executed(&unknown[0], &mut unknown_calls),
+        crate::statements::ExecutedWalk::Unknown
+    );
+    assert!(unknown_calls.is_empty());
 }

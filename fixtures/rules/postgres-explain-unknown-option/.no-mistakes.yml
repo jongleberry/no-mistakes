@@ -1,0 +1,31 @@
+version: 2
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      schemaCatalogPath: schema.json
+      sqlInclude: ["queries.sql"]
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      schemaCatalogPath: schema.json
+      sqlInclude: ["queries.sql"]
+      bannedShapes: [updated-at-sweep]
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      sqlInclude: ["queries.sql"]
+      bannedSettings: [work_mem]
+  - rule: postgres-no-test-state-mutation
+    scope: repository
+    options:
+      testGlobs: ["*.test.ts"]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      unanalyzable: report

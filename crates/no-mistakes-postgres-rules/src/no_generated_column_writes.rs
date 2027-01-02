@@ -153,3 +153,18 @@ fn unanalyzable_finding(file: &str, line: usize) -> RuleFinding {
         target: Some("unanalyzable".to_string()), uncovered_lines: Vec::new()
     }
 }
+
+pub fn unanalyzable_explain_finding(file: &str, line: usize) -> RuleFinding {
+    RuleFinding {
+        causes: Vec::new(),
+        rule: RULE_ID.to_string(),
+        file: file.to_string(),
+        line,
+        message: format!(
+            "{file}:{line}: EXPLAIN options could not be statically evaluated, so a write to a generated or trigger-maintained column cannot be ruled out; pass explicit known EXPLAIN options or set unanalyzableSql: ignore"
+        ),
+        import: None,
+        target: Some("unanalyzable".to_string()),
+        uncovered_lines: Vec::new(),
+    }
+}

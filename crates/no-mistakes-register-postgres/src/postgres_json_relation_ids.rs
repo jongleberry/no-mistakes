@@ -1,15 +1,16 @@
-use crate::postgres::statements::SqlFactSite;
-use crate::postgres::{AllowList, SchemaCatalog};
+use crate::postgres::{prepared::rust_sql, statements::SqlFactSite, AllowList, SchemaCatalog};
 use crate::CheckFactMapPostgresExt as _;
 use anyhow::Result;
-use no_mistakes_core::codebase::check_facts::QueryApplication;
-use no_mistakes_core::codebase::check_facts::{CheckFactMap, SqlFactContext as _};
-use no_mistakes_core::codebase::rules::{PostgresFindings, VariantFindingDedup};
-use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
+use no_mistakes_core::codebase::{
+    check_facts::{CheckFactMap, QueryApplication, SqlFactContext as _},
+    dependencies::extract::is_indexable,
+    rules::{PostgresFindings, VariantFindingDedup},
+    ts_source::{relative_slash_path, SourceStore},
+};
 use no_mistakes_core::config::v2::{NoMistakesConfig, Unanalyzable};
 use no_mistakes_postgres_rules::json_relation_ids::{
-    bind_allow_list, json_finding, scan_fingerprints, suppress_allowed, unread_findings,
-    written_statements, CompiledOptions, JsonColumns,
+    bind_allow_list, json_finding, scan_fingerprints, suppress_allowed, unknown_explain_sites,
+    unread_findings, written_statements, CompiledOptions, JsonColumns,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
@@ -49,10 +50,8 @@ pub(crate) fn check_with_files_sources_and_facts(
                 .into_iter()
                 .filter(|path| {
                     let rel = relative_slash_path(root, path);
-                    let indexable = no_mistakes_core::codebase::dependencies::extract::is_indexable(
-                        Path::new(&rel),
-                    ) || (allow_rust
-                        && crate::postgres::prepared::rust_sql::supports(path, &compiled.embedded));
+                    let indexable = is_indexable(Path::new(&rel))
+                        || (allow_rust && rust_sql::supports(path, &compiled.embedded));
                     compiled.includes(&rel, sql.contains(path), indexable)
                 })
                 .collect::<Vec<_>>();
@@ -64,25 +63,22 @@ pub(crate) fn check_with_files_sources_and_facts(
                 "allow",
                 opts.allow.len(),
             );
+            let unread = config.effective_rule_analysis(rule)?.unanalyzable;
             let (mut findings, bound_allow) = scan(
                 root,
                 &compiled,
                 &files,
                 sources,
                 facts,
-                compiled.allow.clone(),
+                unread != Unanalyzable::Ignore,
                 &audit.usage,
             )?;
-            let unread = config.effective_rule_analysis(rule)?.unanalyzable;
             if compiled.id_key_pattern.is_some() && unread != Unanalyzable::Ignore {
                 let application = QueryApplication::direct(config, rule, index, unread);
-                let catalog = schema_catalog(&compiled, facts)?;
-                let columns = JsonColumns::new(catalog);
+                let columns = JsonColumns::new(schema_catalog(&compiled, facts)?);
                 for path in &files {
                     let rel = relative_slash_path(root, path);
-                    if no_mistakes_core::codebase::dependencies::extract::is_indexable(Path::new(
-                        &rel,
-                    )) {
+                    if is_indexable(Path::new(&rel)) {
                         let embedded = facts.embedded_sql(path, &compiled.embedded)?;
                         for (span, mut finding) in unread_findings(&rel, embedded, &columns) {
                             facts.record_query_gap(
@@ -128,7 +124,7 @@ fn scan(
     files: &[PathBuf],
     sources: &SourceStore,
     facts: &CheckFactMap,
-    allow: AllowList,
+    report_unknown: bool,
     usage: &no_mistakes_rule_kernel::allow_usage::AllowUsage,
 ) -> Result<(PostgresFindings, AllowList)> {
     let catalog = schema_catalog(opts, facts)?;
@@ -144,21 +140,18 @@ fn scan(
                 }
                 Err(error) => return Err(error),
             };
-            let written =
-                if no_mistakes_core::codebase::dependencies::extract::is_indexable(Path::new(&rel))
-                {
-                    written_statements(facts.embedded_sql(path, &opts.embedded)?)
-                } else {
-                    Vec::new()
-                };
-            selected.push((path, rel, statements, written));
+            let embedded = is_indexable(Path::new(&rel))
+                .then(|| facts.embedded_sql(path, &opts.embedded))
+                .transpose()?;
+            let written = embedded.map(written_statements).unwrap_or_default();
+            selected.push((path, rel, statements, written, embedded));
         }
     }
     let statement_slices: Vec<_> = selected
         .iter()
-        .flat_map(|(_, _, statements, written)| [*statements, written.as_slice()])
+        .flat_map(|(_, _, statements, written, _)| [*statements, written.as_slice()])
         .collect();
-    let allow = bind_allow_list(allow, catalog, &statement_slices);
+    let allow = bind_allow_list(opts.allow.clone(), catalog, &statement_slices);
     let allowed = |table: &str, column: &str| suppress_allowed(&allow, usage, table, column);
     let mut findings = PostgresFindings::default();
     if let Some(catalog) = catalog {
@@ -172,9 +165,15 @@ fn scan(
     // Literal JSON documents give every key the same SQL token origin. Keep
     // separate key identities while still deduplicating repeated branch variants.
     let mut dedup = BTreeMap::new();
-    for (path, rel, statements, written) in &selected {
+    let mut explain_dedup = VariantFindingDedup::for_root(root, sources);
+    for (path, rel, statements, written, embedded) in &selected {
         let source = sources.read_source_path(path)?;
         for statement in statements.iter().chain(written) {
+            if report_unknown {
+                for (site, finding) in unknown_explain_sites(rel, *embedded, statement) {
+                    explain_dedup.push(&mut findings, statement, site, Some(&source), finding);
+                }
+            }
             for (index, write) in statement.json_writes.iter().enumerate() {
                 if let Some(finding) = json_finding(rel, opts, catalog, write, &allowed) {
                     dedup

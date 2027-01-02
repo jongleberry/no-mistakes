@@ -79,7 +79,11 @@ pub(super) fn collect<const ADVANCED: bool>(
             continue;
         }
         let mut executed = Vec::new();
-        super::wrappers::walk_executed(statement, &mut executed);
+        if super::wrappers::walk_executed(statement, &mut executed)
+            != super::wrappers::ExecutedWalk::Executed
+        {
+            continue;
+        }
         for statement in executed {
             if ADVANCED {
                 ddl::collect(statement, positions, &mut out);

@@ -1,0 +1,58 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "on": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "q.ts",
+          "line": 2,
+          "message": "q.ts:2: cannot verify postgres-json-relation-ids (EXPLAIN options could not be statically evaluated). Use explicit EXPLAIN options with known values. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "query(`EXPLAIN (ANALYZE, RANGE_TABLE) INSERT INTO posts (payload) VALUES ('{\"accountId\": 1}')`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "q.ts",
+          "line": 3,
+          "message": "q.ts:3: cannot verify postgres-json-relation-ids (EXPLAIN options could not be statically evaluated). Use explicit EXPLAIN options with known values. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "query(`EXPLAIN (ANALYSE, RANGE_TABLE) INSERT INTO posts (payload) VALUES ('{\"accountId\": 1}')`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries.sql",
+          "line": 1,
+          "message": "queries.sql:1: cannot verify postgres-json-relation-ids (EXPLAIN options could not be statically evaluated). Use explicit EXPLAIN options with known values. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "EXPLAIN (ANALYZE, RANGE_TABLE) INSERT INTO posts (payload) VALUES ('{\"accountId\": 1}');",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries.sql",
+          "line": 2,
+          "message": "queries.sql:2: cannot verify postgres-json-relation-ids (EXPLAIN options could not be statically evaluated). Use explicit EXPLAIN options with known values. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "EXPLAIN (ANALYSE, RANGE_TABLE) INSERT INTO posts (payload) VALUES ('{\"accountId\": 1}');",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

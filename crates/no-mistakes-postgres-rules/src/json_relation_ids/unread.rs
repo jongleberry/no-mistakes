@@ -7,7 +7,7 @@ use no_mistakes_postgres_engine::embedded::CallSqlFragment;
 use no_mistakes_postgres_engine::embedded_dml::embedded_call_facts_with_policy;
 use no_mistakes_postgres_engine::{EmbeddedSqlCall, EmbeddedSqlFileFacts, SqlStatementFileFacts};
 use no_mistakes_postgres_sql::statement_facts::SqlLocationDemand;
-use no_mistakes_postgres_sql::statements::StatementPolicySources;
+use no_mistakes_postgres_sql::statements::{SqlFactSite, StatementPolicySources};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 mod json_columns;
@@ -17,9 +17,16 @@ use written::may_write_json;
 
 /// The statements of each `{ text, values }` query.
 pub fn written_statements(embedded: &EmbeddedSqlFileFacts) -> Vec<SqlStatementFileFacts> {
-    let (call_spans, calls): (Vec<_>, Vec<_>) = (embedded.call_spans.iter().enumerate())
-        .filter_map(|(index, &span)| Some((span, embedded.read_object_query(index)?.0)))
-        .unzip();
+    let mut call_indices = Vec::new();
+    let mut call_spans = Vec::new();
+    let mut calls = Vec::new();
+    for (index, &span) in embedded.call_spans.iter().enumerate() {
+        if let Some((call, _)) = embedded.read_object_query(index) {
+            call_indices.push(index);
+            call_spans.push(span);
+            calls.push(call);
+        }
+    }
     if calls.is_empty() {
         return Vec::new();
     }
@@ -45,7 +52,16 @@ pub fn written_statements(embedded: &EmbeddedSqlFileFacts) -> Vec<SqlStatementFi
         collect_json_writes: true,
         ..Default::default()
     };
-    embedded_call_facts_with_policy(&read, false, false, SqlLocationDemand::None, policy)
+    let mut facts =
+        embedded_call_facts_with_policy(&read, false, false, SqlLocationDemand::None, policy);
+    for fact in &mut facts {
+        if let Some(locations) = &mut fact.variant_locations {
+            if let Some(&original_index) = call_indices.get(locations.call_index) {
+                locations.call_index = original_index;
+            }
+        }
+    }
+    facts
 }
 
 /// Whether an appended piece ends the statement and starts one that may write JSON.
@@ -113,24 +129,72 @@ pub fn unread_findings<'a>(
         .zip(&embedded.call_spans)
         .enumerate()
         .filter_map(move |(index, (call, &span))| {
-            let read = embedded.read_object_query(index);
-            let query = read.as_ref().map_or(call, |(read, _)| read);
-            if !is_unresolved_call(query) && !query.is_unanalyzable() {
+            if !call_is_unread(embedded, index, call) {
                 return None;
             }
             let guidance = advice(call, embedded, span, columns)?;
             let line = call.line.max(1) as usize;
-            Some((span, RuleFinding {
-                rule: RULE_ID.to_string(),
-                file: file.to_string(),
-                line,
-                message: format!(
-                    "{file}:{line}: cannot verify {RULE_ID} (executor SQL could not be resolved). {guidance} Suppress with `// no-mistakes-disable-next-line {RULE_ID}: reason` or set options.unanalyzable to ignore."
-                ),
-                import: None,
-                target: Some("unanalyzable".to_string()),
-                causes: Vec::new(),
-                uncovered_lines: Vec::new(),
-            }))
+            Some((
+                span,
+                unread_finding(file, line, "executor SQL could not be resolved", guidance),
+            ))
         })
+}
+
+fn call_is_unread(
+    embedded: &EmbeddedSqlFileFacts,
+    call_index: usize,
+    call: &EmbeddedSqlCall,
+) -> bool {
+    let read = embedded.read_object_query(call_index);
+    let query = read.as_ref().map_or(call, |(read, _)| read);
+    is_unresolved_call(query) || query.is_unanalyzable()
+}
+
+pub fn unknown_explain_sites<'a>(
+    file: &'a str,
+    embedded: Option<&'a EmbeddedSqlFileFacts>,
+    statement: &'a SqlStatementFileFacts,
+) -> impl Iterator<Item = (SqlFactSite, RuleFinding)> + 'a {
+    statement
+        .unknown_explain_sites()
+        .filter_map(move |(site, line, may_write)| {
+            if !may_write {
+                return None;
+            }
+            let reported = embedded
+                .zip(statement.variant_locations.as_ref())
+                .is_some_and(|(embedded, loc)| {
+                    embedded
+                        .calls
+                        .get(loc.call_index)
+                        .is_some_and(|call| call_is_unread(embedded, loc.call_index, call))
+                });
+            (!reported).then(|| {
+                (
+                    site,
+                    unread_finding(
+                        file,
+                        line,
+                        "EXPLAIN options could not be statically evaluated",
+                        "Use explicit EXPLAIN options with known values.",
+                    ),
+                )
+            })
+        })
+}
+
+fn unread_finding(file: &str, line: usize, reason: &str, guidance: &str) -> RuleFinding {
+    RuleFinding {
+        rule: RULE_ID.to_string(),
+        file: file.to_string(),
+        line,
+        message: format!(
+            "{file}:{line}: cannot verify {RULE_ID} ({reason}). {guidance} Suppress with `// no-mistakes-disable-next-line {RULE_ID}: reason` or set options.unanalyzable to ignore."
+        ),
+        import: None,
+        target: Some("unanalyzable".to_string()),
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+    }
 }

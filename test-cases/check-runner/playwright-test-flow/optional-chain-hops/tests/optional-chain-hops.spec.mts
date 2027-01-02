@@ -2,8 +2,11 @@ import { expect, test } from './fixture.mts';
 import {
   chainedOptionalComputed,
   computedBeforeOptional,
+  keyFor,
   memberBeforeOptional,
   memberBeforeOptionalComputed,
+  memberBeforeOptionalUrl,
+  nestedMemberBeforeOptional,
   nonNullBeforeOptionalMember,
   nonNullComputedInChain,
   nonNullMemberInChain,
@@ -159,4 +162,22 @@ test('clean: trailing non-null on optional chain when omitted', async ({ page })
   await nonNullTrailingChain(page);
   await expect(page.locator('main')).toBeVisible();
   await page.locator('button').click();
+});
+
+test('crash: missing nested member before optional on empty record', async ({ page }) => {
+  await nestedMemberBeforeOptional(page, {});
+  await expect(page.locator('main')).toBeVisible();
+  await page.locator('button').click();
+});
+
+test('clean: missing member before optional on empty record short-circuits', async ({ page }) => {
+  await memberBeforeOptionalUrl(page, {});
+  await expect(page.locator('main')).toBeVisible();
+  await page.locator('button').click();
+});
+
+test('cross-file computed key helper preserves findings', async ({ page }) => {
+  const a = { url: '/home' };
+  const url = a?.[await keyFor(page)] ?? '/home';
+  await page.goto(url);
 });

@@ -24,3 +24,12 @@ pub(in crate::test_flow::evaluate) fn eval_chain_computed_value<T: ExprValue>(
         None => Ok(T::absent()),
     }
 }
+
+pub(in crate::test_flow::evaluate) fn is_missing_plain_field<
+    T: super::super::helpers::HelperValue,
+>(
+    rec: &super::super::helpers::Record<T>,
+    name: &str,
+) -> bool {
+    !rec.is_escaped() && !rec.any(T::carries) && !is_object_proto_key(name)
+}

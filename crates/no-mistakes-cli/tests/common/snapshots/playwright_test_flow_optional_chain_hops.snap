@@ -11,68 +11,96 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "tests/optional-chain-hops.spec.mts",
-          "message": "test on line 114: could not resolve a member of an absent value at the statement on line 115, in the call to `parenNonNullThenMember`"
+          "message": "test on line 117: could not resolve a member of an absent value at the statement on line 118, in the call to `parenNonNullThenMember`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "tests/optional-chain-hops.spec.mts",
-          "message": "test on line 118: could not resolve a member of an absent value at the statement on line 119, in the call to `parenNonNullThenMemberInChain`"
+          "message": "test on line 121: could not resolve a member of an absent value at the statement on line 122, in the call to `parenNonNullThenMemberInChain`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "tests/optional-chain-hops.spec.mts",
-          "message": "test on line 122: could not resolve a member of an absent value at the statement on line 123, in the call to `nonNullMemberInChain`"
+          "message": "test on line 125: could not resolve a member of an absent value at the statement on line 126, in the call to `nonNullMemberInChain`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "tests/optional-chain-hops.spec.mts",
-          "message": "test on line 22: could not resolve a member of an absent value at the statement on line 23, in the call to `memberBeforeOptional`"
+          "message": "test on line 167: could not resolve a member of an absent value at the statement on line 168, in the call to `nestedMemberBeforeOptional`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "tests/optional-chain-hops.spec.mts",
-          "message": "test on line 26: could not resolve a computed member expression at the statement on line 27, in the call to `computedBeforeOptional`"
+          "message": "test on line 25: could not resolve a member of an absent value at the statement on line 26, in the call to `memberBeforeOptional`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "tests/optional-chain-hops.spec.mts",
-          "message": "test on line 30: could not resolve a member of an absent value at the statement on line 31, in the call to `memberBeforeOptionalComputed`"
+          "message": "test on line 29: could not resolve a computed member expression at the statement on line 30, in the call to `computedBeforeOptional`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "tests/optional-chain-hops.spec.mts",
-          "message": "test on line 34: could not resolve a member of an absent value at the statement on line 35, in the call to `parenThenMember`"
+          "message": "test on line 33: could not resolve a member of an absent value at the statement on line 34, in the call to `memberBeforeOptionalComputed`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "tests/optional-chain-hops.spec.mts",
-          "message": "test on line 38: could not resolve a member of an absent value at the statement on line 39, in the call to `parenThenMemberInChain`"
+          "message": "test on line 37: could not resolve a member of an absent value at the statement on line 38, in the call to `parenThenMember`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "tests/optional-chain-hops.spec.mts",
-          "message": "test on line 42: could not resolve a computed member expression at the statement on line 43, in the call to `parenThenComputed`"
+          "message": "test on line 41: could not resolve a member of an absent value at the statement on line 42, in the call to `parenThenMemberInChain`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "tests/optional-chain-hops.spec.mts",
-          "message": "test on line 46: could not resolve a computed member expression at the statement on line 47, in the call to `parenThenComputedInChain`"
+          "message": "test on line 45: could not resolve a computed member expression at the statement on line 46, in the call to `parenThenComputed`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "tests/optional-chain-hops.spec.mts",
-          "message": "test on line 50: could not resolve a member of an absent value at the statement on line 51, in the call to `shortCircuitMember`"
+          "message": "test on line 49: could not resolve a computed member expression at the statement on line 50, in the call to `parenThenComputedInChain`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "tests/optional-chain-hops.spec.mts",
-          "message": "test on line 56: could not resolve a member of an absent value at the statement on line 57, in the call to `shortCircuitComputed`"
+          "message": "test on line 53: could not resolve a member of an absent value at the statement on line 54, in the call to `shortCircuitMember`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/optional-chain-hops.spec.mts",
+          "message": "test on line 59: could not resolve a member of an absent value at the statement on line 60, in the call to `shortCircuitComputed`"
         }
       ],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "tests/optional-chain-hops.spec.mts",
+          "line": 179,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('cross-file computed key helper preserves findings', async ({ page }) => {"
+        },
+        {
+          "file": "tests/optional-chain-hops.spec.mts",
+          "line": 182,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(url);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
       "warnings": []
     }
   }

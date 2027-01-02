@@ -53,6 +53,13 @@ impl<'a> NavPass<'a, '_, '_> {
             NavValue::Record(record) => {
                 let value = record.get(name).unwrap_or_else(|| {
                     match record.max_callback_kind(super::expr::callback_kind) {
+                        crate::test_flow::CallbackKind::Safe
+                            if crate::test_flow::evaluate::expr_ops::is_missing_plain_field(
+                                &record, name,
+                            ) =>
+                        {
+                            NavValue::Absent
+                        }
                         crate::test_flow::CallbackKind::Safe => NavValue::Other,
                         kind => NavValue::CallbackContainer(kind),
                     }

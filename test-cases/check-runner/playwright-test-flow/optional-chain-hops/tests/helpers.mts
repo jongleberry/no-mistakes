@@ -99,3 +99,24 @@ export async function nonNullTrailingChain(page: any, a?: { b?: string }) {
   const url = a?.b! ?? '/home';
   await page.goto(url);
 }
+
+export async function nestedMemberBeforeOptional(
+  page: any,
+  prefs: { nested?: { deep?: { url?: string } } },
+) {
+  const url = prefs.nested.deep?.url ?? '/home';
+  await page.goto(url);
+}
+
+export async function memberBeforeOptionalUrl(
+  page: any,
+  prefs: { nested?: { url?: string } },
+) {
+  const url = prefs.nested?.url ?? '/home';
+  await page.goto(url);
+}
+
+export async function keyFor(page: any) {
+  page.locator('main');
+  return 'url';
+}

@@ -114,6 +114,7 @@ impl<'a> Frame<'a> {
         if is_pending_or_awaited_callback(&kv) {
             return Err(super::super::handles::INLINE_CALLBACK);
         }
+        *effects = key_fx;
         eval_chain_computed_value(&ov, &kv, optional)
     }
 }

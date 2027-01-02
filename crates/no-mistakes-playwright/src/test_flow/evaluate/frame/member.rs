@@ -39,6 +39,11 @@ impl<'a> Frame<'a> {
             Runtime::PendingCallback => Runtime::PendingCallback,
             Runtime::Record(record) => record.get(name).unwrap_or_else(|| {
                 match record.max_callback_kind(crate::test_flow::evaluate::calls::callback_kind) {
+                    crate::test_flow::CallbackKind::Safe
+                        if super::super::expr_ops::is_missing_plain_field(&record, name) =>
+                    {
+                        Runtime::Absent
+                    }
                     crate::test_flow::CallbackKind::Safe => Runtime::Other,
                     callback => Runtime::Options {
                         trial: None,

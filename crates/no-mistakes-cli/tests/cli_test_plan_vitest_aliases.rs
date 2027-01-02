@@ -170,6 +170,42 @@ fn unreadable_vitest_alias_forms_warn_and_scope_fallback_to_owning_project() {
 }
 
 #[test]
+fn unreadable_vitest_alias_fallback_covers_vite_assets() {
+    let report = plan("asset-alias", &["mocks/geometry.wasm"]);
+
+    assert_alias_warning(&report, "asset-alias", 13);
+    assert_eq!(report["fallback_triggered"], true, "{report}");
+    assert_eq!(
+        report["fallback_reason"], "Vitest aliases could not be read statically; selected owning project tests",
+        "{report}"
+    );
+    assert_eq!(selected(&report), vec!["assets/geometry.test.ts"], "{report}");
+
+    let geometry = report["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|test| test["test_file"] == "assets/geometry.test.ts")
+        .unwrap();
+    assert!(
+        geometry["reasons"].as_array().unwrap().iter().any(|reason| {
+            reason["changed_file"] == "mocks/geometry.wasm"
+                && reason["via"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|via| via == "possible-vitest-alias")
+        }),
+        "expected the wasm asset to produce a possible-vitest-alias reason: {geometry}"
+    );
+
+    let markdown = plan("asset-alias", &["README.md"]);
+    assert_alias_warning(&markdown, "asset-alias", 13);
+    assert_eq!(markdown["fallback_triggered"], false, "{markdown}");
+    assert_eq!(selected(&markdown), Vec::<&str>::new(), "{markdown}");
+}
+
+#[test]
 fn partial_array_keeps_readable_sibling_narrow_and_warns_for_regex_entry() {
     let readable = plan("partial-array", &["mocks/banner-stub.tsx"]);
     assert_alias_warning(&readable, "partial-array", 18);

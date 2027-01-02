@@ -22,3 +22,19 @@ rules:
         - name: exact
           tablePattern: '^explicit$'
           requiredColumns: [{name: resumed_on, type: timestamp}]
+        - name: copied-plain
+          tablePattern: '^copied$'
+          requiredColumns:
+            - name: fee_size
+              generatedFrom: {function: abs, column: delta}
+        - name: wrong-type
+          tablePattern: '^measured$'
+          requiredColumns:
+            - name: fee_total
+              type: bigint
+              generatedFrom: {function: abs, column: delta}
+        - name: local-value
+          tablePattern: '^child_'
+          requiredColumns:
+            - name: fee_total
+              generatedFrom: {function: abs, column: delta}

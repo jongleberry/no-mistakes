@@ -46,8 +46,11 @@ or in a local function, and is not read in these cases:
 - The appended SQL starts in a builder from another file and is stored in a name
   before the call.
 
-SQL that the rule cannot resolve, such as an appended constant from another
-file, stays `unanalyzable` wherever the comment is.
+For an imported tagged fragment, keep the export a literal `const` and use
+it only in direct appends to fresh builders. Put the reason above the executor
+call or the constant. A missing module or an escaped fragment leaves the SQL
+`unanalyzable` wherever the comment is. If the advisory names an executor
+handoff, call the executor directly with a visible SQL literal in the helper.
 
 Give each sibling arrow its own reason beside the lock call, even when the
 arrows share a line. A trailing reason after a standalone arrow declaration

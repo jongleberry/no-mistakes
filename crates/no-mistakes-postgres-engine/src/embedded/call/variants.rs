@@ -163,6 +163,7 @@ impl EmbeddedSqlCall {
                                 .into_iter()
                                 .collect(),
                             identifier_failure: self.identifier_failure.clone(),
+                            unresolved_input: self.unresolved_input.clone(),
                             unproven_receiver_evidence: self.unproven_receiver_evidence.clone(),
                             forms_limit_exceeded: self.forms_limit_exceeded,
                         })

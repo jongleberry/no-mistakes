@@ -110,7 +110,7 @@ fn incomplete_or_mismatched_singleton_helper_mirrors_stay_unknown() {
         let mut calls = [call];
         let mut relative = [];
         let mut variants = [];
-        let sites = vec![pending.sites[0].1.clone()];
+        let sites = imported_sites(std::slice::from_ref(&pending.sites[0].1));
         let recovered = finalize(
             Walked {
                 calls: &mut calls,

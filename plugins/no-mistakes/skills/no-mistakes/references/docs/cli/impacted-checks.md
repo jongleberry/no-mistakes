@@ -46,13 +46,15 @@ the warning on `stderr`.
 
 For `playwright-project-missing` in `warnings`, a selected command targets an
 explicit `tests.playwright.projects.<name>` mapping that is provably absent
-from every statically read Playwright runner config (including a fully read
-config with no `projects` key). The command is kept unchanged. Declare the
-project in the runner config, or remove or rename the mapping. Partial or
-dynamic project lists (spreads, function calls, environment conditions, or
-opaque names) and unread configs emit no warning. The warning is advisory
-(printed on `stderr` for `--format paths`), never triggers full-suite
-fallback, never marks coverage incomplete, and never changes the exit code.
+from the target's own statically read Playwright runner config — or from every
+statically read Playwright runner config when the target names none (including
+a fully read config with no `projects` key). The command is kept unchanged.
+Declare the project in the runner config, or remove or rename the mapping.
+Partial or dynamic project lists (spreads, function calls, environment
+conditions, or opaque names) and unread configs among the checked config(s)
+emit no warning. The warning is advisory (printed on `stderr` for `--format
+paths`), never triggers full-suite fallback, never marks coverage incomplete,
+and never changes the exit code.
 
 Generic checks are explicit: the command does not infer lint or formatting
 commands from `package.json`, linter configuration, or CI workflows. A selected

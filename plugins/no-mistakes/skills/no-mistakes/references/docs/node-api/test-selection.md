@@ -22,11 +22,12 @@ Vitest runs with a shorter filter.
 `testsPlan()`, `impactedChecks()`, and their `analyzeProject()` reports also
 emit one advisory `playwright-project-missing` warning per missing explicit
 `tests.playwright.projects.<name>` policy whose `--project <name>` target is
-provably absent from every statically read Playwright runner config (including a
-fully read config with no `projects` key). The command stays unchanged. Partial
-or dynamic project lists and unread configs emit no warning, and the warning
-never triggers full-suite fallback, marks `incomplete`, or changes the exit
-code.
+provably absent from the target's own statically read Playwright runner config
+— or from every statically read Playwright runner config when the target names
+none (including a fully read config with no `projects` key). The command stays
+unchanged. Partial or dynamic project lists and unread configs among the
+checked config(s) emit no warning, and the warning never triggers full-suite
+fallback, marks `incomplete`, or changes the exit code.
 
 By default, selecting more than half the scoped test files recommends the
 full suite, including one of one or two of two. Exactly half keeps the list.

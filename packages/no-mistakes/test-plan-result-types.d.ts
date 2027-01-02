@@ -159,10 +159,11 @@ export interface TestPlanWarning {
    * lockfile or fixture whose test users could not be determined.
    * `empty-queue-glob` names a `projects.<name>.queues` glob that selects no file.
    * `playwright-project-missing` is an advisory warning for a selected explicit
-   * `tests.playwright.projects.<name>` policy that is provably absent from every
-   * statically read Playwright runner config (including a fully read config with
-   * no `projects` key). The command is kept unchanged, fallback is not
-   * triggered, and coverage is not marked incomplete.
+   * `tests.playwright.projects.<name>` policy that is provably absent from the
+   * target's statically read Playwright runner config — or, when the target
+   * names no loaded config, from every statically read Playwright runner config
+   * (including a fully read config with no `projects` key). The command is kept
+   * unchanged, fallback is not triggered, and coverage is not marked incomplete.
    * Includes `cargo-target-unresolved` for ambiguous Rust targets and
    * `json-asset-key-fallback` when a configured JSON asset uses the same
    * whole-file selection as the policy-disabled plan, including ambiguous

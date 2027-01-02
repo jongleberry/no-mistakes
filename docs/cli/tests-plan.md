@@ -137,16 +137,18 @@ at the end of a path can match `admin/auth.test.js`. The
 `playwright-suffix-filter` warning names that extra match.
 
 When an explicit `tests.playwright.projects.<name>` policy produces a
-`--project <name>` target and `<name>` is provably absent from every statically
-read Playwright runner config (including a fully read config with no `projects`
-key), the plan emits one advisory `playwright-project-missing` warning per
-missing project while keeping the command unchanged. Partial or dynamic project
-lists (spreads, function calls, environment conditions, or opaque names) and
-configs that were not fully read emit no warning. The warning names the
-project, the runner config file(s), and the fix (declare the project in the
-runner config, or remove or rename the mapping). It never triggers full-suite
-fallback, never marks dependency coverage incomplete, and never changes the exit
-code or fails `--unresolved-config error`.
+`--project <name>` target, the plan checks the target's own loaded Playwright
+runner config — or every loaded Playwright runner config when the target names
+none. If `<name>` is provably absent from the checked config(s) (including a
+fully read config with no `projects` key), the plan emits one advisory
+`playwright-project-missing` warning per missing project while keeping the
+command unchanged. Partial or dynamic project lists (spreads, function calls,
+environment conditions, or opaque names) and unread configs among the checked
+config(s) emit no warning. The warning names the project, the runner config
+file(s), and the fix (declare the project in the runner config, or remove or
+rename the mapping). It never triggers full-suite fallback, never marks
+dependency coverage incomplete, and never changes the exit code or fails
+`--unresolved-config error`.
 
 A Jest or Vitest configuration change can break tests without changing any
 import, for example when the runner stops providing globals. The plan selects

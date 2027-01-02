@@ -172,12 +172,12 @@ fn interactive_spread_suppresses_child_spread_only_when_option_is_on() {
     )
     .unwrap();
 
-    // `<input type="hidden" {...props} />` (line 116) emits ChildSpread when off,
+    // `<input {...props} />` (line 116) emits ChildSpread when off,
     // and UncertainInteractive (not ChildSpread) when on.
     assert!(
         off.advisories
             .iter()
-            .any(|a| a.line == 116 && a.message.contains("JSX spread inside a button or link")),
+            .any(|a| a.line == 116 && a.message.contains("JSX spread may supply children")),
         "{:?}",
         off.advisories
     );
@@ -191,13 +191,13 @@ fn interactive_spread_suppresses_child_spread_only_when_option_is_on() {
     assert!(
         !on.advisories
             .iter()
-            .any(|a| a.line == 116 && a.message.contains("JSX spread inside a button or link")),
+            .any(|a| a.line == 116 && a.message.contains("JSX spread may supply children")),
         "{:?}",
         on.advisories
     );
-    // Line 160 (`<span role="button">Edit</span>`) is suppressed by disable-next-line.
+    // Line 159 (`<span role="button">Edit</span>`) is suppressed by disable-next-line.
     assert!(
-        !on.findings.iter().any(|f| f.line == 160),
+        !on.findings.iter().any(|f| f.line == 159),
         "{:?}",
         on.findings
     );

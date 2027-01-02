@@ -65,5 +65,7 @@ mod broadcast_review;
 mod glide_review;
 #[path = "queue_suite/glide_template_scope.rs"]
 mod glide_template_scope;
+#[path = "queue_suite/member_fields.rs"]
+mod member_fields;
 #[path = "queue_suite/producer_sites.rs"]
 mod producer_sites;

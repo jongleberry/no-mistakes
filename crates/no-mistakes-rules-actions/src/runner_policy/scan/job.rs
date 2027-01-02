@@ -99,11 +99,15 @@ pub(super) fn check_job(
         return;
     };
     let mut dynamic_matrix = false;
+    let mut fixed_detail = None;
     let resolved = match workflow_yaml::runner_values(doc, job, runner) {
         Ok(RunnerValues::Projected(job, runs_on)) => {
             let resolved = resolve_runs_on(&job, &runs_on);
-            if matches!(resolved, RunsOn::LiteralWithUncertainty { .. }) {
+            if let RunsOn::LiteralWithUncertainty { ref reason, .. } = resolved {
                 dynamic_matrix = super::job_helpers::dynamic_matrix(&job);
+                if dynamic_matrix {
+                    fixed_detail = super::job_helpers::dynamic_matrix_detail(&job, reason);
+                }
             }
             resolved
         }
@@ -154,8 +158,10 @@ pub(super) fn check_job(
     };
     if let Some(reason) = uncertainty {
         out.unresolved_jobs.insert(wj.clone());
-        let message =
-            super::job_helpers::uncertainty(job_id, &reason, dynamic_matrix && !membership_known);
+        let label = labels.as_ref().and_then(|s| s.first()).map(String::as_str);
+        let fixed =
+            (dynamic_matrix && !membership_known).then_some((label.unwrap_or(""), fixed_detail));
+        let message = super::job_helpers::uncertainty(opts, &wj, &reason, fixed);
         out.diagnostics
             .unanalyzable(policy, finding(rel, runs_on_line, job_id, message));
     }

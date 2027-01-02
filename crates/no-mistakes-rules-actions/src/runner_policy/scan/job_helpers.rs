@@ -5,6 +5,9 @@ use crate::reusable_reference::{
 };
 use std::collections::BTreeSet;
 
+mod uncertainty;
+pub(super) use uncertainty::{dynamic_matrix_detail, uncertainty};
+
 pub(super) fn report_missing_runs_on(
     input: &JobInput<'_>,
     wj: WorkflowJob,
@@ -119,12 +122,4 @@ pub(super) fn dynamic_matrix(job: &serde_yaml::Mapping) -> bool {
                     .values()
                     .all(|axis| axis.is_sequence() || expression(axis))
         })
-}
-
-pub(super) fn uncertainty(job: &str, reason: &str, fixed_label: bool) -> String {
-    if fixed_label {
-        format!("job `{job}` has a fixed runner label, but cannot verify that any matrix row survives ({reason}). Provide a static matrix to verify the expected assignment.")
-    } else {
-        format!("cannot verify runner label for job `{job}` ({reason}).")
-    }
 }

@@ -27,7 +27,12 @@ fn unread_reason(call: &EmbeddedSqlCall) -> SqlResidualReason {
     }
 }
 
-pub(crate) fn recovery(facts: &dyn SqlFactContext, call: &EmbeddedSqlCall, finding: &RuleFinding) {
+pub(crate) fn recovery(
+    facts: &dyn SqlFactContext,
+    call: &EmbeddedSqlCall,
+    span: (u32, u32),
+    finding: &RuleFinding,
+) {
     let reason = if call.is_unanalyzable() {
         unread_reason(call)
     } else {
@@ -35,9 +40,9 @@ pub(crate) fn recovery(facts: &dyn SqlFactContext, call: &EmbeddedSqlCall, findi
     };
     facts.prepared().record_query_gap(
         finding,
-        call.execution_range,
+        span,
         reason,
-        &QueryApplication::default(),
+        &QueryApplication::scanned(facts),
         String::new(),
     );
 }
@@ -52,7 +57,7 @@ pub(crate) fn record(
         &finding,
         span,
         reason,
-        &QueryApplication::default(),
+        &QueryApplication::scanned(facts),
         String::new(),
     );
     finding

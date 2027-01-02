@@ -5,6 +5,7 @@ use super::{Edge, PathInterner, RustTestFacts};
 use crate::fx::{fx_set, FxHashMap, PathSet};
 mod walk;
 use std::path::{Path, PathBuf};
+mod benches;
 pub(super) mod compiled;
 mod fixture_suffixes;
 mod fixtures;
@@ -61,13 +62,15 @@ pub(super) fn populate(
     let Some(inventory) = inventory else { return };
     collect_test_module_targets(facts, packages, modules);
     facts.record_stand_ins(modules);
-    record_file_flags(facts, modules);
+    benches::collect(facts, packages, modules);
     for (file, _) in inventory.fragments {
         if !facts.compiled.product.contains(file) {
             facts.test_only_files.insert(file.clone());
         }
     }
+    let start = edges.len();
     missing_includes::emit(facts, modules, inventory.files, edges, interner);
+    let resources = edges.len();
     facts.computed_fixture_readers = fixtures::emit_special_rust_edges(
         facts,
         modules,
@@ -76,6 +79,29 @@ pub(super) fn populate(
         interner,
         defer_fixtures,
     );
+    record_file_flags(facts, modules);
+    let missing = &edges[start..resources];
+    if let Some(deferred) = &mut facts.deferred_fixture_readers {
+        deferred.missing.extend_from_slice(missing);
+    } else {
+        benches::finish(facts, missing, &edges[resources..]);
+    }
+    for (parent, child) in modules.test_only_attachments() {
+        let edge = (
+            super::NodeId::file_in(interner, child),
+            super::NodeId::file_in(interner, parent),
+            super::EdgeKind::RustUse,
+        );
+        // Only names link a testless replacement to the product. Deferred
+        // dispatch can still widen its filter to run the whole target.
+        if facts.stands_in(child) && facts.runs_no_test(child) {
+            if let Some(deferred) = &mut facts.deferred_fixture_readers {
+                deferred.stand_ins.push(edge);
+            }
+        } else {
+            edges.push(edge);
+        }
+    }
 }
 
 fn collect_test_module_targets(

@@ -6,6 +6,13 @@ pub enum SqlTransformedColumnClause {
     Having,
 }
 
+/// Evidence for an outer value fixed for each scan of a correlated query.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SqlCorrelation {
+    Column(SqlTransformedColumnProbeFact),
+    DeclaredUuid,
+}
+
 /// A syntactic column reference below a cast or function, resolved against base relations.
 /// An empty table needs catalog disambiguation; absent candidates mean unknown scope.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -23,7 +30,8 @@ pub struct SqlTransformedColumnUseFact {
     pub expression_single_relation: bool,
     pub expression_relations: std::sync::Arc<Vec<SqlTransformedColumnProbeFact>>,
     pub expression_site: (usize, usize),
-    pub bare_anchors: Vec<SqlTransformedColumnProbeFact>,
+    /// Bare keys paired with an outer column when a correlation needs catalog proof.
+    pub bare_anchors: Vec<(SqlTransformedColumnProbeFact, Option<SqlCorrelation>)>,
     pub driving_probe: Option<SqlTransformedColumnProbeFact>,
     /// The comparison bound reads the specific relation occurrence being probed.
     pub driving_probe_reads_target: bool,

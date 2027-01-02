@@ -1,7 +1,9 @@
 //! What the scopes of a module prove about arrays declared inside a function:
 //! which are plain lists of SQL text, and which holes print a whole number.
 use super::variants::template::append::receiver;
-use crate::embedded::{first_call_argument, helpers::program::Lists};
+use crate::embedded::{
+    first_call_argument, helpers::program::Lists, unproven::text_of, QueryStart,
+};
 use crate::explain_write_rollback::embedded::handle_syntax;
 use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -10,8 +12,10 @@ use oxc_ast::ast::{CallExpression, Expression};
 use oxc_ast::AstKind;
 use oxc_semantic::SemanticBuilder;
 use oxc_span::{GetSpan, Span};
+use std::sync::Arc;
 
 mod batch;
+mod bind_lists;
 mod guard;
 mod length;
 mod lists;
@@ -31,6 +35,9 @@ pub(super) struct LocalArrays {
     lengths: FxHashSet<Span>,
     numbers: FxHashSet<Span>,
     pub(super) lists: Lists,
+    pub(super) bind_joins: FxHashMap<Span, String>,
+    /// References to a const string initialized with a proven batch template.
+    bind_texts: FxHashMap<Span, Arc<QueryStart>>,
     projections: FxHashSet<Span>,
 }
 
@@ -55,6 +62,24 @@ impl LocalArrays {
                     if !handle_syntax::is_const(&semantic, node.id()) {
                         continue;
                     }
+                    let template = declarator
+                        .init
+                        .as_ref()
+                        .and_then(|init| found.values_template(init));
+                    if let (Some(symbol), Some(start)) = (name.symbol_id.get(), template) {
+                        let start = Arc::new(start);
+                        for read in semantic.scoping().get_resolved_references(symbol) {
+                            let span = semantic.nodes().kind(read.node_id()).span();
+                            found.bind_texts.insert(span, Arc::clone(&start));
+                        }
+                    }
+                    bind_lists::record(
+                        &semantic,
+                        node.id(),
+                        declarator,
+                        name,
+                        &mut found.bind_joins,
+                    );
                     rows::record(
                         &semantic,
                         node.id(),
@@ -88,6 +113,17 @@ impl LocalArrays {
             }
         }
         found
+    }
+
+    pub(super) fn values_start(&self, argument: &Expression<'_>) -> Option<QueryStart> {
+        let text = match unwrap_ts_wrappers(argument) {
+            Expression::ObjectExpression(object) => unwrap_ts_wrappers(text_of(object)?),
+            text => text,
+        };
+        match text {
+            Expression::Identifier(id) => self.bind_texts.get(&id.span).map(Arc::as_ref).cloned(),
+            _ => self.values_template(text),
+        }
     }
 
     // A conditional append needs preceding helper text in every alternative.

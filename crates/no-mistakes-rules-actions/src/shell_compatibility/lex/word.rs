@@ -1,6 +1,8 @@
 use super::Lexer;
 use std::ops::Range;
 
+mod array;
+
 #[derive(Clone, Copy)]
 pub(in super::super) struct ArrayRef<'a> {
     pub name: &'a str,
@@ -16,6 +18,7 @@ pub(in super::super) struct Word<'a> {
     pub array_literal: Option<bool>,
     pub array_dynamic: bool,
     pub array_copies: Vec<&'a str>,
+    pub array_items: Option<Vec<&'a str>>,
     pub redirect: bool,
     pub dynamic: bool,
 }
@@ -30,6 +33,7 @@ impl<'a> Word<'a> {
             array_literal: None,
             array_dynamic: false,
             array_copies: Vec::new(),
+            array_items: None,
             redirect: false,
             dynamic: false,
         }
@@ -76,62 +80,6 @@ impl<'a> Lexer<'a> {
         }
         word.raw = &self.source[start..self.offset];
         word
-    }
-
-    fn array_elements(&mut self, word: &mut Word<'a>, word_start: usize) -> bool {
-        let mut literal = false;
-        while let Some(byte) = self.current() {
-            if self.continuation() {
-                continue;
-            }
-            match byte {
-                b')' => {
-                    self.advance();
-                    return literal;
-                }
-                b'#' => {
-                    let comment_start = self.offset - word_start;
-                    self.skip_comment();
-                    word.comment_ranges
-                        .push(comment_start..(self.offset - word_start));
-                }
-                byte if byte.is_ascii_whitespace() => self.advance(),
-                byte if is_boundary(byte) => {
-                    self.skip_group(b')');
-                    return literal;
-                }
-                _ => {
-                    self.skip_literal_array_index();
-                    let item_offset = self.offset - word_start;
-                    let item = self.word();
-                    literal |= !item.dynamic;
-                    let is_copy = item
-                        .raw
-                        .strip_prefix("\"${")
-                        .and_then(|body| body.strip_suffix("[@]}\""))
-                        .filter(|name| identifier(name));
-                    if let Some(name) = is_copy {
-                        word.array_copies.push(name);
-                    } else if item.dynamic {
-                        word.array_dynamic = true;
-                    }
-                    word.refs.extend(item.refs.into_iter().map(|mut r| {
-                        r.offset += item_offset;
-                        r
-                    }));
-                }
-            }
-        }
-        literal
-    }
-
-    fn skip_literal_array_index(&mut self) {
-        if let Some(index) = self.rest().strip_prefix('[') {
-            let suffix = index.trim_start_matches(|ch: char| ch.is_ascii_digit());
-            if suffix.len() < index.len() && suffix.starts_with("]=") {
-                self.offset += 3 + index.len() - suffix.len();
-            }
-        }
     }
 
     fn skip_ansi_quote(&mut self) {

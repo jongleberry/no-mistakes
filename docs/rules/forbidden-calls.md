@@ -107,6 +107,24 @@ receiver. Set `unknownCalls: ignore` to omit unmatched unknown calls; definite
 selector matches, including resolved cross-file subclass overrides under
 `traversal: transitive`, still report.
 
+## Vitest mock factories
+
+A transitive check can skip a forbidden export when every path from a
+downstream call to the export crosses a fully mocked module. For example,
+this test replaces the analyzer that its helper calls:
+
+```ts
+const { analyzeProject } = vi.hoisted(() => ({ analyzeProject: vi.fn() }))
+vi.mock(import('external-analyzer'), () => ({ analyzeProject }))
+```
+
+The rule recognizes the binding destructured from the top-level hoisted
+object. Returning `{ analyzeProject: mocks.analyzeProject }` instead keeps the
+downstream call in the report, as does passing options to `import()`.
+A factory can create `vi.fn(() => ({}))` inline, but the same callback inside
+the hoisted object prevents the rule from proving full replacement.
+Calls in the file that declares the mock remain in scope.
+
 ## Valid example
 
 A selected file with statically resolved calls and no forbidden timer API

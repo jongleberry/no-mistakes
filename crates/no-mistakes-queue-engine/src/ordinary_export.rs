@@ -44,3 +44,42 @@ pub(crate) fn matches<R: ImportResolverFacade>(
         .ordinary_exports
         .contains(&origin.export)
 }
+
+/// A computed key on a re-exported namespace can select any exported value.
+pub(crate) fn namespace<R: ImportResolverFacade>(
+    facts: &HashMap<PathBuf, FileFacts>,
+    resolver: &R,
+    remapper: &dyn crate::PathRemapper,
+    path: &Path,
+    local: &str,
+) -> bool {
+    let target = |path: &Path, source: &str| {
+        resolver
+            .resolve(source, path)
+            .and_then(|p| remapper.remap(&p))
+    };
+    let Some((source, name)) = crate::export_origin::imported_binding(&facts[path], local) else {
+        return false;
+    };
+    let Some(barrel) = target(path, source) else {
+        return false;
+    };
+    let Some(source) = facts
+        .get(&barrel)
+        .and_then(|f| f.forwarding.namespace_exports.get(name))
+    else {
+        return false;
+    };
+    let Some(module) = target(&barrel, source).and_then(|p| facts.get(&p)) else {
+        return false;
+    };
+    !module.class_fields.members.unknown_commonjs
+        && !module.exported_values.is_empty()
+        && module.star_exports.is_empty()
+        && module.export_from.is_empty()
+        && module.reexports.is_empty()
+        && module.forwarding.namespace_exports.is_empty()
+        && module
+            .exported_values
+            .is_subset(&module.forwarding.ordinary_exports)
+}

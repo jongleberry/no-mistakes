@@ -340,3 +340,12 @@ fn postgres_no_duplicate_keyed_lookups_rejects_conflicting_catalog_fallback() {
         "{stderr}"
     );
 }
+
+#[test]
+fn postgres_advisory_evidence_check_json_snapshot() {
+    let cases = ["advisory-evidence", "advisory-controls"].map(|case| {
+        let root = rules_path("postgres-no-duplicate-keyed-lookups", "fixture", case);
+        (case, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    assert_saved_fixture("postgres_advisory_evidence", &cases);
+}

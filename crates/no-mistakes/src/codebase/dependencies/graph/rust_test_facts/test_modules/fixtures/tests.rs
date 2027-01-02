@@ -22,6 +22,47 @@ fn file_arc(node: &NodeId) -> &Arc<Path> {
 }
 
 #[test]
+fn dispatch_keeps_the_parent_edge_of_a_stand_in_without_tests() {
+    use crate::codebase::dependencies::graph::from_raw_maps;
+    let root = fixture_root("dispatch-features");
+    let child = root.join("app/src/preview.rs");
+    let parent = NodeId::file(root.join("app/src/lib.rs"));
+    for defer in [false, true] {
+        let snapshot = VisiblePathSnapshot::new(&root);
+        let files = snapshot.paths_for(&root);
+        let sources = snapshot.source_store_for(&root);
+        let interner = PathInterner::new();
+        let (facts, edges) = collect(&root, &files, &sources, &interner, true, defer, None);
+        assert!(facts.stands_in(&child));
+        assert_eq!(facts.deferred_fixture_readers.is_some(), defer);
+        let mut graph = from_raw_maps(root.clone(), Default::default(), Default::default());
+        graph.rust_test_facts = facts;
+        graph.append_canonical_edges(edges);
+        if defer {
+            let seeds = super::demand::RustFixtureSeeds {
+                nodes: vec![parent.clone()],
+            };
+            super::demand::materialize_rust_fixture_edges(
+                &mut graph, &root, &files, &seeds, &sources, &interner,
+            );
+        }
+        assert!(graph
+            .rust_test_facts
+            .unjudgeable_test_macro_files
+            .contains(&child));
+        assert!(
+            graph
+                .dependents_of_node(&parent)
+                .into_iter()
+                .flatten()
+                .any(|(file, kind)| *kind == EdgeKind::RustUse
+                    && file.as_file() == Some(child.as_path())),
+            "defer = {defer}"
+        );
+    }
+}
+
+#[test]
 fn fixture_edges_reuse_interned_destinations_across_readers() {
     let root = fixture_root("includes-fixture");
     let snapshot = VisiblePathSnapshot::new(&root);

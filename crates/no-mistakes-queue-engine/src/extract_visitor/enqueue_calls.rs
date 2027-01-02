@@ -38,6 +38,9 @@ impl<'a> QueueVisitor<'a> {
         } else {
             return;
         };
+        if method == "add" {
+            self.potential_flow(&binding, call);
+        }
         let possible = self.receiver_replaced(&binding);
         let recorded = self.facts.producers.len();
         if method == "add"
@@ -91,6 +94,17 @@ impl<'a> QueueVisitor<'a> {
         self.stamp_worker(recorded);
     }
 
+    pub(crate) fn identifier_receiver(
+        &mut self,
+        id: &oxc_ast::ast::IdentifierReference<'_>,
+        expr: &Expression<'_>,
+        at: u32,
+    ) -> ProducerBinding {
+        self.member_field(expr)
+            .map(ProducerBinding::Local)
+            .unwrap_or_else(|| self.producer_binding(&id.name, at))
+    }
+
     fn enqueue_receiver(
         &mut self,
         method: &str,
@@ -118,7 +132,7 @@ impl<'a> QueueVisitor<'a> {
                     return Some(ProducerBinding::Named(key));
                 }
             }
-            let binding = self.producer_binding(&id.name, at);
+            let binding = self.identifier_receiver(id, value, at);
             if method == "publish" {
                 if let Some(local) = self.lexical_binding(&id.name, id.span.start) {
                     let declaration = local.resolve_at;

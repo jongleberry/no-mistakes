@@ -132,7 +132,7 @@ pub struct SqlInnerScopePredicateFact {
 #[derive(Clone, PartialEq, Eq)]
 pub struct SqlRelationPredicateFact {
     #[doc(hidden)]
-    pub joined_guard: Option<Box<crate::statements::joined_nulls::JoinedGuard>>,
+    pub joined_guard: Option<Arc<crate::statements::joined_nulls::JoinedGuard>>,
     pub index_filter: Option<Arc<super::index_filter::IndexFilter>>,
     /// Visible IS NULL columns and whether ownership is proven without a catalog.
     pub null_columns: Vec<(SqlNullColumn, bool)>,

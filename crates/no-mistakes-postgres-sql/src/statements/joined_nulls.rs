@@ -1,20 +1,24 @@
 //! Evidence for IS NULL on the nullable side of a direct LEFT JOIN.
+mod condition;
 mod exists;
 use super::predicates::base_table;
 use crate::idents::{ident_key, unwrap_expr};
-use crate::SqlRelationPredicateFact;
+use crate::{SqlRelationPredicateFact, SqlSelectFact};
 pub(super) use exists::matching_row;
 use exists::parts;
 use sqlparser::ast::{
-    BinaryOperator as Op, Expr, InTarget, JoinConstraint, JoinOperator, Select, TableFactor, Value,
+    BinaryOperator as Op, Expr, JoinConstraint, JoinOperator, Select, TableFactor, Value,
 };
+use std::{collections::BTreeMap, sync::Arc};
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct JoinedGuard {
     pub source: String,
     pub foreign_column: String,
     pub joined_column: String,
-    pub arms: Vec<Arm>,
+    pub direct: Vec<String>,
+    /// Each conjunct is a separate set of alternatives.
+    pub conditions: Vec<Vec<Arm>>,
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -26,11 +30,17 @@ pub struct Arm {
 
 // Keep scope positional. A CTE, derived table or nested join can change
 // both the visible aliases and the mapping to physical columns.
-pub(super) fn attach(select: &Select, ctes: &[String], facts: &mut [SqlRelationPredicateFact]) {
-    let ([from], Some(filter)) = (select.from.as_slice(), &select.selection) else {
+pub(super) fn attach(
+    select: &Select,
+    ctes: &[String],
+    facts: &mut [SqlRelationPredicateFact],
+    nested: &mut [SqlSelectFact],
+) {
+    let [from] = select.from.as_slice() else {
         return;
     };
-    if from.joins.is_empty()
+    if nested.is_empty()
+        || from.joins.is_empty()
         || facts.len() != from.joins.len() + 1
         || from
             .joins
@@ -42,18 +52,12 @@ pub(super) fn attach(select: &Select, ctes: &[String], facts: &mut [SqlRelationP
     let Some((source, outer)) = table(&from.relation, ctes) else {
         return;
     };
-    let filters: Vec<_> = parts(filter, Op::And)
-        .into_iter()
-        .filter(|term| {
-            matches!(
-                term,
-                Expr::Exists { negated: false, .. } | Expr::BinaryOp { op: Op::Or, .. }
-            )
-        })
-        .collect();
-    if filters.is_empty() {
-        return;
-    }
+    let filters = select
+        .selection
+        .iter()
+        .flat_map(|e| parts(e, Op::And))
+        .collect::<Vec<_>>();
+    let mut lookups = BTreeMap::new();
     for (join, fact) in from.joins.iter().zip(&mut facts[1..]) {
         let (JoinOperator::Left(JoinConstraint::On(on))
         | JoinOperator::LeftOuter(JoinConstraint::On(on))) = &join.join_operator
@@ -63,30 +67,61 @@ pub(super) fn attach(select: &Select, ctes: &[String], facts: &mut [SqlRelationP
         let Some((target, alias)) = table(&join.relation, ctes) else {
             continue;
         };
-        let Some((joined_column, foreign_column)) = equality(on, &alias, &outer) else {
+        let on = parts(on, Op::And);
+        let Some((joined_column, foreign_column)) =
+            on.iter().find_map(|term| equality(term, &alias, &outer))
+        else {
             continue;
         };
-        let key = Key {
+        let mut key = Key {
             outer: &outer,
+            alias: &alias,
             target: &target,
             joined: &joined_column,
             foreign: &foreign_column,
+            share_source: true,
             ctes,
         };
-        for term in &filters {
-            let arms: Vec<_> = parts(term, Op::Or)
-                .into_iter()
-                .map(|arm| key.arm(arm))
-                .collect();
-            if arms.iter().any(|arm| !arm.nulls.is_empty()) {
-                fact.joined_guard = Some(Box::new(JoinedGuard {
-                    source: source.clone(),
-                    foreign_column,
-                    joined_column,
-                    arms,
-                }));
-                break;
+        let mut positions = Vec::new();
+        let mut conditions: Vec<_> = on
+            .iter()
+            .filter_map(|term| key.condition(term, &mut positions))
+            .collect();
+        // Extra ON filters can null-extend the joined alias while a WHERE
+        // lookup through the source key still reads the rejected row.
+        key.share_source = on.len() == 1;
+        conditions.extend(
+            filters
+                .iter()
+                .filter_map(|term| key.condition(term, &mut positions)),
+        );
+        if !conditions.is_empty() {
+            let guard = Arc::new(JoinedGuard {
+                source: source.clone(),
+                foreign_column,
+                joined_column,
+                direct: fact
+                    .null_columns
+                    .iter()
+                    .filter(|(_, proven)| *proven)
+                    .map(|(test, _)| test.name.clone())
+                    .collect(),
+                conditions,
+            });
+            for position in positions {
+                lookups.insert(position, Arc::clone(&guard));
             }
+            fact.joined_guard = Some(guard);
+        }
+    }
+    // Nested SELECTs are checked independently. Only the participating
+    // lookups can use the joined row's proof, subject to catalog validation.
+    for child in nested {
+        if let (Some(guard), [relation]) = (
+            lookups.remove(&child.sql_position),
+            child.relations.as_mut_slice(),
+        ) {
+            relation.joined_guard = Some(guard);
         }
     }
 }
@@ -108,48 +143,12 @@ fn table(factor: &TableFactor, ctes: &[String]) -> Option<(String, String)> {
 
 struct Key<'a> {
     outer: &'a str,
+    alias: &'a str,
     target: &'a str,
     joined: &'a str,
     foreign: &'a str,
+    share_source: bool,
     ctes: &'a [String],
-}
-
-impl Key<'_> {
-    fn arm(&self, expr: &Expr) -> Arm {
-        let mut arm = Arm {
-            other_lookup: false,
-            nulls: Vec::new(),
-            labels: Vec::new(),
-        };
-        for term in parts(expr, Op::And) {
-            match term {
-                Expr::Exists {
-                    subquery,
-                    negated: false,
-                } => {
-                    arm.other_lookup |= self.other_lookup(subquery);
-                    arm.nulls.extend(self.nulls(subquery));
-                }
-                Expr::BinaryOp {
-                    left,
-                    op: Op::Eq,
-                    right,
-                } => arm.labels.extend(labels(
-                    left,
-                    std::slice::from_ref(right.as_ref()),
-                    self.outer,
-                )),
-                Expr::In {
-                    expr,
-                    target: InTarget::List(values),
-                    negated: false,
-                    ..
-                } => arm.labels.extend(labels(expr, values, self.outer)),
-                _ => {}
-            }
-        }
-        arm
-    }
 }
 
 fn labels(expr: &Expr, list: &[Expr], alias: &str) -> Option<(String, Vec<String>)> {

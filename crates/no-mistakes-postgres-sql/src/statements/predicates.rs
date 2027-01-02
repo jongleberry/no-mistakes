@@ -27,16 +27,14 @@ pub(super) fn select_relations_projected(
     positions: super::value::PlaceholderPositions<'_>,
     projection: &impl Projection,
 ) -> Vec<SqlRelationPredicateFact> {
-    let mut facts = relations_for(
+    relations_for(
         scan_filters(select, positions),
         &select.from,
         constrain::Selection::new(select, ranked),
         ctes,
         positions,
         projection,
-    );
-    super::joined_nulls::attach(select, ctes, &mut facts);
-    facts
+    )
 }
 pub(super) fn write_relations(
     _sql: &str,

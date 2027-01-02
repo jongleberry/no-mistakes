@@ -2,7 +2,7 @@ use super::Proof;
 use crate::column_check_constraints::check_expression;
 use no_mistakes_postgres_engine::{CatalogTable, SchemaCatalog, SqlRelationPredicateFact};
 use no_mistakes_postgres_sql::idents::{catalog_object_name, ident_key, unwrap_expr};
-use no_mistakes_postgres_sql::statements::joined_nulls::JoinedGuard;
+use no_mistakes_postgres_sql::statements::joined_nulls::{Arm, JoinedGuard};
 use sqlparser::ast::{BinaryOperator as Op, DataType, Expr, InTarget, Value};
 
 pub(super) fn proof(
@@ -15,27 +15,32 @@ pub(super) fn proof(
     };
     match catalog {
         Some(catalog) if proves(guard, relation, column, catalog) => Proof::Present,
-        None if needs_catalog(guard, column) => Proof::NeedsCatalog,
+        None if guard
+            .conditions
+            .iter()
+            .any(|arms| needs_catalog(arms, column)) =>
+        {
+            Proof::NeedsCatalog
+        }
         _ => Proof::Missing,
     }
 }
 
 // A missing catalog leaves only the distinct, guarded alternatives unresolved.
 // A supplied catalog without the CHECK is evidence against this exemption.
-fn needs_catalog(guard: &JoinedGuard, column: &str) -> bool {
-    let mut guarded = guard
-        .arms
+fn needs_catalog(arms: &[Arm], column: &str) -> bool {
+    let mut guarded = arms
         .iter()
         .enumerate()
         .filter(|(_, arm)| arm.nulls.iter().any(|name| name == column));
     let Some((index, live)) = guarded.next() else {
         return false;
     };
-    if guard.arms.len() < 2 || guarded.next().is_some() {
+    if arms.len() < 2 || guarded.next().is_some() {
         return false;
     }
     live.labels.iter().any(|(name, allowed)| {
-        guard.arms.iter().enumerate().all(|(other_index, arm)| {
+        arms.iter().enumerate().all(|(other_index, arm)| {
             index == other_index
                 || (arm.other_lookup
                     && arm.labels.iter().any(|(other, values)| {
@@ -66,9 +71,13 @@ fn proves(
     {
         return false;
     }
+    if guard.direct.iter().any(|name| name == column) {
+        return true;
+    }
     let checks = std::cell::OnceCell::new();
-    guard.arms.iter().all(|arm| {
-        arm.nulls.iter().any(|name| name == column)
+    let tests_column = |arm: &Arm| arm.nulls.iter().any(|name| name == column);
+    let proven = |arm: &Arm| {
+        tests_column(arm)
             || arm.labels.iter().any(|(name, values)| {
                 let Some(data_type) = column_type(source, name) else {
                     return false;
@@ -94,7 +103,11 @@ fn proves(
                     kind.values.contains(value) && checks.iter().any(|expr| case.excludes(expr))
                 })
             })
-    })
+    };
+    guard
+        .conditions
+        .iter()
+        .any(|arms| arms.iter().any(tests_column) && arms.iter().all(proven))
 }
 
 fn column_type<'a>(table: &'a CatalogTable, name: &str) -> Option<&'a str> {

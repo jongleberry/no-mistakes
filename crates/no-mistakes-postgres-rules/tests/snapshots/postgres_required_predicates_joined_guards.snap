@@ -233,6 +233,18 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "split": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "unsafe": {
     "exitCode": 1,
     "report": {
@@ -500,6 +512,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "unsafe.sql",
+          "line": 69,
+          "message": "unsafe.sql:69: queries against books must include `replaced_by IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT b.id FROM loans l LEFT JOIN books b ON b.id = l.book",
+          "target": "books"
+        },
+        {
+          "file": "unsafe.sql",
           "line": 7,
           "message": "unsafe.sql:7: queries against books must include `replaced_by IS NULL`",
           "rule": "postgres-required-predicates",
@@ -512,6 +532,78 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "unsafe.sql:7: queries against books must include `withdrawn IS NULL`",
           "rule": "postgres-required-predicates",
           "sourceLine": "SELECT b.id FROM drafts d LEFT JOIN books b ON b.id = d.book",
+          "target": "books"
+        },
+        {
+          "file": "unsafe.sql",
+          "line": 70,
+          "message": "unsafe.sql:70: queries against books must include `replaced_by IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "WHERE EXISTS (SELECT 1 FROM books x WHERE x.id = l.book AND x.book IS NULL)",
+          "target": "books"
+        },
+        {
+          "file": "unsafe.sql",
+          "line": 71,
+          "message": "unsafe.sql:71: queries against books must include `replaced_by IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "AND EXISTS (SELECT 1 FROM books x WHERE x.id = l.book AND x.withdrawn IS NULL);",
+          "target": "books"
+        },
+        {
+          "file": "unsafe.sql",
+          "line": 74,
+          "message": "unsafe.sql:74: queries against books must include `replaced_by IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT b.id FROM loans l LEFT JOIN books b ON b.id = l.book",
+          "target": "books"
+        },
+        {
+          "file": "unsafe.sql",
+          "line": 75,
+          "message": "unsafe.sql:75: queries against books must include `replaced_by IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "WHERE EXISTS (SELECT 1 FROM books x WHERE x.id = b.id AND x.withdrawn IS NULL)",
+          "target": "books"
+        },
+        {
+          "file": "unsafe.sql",
+          "line": 79,
+          "message": "unsafe.sql:79: queries against books must include `replaced_by IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT b.id FROM loans l LEFT JOIN books b ON b.id = l.book",
+          "target": "books"
+        },
+        {
+          "file": "unsafe.sql",
+          "line": 86,
+          "message": "unsafe.sql:86: queries against books must include `replaced_by IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "LEFT JOIN books c ON c.id = l.other",
+          "target": "books"
+        },
+        {
+          "file": "unsafe.sql",
+          "line": 92,
+          "message": "unsafe.sql:92: queries against books must include `replaced_by IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT b.id FROM loans l LEFT JOIN books b ON b.id = l.book",
+          "target": "books"
+        },
+        {
+          "file": "unsafe.sql",
+          "line": 92,
+          "message": "unsafe.sql:92: queries against books must include `withdrawn IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "SELECT b.id FROM loans l LEFT JOIN books b ON b.id = l.book",
+          "target": "books"
+        },
+        {
+          "file": "unsafe.sql",
+          "line": 97,
+          "message": "unsafe.sql:97: queries against books must include `replaced_by IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "WHERE EXISTS (SELECT 1 FROM books x WHERE x.id = l.book AND x.withdrawn IS NULL);",
           "target": "books"
         }
       ],

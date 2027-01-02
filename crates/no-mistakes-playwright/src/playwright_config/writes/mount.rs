@@ -23,8 +23,10 @@ pub fn exclude_config_writes_for_keys<'a>(
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
     tracked_keys: &'static [&'static str],
 ) -> MountWrites {
-    let mut result = MountWrites::default();
-    result.tracked_keys = tracked_keys;
+    let mut result = MountWrites {
+        tracked_keys,
+        ..Default::default()
+    };
     let mut opaque: std::collections::BTreeSet<_> = filter_bindings(
         program,
         bindings,

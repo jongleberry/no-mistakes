@@ -41,7 +41,7 @@ pub(super) fn scan(
         }
         if options.policy.fail_unanalyzable {
             let mut projected = statements.iter();
-            for call in &embedded.calls {
+            for (index, call) in embedded.calls.iter().enumerate() {
                 let mut known_mutation = false;
                 for branch in call.statement_calls() {
                     if branch.sql_text.is_some() {
@@ -49,7 +49,12 @@ pub(super) fn scan(
                     }
                 }
                 if call.is_unanalyzable() && !known_mutation {
-                    findings.push(unknown(&rel, call.line as usize));
+                    findings.push(crate::query_gap::unread(
+                        facts,
+                        embedded,
+                        index,
+                        unknown(&rel, call.line as usize),
+                    ));
                 }
             }
         }

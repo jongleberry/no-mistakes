@@ -6,6 +6,7 @@ use no_mistakes_core::codebase::check_facts::{
     CheckFactPlan, CheckFileFacts, SqlSourcePrerequisites,
 };
 use no_mistakes_core::codebase::postgres_analysis::FilePayload;
+use query_annotation::QueryAnnotationFileFacts;
 use std::{
     path::Path,
     sync::{Arc, LazyLock},
@@ -26,13 +27,10 @@ pub(crate) use sql_identifier::policy_selected;
 #[derive(Default)]
 pub struct PostgresFileFacts {
     pub(crate) caller_alias: super::caller_alias::Evidence,
-    pub(crate) ratchet_profiles: std::collections::BTreeMap<EmbeddedSqlOptions, (bool, bool)>,
+    pub(crate) ratchet_profiles: std::collections::BTreeMap<Arc<EmbeddedSqlOptions>, (bool, bool)>,
     pub(crate) ratchet_calls: super::super::ratchet::CallFingerprints,
     pub embedded_sql: Vec<(Arc<EmbeddedSqlOptions>, Arc<EmbeddedSqlFileFacts>)>,
-    pub query_annotation: Vec<(
-        EmbeddedSqlOptions,
-        query_annotation::QueryAnnotationFileFacts,
-    )>,
+    pub query_annotation: Vec<(EmbeddedSqlOptions, QueryAnnotationFileFacts)>,
     pub query_annotation_heads: Option<Arc<query_annotation::heads::AnnotationHeads>>,
     pub lock_reason_syntax: Option<LockReasonSyntax>,
     pub sql_identifier_syntax: sql_identifier_syntax::FileFacts,
@@ -43,10 +41,10 @@ pub struct PostgresFileFacts {
     /// `None` when the module's program was not read for it.
     pub(crate) importer_evidence: Option<importer_evidence::Evidence>,
 }
-/// Suppression, lock syntax and ratchet selection have consumed the rule IDs.
-/// Keep the span policy in the comparison: relative projection can still use it.
-/// Compare the complete result, since equal calls alone do not imply equal helpers.
+/// Compare the full facts, including helpers and span policy. Distinct keys
+/// can share a record, but each must keep its exact configured profile.
 fn share_profiles(
+    plan: &CheckFactPlan,
     profiles: Vec<(EmbeddedSqlOptions, EmbeddedSqlFileFacts)>,
 ) -> Vec<(Arc<EmbeddedSqlOptions>, Arc<EmbeddedSqlFileFacts>)> {
     let mut shared: Vec<(Arc<_>, Arc<_>)> = Vec::with_capacity(profiles.len());
@@ -56,7 +54,9 @@ fn share_profiles(
             .iter()
             .find(|(_, prior)| **prior == facts)
             .map_or_else(|| Arc::new(facts), |(_, prior)| Arc::clone(prior));
-        shared.push((Arc::new(options), record));
+        let entry = plan.embedded_sql_rule_ids.get_key_value(&options);
+        let key = entry.map_or_else(|| Arc::new(options), |(key, _)| Arc::clone(key));
+        shared.push((key, record));
     }
     shared
 }

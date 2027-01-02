@@ -14,6 +14,7 @@ use oxc_ast::ast::{
 };
 pub(in crate::embedded::walk) mod args;
 mod builder_recovery;
+pub(super) mod fixed_loop;
 mod imported_arg;
 pub(in crate::embedded::walk) use builder_recovery::{recover_call, run_call};
 pub(in crate::embedded::walk) use imported_arg::{has_imported_arg, passes_import};
@@ -26,6 +27,7 @@ pub(super) mod clause_args_test_counter;
 #[path = "imported/clause_args_noop.rs"]
 mod clause_args_test_counter;
 pub(super) mod constants;
+pub(super) mod static_append;
 use args::classify;
 /// Local value imports, split into callable names and namespace constant owners.
 pub(super) fn value_import_names(
@@ -97,6 +99,37 @@ pub(in crate::embedded::walk) fn builder_statement(
         return None;
     };
     let name = callee.name.as_str();
+    if let Some(plan) = &visitor.fixed_loop {
+        if plan.start == call.span.start {
+            return Some((plan.receiver.clone(), plan.hole.clone()));
+        }
+    }
+    let (receiver, args) = builder_args(visitor, call, name)?;
+    // A same-file helper keeps the established per-call effect analysis unless
+    // the call is straight-line in the builder's own function.
+    let straight_line = visitor.control_depth == 0
+        && visitor.loop_depth == 0
+        && !visitor.append_crosses_function(&receiver);
+    if !visitor.imported_names.contains(name) && !straight_line {
+        return None;
+    }
+    Some((
+        receiver,
+        site_hole(
+            visitor,
+            call,
+            name,
+            args,
+            !visitor.statement_calls.contains(&call.span.start),
+        ),
+    ))
+}
+
+fn builder_args(
+    visitor: &ScopeVisitor<'_>,
+    call: &CallExpression<'_>,
+    name: &str,
+) -> Option<(String, Vec<SiteArg>)> {
     // An executor is an import too, but it consumes the builder rather than extending it.
     if call.optional || !visitor.is_hole_helper(name) || visitor.bindings.contains(name) {
         return None;
@@ -106,24 +139,7 @@ pub(in crate::embedded::walk) fn builder_statement(
     let Expression::Identifier(receiver) = unwrap_ts_wrappers(builder?) else {
         return None;
     };
-    // A same-file helper keeps the established per-call effect analysis unless
-    // the call is straight-line in the builder's own function.
-    let straight_line = visitor.control_depth == 0
-        && visitor.loop_depth == 0
-        && !visitor.append_crosses_function(receiver.name.as_str());
-    if !visitor.imported_names.contains(name) && !straight_line {
-        return None;
-    }
-    Some((
-        receiver.name.to_string(),
-        site_hole(
-            visitor,
-            call,
-            name,
-            args,
-            !visitor.statement_calls.contains(&call.span.start),
-        ),
-    ))
+    Some((receiver.name.to_string(), args))
 }
 
 /// A same-file helper takes a caller's builder only at a `SQLStatement`

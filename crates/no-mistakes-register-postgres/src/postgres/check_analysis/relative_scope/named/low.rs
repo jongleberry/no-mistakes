@@ -8,28 +8,34 @@ pub(in super::super) fn project(
     resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
 ) {
     // Only completed traces are reusable. Each traversal owns its cycle guard.
-    let mut traces = std::collections::HashMap::new();
+    let mut traces = super::FxHashMap::default();
     let mut selected = Vec::new();
     for (path, file) in &*files {
-        let mut origins = super::HashMap::new();
+        let mut origins = super::FxHashMap::default();
         let syntax = &file.postgres().sql_identifier_syntax;
         for (index, local, call) in &syntax.named_calls {
-            let evidence = origins.entry((*index, local.as_str())).or_insert_with(|| {
+            let profile = &syntax.profiles[*index].0;
+            let module = profile.import_specifier.as_str();
+            let evidence = origins.entry((module, local.as_str())).or_insert_with(|| {
                 let (source, name) = imported(file, local)?;
-                let profile = &syntax.profiles[*index].0;
-                if source == profile.import_specifier {
+                if source == module {
                     return None;
                 }
                 let target = resolve(source, path)?;
-                let key = (profile, target, name);
-                Some(*traces.entry(key).or_insert_with_key(|(_, target, _)| {
-                    trace(files, profile, resolve, target.clone(), name, Some(support))
-                }))
+                let key = (module, target, name);
+                Some(
+                    traces
+                        .entry(key)
+                        .or_insert_with_key(|(_, target, _)| {
+                            trace(files, module, resolve, target.clone(), name, Some(support))
+                        })
+                        .clone(),
+                )
             });
             let Some(evidence) = evidence else { continue };
-            if evidence.configured {
+            if let Some(ambiguous) = evidence.ambiguity(profile) {
                 let mut call = call.clone();
-                if evidence.other {
+                if ambiguous {
                     call.input = Input::Unknown;
                 }
                 selected.push((path.to_owned(), *index, call));

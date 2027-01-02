@@ -84,6 +84,7 @@ fn project_route_only_swift_http_edges_reuse_prepared_server_facts_once() {
             tsconfig_catalog: None,
             all_files: &all_files,
             resource_candidates: &all_files,
+            include_resources: true,
             config_options: Some(&options),
             ts_facts: Some(&ts_facts),
             prepared_facts: Some(&swift_facts),

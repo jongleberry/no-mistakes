@@ -18,16 +18,17 @@ pub(super) struct Values<'a> {
 }
 
 pub(super) fn values<'a>(binding: Node<'a>, source: &str) -> Values<'a> {
-    let mut result = Values::default();
-    let mut stack = Vec::new();
-    let mut uncertain = false;
-    if let Some(value) = binding
+    let value = binding
         .named_children(&mut binding.walk())
         .filter(|n| !n.is_extra())
-        .nth(1)
-    {
-        stack.push((value, false));
-    }
+        .nth(1);
+    expr_values(value, source)
+}
+
+pub(super) fn expr_values<'a>(value: Option<Node<'a>>, source: &str) -> Values<'a> {
+    let mut result = Values::default();
+    let mut stack: Vec<_> = value.into_iter().map(|n| (n, false)).collect();
+    let mut uncertain = false;
     while let Some((node, awaited)) = stack.pop() {
         let field = |name| node.child_by_field_name(name);
         let operator = |op| field("operator").is_some_and(|n| n.kind() == op);
@@ -143,18 +144,7 @@ impl<'a> Values<'a> {
                 .and_then(generic_argument)
             {
                 self.types.extend(extract_type_name(ty, source));
-            } else if let Some(argument) = node
-                .child_by_field_name("arguments")
-                .and_then(|args| {
-                    args.named_children(&mut args.walk())
-                        .find(|arg| arg.kind() == "argument")
-                })
-                .and_then(|arg| {
-                    arg.named_children(&mut arg.walk())
-                        .filter(|child| !child.is_extra())
-                        .last()
-                })
-            {
+            } else if let Some(argument) = completed_task_arg(node) {
                 stack.push((argument, false));
             }
         } else {
@@ -162,6 +152,16 @@ impl<'a> Values<'a> {
             self.candidates.push(Candidate::Factory(method, awaited));
         }
     }
+}
+
+pub(super) fn completed_task_arg(call: Node<'_>) -> Option<Node<'_>> {
+    let args = call.child_by_field_name("arguments")?;
+    let arg = args
+        .named_children(&mut args.walk())
+        .find(|a| a.kind() == "argument")?;
+    arg.named_children(&mut arg.walk())
+        .filter(|c| !c.is_extra())
+        .last()
 }
 
 pub(super) fn value_type(ty: Node<'_>, source: &str, awaited: bool) -> Option<String> {
@@ -172,11 +172,16 @@ pub(super) fn value_type(ty: Node<'_>, source: &str, awaited: bool) -> Option<St
     if !matches!(name.as_str(), "Task" | "ValueTask") {
         return None;
     }
+    let ty = if ty.kind() == "nullable_type" {
+        ty.named_child(0)?
+    } else {
+        ty
+    };
     let generic = ty.child_by_field_name("name").unwrap_or(ty);
     extract_type_name(generic_argument(generic)?, source)
 }
 
-fn generic_argument(node: Node<'_>) -> Option<Node<'_>> {
+pub(super) fn generic_argument(node: Node<'_>) -> Option<Node<'_>> {
     node.named_child(1)?.named_child(0)
 }
 

@@ -166,6 +166,7 @@ impl Machine<'_> {
     fn key(&self, expr: &Expr) -> Option<String> {
         Some(match expr {
             Expr::Ident(name) if self.params.contains(name) => name.clone(),
+            Expr::HasKey(name, key) => format!("in{}", member_key(name, key)),
             Expr::Member(object, property) => member_key(&self.key(object)?, property),
             Expr::Lit(text) => format!("'{}'", text.sql),
             Expr::Typeof(inner) => format!("typeof {}", self.key(inner)?),

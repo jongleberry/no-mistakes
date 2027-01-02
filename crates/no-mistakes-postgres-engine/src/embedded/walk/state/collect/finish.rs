@@ -54,6 +54,7 @@ pub(super) fn finish(mut visitor: ScopeVisitor<'_>) -> CollectedCalls {
         exported_constants: visitor.exported_constants,
         exported_const_records: visitor.exported_const_records,
         imported_record_escapes: visitor.imported_record_escapes.into_iter().collect(),
+        static_fragments: visitor.fragment_uses.finish(),
         pending_imported,
         pending_spans: visitor.pending_spans,
         fragments: visitor.fragments,

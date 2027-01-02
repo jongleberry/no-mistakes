@@ -144,6 +144,14 @@ matching field inside the builder's own body. It will not catch the same side
 effect performed indirectly (a helper method call, `std::mem::replace`,
 `Option::take`, etc.).
 
+### `no-direct-route-matching`
+
+Graph edge producers that compare methods or prefer plain siblings independently
+can disagree about which handler serves HEAD. In the dependency and Playwright
+graph modules, only `select_route_targets` may name `call_method_matches_route`
+or `prefer_plain_siblings`. Other producers use that selector or
+`matching_http_routes` so they share the same fallback decision.
+
 ### `no-direct-playwright-route-scan`
 
 Flags any identifier or field name `collect_routes`,

@@ -3,11 +3,33 @@
 use super::{resolve::Arguments, Timing, When};
 use crate::react_traits::analyze::jsx_resolve::element_root_and_suffix;
 use oxc_ast::ast::{Expression, JSXOpeningElement};
-use oxc_span::Span;
+use oxc_span::{GetSpan, Span};
 
-type Pending = Vec<(Span, Arguments, When)>;
+pub(super) type Pending = Vec<(Span, Arguments, When)>;
 
 impl Timing<'_> {
+    // A new expression constructs an instance without invoking its render method.
+    pub(super) fn construct(
+        &self,
+        owner: Span,
+        args: &Arguments,
+        when: When,
+        pending: &mut Pending,
+    ) {
+        for callee in self.constructions.get(&owner).into_iter().flatten() {
+            let mut captured = args.clone();
+            if let Some(class) = self.resolve(callee, owner, &mut captured) {
+                if self.instances.classes.contains_key(&class) {
+                    self.expand(class, captured, when, false, pending);
+                } else {
+                    pending.push((class, captured, when.min(When::Unknown)));
+                }
+            } else if when != When::Deferred {
+                self.lost(callee, owner, args, pending);
+            }
+        }
+    }
+
     pub(super) fn enqueue(
         &self,
         expr: &Expression<'_>,
@@ -18,7 +40,14 @@ impl Timing<'_> {
     ) {
         let mut captured = args.clone();
         if let Some(span) = self.resolve(expr, owner, &mut captured) {
-            pending.push((span, captured, when));
+            // An opaque consumer may invoke render. A known helper instead
+            // binds the instance to its parameter and follows actual calls.
+            let target = if when == When::Unknown {
+                self.instance_class(span, &mut captured, 0).unwrap_or(span)
+            } else {
+                span
+            };
+            pending.push((target, captured, when));
         } else if when != When::Deferred {
             self.lost(expr, owner, args, pending);
         }
@@ -34,8 +63,15 @@ impl Timing<'_> {
         let mut captured = args.clone();
         // A stored result has the same possible origins as an immediate call.
         let mut expr = expr.get_inner_expression();
-        let mut seen = std::collections::HashSet::new();
-        while let Expression::Identifier(id) = expr {
+        let mut seen = crate::fx::fx_set();
+        loop {
+            if self.ambiguous.contains_key(&expr.span()) {
+                self.alternatives(expr, owner, args, pending);
+                return;
+            }
+            let Expression::Identifier(id) = expr else {
+                break;
+            };
             let Some(span) = self.binding(id.name.as_str(), id.span, owner, args) else {
                 return;
             };
@@ -48,6 +84,9 @@ impl Timing<'_> {
             expr = init.get_inner_expression();
         }
         match expr {
+            Expression::ConditionalExpression(_) | Expression::LogicalExpression(_) => {
+                self.alternatives(expr, owner, args, pending);
+            }
             Expression::CallExpression(call) => {
                 let init = self.initializer(call);
                 if let Some(factory) =
@@ -123,7 +162,13 @@ impl Timing<'_> {
             };
             span = value;
         }
-        if self.parents.get(&span).is_some_and(Option::is_some) {
+        // A subclass of a local component is not itself discovered as a
+        // file-level React declaration. No child edge will expand it for us.
+        if self.parents.get(&span).is_some_and(Option::is_some)
+            || self.instances.classes.get(&span).is_some_and(|class| {
+                !crate::react_traits::analyze::components::is_class_component(class)
+            })
+        {
             pending.push((span, captured, when));
         }
     }

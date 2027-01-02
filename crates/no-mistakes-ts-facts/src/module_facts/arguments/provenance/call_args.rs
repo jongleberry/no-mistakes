@@ -131,6 +131,22 @@ pub(super) fn argument_paths<'a>(
         if kept(&origin) {
             paths.push((index, projector.immutable.share_origin(origin)));
         } else {
+            if !call.optional
+                && call
+                    .arguments
+                    .iter()
+                    .take(index)
+                    .all(|arg| arg.as_expression().is_some())
+            {
+                if let Some(offset) = call
+                    .arguments
+                    .get(index)
+                    .and_then(Argument::as_expression)
+                    .and_then(|expr| projector.getter_argument(expr))
+                {
+                    out.getter_args.insert((call.span.start, index), offset);
+                }
+            }
             unproven.push((index, projector.immutable.share_origin(origin)));
         }
     }

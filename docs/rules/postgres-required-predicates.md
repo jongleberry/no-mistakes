@@ -38,6 +38,10 @@ checked too. A contained query the rule cannot project is unanalyzable. Pure
 write targets are exempt.
 
 A bare table name matches a configured schema-qualified name and vice versa.
+The [Node API](../node-api.md) can judge selected SQL variants with the same
+read selection and proof. This lets callers protect one variant without
+excluding all executions in its file.
+
 Two explicit schemas must agree. A correlated EXISTS must need a matching
 input row. For example, `SELECT count(*)` without GROUP BY returns a row
 even for zero matches. The rule treats such proofs and incomplete queries
@@ -61,6 +65,28 @@ must be a required filter. A LATERAL query can expose the boolean as
 `WHERE best.retired_at IS NULL` on an inner or cross join. Selecting the
 value, testing it under OR or NOT, or checking EXISTS does not prove the
 predicate. A LEFT JOIN's ON clause alone cannot reject the player.
+
+## A guarded LEFT JOIN
+
+A loan can return a book only if that book passes the withdrawal test.
+Here `books.id` is a primary key, `loans.kind` is an enum, and a validated
+`CHECK (kind = 'print' OR book IS NULL)` rules out a book on the map arm.
+
+```sql
+SELECT b.id FROM loans l LEFT JOIN books b ON b.id = l.book
+WHERE EXISTS (SELECT 1 FROM books x
+              WHERE x.id = l.book AND x.withdrawn IS NULL)
+   OR l.kind = 'map';
+```
+
+Without the CHECK, a map could return a withdrawn book. A CHECK marked
+`NOT VALID` leaves old rows unchecked. Matching a different key, or making
+the null test optional inside the EXISTS, also leaves the read unguarded.
+
+If the rule has no catalog, it cannot verify the key and CHECK. It reports
+the read as unproven when one arm checks the joined row and the other arms
+use distinct values of the same discriminator and look up other tables
+through different keys. An unguarded alternative still produces a finding.
 
 ## Correlated subqueries on physical tables
 

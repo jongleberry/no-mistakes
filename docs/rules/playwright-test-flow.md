@@ -9,6 +9,12 @@ needs an awaited user action, such as a click, a fill or a hover. Mark navigatio
 tests with the `@smoke` tag on the test or an enclosing Playwright describe
 suite.
 
+An awaited `expect(page).toHaveURL(url => url.searchParams.get('view') === 'grid')`
+checks the destination on that page. By contrast, a successful HTTP status
+can come from the wrong destination. Reading `reply?.status()` after
+`const reply = await page.goto('/gallery')` leaves the navigation unchecked.
+Neither read establishes a user action.
+
 A shared fixture can wrap its registrar in a helper the check cannot trace.
 With `registrationPackages`, the named `test` export of a listed module
 counts as a registrar even through that wrapper. Its named `expect` export

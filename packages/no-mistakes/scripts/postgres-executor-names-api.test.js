@@ -148,3 +148,46 @@ test(
     );
   },
 );
+
+test(
+  "SQLStatement parameters and text projections retain helper provenance",
+  { skip: !compiled },
+  async () => {
+    const { extractExecutedPostgresSql } = require("../index.js");
+    const h = { module: "./helpers.mts", name: "h" };
+    async function outputs(fileName) {
+      const source = readFileSync(
+        join(repository, "fixtures/sql-outputs/append", fileName),
+        "utf8",
+      );
+      const options = {
+        sources: [{ fileName, source }],
+        importSpecifier: "db",
+        executorNames: ["read"],
+        trustedSqlTags: [{ module: "sql-template-strings", name: "default" }],
+      };
+      const report = await extractExecutedPostgresSql({ ...options, sqlOutputs: { helpers: [h] } });
+      assert.deepEqual(report.statements, await extractExecutedPostgresSql(options));
+      return report.sqlOutputs.map(({ kind, start, end, helpers, incompleteReason, complete }) => {
+        assert.equal(complete, false);
+        assert.ok(incompleteReason);
+        return [kind, source.slice(start, end), helpers];
+      });
+    }
+    assert.deepEqual(await outputs("demo.mts"), [
+      ["appended", "h()", [h]],
+      ["executed", "read(q.text, q.values)", [h]],
+    ]);
+    assert.deepEqual(await outputs("edges.mts"), [
+      ["executed", "read(`WITH x AS (${alias.text}) SELECT * FROM x`)", [h]],
+      ["executed", "read(q?.text)", []],
+      ["executed", "read(flag ? q.text : 'SELECT 2')", [h]],
+      ["executed", "read(q.values)", []],
+      ["executed", "read(changed.text)", []],
+      ["appended", "fragment()", [h]],
+      ["appended", "fragment()", [h]],
+      ["appended", "fragment()", [h]],
+      ["appended", "fragment()", []],
+    ]);
+  },
+);

@@ -11,9 +11,11 @@ mod scan;
 pub(crate) use replay::replay_probe;
 
 pub(crate) use no_mistakes_postgres_rules::required_predicates::Options;
-pub use no_mistakes_postgres_rules::required_predicates::RULE_ID;
 use no_mistakes_postgres_rules::required_predicates::{
     compile_with_scope, CompiledOptions as Policy,
+};
+pub use no_mistakes_postgres_rules::required_predicates::{
+    evaluate_matches, MatchBatch, MatchReport, RULE_ID,
 };
 
 pub(crate) struct CompiledOptions {

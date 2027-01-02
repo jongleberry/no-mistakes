@@ -80,3 +80,34 @@ fn component_importers_contribute_script_calls_to_signature_impact() {
         );
     }
 }
+
+#[test]
+fn append_contract_cli_and_node_keep_unread_appends() {
+    use clap::Parser;
+    use no_mistakes::codebase::queries::{sql_relations, SqlRelationsArgs};
+    use serde_json::Value;
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/sql-relations/identifier");
+    let mut args = SqlRelationsArgs::try_parse_from([
+        "sql-relations",
+        "--sql-tag",
+        "sql-template-strings#default",
+        "--import-specifier",
+        "db",
+        "--sql-identifier-helper",
+        "./helpers.mts#assertWhitelistedSqlIdentifier:0",
+        "demo.mts",
+    ])
+    .unwrap();
+    args.root = Some(root);
+    let report: Value = serde_json::from_str(&sql_relations::run_json(args).unwrap()).unwrap();
+    assert_eq!(report["dynamicRelations"].as_array().unwrap().len(), 2);
+    assert_eq!(report["unresolved"].as_array().unwrap().len(), 3);
+    assert!(SqlRelationsArgs::try_parse_from([
+        "sql-relations",
+        "--sql-identifier-helper",
+        "bad",
+        "demo.mts"
+    ])
+    .is_err());
+}

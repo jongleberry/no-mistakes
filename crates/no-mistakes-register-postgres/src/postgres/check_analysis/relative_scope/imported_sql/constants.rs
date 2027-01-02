@@ -120,7 +120,17 @@ pub(super) fn recovered<R: FnMut(&str, &Path) -> Option<PathBuf>>(
     let constant = embedded.exported_constants.get(&local)?;
     // A const export fixes the binding, not the builder object's contents.
     // Another importer can mutate it after this per-file export snapshot.
-    if constant.fragment {
+    if constant.fragment
+        && (site.constant != Some(true)
+            || site.kind != SiteKind::Sql
+            || site.member.is_some()
+            || constant.sql.sql.is_empty()
+            || !embedded.static_fragments.contains(&local)
+            || !shared.static_append(&origin, &local))
+    {
+        return None;
+    }
+    if site.kind == SiteKind::ExecutorText && constant.numeric {
         return None;
     }
     let sql = constant.sql.clone();

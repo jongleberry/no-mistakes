@@ -68,7 +68,7 @@ pub(super) fn configured_embedded_sql_scans(
     }
     annotation_profiles.sort();
     annotation_profiles.dedup();
-    let profiles = grouped.keys().cloned().collect();
+    let profiles = grouped.keys().map(|key| key.as_ref().clone()).collect();
     Ok((profiles, annotation_profiles, grouped))
 }
 

@@ -128,3 +128,11 @@ fn broken_nested_type_manifest_warns_and_stays_external() {
         "{report}"
     );
 }
+
+#[test]
+fn dangling_project_and_type_root_links_do_not_hide_a_missing_subpath() {
+    let (code, report) = check_in("resolve-check-dangling", "src/index.ts", None);
+    assert_eq!(code, Some(1), "{report}");
+    assert_eq!(report["unresolved"], json!(["ink/missing"]), "{report}");
+    assert!(report.get("warnings").is_none(), "{report}");
+}

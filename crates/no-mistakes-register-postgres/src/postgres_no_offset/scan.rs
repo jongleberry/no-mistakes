@@ -57,11 +57,13 @@ pub(super) fn scan(
             findings.extend(
                 all_calls
                     .clone()
-                    .filter(|call| call.is_unanalyzable() && call.sql_text.is_none())
-                    .map(|call| unanalyzable(&rel, &call)),
+                    .filter(|(_, _, call)| call.is_unanalyzable() && call.sql_text.is_none())
+                    .map(|(file, index, call)| {
+                        crate::query_gap::unread(facts, file, index, unanalyzable(&rel, &call))
+                    }),
             );
         }
-        let mut calls = all_calls.filter(|call| call.sql_text.is_some());
+        let mut calls = all_calls.filter(|(_, _, call)| call.sql_text.is_some());
         let source = profile
             .is_some()
             .then(|| sources.read_source_path(path))
@@ -105,12 +107,18 @@ pub(super) fn scan(
                 }
             }
             let projected_call = calls.next();
-            let call = projected_call.as_deref();
-            if let Some(call) =
-                call.filter(|call| opts.fail_unanalyzable && uncertain(statement, call))
+            if let Some((file, index, call)) = projected_call
+                .as_ref()
+                .filter(|(_, _, call)| opts.fail_unanalyzable && uncertain(statement, call))
             {
-                findings.push(unanalyzable(&rel, call));
+                findings.push(crate::query_gap::unread(
+                    facts,
+                    file,
+                    *index,
+                    unanalyzable(&rel, call),
+                ));
             }
+            let call = projected_call.as_ref().map(|(_, _, call)| call.as_ref());
             let disabled_call = call.filter(|call| {
                 let source = source.as_deref().unwrap();
                 no_mistakes_core::codebase::ts_source::written_disable_directive(

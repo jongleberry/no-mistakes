@@ -2,7 +2,7 @@ use super::{CallOwnerFact, TsFactPlan};
 use crate::codebase::ts_http_calls::{
     export_default_allows_http, record_http_call_with_env, HttpCall,
 };
-use crate::codebase::ts_source::facts::call_sites::{record_call_site, CallSiteFact};
+use crate::codebase::ts_source::facts::call_sites::{CallSiteContext, CallSiteFact};
 use crate::codebase::ts_trpc::{finish_trpc_calls, scoped_procedure_path_from_call, TrpcCallFact};
 use no_mistakes_ts_analysis::fetch_method::FetchMethodEnv;
 use oxc_ast::ast::{
@@ -26,7 +26,7 @@ pub(super) fn collect_fused_domain_calls<'a>(
     source: &'a str,
     plan: TsFactPlan,
     http_prefixes: &[&str],
-    scoping: Option<&oxc_semantic::Scoping>,
+    semantic: Option<&oxc_semantic::Semantic<'a>>,
     fetch_env: &FetchMethodEnv<'a, 'a>,
 ) -> FusedDomainCalls {
     if !plan.http_calls && !plan.trpc_calls && !plan.call_sites {
@@ -38,7 +38,8 @@ pub(super) fn collect_fused_domain_calls<'a>(
         fetch_env,
         http_ok: plan.http_calls,
         collect_http: plan.http_calls,
-        scoping,
+        semantic,
+        sites: CallSiteContext::new(source, semantic),
         collect_trpc: plan.trpc_calls,
         collect_call_sites: plan.call_sites,
         call_site_scope: Vec::new(),
@@ -52,7 +53,8 @@ pub(super) fn collect_fused_domain_calls<'a>(
 
 struct DomainCallVisitor<'a, 'b> {
     source: &'a str,
-    scoping: Option<&'b oxc_semantic::Scoping>,
+    semantic: Option<&'b oxc_semantic::Semantic<'a>>,
+    sites: CallSiteContext<'a, 'b>,
     http_prefixes: &'b [&'a str],
     fetch_env: &'b FetchMethodEnv<'a, 'a>,
     http_ok: bool,
@@ -75,14 +77,15 @@ impl<'a> DomainCallVisitor<'a, '_> {
             );
         }
         if self.collect_trpc {
-            if let Some(path) = scoped_procedure_path_from_call(call, self.scoping) {
+            if let Some(path) =
+                scoped_procedure_path_from_call(call, self.semantic.map(|s| s.scoping()))
+            {
                 self.hits.trpc_calls.push(path);
             }
         }
         if self.collect_call_sites {
             let nearest = self.call_site_scope.iter().rev().flatten().next().copied();
-            record_call_site(
-                self.source,
+            self.sites.record(
                 nearest.map(|(name, _)| name),
                 &call.callee,
                 &call.arguments,
@@ -107,8 +110,7 @@ impl<'a> Visit<'a> for DomainCallVisitor<'a, '_> {
         if self.collect_call_sites {
             // Keep construction separate from ordinary calls used by domain checks.
             let nearest = self.call_site_scope.iter().rev().flatten().next().copied();
-            record_call_site(
-                self.source,
+            self.sites.record(
                 nearest.map(|(name, _)| name),
                 &new.callee,
                 &new.arguments,

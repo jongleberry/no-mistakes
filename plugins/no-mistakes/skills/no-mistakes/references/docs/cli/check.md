@@ -23,7 +23,8 @@ and `--skip` selectors further restrict the run. Baseline writes are unavailable
 For unreadable embedded PostgreSQL queries, human output groups affected
 rules by file and executor call. If calls share a line, `bytes start..end`
 gives the zero-based byte offsets, excluding the end. A shared query counts
-once, under blocking findings if any rule blocks. Use `--format json` to
+once, even if multiple rules use the default `report` policy. If any rule
+blocks, look under blocking findings. Use `--format json` to
 inspect the individual `rules` and `advisories` rows, including known SQL
 prefixes and helper lines. Use `--only` or a rule-specific suppression to
 limit the rules in a group. See [SQL verdicts](../postgres-sql-verdicts.md).

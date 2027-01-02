@@ -165,11 +165,12 @@ fn advisory_digests_cover_native_non_ts_multi_sink_and_overlap_paths() {
     assert!(call_digest(&ts_path, &facts, (99, 120), None, None).is_none());
 
     let mut fallback_pg = crate::postgres::check_analysis::file::PostgresFileFacts::default();
+    let profile = Arc::new(profile);
     fallback_pg
         .ratchet_profiles
-        .insert(profile.clone(), (true, true));
+        .insert(Arc::clone(&profile), (true, true));
     fallback_pg.embedded_sql.push((
-        Arc::new(profile),
+        profile,
         EmbeddedSqlFileFacts {
             path: ts_path.clone(),
             call_spans: vec![(0, 14)],

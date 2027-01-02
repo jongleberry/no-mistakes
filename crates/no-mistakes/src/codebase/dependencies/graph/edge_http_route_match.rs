@@ -56,39 +56,18 @@ fn http_edges_for_calls(
     interner: &PathInterner,
     recall_route_matching: bool,
 ) -> Vec<Edge> {
-    use crate::codebase::lang_frontends::call_method_matches_route;
-
     let mut edges = Vec::new();
     for call in calls {
-        let (explicit_head, matched) = route_def_matches_call(
-            route_defs,
+        for def in matching_http_routes(
+            caller,
             &call.path,
             call.method.as_deref(),
             recall_route_matching,
-        );
-        let mut eligible: Vec<_> = matched
-            .into_iter()
-            .map(|idx| &route_defs[idx])
-            .filter(|def| {
-                def.file != caller
-                    && (recall_route_matching
-                        || call_method_matches_route(
-                            call.method.as_deref(),
-                            &def.method,
-                            def.implicit_head,
-                            explicit_head,
-                        ))
-            })
-            .collect();
-        crate::codebase::ts_routes::matcher::prefer_plain_siblings(
-            &call.path,
-            &mut eligible,
-            |def| &def.pattern,
-        );
-        for def in eligible {
+            route_defs,
+        ) {
             edges.push((
                 NodeId::file_in(interner, caller),
-                NodeId::file_in(interner, def.file.clone()),
+                NodeId::file_in(interner, &def.file),
                 EdgeKind::HttpCall,
             ));
         }

@@ -79,8 +79,10 @@ pub(in crate::embedded::walk) fn classify<'a>(
             // A fresh global Date binds as data. A shadowing constructor
             // can return a fragment instead.
             Expression::NewExpression(new)
-                if new.arguments.is_empty()
-                    && matches!(unwrap_ts_wrappers(&new.callee), Expression::Identifier(id)
+                if matches!(
+                    new.arguments.as_slice(),
+                    [] | [oxc_ast::ast::Argument::NumericLiteral(_)]
+                ) && matches!(unwrap_ts_wrappers(&new.callee), Expression::Identifier(id)
                     if id.name == "Date" && !visitor.functions.imported_sql_tags().locally_bound(id.span.start)
                         && visitor.binding("Date").is_none()) =>
             {
@@ -138,7 +140,11 @@ fn held(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>) -> Option<SiteA
 ///
 /// A quoted string and a no-substitution template are the same literal. A
 /// template with substitutions is not, same as a same-file template helper.
-fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) -> Option<SiteArg> {
+pub(super) fn value(
+    visitor: &ScopeVisitor<'_>,
+    expression: &Expression<'_>,
+    nested: bool,
+) -> Option<SiteArg> {
     Some(match unwrap_ts_wrappers(expression) {
         Expression::StringLiteral(literal) => SiteArg::Literal(LiteralArg {
             text: no_mistakes_ts_facts::ast::js_literal(literal).into_owned(),

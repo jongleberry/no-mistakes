@@ -1,7 +1,9 @@
 use super::{FileFactsMap, Framework, GlobSet, MetadataApp, Path, PathBuf, RouteSite};
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::codebase::ts_routes::defs_frontend::path_to_route_pattern;
-use crate::codebase::ts_symbols::find_runtime_export;
+use crate::codebase::ts_symbols::{
+    find_runtime_export, runtime_export_origin, runtime_exports, ExportOrigin,
+};
 
 pub(super) fn relative<'a>(app: &MetadataApp, file: &'a Path) -> Option<&'a Path> {
     if !matches!(
@@ -47,6 +49,14 @@ pub(super) fn merge(
         let Some(symbols) = module.symbols.as_deref() else {
             continue;
         };
+        for export in runtime_exports(symbols) {
+            if let Some(ExportOrigin::Star { source }) = runtime_export_origin(symbols, export) {
+                facts.entry(file.clone()).or_default().diagnostics.push((
+                    export.line as usize,
+                    format!("Cannot determine Next.js handlers from `export * from \"{source}\"`. Export HTTP methods by name."),
+                ));
+            }
+        }
         for verb in ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"] {
             let Some(export) = find_runtime_export(symbols, verb) else {
                 continue;

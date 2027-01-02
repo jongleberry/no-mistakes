@@ -149,6 +149,10 @@ pub struct PathProvenance {
     pub pass_through: crate::fx::FxHashMap<u32, String>,
     pub env_writes: Vec<EnvWrite>,
     pub env_resets: Vec<WriteScope>,
+    /// Zero-argument functions returning their fresh mkdtempSync string.
+    pub temp_getters: crate::fx::FxHashSet<u32>,
+    /// Plain const argument to named import call, before resolving the callee.
+    pub getter_args: FxHashMap<(u32, usize), u32>,
     /// Env-root returns keyed by callable start offset.
     pub env_getters: FxHashMap<u32, PathOrigin>,
     pub parameter_defaults: FxHashMap<u32, FxHashMap<usize, PathOrigin>>,

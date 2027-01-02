@@ -1,0 +1,92 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "helpers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "escape.ts",
+          "line": 19,
+          "message": "escape.ts:19: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; known SQL prefix \"SELECT * FROM posts\"",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "return read(statement)",
+          "target": "sql-counts"
+        },
+        {
+          "file": "loops.ts",
+          "line": 27,
+          "message": "loops.ts:27: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; known SQL prefix \"SELECT * FROM posts\"",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "return read(statement)",
+          "target": "sql-counts"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "escape.ts",
+          "line": 12,
+          "message": "new PostgreSQL lock site (for-share, b15fbe8245cc84449a6e1d642350fa60#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "statement.append(sql` FOR SHARE`)",
+          "target": "for-share"
+        },
+        {
+          "file": "escape.ts",
+          "line": 19,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return read(statement)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "loops.ts",
+          "line": 10,
+          "message": "lateral: count increased from 0 to 3; added objects: loops.ts:10#1@c1ea43fa2822, loops.ts:18#2@a55993173a82, query.ts:20#1@eb6bd3db3925",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "const statement = sql`WITH ids AS MATERIALIZED (SELECT 1 AS id) SELECT * FROM posts`",
+          "target": "lateral"
+        },
+        {
+          "file": "loops.ts",
+          "line": 10,
+          "message": "materialized: count increased from 0 to 2; added objects: loops.ts:10#1@c1ea43fa2822, query.ts:20#1@eb6bd3db3925",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "const statement = sql`WITH ids AS MATERIALIZED (SELECT 1 AS id) SELECT * FROM posts`",
+          "target": "materialized"
+        },
+        {
+          "file": "loops.ts",
+          "line": 27,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return read(statement)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "loops.ts",
+          "line": 6,
+          "message": "new PostgreSQL lock site (for-update, fda9991d7d1320afbfa138077e886313#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "statement.append(part)",
+          "target": "for-update"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts",
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

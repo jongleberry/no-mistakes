@@ -17,6 +17,7 @@ mod empty_replay;
 mod entrypoints;
 mod graph_rules;
 mod native_sql_advice;
+mod query_gap;
 mod schema_rules;
 mod simple_schema_rule;
 mod sql_glob_rules;

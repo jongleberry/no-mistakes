@@ -9,7 +9,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/x-consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: symbol consumers of `same` include an unknown import selector: src/x-consumer.mts:1 `./x.mjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: symbol consumers of `same` include an unknown import selector: src/x-consumer.mts:1 `./x.mjs` (dynamic or require selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "await import('./x.mjs');",
           "target": "unanalyzable"
@@ -17,7 +17,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/y-consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `left`, `middle`, `right`, `same` include unknown import selectors: src/y-consumer.mts:1 `./y.mjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `left`, `middle`, `right`, `same` include unknown import selectors: src/y-consumer.mts:1 `./y.mjs` (dynamic or require selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "await import('./y.mjs');",
           "target": "unanalyzable"
@@ -109,7 +109,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/x-consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: symbol consumers of `same` include an unknown import selector: src/x-consumer.mts:1 `./x.mjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: symbol consumers of `same` include an unknown import selector: src/x-consumer.mts:1 `./x.mjs` (dynamic or require selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "await import('./x.mjs');",
           "target": "unanalyzable"
@@ -117,7 +117,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/y-consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `left`, `middle`, `right`, `same` include unknown import selectors: src/y-consumer.mts:1 `./y.mjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `left`, `middle`, `right`, `same` include unknown import selectors: src/y-consumer.mts:1 `./y.mjs` (dynamic or require selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "await import('./y.mjs');",
           "target": "unanalyzable"

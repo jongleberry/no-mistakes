@@ -194,7 +194,7 @@ fn callback_helpers_matrix_matches_under_default_and_nav_configs() {
         let callbacks = parse_incomplete_lines(&incomplete, "inline-callbacks.spec.mts");
         assert_eq!(
             callbacks,
-            vec![93, 101, 109, 117, 125, 133, 141, 149, 157, 165],
+            vec![94, 102, 110, 118, 126, 134, 142, 150, 158, 166, 174],
             "{config_name}: expected only unproven callback helpers incomplete, got: {incomplete:?}"
         );
         let lets = parse_incomplete_lines(&incomplete, "immutable-lets.spec.mts");
@@ -219,7 +219,7 @@ fn callback_helpers_matrix_matches_under_default_and_nav_configs() {
             );
             assert!(
                 findings[1].file.ends_with("inline-callbacks.spec.mts")
-                    && findings[1].line == 83
+                    && findings[1].line == 84
                     && findings[1].message.contains("3 programmatic navigations")
                     && findings[1].message.contains("runOnce"),
                 "{config_name}: unexpected finding: {:?}",

@@ -827,52 +827,57 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "cases/inline-callbacks.spec.mts",
-          "message": "test on line 101: could not analyze Playwright operations inside an inline callback at the statement on line 104, in the call to `storeCallback`"
+          "message": "test on line 102: could not analyze Playwright operations inside an inline callback at the statement on line 105, in the call to `storeCallback`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "cases/inline-callbacks.spec.mts",
-          "message": "test on line 109: could not analyze Playwright operations inside an inline callback at the statement on line 112, in the call to `loopCallback`"
+          "message": "test on line 110: could not analyze Playwright operations inside an inline callback at the statement on line 113, in the call to `loopCallback`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "cases/inline-callbacks.spec.mts",
-          "message": "test on line 117: could not analyze Playwright operations inside an inline callback at the statement on line 120, in the call to `retryCallback`"
+          "message": "test on line 118: could not analyze Playwright operations inside an inline callback at the statement on line 121, in the call to `retryCallback`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "cases/inline-callbacks.spec.mts",
-          "message": "test on line 125: could not analyze Playwright operations inside an inline callback at the statement on line 128, in the call to `raceCallback`"
+          "message": "test on line 126: could not analyze Playwright operations inside an inline callback at the statement on line 129, in the call to `raceCallback`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "cases/inline-callbacks.spec.mts",
-          "message": "test on line 133: could not analyze Playwright operations inside an inline callback at the statement on line 136, in the call to `catchCallback`"
+          "message": "test on line 134: could not analyze Playwright operations inside an inline callback at the statement on line 137, in the call to `catchCallback`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "cases/inline-callbacks.spec.mts",
-          "message": "test on line 141: could not analyze Playwright operations inside an inline callback at the statement on line 144, in the call to `conditionalCallback`"
+          "message": "test on line 142: could not analyze Playwright operations inside an inline callback at the statement on line 145, in the call to `conditionalCallback`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "cases/inline-callbacks.spec.mts",
-          "message": "test on line 149: could not analyze Playwright operations inside an inline callback at the statement on line 152, in the call to `twiceCallback`"
+          "message": "test on line 150: could not analyze Playwright operations inside an inline callback at the statement on line 153, in the call to `twiceCallback`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "cases/inline-callbacks.spec.mts",
-          "message": "test on line 157: could not analyze Playwright operations inside an inline callback at the statement on line 160, in the call to `unawaitedCallback`"
+          "message": "test on line 158: could not analyze Playwright operations inside an inline callback at the statement on line 161, in the call to `unawaitedCallback`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "cases/inline-callbacks.spec.mts",
-          "message": "test on line 165: could not resolve a member of a container holding a Playwright fixture at the statement on line 168, in the call to `storeOptionCallback`"
+          "message": "test on line 166: could not resolve a member of a container holding a Playwright fixture at the statement on line 169, in the call to `storeOptionCallback`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "cases/inline-callbacks.spec.mts",
-          "message": "test on line 93: could not analyze Playwright operations inside an inline callback at the statement on line 96, in the call to `externalRun`"
+          "message": "test on line 174: could not analyze Playwright operations inside an inline callback at the statement on line 177, in the call to `captureThenRun`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/inline-callbacks.spec.mts",
+          "message": "test on line 94: could not analyze Playwright operations inside an inline callback at the statement on line 97, in the call to `externalRun`"
         }
       ],
       "integration": [],
@@ -932,52 +937,57 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "cases/inline-callbacks.spec.mts",
-          "message": "test on line 101: could not analyze Playwright operations inside an inline callback at the statement on line 104, in the call to `storeCallback`"
+          "message": "test on line 102: could not analyze Playwright operations inside an inline callback at the statement on line 105, in the call to `storeCallback`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "cases/inline-callbacks.spec.mts",
-          "message": "test on line 109: could not analyze Playwright operations inside an inline callback at the statement on line 112, in the call to `loopCallback`"
+          "message": "test on line 110: could not analyze Playwright operations inside an inline callback at the statement on line 113, in the call to `loopCallback`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "cases/inline-callbacks.spec.mts",
-          "message": "test on line 117: could not analyze Playwright operations inside an inline callback at the statement on line 120, in the call to `retryCallback`"
+          "message": "test on line 118: could not analyze Playwright operations inside an inline callback at the statement on line 121, in the call to `retryCallback`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "cases/inline-callbacks.spec.mts",
-          "message": "test on line 125: could not analyze Playwright operations inside an inline callback at the statement on line 128, in the call to `raceCallback`"
+          "message": "test on line 126: could not analyze Playwright operations inside an inline callback at the statement on line 129, in the call to `raceCallback`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "cases/inline-callbacks.spec.mts",
-          "message": "test on line 133: could not analyze Playwright operations inside an inline callback at the statement on line 136, in the call to `catchCallback`"
+          "message": "test on line 134: could not analyze Playwright operations inside an inline callback at the statement on line 137, in the call to `catchCallback`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "cases/inline-callbacks.spec.mts",
-          "message": "test on line 141: could not analyze Playwright operations inside an inline callback at the statement on line 144, in the call to `conditionalCallback`"
+          "message": "test on line 142: could not analyze Playwright operations inside an inline callback at the statement on line 145, in the call to `conditionalCallback`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "cases/inline-callbacks.spec.mts",
-          "message": "test on line 149: could not analyze Playwright operations inside an inline callback at the statement on line 152, in the call to `twiceCallback`"
+          "message": "test on line 150: could not analyze Playwright operations inside an inline callback at the statement on line 153, in the call to `twiceCallback`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "cases/inline-callbacks.spec.mts",
-          "message": "test on line 157: could not analyze Playwright operations inside an inline callback at the statement on line 160, in the call to `unawaitedCallback`"
+          "message": "test on line 158: could not analyze Playwright operations inside an inline callback at the statement on line 161, in the call to `unawaitedCallback`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "cases/inline-callbacks.spec.mts",
-          "message": "test on line 165: could not resolve a member of a container holding a Playwright fixture at the statement on line 168, in the call to `storeOptionCallback`"
+          "message": "test on line 166: could not resolve a member of a container holding a Playwright fixture at the statement on line 169, in the call to `storeOptionCallback`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "cases/inline-callbacks.spec.mts",
-          "message": "test on line 93: could not analyze Playwright operations inside an inline callback at the statement on line 96, in the call to `externalRun`"
+          "message": "test on line 174: could not analyze Playwright operations inside an inline callback at the statement on line 177, in the call to `captureThenRun`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/inline-callbacks.spec.mts",
+          "message": "test on line 94: could not analyze Playwright operations inside an inline callback at the statement on line 97, in the call to `externalRun`"
         }
       ],
       "integration": [],
@@ -993,7 +1003,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "cases/inline-callbacks.spec.mts",
-          "line": 83,
+          "line": 84,
           "message": "This test performs 3 programmatic navigations on a path, exceeding maxNavigationsPerTest (2). Navigated by helper `runOnce`.",
           "rule": "playwright-test-flow",
           "sourceLine": "test(\"followed callback navigations count toward the limit\", async ({ page }) => {"

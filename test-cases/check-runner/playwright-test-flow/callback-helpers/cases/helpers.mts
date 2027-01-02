@@ -59,3 +59,9 @@ export async function twiceCallback(fn) {
 export function unawaitedCallback(fn) {
   fn();
 }
+
+export async function captureThenRun(fn) {
+  const saved = () => fn();
+  console.log(saved);
+  await fn();
+}

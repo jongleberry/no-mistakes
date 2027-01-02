@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  captureThenRun,
   catchCallback,
   conditionalCallback,
   forwardOnce,
@@ -166,6 +167,14 @@ test("object-wrapped callback stays incomplete", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("main")).toBeVisible();
   await storeOptionCallback({ fn: () => page.reload() });
+  await expect(page.locator("main")).toBeVisible();
+  await page.locator("button").click();
+});
+
+test("captured callback stays incomplete", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("main")).toBeVisible();
+  await captureThenRun(() => page.reload());
   await expect(page.locator("main")).toBeVisible();
   await page.locator("button").click();
 });

@@ -52,13 +52,13 @@ impl DepGraph {
             .par_iter()
             .filter_map(|path| {
                 let file = facts.get_ts_facts(path)?;
-                let mut resolved = ResolvedVitestMockFacts::default();
+                let mut mock_facts = ResolvedVitestMockFacts::default();
                 if file.parse_error.is_some() || file.operational_error.is_some() {
-                    resolved.has_global_bypass = true;
-                    return Some((path.clone(), resolved, Vec::new()));
+                    mock_facts.has_global_bypass = true;
+                    return Some((path.clone(), mock_facts, Vec::new()));
                 }
                 let raw = file.vitest_mock_plan.as_ref()?;
-                resolved.has_global_bypass = raw.has_global_bypass;
+                mock_facts.has_global_bypass = raw.has_global_bypass;
                 let resolve_spec = |spec: &str| {
                     resolver
                         .resolve_for_load(spec, path, ImportKind::Dynamic)
@@ -68,24 +68,24 @@ impl DepGraph {
                 for spec in &raw.bypassed_specifiers {
                     match resolve_spec(spec) {
                         Some(target) => {
-                            resolved.bypassed.insert(target);
+                            mock_facts.bypassed.insert(target);
                         }
                         None => {
                             if is_possible_project_spec(spec, path, resolver, inputs.workspace) {
-                                resolved.has_global_bypass = true;
+                                mock_facts.has_global_bypass = true;
                             }
                         }
                     }
                 }
                 for spec in &raw.full_hoisted_mocks {
                     if let Some(target) = resolve_spec(spec) {
-                        if target != *path && !resolved.bypassed.contains(&target) {
-                            resolved.full_mocks.insert(target);
+                        if target != *path && !mock_facts.bypassed.contains(&target) {
+                            mock_facts.full_mocks.insert(target);
                         }
                     }
                 }
                 let mut erased = Vec::new();
-                if !resolved.has_global_bypass && !raw.erased_mock_specifiers.is_empty() {
+                if !mock_facts.has_global_bypass && !raw.erased_mock_specifiers.is_empty() {
                     let erased_set: FxHashSet<&str> = raw
                         .erased_mock_specifiers
                         .iter()
@@ -96,7 +96,7 @@ impl DepGraph {
                             continue;
                         };
                         if target == *path
-                            || resolved.bypassed.contains(&target)
+                            || mock_facts.bypassed.contains(&target)
                             || !all_specifiers_erased(
                                 self.import_targets.get(path.as_path()),
                                 &target,
@@ -108,11 +108,11 @@ impl DepGraph {
                         erased.push(target);
                     }
                 }
-                (!resolved.full_mocks.is_empty()
-                    || !resolved.bypassed.is_empty()
-                    || resolved.has_global_bypass
+                (!mock_facts.full_mocks.is_empty()
+                    || !mock_facts.bypassed.is_empty()
+                    || mock_facts.has_global_bypass
                     || !erased.is_empty())
-                .then_some((path.clone(), resolved, erased))
+                .then_some((path.clone(), mock_facts, erased))
             })
             .collect();
         for (path, resolved, erased) in drafts {

@@ -7,8 +7,8 @@ impl Ctx<'_, '_, '_> {
             return false;
         };
         rest.iter().all(|s| self.factory_stmt(s))
-            && matches!(last, Statement::ReturnStatement(ret)
-                if ret.argument.as_ref().is_some_and(|e| self.expr(e)))
+            && matches!(last, Statement::ReturnStatement(returned)
+                if returned.argument.as_ref().is_some_and(|e| self.expr(e)))
     }
 
     fn factory_stmt(&mut self, stmt: &Statement<'_>) -> bool {

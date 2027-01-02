@@ -5,6 +5,10 @@ use std::collections::VecDeque;
 use std::path::Path;
 use std::path::PathBuf;
 
+type VisitKey = (NodeId, bool);
+type DeferredEdge = (VisitKey, VisitKey, EdgeKind);
+type ParentMap = FxHashMap<VisitKey, (VisitKey, EdgeKind)>;
+
 pub(super) enum ReachResult {
     /// A global bypass was reached; keep every candidate for this test.
     Unproven,
@@ -34,11 +38,10 @@ impl VitestMockFilter<'_> {
 
     fn forward_reach(&self, test: &Path, mut active_blocked: FxHashSet<PathBuf>) -> ReachResult {
         let start = NodeId::file(test);
-        let mut visited: FxHashSet<(NodeId, bool)> = fx_set();
-        let mut parents: FxHashMap<(NodeId, bool), ((NodeId, bool), EdgeKind)> = fx_map();
-        let mut queue: VecDeque<(NodeId, bool)> = VecDeque::new();
-        let mut deferred: FxHashMap<PathBuf, Vec<((NodeId, bool), (NodeId, bool), EdgeKind)>> =
-            fx_map();
+        let mut visited: FxHashSet<VisitKey> = fx_set();
+        let mut parents: ParentMap = fx_map();
+        let mut queue: VecDeque<VisitKey> = VecDeque::new();
+        let mut deferred: FxHashMap<PathBuf, Vec<DeferredEdge>> = fx_map();
         let mut reached: FxHashMap<PathBuf, Vec<(NodeId, EdgeKind)>> = fx_map();
 
         visited.insert((start.clone(), false));
@@ -115,10 +118,7 @@ impl VitestMockFilter<'_> {
 
 /// Returns `(parent_node, edge_kind)` steps ordered from `test` back to `changed`,
 /// matching `reason_from_path`'s convention.
-fn reconstruct(
-    hit: &(NodeId, bool),
-    parents: &FxHashMap<(NodeId, bool), ((NodeId, bool), EdgeKind)>,
-) -> Vec<(NodeId, EdgeKind)> {
+fn reconstruct(hit: &VisitKey, parents: &ParentMap) -> Vec<(NodeId, EdgeKind)> {
     let mut steps = Vec::new();
     let mut curr = hit;
     while let Some((prev, kind)) = parents.get(curr) {

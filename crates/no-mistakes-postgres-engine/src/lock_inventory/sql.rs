@@ -29,6 +29,7 @@ pub fn record_sql_statement(
                     .lock_inventory_unmatched_advisories
                     .iter()
                     .map(|&(line, column)| Gap {
+                        query: None,
                         line,
                         reason: ADVISORY_GAP,
                         fingerprint: fingerprinter.fingerprint(line, column),
@@ -51,6 +52,7 @@ fn record_parse_failures(
             _ => 1,
         };
         Gap {
+            query: None,
             line,
             reason: PARSE_GAP,
             fingerprint: fingerprinter.fingerprint(line, column),
@@ -60,6 +62,7 @@ fn record_parse_failures(
         statement
             .native_lock_gaps(|call| sql_helper(call, helpers).is_some())
             .map(|(line, column)| Gap {
+                query: None,
                 line,
                 reason: ROUTINE_GAP,
                 fingerprint: fingerprinter.fingerprint(line, column),

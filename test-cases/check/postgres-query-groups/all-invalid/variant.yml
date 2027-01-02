@@ -1,0 +1,39 @@
+version: 2
+effort: max
+postgresCatalog:
+  schema: public
+  conflictTreatment: database
+projects:
+  app:
+    include:
+      - "variant.ts"
+      - "schema.sql"
+      - "schema.json"
+    postgres:
+      schemaCatalogPath: schema.json
+      sqlInclude: ["schema.sql"]
+      executors:
+        importSpecifier: "@example/db"
+        executorNames: ["query"]
+rules:
+  - rule: postgres-bounded-statements
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-conflict-ordering
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-generated-column-predicates
+    projects: [app]
+    options:
+      unanalyzable: report
+      extraGeneratedColumns: [{ table: accounts, column: created_at, sourceColumn: id }]
+  - rule: postgres-idempotent-insert
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-lock-ordering
+    projects: [app]
+    options:
+      unanalyzable: report

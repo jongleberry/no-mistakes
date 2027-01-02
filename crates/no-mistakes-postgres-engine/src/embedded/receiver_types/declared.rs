@@ -64,6 +64,15 @@ pub(super) fn lookup_export(
     Err(format!("unresolved export {name}"))
 }
 
+/// TypeScript standard-library interfaces that declare only well-known symbol
+/// methods (`[Symbol.dispose]` / `[Symbol.asyncDispose]`) and no named methods,
+/// so inheriting or intersecting one cannot add overloads to a named method call.
+const BUILTINS_WITHOUT_NAMED_METHODS: &[&str] = &["Disposable", "AsyncDisposable"];
+
+fn is_builtin_without_named_methods(name: &str, module: &Module) -> bool {
+    !module.shadowed_types.contains(name) && BUILTINS_WITHOUT_NAMED_METHODS.contains(&name)
+}
+
 /// Collect all viable signatures before deciding whether any match. An
 /// intersection can contribute overloads from several declaration files.
 pub(super) fn method_returns(
@@ -75,13 +84,11 @@ pub(super) fn method_returns(
 ) -> Result<Vec<Declared>, String> {
     env.spend()?;
     match base {
-        Type::Name(name) => {
-            let target = module
-                .names
-                .get(name)
-                .ok_or_else(|| format!("unresolved type {name}"))?;
-            method_returns(env, target, method, file, module)
-        }
+        Type::Name(name) => match module.names.get(name) {
+            Some(target) => method_returns(env, target, method, file, module),
+            None if is_builtin_without_named_methods(name, module) => Ok(Vec::new()),
+            None => Err(format!("unresolved type {name}")),
+        },
         Type::Import(source, name) | Type::Executor(source, name) => {
             let missing = || format!("no declaration of {name} from {source}");
             let (target, _) = (env.resolve)(source, name, file).ok_or_else(missing)?;

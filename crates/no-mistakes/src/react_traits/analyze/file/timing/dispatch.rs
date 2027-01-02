@@ -57,33 +57,53 @@ impl<'a> Timing<'a> {
     }
 
     fn constructor_assignments(&mut self, scoping: Option<&Scoping>) {
-        for (&class, entries) in &self.constructors {
-            for call in entries
-                .iter()
-                .filter_map(|entry| self.calls.get(entry))
-                .flatten()
-            {
-                let Some(sources) = assigned_to_this(call, scoping) else {
-                    continue;
-                };
-                let keys = self.instances.assigned.entry(class).or_default();
-                for source in sources {
-                    // Spreads and opaque sources may install any member.
-                    if let Some(Expression::ObjectExpression(object)) =
-                        source.as_expression().map(Expression::get_inner_expression)
-                    {
-                        keys.extend(object.properties.iter().map(|property| {
-                            property.key()?.static_name()?.as_str().map(str::to_owned)
-                        }));
-                    } else {
-                        keys.push(None);
+        let mut entries = Vec::new();
+        for (&class, ctors) in &self.constructors {
+            for &ctor in ctors {
+                for &call in self.calls.get(&ctor).into_iter().flatten() {
+                    entries.push((class, ctor, call));
+                }
+            }
+        }
+        for (class, ctor, call) in entries {
+            let Some(sources) = assigned_to_this(call, scoping) else {
+                continue;
+            };
+            for source in sources {
+                // Spreads and opaque sources may install any member.
+                if let Some(Expression::ObjectExpression(object)) =
+                    source.as_expression().map(Expression::get_inner_expression)
+                {
+                    for prop in &object.properties {
+                        if let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(p) = prop {
+                            let key = p
+                                .key
+                                .static_name()
+                                .and_then(|k| k.as_str().map(str::to_owned));
+                            self.record_ctor_member(
+                                class,
+                                key,
+                                super::ctor::CtorMember::Expr {
+                                    ctor,
+                                    expr: &p.value,
+                                },
+                            );
+                        } else {
+                            self.instances.assigned.entry(class).or_default().push(None);
+                        }
                     }
+                } else {
+                    self.instances.assigned.entry(class).or_default().push(None);
                 }
             }
         }
     }
 
-    pub(super) fn assigned_member(&mut self, member: &MemberExpression<'_>) {
+    pub(super) fn assigned_member(
+        &mut self,
+        member: &MemberExpression<'_>,
+        rhs: &'a Expression<'a>,
+    ) {
         let (Some(class), Some(owner)) = (self.class, self.owner) else {
             return;
         };
@@ -95,10 +115,19 @@ impl<'a> Timing<'a> {
             .get(&class)
             .is_some_and(|entries| entries.contains(&owner))
         {
-            self.instances.assigned.entry(class).or_default().push(
-                member
-                    .static_property_name()
-                    .and_then(|key| key.as_str().map(str::to_owned)),
+            let name = member
+                .static_property_name()
+                .and_then(|key| key.as_str().map(str::to_owned));
+            if name.is_some() {
+                self.handled(rhs);
+            }
+            self.record_ctor_member(
+                class,
+                name,
+                super::ctor::CtorMember::Expr {
+                    ctor: owner,
+                    expr: rhs,
+                },
             );
         }
     }

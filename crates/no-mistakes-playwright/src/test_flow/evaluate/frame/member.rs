@@ -14,6 +14,7 @@ impl<'a> Frame<'a> {
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
         Ok(match receiver {
+            Runtime::Absent => return self.execution.on_absent_member(),
             Runtime::Object(object) => {
                 return self.object_member(object, name, line, modules, effects);
             }
@@ -38,6 +39,11 @@ impl<'a> Frame<'a> {
             Runtime::PendingCallback => Runtime::PendingCallback,
             Runtime::Record(record) => record.get(name).unwrap_or_else(|| {
                 match record.max_callback_kind(crate::test_flow::evaluate::calls::callback_kind) {
+                    crate::test_flow::CallbackKind::Safe
+                        if super::super::expr_ops::is_missing_plain_field(&record, name) =>
+                    {
+                        Runtime::Absent
+                    }
                     crate::test_flow::CallbackKind::Safe => Runtime::Other,
                     callback => Runtime::Options {
                         trial: None,
@@ -162,6 +168,7 @@ impl<'a> Frame<'a> {
             call_line: line,
             depth: self.depth + 1,
             helper: self.helper.clone(),
+            execution: self.execution,
         })
     }
 }

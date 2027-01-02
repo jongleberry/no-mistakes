@@ -75,7 +75,9 @@ impl<'b, 'a> Evidence<'b, 'a> {
             match value.get_inner_expression() {
                 Expression::ObjectExpression(object) => {
                     if self.written.changed_initializer(object.span.start, &[])
-                        || !matches!(lookup(object, self.bindings, "basePath"), Property::Absent)
+                        || self.written.tracked_keys().iter().any(|key| {
+                            !matches!(lookup(object, self.bindings, key), Property::Absent)
+                        })
                     {
                         return Some(object.span.start);
                     }

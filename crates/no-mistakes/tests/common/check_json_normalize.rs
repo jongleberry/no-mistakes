@@ -218,7 +218,10 @@ pub fn sort_value(value: &mut Value) {
             items.sort_by_key(|left| left.to_string());
         }
         Value::Object(map) => {
-            for child in map.values_mut() {
+            for (key, child) in map.iter_mut() {
+                if key == "querySpan" {
+                    continue;
+                }
                 sort_value(child);
             }
             let pairs = std::mem::take(map);

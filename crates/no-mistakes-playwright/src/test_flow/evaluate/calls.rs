@@ -124,9 +124,7 @@ impl<'a> Frame<'a> {
                 return self.call_pending_assertion(method, args, effects);
             }
             receiver => {
-                if let Runtime::Record(ref record) = receiver {
-                    record.escape();
-                }
+                super::helpers::escape_value(&receiver);
                 unknown(args).inspect_err(|_| effects.note_call(Some(&method.into())))?;
                 return fallback_result(&receiver, args, (awaited, line), &self.helper, effects);
             }

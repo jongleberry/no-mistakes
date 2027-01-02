@@ -1,0 +1,42 @@
+---
+source: crates/no-mistakes-cli/tests/cli_postgres_site_identity.rs
+expression: "serde_json::to_string_pretty(&report).unwrap()"
+---
+{
+  "advisories": [
+    {
+      "affectedRules": [
+        "postgres-explain-write-rollback",
+        "postgres-lock-reason",
+        "postgres-no-duplicate-keyed-lookups",
+        "postgres-no-offset"
+      ],
+      "file": "query.ts",
+      "line": 4,
+      "message": "query.ts:4 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `text`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-explain-write-rollback, postgres-lock-reason, postgres-no-duplicate-keyed-lookups, postgres-no-offset",
+      "queryCause": "opaque-sql-tail",
+      "querySpan": [
+        83,
+        94
+      ],
+      "rule": "postgres-explain-write-rollback"
+    }
+  ],
+  "codebase": [],
+  "integration": [],
+  "queues": [],
+  "react": [],
+  "rules": [],
+  "skills": [
+    {
+      "name": "postgresql-rules",
+      "rules": [
+        "postgres-explain-write-rollback",
+        "postgres-lock-reason",
+        "postgres-no-duplicate-keyed-lookups",
+        "postgres-no-offset"
+      ]
+    }
+  ],
+  "warnings": []
+}

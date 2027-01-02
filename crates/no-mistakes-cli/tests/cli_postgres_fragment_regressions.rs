@@ -44,6 +44,37 @@ fn imported_fragment_lock_reason_check_json_snapshot() {
 }
 
 #[test]
+fn exported_fragment_reason_outside_rule_paths_check_json_snapshot() {
+    let root = rules_path("postgres-lock-reason", "fixture", "exported-fragment-scope");
+    let cases = [(
+        "exported-fragment-scope",
+        root.clone(),
+        root.join(".no-mistakes.yml"),
+    )];
+    let reports = assert_saved_fixture_report(
+        "postgres_lock_reason_exported_fragment_scope",
+        &cases,
+        &[],
+        &["--timeout", "0", "--lock-timeout", "0"],
+    );
+    let rows = reports["exported-fragment-scope"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert!(
+        rows.iter()
+            .all(|row| row["file"] == "src/run.mts" && row["target"] == "for-share"),
+        "{rows:?}"
+    );
+    let mut lines: Vec<u64> = rows
+        .iter()
+        .map(|row| row["line"].as_u64().unwrap())
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, [6], "{rows:?}");
+}
+
+#[test]
 fn executor_relations_keep_known_tables_before_an_unresolved_append() {
     let root = rules_path("postgres-sql-verdicts", "fixture", "fragment-relation");
     let runtime = tempfile::tempdir().unwrap();

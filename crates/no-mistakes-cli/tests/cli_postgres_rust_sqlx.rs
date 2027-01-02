@@ -219,7 +219,14 @@ fn postgres_rust_sqlx_transactions_prove_only_awaited_executors() {
     assert!(text.contains("row key identity is unresolved"));
     assert!(text.contains("transaction membership is unresolved"));
     assert!(text.contains("must start with a /* name */ annotation"));
-    assert!(text.contains("leading SQL is unanalyzable"));
+    let pair = [
+        "postgres-lock-written-rows-only",
+        "postgres-require-query-annotation",
+    ];
+    let rows = report["rules"].as_array().unwrap();
+    assert!(rows
+        .iter()
+        .any(|r| r["line"] == 87 && r["affectedRules"] == serde_json::json!(pair)));
 }
 
 #[test]
@@ -315,19 +322,22 @@ fn postgres_rust_sqlx_conflicts_check_json_snapshot() {
     assert_eq!(report["low"]["report"]["rules"], serde_json::json!([]));
     assert_eq!(report["low"]["report"]["advisories"], serde_json::json!([]));
     let result = &report["conflicts"]["report"];
-    let isolated = &report["isolated"]["report"]["rules"];
-    assert_eq!(isolated.as_array().unwrap().len(), 3);
-    assert_eq!(
-        isolated,
-        &serde_json::json!(result["rules"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .filter(|item| item["rule"] == "postgres-conflict-ordering")
-            .collect::<Vec<_>>())
-    );
-    assert_eq!(result["rules"].as_array().unwrap().len(), 9);
-    assert!(result["rules"].as_array().unwrap().iter().any(|item| {
+    let isolated = report["isolated"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(isolated.len(), 3);
+    let rows = result["rules"].as_array().unwrap();
+    for item in isolated.iter().filter(|row| row["line"] != 8) {
+        assert!(rows.contains(item));
+    }
+    assert!(isolated.iter().any(|item| item["line"] == 8));
+    assert_eq!(rows.len(), 7);
+    assert!(rows.iter().any(|item| item["line"] == 8
+        && item["affectedRules"]
+            == serde_json::json!([
+                "postgres-conflict-ordering",
+                "postgres-idempotent-insert",
+                "postgres-no-generated-column-writes"
+            ])));
+    assert!(rows.iter().any(|item| {
         item["rule"] == "postgres-no-generated-column-writes"
             && item["file"] == "src/input.rs"
             && item["line"] == 4
@@ -481,7 +491,7 @@ fn postgres_rust_sqlx_mappers_and_local_literals() {
         assert_ne!(row["file"], "001.sql");
         if row["rule"] == "postgres-no-offset" {
             assert_eq!(
-                row["target"] == "unanalyzable",
+                row["target"] == "unanalyzable" || row["queryCause"] == "opaque-sql-tail",
                 row["file"] == "controls.rs"
             );
         }

@@ -37,6 +37,9 @@ pub(super) fn resolve_target(
     let reference = scoping.get_reference(id.reference_id());
     let Some(symbol) = reference.symbol_id() else {
         let name = id.name.as_str();
+        if name == "arguments" {
+            return None;
+        }
         if path.is_empty() || !GLOBAL_ROOTS.contains(&name) {
             path.insert(0, name.to_owned());
         }
@@ -84,6 +87,9 @@ pub(super) fn peel_member_chain<'a>(
             Expression::ChainExpression(chain) => {
                 expr = match &chain.expression {
                     oxc_ast::ast::ChainElement::CallExpression(_) => return None,
+                    oxc_ast::ast::ChainElement::TSNonNullExpression(non_null) => {
+                        &non_null.expression
+                    }
                     other => {
                         let member = other.as_member_expression()?;
                         parts.push(static_member_name(member)?);
@@ -121,4 +127,46 @@ pub(super) fn is_reassigned(scoping: &Scoping, sym: oxc_semantic::SymbolId) -> b
     scoping
         .get_resolved_references(sym)
         .any(oxc_semantic::Reference::is_write)
+}
+
+pub(super) fn ident_symbol(scoping: &Scoping, expr: &Expression<'_>) -> Option<SymId> {
+    let Expression::Identifier(id) = unwrap_expr(expr) else {
+        return None;
+    };
+    scoping
+        .get_reference(id.reference_id())
+        .symbol_id()
+        .map(|sym| sym.index() as SymId)
+}
+
+pub(super) fn is_unbound_arguments(scoping: &Scoping, expr: &Expression<'_>) -> bool {
+    matches!(unwrap_expr(expr), Expression::Identifier(id) if id.name == "arguments" && scoping.get_reference(id.reference_id()).symbol_id().is_none())
+}
+
+pub(super) fn arguments_index(
+    scoping: &Scoping,
+    object: &Expression<'_>,
+    value: f64,
+) -> Option<usize> {
+    (is_unbound_arguments(scoping, object)
+        && value.is_finite()
+        && value >= 0.0
+        && value.fract() == 0.0)
+        .then_some(value as usize)
+}
+
+pub(super) fn literal_fact(expr: &Expression<'_>) -> super::super::facts::ExprFact {
+    use super::super::facts::ExprFact;
+    let truthy = match expr {
+        Expression::NullLiteral(_) => return ExprFact::Null,
+        Expression::StringLiteral(lit) => !lit.value.is_empty(),
+        Expression::NumericLiteral(lit) => lit.value != 0.0,
+        Expression::BooleanLiteral(lit) => lit.value,
+        _ => return ExprFact::Unknown,
+    };
+    if truthy {
+        ExprFact::Defined
+    } else {
+        ExprFact::Falsy
+    }
 }

@@ -70,6 +70,10 @@ alias in retained source. Imports or re-exports of these names through an opaque
 also fail conservatively, even when that module's link to the target is unknown.
 Failures without retained source also fail conservatively: missing import edges
 cannot establish independence when the file could not be read.
+For an ordinary C# member, a caller without `possible` has a receiver type
+visible in source. Namespace and containing-type identity decide that match;
+a same-named type elsewhere does not. Keep every `possible` caller in the
+review set because an unreadable or inferred receiver is never omitted.
 For a C# extension method, check callers marked `possible: true` in JSON
 or `(possible)` in text. Keep them in the review set. The method name and
 argument count match a visible extension overload through a namespace import,

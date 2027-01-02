@@ -19,7 +19,8 @@ the export. Use methods, function expressions or arrows for `redirects` and
 `afterFiles` and `fallback`. Redirects and `beforeFiles` run before static
 pages. An existing static page wins over an array or `afterFiles` rewrite.
 A rule with `has` or `missing` can leave the source page reachable. Look for
-warning messages in `nextConfigWarnings` before relying on a missing edge.
+warning messages in `nextConfigWarnings` (which also covers unreadable
+`svelte.config.*` routing settings) before relying on a missing edge.
 The automatic path accepts only unconditional, unchained paths made of
 letters, digits, slashes, underscores and hyphens. Options such as `compress`
 and `images` can coexist with these rules. An earlier pattern that could match

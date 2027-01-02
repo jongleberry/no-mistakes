@@ -15,7 +15,8 @@ struct RouteRefVisitor<'a, 's> {
     playwright: PlaywrightRouteFacts,
     route_refs: Vec<RouteRef>,
     helper_refs: Vec<RouteHelperRef>,
-    playwright_fixture_callbacks: HashMap<u32, PlaywrightTestOrigin>,
+    playwright_fixture_callbacks:
+        HashMap<u32, (PlaywrightTestOrigin, Vec<(String, PlaywrightFixtureKind)>)>,
 }
 
 fn collect_program_refs<'a, 's>(
@@ -27,6 +28,9 @@ fn collect_program_refs<'a, 's>(
     fetch_env: &'s crate::fetch_method::FetchMethodEnv<'s, 'a>,
 ) -> (Vec<RouteRef>, Vec<RouteHelperRef>, PlaywrightRouteFacts) {
     let mut router = collect_import_bindings(&program.body);
+    let aliases =
+        collect_fixture_aliases(&program.body, &|ty| playwright_ts_type_kind(ty, &router));
+    router.playwright_type_aliases = Rc::new(aliases);
     collect_router_bindings_for_scope(&program.body, &mut router);
     let local_helpers = helpers
         .iter()
@@ -49,13 +53,22 @@ fn collect_program_refs<'a, 's>(
     visitor.visit_program(program);
     let mut helper_refs = visitor.helper_refs;
     helper_refs.sort_by(|a, b| {
-        (&a.file, a.line, &a.callee, &a.wrapper_pattern, &a.method).cmp(&(
-            &b.file,
-            b.line,
-            &b.callee,
-            &b.wrapper_pattern,
-            &b.method,
-        ))
+        (
+            &a.file,
+            a.line,
+            &a.callee,
+            &a.wrapper_pattern,
+            &a.method,
+            a.kind,
+        )
+            .cmp(&(
+                &b.file,
+                b.line,
+                &b.callee,
+                &b.wrapper_pattern,
+                &b.method,
+                b.kind,
+            ))
     });
     helper_refs.dedup();
     (visitor.route_refs, helper_refs, visitor.playwright)
@@ -83,13 +96,20 @@ impl<'a> RouteRefVisitor<'a, '_> {
         self.summarized = summarized;
     }
 
-    fn record_value(&mut self, value: &Expression<'a>, offset: u32, method: Option<String>) {
+    fn record_value(
+        &mut self,
+        value: &Expression<'a>,
+        offset: u32,
+        method: Option<String>,
+        kind: RouteRefKind,
+    ) {
         push_helper_refs_from_expression(
             value,
             self.source,
             self.file,
             offset as usize,
             method,
+            kind,
             &self.helpers,
             self.local_helpers,
             &mut self.helper_refs,
@@ -156,6 +176,7 @@ impl RouteRefVisitor<'_, '_> {
                         method,
                         file: self.file.to_string(),
                         line,
+                        kind: RouteRefKind::Request,
                     };
                     self.playwright.direct_refs.push(route_ref.clone());
                     self.route_refs.push(route_ref);
@@ -163,13 +184,17 @@ impl RouteRefVisitor<'_, '_> {
                 }
             }
         }
+        let consume = client.custom_fixture.is_none()
+            && !(matches!(origin, PlaywrightTestOrigin::Imported { .. })
+                && client.base == ContextBase::Project);
         self.playwright.requests.push(PlaywrightRequestCall {
             file: self.file.to_string(),
             line,
             method,
             target,
             origin,
+            custom_fixture: client.custom_fixture,
         });
-        true
+        consume
     }
 }

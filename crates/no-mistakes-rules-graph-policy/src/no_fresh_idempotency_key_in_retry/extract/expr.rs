@@ -2,7 +2,7 @@
 
 use super::super::facts::{ExprFact, FnId, SymId};
 use super::body::ExtractCtx;
-use super::callee::{resolve_target, unwrap_expr};
+use super::callee::{arguments_index, literal_fact, resolve_target, unwrap_expr};
 use oxc_ast::ast::{
     AssignmentExpression, BinaryOperator, ChainElement, ComputedMemberExpression, Expression,
     LogicalOperator,
@@ -32,14 +32,9 @@ impl ExtractCtx<'_, '_> {
                 self.member_expr_fact(expr, &member.object, member.property.name.as_str())
             }
             Expression::ComputedMemberExpression(comp) => self.computed_value(fn_id, expr, comp),
-            Expression::TaggedTemplateExpression(tagged) => ExprFact::Opaque(
-                tagged
-                    .quasi
-                    .expressions
-                    .iter()
-                    .map(|part| self.expr_fact(fn_id, part))
-                    .collect(),
-            ),
+            Expression::TaggedTemplateExpression(tagged) => {
+                self.tagged_template_fact(fn_id, tagged)
+            }
             Expression::TemplateLiteral(tpl) => {
                 let items = tpl
                     .expressions
@@ -96,6 +91,13 @@ impl ExtractCtx<'_, '_> {
             ChainElement::CallExpression(call) => {
                 ExprFact::Conditional(vec![ExprFact::Unknown, self.call_expr_fact(fn_id, call)])
             }
+            ChainElement::TSNonNullExpression(non_null) => {
+                if let Expression::CallExpression(call) = unwrap_expr(&non_null.expression) {
+                    ExprFact::Conditional(vec![ExprFact::Unknown, self.call_expr_fact(fn_id, call)])
+                } else {
+                    self.expr_fact(fn_id, &non_null.expression)
+                }
+            }
             _ => ExprFact::Unknown,
         }
     }
@@ -121,6 +123,10 @@ impl ExtractCtx<'_, '_> {
                 self.member_expr_fact(expr, &comp.object, &no_mistakes_core::ast::js_literal(lit))
             }
             Expression::NumericLiteral(num) => {
+                if let Some(idx) = arguments_index(self.scoping, &comp.object, num.value) {
+                    self.mark_reads_arguments();
+                    return ExprFact::Arguments(Some(idx));
+                }
                 self.member_expr_fact(expr, &comp.object, &num.value.to_string())
             }
             _ => ExprFact::Opaque(vec![self.expr_fact(fn_id, &comp.object)]),
@@ -149,12 +155,15 @@ impl ExtractCtx<'_, '_> {
             })
     }
 
-    fn ident_expr_fact(&self, id: &oxc_ast::ast::IdentifierReference<'_>) -> ExprFact {
+    fn ident_expr_fact(&mut self, id: &oxc_ast::ast::IdentifierReference<'_>) -> ExprFact {
         let Some(sym) = self.scoping.get_reference(id.reference_id()).symbol_id() else {
-            return if id.name == "undefined" {
-                ExprFact::Undefined
-            } else {
-                ExprFact::Unknown
+            return match id.name.as_str() {
+                "undefined" => ExprFact::Undefined,
+                "arguments" => {
+                    self.mark_reads_arguments();
+                    ExprFact::Arguments(None)
+                }
+                _ => ExprFact::Unknown,
             };
         };
         let sym_id = sym.index() as SymId;
@@ -178,20 +187,5 @@ impl ExtractCtx<'_, '_> {
             prop: None,
             offset: id.span.start,
         }
-    }
-}
-
-fn literal_fact(expr: &Expression<'_>) -> ExprFact {
-    let truthy = match expr {
-        Expression::NullLiteral(_) => return ExprFact::Null,
-        Expression::StringLiteral(lit) => !lit.value.is_empty(),
-        Expression::NumericLiteral(lit) => lit.value != 0.0,
-        Expression::BooleanLiteral(lit) => lit.value,
-        _ => return ExprFact::Unknown,
-    };
-    if truthy {
-        ExprFact::Defined
-    } else {
-        ExprFact::Falsy
     }
 }

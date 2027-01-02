@@ -1,6 +1,9 @@
 //! The mutation scan treats every argument as an escape. Override it only
 //! when every value reference passes the list directly to a known reader.
-//! Vitest passes elements to user code, so this proof requires string rows.
+//! Whole-row callbacks require string rows. Check destructuring separately.
+#[path = "observed/each.rs"]
+mod each;
+pub(super) use each::only_each;
 use no_mistakes_core::ast::js_literal;
 use oxc_ast::ast::{BindingIdentifier, Expression};
 use oxc_ast::AstKind;

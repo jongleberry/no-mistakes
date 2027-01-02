@@ -37,59 +37,49 @@ fn helper_sql_policies_preserve_known_findings_origins_and_residual_policy() {
         assert!(result.warnings.is_empty(), "{mode}: {:?}", result.warnings);
 
         assert!(
-            result.rules.iter().any(|row| {
-                row.rule == "postgres-no-offset"
-                    && row.file == "src/helpers.mts"
-                    && row.line == helper_offset
-            }),
+            result
+                .blocking_for_rule("postgres-no-offset")
+                .any(|row| { row.file == "src/helpers.mts" && row.line == helper_offset }),
             "{mode}: helper OFFSET origin missing: {:?}",
             result.rules
         );
         assert!(
-            result.rules.iter().any(|row| {
-                row.rule == "postgres-no-unbounded-sql-identifier"
-                    && row.file == "src/policy-consumers.mts"
-                    && row.line == identifier
-            }),
+            result
+                .blocking_for_rule("postgres-no-unbounded-sql-identifier")
+                .any(|row| { row.file == "src/policy-consumers.mts" && row.line == identifier }),
             "{mode}: concrete identifier violation missing: {:?}",
             result.rules
         );
         assert!(
-            result.rules.iter().any(|row| {
-                row.rule == "postgres-no-transformed-uuid-predicates"
-                    && row.file == "src/policy-consumers.mts"
-                    && row.line == uuid
-            }),
+            result
+                .blocking_for_rule("postgres-no-transformed-uuid-predicates")
+                .any(|row| { row.file == "src/policy-consumers.mts" && row.line == uuid }),
             "{mode}: transformed UUID violation missing: {:?}; advisories: {:?}",
             result.rules,
             result.advisories
         );
         assert!(
-            result.rules.iter().any(|row| {
-                row.rule == "postgres-no-transformed-uuid-predicates"
-                    && row.file == "src/policy-consumers.mts"
-                    && row.line == uuid_residual
-            }),
+            result
+                .blocking_for_rule("postgres-no-transformed-uuid-predicates")
+                .any(|row| { row.file == "src/policy-consumers.mts" && row.line == uuid_residual }),
             "{mode}: known UUID violation with residual missing: {:?}",
             result.rules
         );
         assert_eq!(
-            result.advisories.iter().any(|row| {
-                row.rule == "postgres-no-transformed-uuid-predicates"
-                    && row.file == "src/policy-consumers.mts"
-                    && row.line == uuid_residual
-            }),
+            result
+                .advisories_for_rule("postgres-no-transformed-uuid-predicates")
+                .any(|row| { row.file == "src/policy-consumers.mts" && row.line == uuid_residual }),
             mode == "advise",
             "{mode}: residual advice must coexist with the UUID violation"
         );
 
         for rule in rules {
-            let residual_findings = result.rules.iter().any(|row| {
-                row.rule == rule && row.file == "src/policy-consumers.mts" && row.line == residual
-            });
-            let residual_advice = result.advisories.iter().any(|row| {
-                row.rule == rule && row.file == "src/policy-consumers.mts" && row.line == residual
-            });
+            let residual_findings = result
+                .blocking_for_rule(rule)
+                .any(|row| row.file == "src/policy-consumers.mts" && row.line == residual);
+            let residual_advice = result
+                .advisories_for_rule(rule)
+                .any(|row| row.file == "src/policy-consumers.mts" && row.line == residual);
             assert_eq!(
                 residual_findings,
                 mode == "report",
@@ -102,12 +92,12 @@ fn helper_sql_policies_preserve_known_findings_origins_and_residual_policy() {
                 "{mode} {rule} residual advice: {:?}",
                 result.advisories
             );
-            let promise_findings = result.rules.iter().any(|row| {
-                row.rule == rule && row.file == "src/policy-consumers.mts" && row.line == unawaited
-            });
-            let promise_advice = result.advisories.iter().any(|row| {
-                row.rule == rule && row.file == "src/policy-consumers.mts" && row.line == unawaited
-            });
+            let promise_findings = result
+                .blocking_for_rule(rule)
+                .any(|row| row.file == "src/policy-consumers.mts" && row.line == unawaited);
+            let promise_advice = result
+                .advisories_for_rule(rule)
+                .any(|row| row.file == "src/policy-consumers.mts" && row.line == unawaited);
             assert_eq!(
                 promise_findings,
                 mode == "report",
@@ -119,19 +109,15 @@ fn helper_sql_policies_preserve_known_findings_origins_and_residual_policy() {
                 "{mode} {rule} unawaited SQL"
             );
             assert!(
-                !result.rules.iter().any(|row| {
-                    row.rule == rule
-                        && row.file == "src/policy-consumers.mts"
-                        && row.line == awaited
-                }),
+                !result
+                    .blocking_for_rule(rule)
+                    .any(|row| { row.file == "src/policy-consumers.mts" && row.line == awaited }),
                 "awaited modeled SQL should be complete for {rule}"
             );
             assert!(
-                !result.advisories.iter().any(|row| {
-                    row.rule == rule
-                        && row.file == "src/policy-consumers.mts"
-                        && row.line == awaited
-                }),
+                !result
+                    .advisories_for_rule(rule)
+                    .any(|row| { row.file == "src/policy-consumers.mts" && row.line == awaited }),
                 "awaited modeled SQL should not advise for {rule}"
             );
         }

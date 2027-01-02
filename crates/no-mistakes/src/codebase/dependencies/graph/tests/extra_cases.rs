@@ -374,6 +374,7 @@ fn apply_filter_passes_queue_job_nodes() {
         depth: 1,
         via: vec![],
         roles: ImportRoles::EMPTY,
+        uncertain: false,
     };
     let file_entry = mk_entry("/root/src/foo.mts", 1);
     let entries = vec![queue_job, file_entry];

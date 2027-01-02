@@ -58,7 +58,9 @@ can still rule out the key at the source. For example, if every use of an
 exported wrapper is like `<Tile title="Draft" />`, its rest props cannot
 supply `data-testid`. A single caller with `<Tile {...unknown} />`, a value
 passed to another function or a missing implementation leaves the key
-unproven. An export with no known uses provides no evidence.
+unproven. An export with no known uses provides no evidence. Literal dynamic
+imports keep that caller proof open, while computed dynamic imports such as
+`import(name)` have no graph edge to the wrapper and do not.
 
 ## Counterexample
 

@@ -1,4 +1,5 @@
-use super::{Node, Range};
+use std::ops::Range;
+use tree_sitter::Node;
 
 // The outer type name remains both a declaration and a reference in every
 // partial part. Those edges cover private members without publishing their

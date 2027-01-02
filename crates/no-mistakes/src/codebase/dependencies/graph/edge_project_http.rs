@@ -52,11 +52,18 @@ fn collect_project_http_edges(
                     .targets(method, path)
                     .filter(|target| target.file != *caller)
                 {
-                    edges.push((
-                        from.clone(),
-                        NodeId::file_in(interner, &target.file),
-                        EdgeKind::HttpCall,
-                    ));
+                    let to = NodeId::file_in(interner, &target.file);
+                    let uncertain = crate::codebase::lang_frontends::is_method_match_uncertain(
+                        Some(method),
+                        &target.route.method,
+                    ) || target.route.matching_sources().any(|src| {
+                        let pat =
+                            crate::server_routes::normalize::normalize_route_for_matching(src);
+                        crate::codebase::ts_routes::matcher::match_certainty(path, &pat)
+                            == Some(crate::codebase::ts_routes::matcher::MatchCertainty::Uncertain)
+                    });
+                    projection.record_edge_certainty(&from, &to, EdgeKind::HttpCall, uncertain);
+                    edges.push((from.clone(), to, EdgeKind::HttpCall));
                 }
             }
             Some(edges)

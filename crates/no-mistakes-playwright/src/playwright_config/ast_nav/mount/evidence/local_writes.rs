@@ -71,7 +71,7 @@ impl Evidence<'_, '_> {
 
     pub(super) fn record_write(&mut self, object: &Expression<'_>, key: Option<&str>, start: u32) {
         if let Some((root, mut path)) = self.path(object) {
-            if path.is_empty() && key.is_none_or(|key| key == "basePath") {
+            if path.is_empty() && key.is_none_or(|key| self.written.tracked_keys().contains(&key)) {
                 self.write(&root.name, start);
             }
             path.push(key.map(str::to_owned));
@@ -83,15 +83,18 @@ impl Evidence<'_, '_> {
         if self.changes.0.is_empty() {
             return None;
         }
-        let (name, mut path) = self.path(value)?;
-        path.push(Some("basePath".into()));
-        self.changes.0.iter().find_map(|(root, written, start)| {
-            (root == &name
-                && written
-                    .iter()
-                    .zip(&path)
-                    .all(|(a, b)| a.is_none() || b.is_none() || a == b))
-            .then_some(*start)
+        let (name, base_path) = self.path(value)?;
+        self.written.tracked_keys().iter().find_map(|tracked| {
+            let mut path = base_path.clone();
+            path.push(Some((*tracked).into()));
+            self.changes.0.iter().find_map(|(root, written, start)| {
+                (root == &name
+                    && written
+                        .iter()
+                        .zip(&path)
+                        .all(|(a, b)| a.is_none() || b.is_none() || a == b))
+                .then_some(*start)
+            })
         })
     }
 }

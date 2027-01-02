@@ -60,6 +60,7 @@ fn same_nav_value<'a>(left: &NavValue<'a>, right: &NavValue<'a>) -> bool {
         (NavValue::Record(a), NavValue::Record(b)) => Rc::ptr_eq(a, b),
         (NavValue::Sequence(a), NavValue::Sequence(b)) => Rc::ptr_eq(a, b),
         (NavValue::Text(a), NavValue::Text(b)) => a == b,
+        (NavValue::Boolean(a), NavValue::Boolean(b)) => a == b,
         (NavValue::Number(a), NavValue::Number(b)) => a == b,
         _ => false,
     }

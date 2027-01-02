@@ -1,3 +1,4 @@
+mod attribute_types;
 mod central_packages;
 mod check;
 mod config;
@@ -16,6 +17,8 @@ pub mod csharp_http;
 pub(crate) mod csharp_invocations;
 mod csharp_member_refs;
 mod csharp_namespaces;
+mod csharp_text_refs;
+mod csharp_type_shape;
 mod demand;
 mod dependency_diff;
 mod dependency_fingerprint;
@@ -27,7 +30,10 @@ mod project;
 mod project_index;
 mod project_items;
 mod project_static;
+mod project_visibility;
+pub(crate) mod receiver_resolution;
 mod route_scan;
+mod type_model;
 mod types;
 use project::parse_project;
 use std::path::{Path, PathBuf};
@@ -45,6 +51,7 @@ pub use dependency_diff::{
     dependency_only_central_packages_change, dependency_only_lockfile_change,
     dependency_only_project_change, DotnetDependencyDiagnostic,
 };
+pub(crate) use project_visibility::project_compiles_file;
 #[doc(hidden)]
 pub fn resolve_msbuild_path(base: &Path, raw: &str) -> PathBuf {
     let slash = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(raw));
@@ -90,11 +97,12 @@ pub(crate) fn collect_dotnet_facts_with_options<'a>(
         sources,
         include_invocations.into(),
         true,
+        true,
     )
 }
 
-/// Discovery and graph construction use declarations and references, but
-/// only the production export check needs the separate visibility walk.
+/// Discovery and graph construction use declarations and references. Symbol
+/// queries additionally need member receivers; export checks need export facts.
 pub(crate) fn collect_dotnet_discovery_facts(
     root: &Path,
     all_files: &[PathBuf],
@@ -108,6 +116,7 @@ pub(crate) fn collect_dotnet_discovery_facts(
         sources,
         InvocationDemand::None,
         false,
+        false,
     )
 }
 
@@ -118,6 +127,7 @@ fn collect_facts(
     sources: Option<&crate::codebase::ts_source::SourceStore>,
     demand: InvocationDemand<'_>,
     include_exports: bool,
+    include_member_refs: bool,
 ) -> DotnetFactMap {
     #[cfg(any(test, feature = "test-support", feature = "test-instrumentation"))]
     test_support::record_fact_collection(root);
@@ -142,6 +152,7 @@ fn collect_facts(
             sources,
             calls,
             include_exports,
+            include_member_refs,
         )
     });
     parsed.sort_by(|a, b| a.0.cmp(&b.0));

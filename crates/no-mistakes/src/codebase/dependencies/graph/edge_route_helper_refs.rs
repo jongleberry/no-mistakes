@@ -85,7 +85,7 @@ pub(crate) fn route_helper_ref_patterns_with_lines(
         path, file_facts, facts, resolver, graph_files,
     )
     .into_iter()
-    .map(|(line, pattern, _)| (line, pattern))
+    .map(|(line, pattern, _, _)| (line, pattern))
     .collect();
     patterns.sort();
     patterns.dedup();
@@ -96,12 +96,12 @@ pub(crate) fn route_helper_ref_patterns_with_methods(
     path: &Path, file_facts: &crate::codebase::ts_source::facts::TsFileFacts,
     facts: &dyn TsFactLookup, resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
     graph_files: &GraphFiles,
-) -> Vec<(String, Option<String>)> {
+) -> Vec<(String, Option<String>, crate::codebase::ts_routes::refs::RouteRefKind)> {
     let mut patterns: Vec<_> = resolve_route_helper_ref_entries(
         path, file_facts, facts, resolver, graph_files,
     )
     .into_iter()
-    .map(|(_, pattern, method)| (pattern, method))
+    .map(|(_, pattern, method, kind)| (pattern, method, kind))
     .collect();
     patterns.sort();
     patterns.dedup();
@@ -112,7 +112,7 @@ fn resolve_route_helper_ref_entries(
     path: &Path, file_facts: &crate::codebase::ts_source::facts::TsFileFacts,
     facts: &dyn TsFactLookup, resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
     graph_files: &GraphFiles,
-) -> Vec<(u32, String, Option<String>)> {
+) -> Vec<(u32, String, Option<String>, crate::codebase::ts_routes::refs::RouteRefKind)> {
     let inputs = RouteHelperResolutionInputs { facts, resolver, graph_files };
     let mut patterns = Vec::new();
     for helper_ref in &file_facts.route_helper_refs {
@@ -127,7 +127,14 @@ fn resolve_route_helper_ref_entries(
         patterns.extend(
             route_helper_ref_wrapped_patterns(helper_ref, helper_patterns)
                 .into_iter()
-                .map(|pattern| (helper_ref.line, pattern, helper_ref.method.clone())),
+                .map(|pattern| {
+                    (
+                        helper_ref.line,
+                        pattern,
+                        helper_ref.method.clone(),
+                        helper_ref.kind,
+                    )
+                }),
         );
     }
     patterns

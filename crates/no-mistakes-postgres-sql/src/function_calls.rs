@@ -18,15 +18,24 @@ pub(super) fn collect(statement: &Statement, out: &mut Vec<SqlFunctionCallFact>)
 
 /// Project calls from statements that actually execute, while retaining the
 /// syntactic collector for callers that inspect the original SQL expression.
-pub(super) fn collect_executed(statement: &Statement, out: &mut Vec<SqlFunctionCallFact>) {
+#[must_use]
+pub(super) fn collect_executed(
+    statement: &Statement,
+    out: &mut Vec<SqlFunctionCallFact>,
+) -> crate::statements::ExecutedWalk {
     let mut executed = Vec::new();
-    super::statements::walk_executed(statement, &mut executed);
+    let walk = super::statements::walk_executed(statement, &mut executed);
     for statement in executed {
         collect(statement, out);
     }
+    walk
 }
 
-pub(super) fn collect_policy(statement: &Statement, out: &mut Vec<SqlFunctionCallFact>) {
+#[must_use]
+pub(super) fn collect_policy(
+    statement: &Statement,
+    out: &mut Vec<SqlFunctionCallFact>,
+) -> crate::statements::ExecutedWalk {
     if matches!(
         statement,
         Statement::CreateFunction(_) | Statement::CreateProcedure { .. }
@@ -36,8 +45,9 @@ pub(super) fn collect_policy(statement: &Statement, out: &mut Vec<SqlFunctionCal
         for call in &mut out[start..] {
             call.in_stored_routine = true;
         }
+        crate::statements::ExecutedWalk::Executed
     } else {
-        collect_executed(statement, out);
+        collect_executed(statement, out)
     }
 }
 
@@ -177,19 +187,14 @@ impl Visitor for Calls<'_> {
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod clause_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod join_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod variant_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod mutation_tests;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod execution_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod join_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod mutation_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod variant_tests;

@@ -1,4 +1,4 @@
-import type { SkippedRule } from "./check-selection-types";
+import type { AffectedRules, SkippedRule } from "./check-selection-types";
 export * from "./check-selection-types";
 import type { CheckBaselineReport } from "./check-baseline-types";
 import type { PostgresRawSqlTag } from "./postgres-raw-sql-tag-types";
@@ -203,8 +203,17 @@ export interface SuppressedFinding {
   };
 }
 
+export type QueryCause = "opaque-sql-tail" | "invalid-sql" | "sql-variants-truncated";
+
 export interface RuleFinding {
+  /** First ID on a grouped row. Iterate affectedRules ?? [rule] for per-rule counts. */
   rule: string;
+  /** Present on grouped unreadable PostgreSQL executor calls. */
+  affectedRules?: AffectedRules;
+  /** The shared reason the listed rules could not check the call. */
+  queryCause?: QueryCause;
+  /** Zero-based, half-open byte range of the grouped executor call. */
+  querySpan?: [number, number];
   file: string;
   /** Source line of the finding, which can be an action inside a PL/pgSQL block. */
   line: number;

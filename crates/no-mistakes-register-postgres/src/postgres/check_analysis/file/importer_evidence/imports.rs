@@ -50,7 +50,10 @@ pub(super) fn record(
                 mutated.contains(named.local.name.as_str()),
             )
         };
-        if proven(false) || reads::lookup::calls_only(semantic, id) {
+        if proven(false)
+            || reads::lookup::calls_only(semantic, id)
+            || observed::only_each(semantic, id)
+        {
             return;
         }
         hazard.strings_too = !proven(true);

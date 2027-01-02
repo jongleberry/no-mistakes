@@ -1,18 +1,21 @@
+use crate::postgres::{recovered_sql_needs_insert_check, statements::SqlFactSite, EmbeddedSqlKind};
+use crate::postgres_lock_ordering::{directive::has_safe_variant_directive, ordering_input};
+use crate::query_gap;
 use crate::CheckFactMapPostgresExt as _;
+use anyhow::{Context, Result};
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
+use no_mistakes_core::codebase::rules::{
+    index_sql_variants, PostgresFindings, VariantFindingDedup,
+};
+use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_postgres_rules::conflict_ordering::{
     analysis, exact, gate, requires_check, should_report_residual,
 };
-mod sql_sources;
-mod verdicts;
-
-use super::{CompiledOptions, RULE_ID};
-use crate::postgres::{recovered_sql_needs_insert_check, EmbeddedSqlKind};
-use crate::postgres_lock_ordering::directive::has_safe_variant_directive;
-use anyhow::{Context, Result};
-use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
+mod sql_sources;
+mod verdicts;
+use super::{CompiledOptions, RULE_ID};
 
 const OPAQUE_SQL_MESSAGE: &str =
     "keep executor SQL statically recoverable so canonical ON CONFLICT ordering can be checked";
@@ -23,13 +26,13 @@ pub(super) fn scan_with_sources(
     root: &Path,
     opts: &CompiledOptions,
     files: &[PathBuf],
-    sources: &no_mistakes_core::codebase::ts_source::SourceStore,
+    sources: &SourceStore,
     facts: &dyn SqlFactContext,
-) -> Result<no_mistakes_core::codebase::rules::PostgresFindings> {
+) -> Result<PostgresFindings> {
     let prepared = facts.prepared();
     let catalog = prepared.postgres_ordering_catalog(&opts.schema_catalog_path)?;
-    let mut findings = no_mistakes_core::codebase::rules::PostgresFindings::default();
-    let mut dedup = no_mistakes_core::codebase::rules::VariantFindingDedup::for_root(root, sources);
+    let mut findings = PostgresFindings::default();
+    let mut dedup = VariantFindingDedup::for_root(root, sources);
     for path in files.iter().filter(|path| {
         no_mistakes_core::codebase::dependencies::extract::is_indexable(path)
             || (opts.allow_rust
@@ -44,23 +47,16 @@ pub(super) fn scan_with_sources(
                 )
             })?;
         let rel = relative_slash_path(root, &file.path);
-        let (source, waivers) = match crate::postgres_lock_ordering::ordering_input(
-            root,
-            sources,
-            prepared,
-            file,
-            RULE_ID,
-            &opts.safe_directive,
-        ) {
-            Ok(input) => input,
-            Err(gap) => {
-                findings.push(*gap);
-                continue;
-            }
-        };
-        let statements = no_mistakes_core::codebase::rules::index_sql_variants(
-            prepared.postgres_statements(path, Some(&opts.embedded))?,
-        );
+        let (source, waivers) =
+            match ordering_input(root, sources, prepared, file, RULE_ID, &opts.safe_directive) {
+                Ok(input) => input,
+                Err(gap) => {
+                    findings.push(*gap);
+                    continue;
+                }
+            };
+        let statements =
+            index_sql_variants(prepared.postgres_statements(path, Some(&opts.embedded))?);
         if facts.wants_sql_verdicts() {
             verdicts::record(&rel, &waivers, file, opts, catalog, &statements, facts);
         }
@@ -94,15 +90,11 @@ pub(super) fn scan_with_sources(
                 &call,
             ) {
                 residual_reported = Some(call_index);
-                findings.push(crate::query_gap::unread(
-                    facts,
-                    file,
-                    call_index,
-                    unanalyzable_sql(&rel, call.line, DYNAMIC_INSERT_MESSAGE),
-                ));
+                let row = unanalyzable_sql(&rel, call.line, DYNAMIC_INSERT_MESSAGE);
+                findings.push(query_gap::unread(facts, file, call_index, row));
             }
             let Some(sql) = checkable_sql(&call, opts, &rel, |finding| {
-                findings.push(crate::query_gap::unread(facts, file, call_index, finding));
+                findings.push(query_gap::unread(facts, file, call_index, finding));
             }) else {
                 continue;
             };
@@ -124,13 +116,15 @@ pub(super) fn scan_with_sources(
                 anyhow::anyhow!("{RULE_ID}: {missing} for {rel}:{}", call.line)
             })?;
             if original.variants.is_empty() {
-                findings.extend(exact::findings(
+                let on_gap = |r: &mut RuleFinding| query_gap::invalid(facts, statement, r, &rel);
+                findings.extend(exact::findings_with_gap(
                     &rel,
                     call.line as usize,
                     sql,
                     statement,
                     catalog,
                     opts.fail_unanalyzable,
+                    on_gap,
                 )?);
                 continue;
             }
@@ -140,7 +134,16 @@ pub(super) fn scan_with_sources(
                 && opts.fail_unanalyzable
                 && analysis::contains_insert_conflict(sql)
             {
-                dedup.push(&mut findings, statement, crate::postgres::statements::SqlFactSite::Origin, Some(&source), analysis::finding(&rel, call.line as usize, "unanalyzable-sql", "keep INSERT ... ON CONFLICT SQL statically parseable so canonical ordering can be checked"));
+                let before = findings.len();
+                let row = unanalyzable_sql(&rel, call.line, exact::UNPARSEABLE_MESSAGE);
+                dedup.push(
+                    &mut findings,
+                    statement,
+                    SqlFactSite::Origin,
+                    Some(&source),
+                    row,
+                );
+                query_gap::invalid_since(facts, statement, &rel, &mut findings, before);
             }
             for (index, finding) in analysis::findings_for_inserts(
                 &rel,
@@ -152,7 +155,7 @@ pub(super) fn scan_with_sources(
                 dedup.push(
                     &mut findings,
                     statement,
-                    crate::postgres::statements::SqlFactSite::Conflict(index),
+                    SqlFactSite::Conflict(index),
                     Some(&source),
                     finding,
                 );

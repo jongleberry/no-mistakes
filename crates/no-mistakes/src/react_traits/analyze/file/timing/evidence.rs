@@ -1,9 +1,9 @@
-use super::Timing;
+use super::{choices::BoundArg, resolve::Arguments, Timing};
 use oxc_ast::ast::{Expression, FormalParameters};
 use oxc_span::{GetSpan, Span};
 
 impl<'a> Timing<'a> {
-    pub(super) fn record_argument(&mut self, owner: Span, arg: &'a Expression<'a>) {
+    pub(super) fn record_arg_source(&mut self, owner: Span, arg: &'a Expression<'a>) {
         // Keep the forms lost_path can follow in the caller's scope. A helper
         // may ignore or defer the value, so only follow it at the use site.
         let inner = arg.get_inner_expression();
@@ -18,13 +18,17 @@ impl<'a> Timing<'a> {
         {
             self.argument_sources.insert(arg.span(), (owner, arg));
         }
+    }
+
+    pub(super) fn record_argument(&mut self, owner: Span, arg: &'a Expression<'a>) {
+        self.record_arg_source(owner, arg);
         self.handled(arg);
     }
 
     pub(super) fn bind(&mut self, name: &'a str, value: &'a Expression<'a>) {
         let value = value.get_inner_expression();
         self.handled(value);
-        self.initializers.insert(value.span(), value);
+        self.initializers.insert(value.span(), (self.owner, value));
         // Writes in a nested block still update the nearest enclosing binding.
         let previous = if let Some((_, _, local)) =
             self.locals.iter_mut().rev().find(|(block, key, _)| {
@@ -48,7 +52,7 @@ impl<'a> Timing<'a> {
             if let Some(init) = param.initializer.as_deref() {
                 self.handled(init);
                 self.defaults.insert((span, i), init);
-                self.initializers.insert(init.span(), init);
+                self.initializers.insert(init.span(), (Some(span), init));
             }
         }
         self.functions.push(span);
@@ -102,41 +106,59 @@ impl<'a> Timing<'a> {
                 })
             })
     }
-    // A method named then is also legal on a synchronous API. Only defer
-    // the continuation when its receiver is a known promise producer.
-    pub(super) fn promise(&self, receiver: &Expression<'_>, owner: Span) -> bool {
-        let mut expr = receiver;
-        for _ in 0..=self.bindings.len() + self.calls.len() + 32 {
-            match expr.get_inner_expression() {
-                Expression::NewExpression(new) => return new.callee.is_specific_id("Promise"),
-                Expression::CallExpression(call) => {
-                    if call.callee.is_specific_id("fetch") {
-                        return true;
-                    }
-                    let Expression::StaticMemberExpression(m) = &call.callee else {
-                        return false;
-                    };
-                    if m.object.is_specific_id("Promise") {
-                        return true;
-                    }
-                    if !matches!(m.property.name.as_str(), "then" | "catch" | "finally") {
-                        return false;
-                    }
-                    expr = &m.object;
-                }
-                Expression::Identifier(id) => {
-                    let Some(init) = self
-                        .bindings
-                        .get(&(Some(owner), id.name.as_str()))
-                        .and_then(|value| self.initializers.get(value))
-                    else {
-                        return false;
-                    };
-                    expr = init;
-                }
-                _ => return false,
-            }
+
+    pub(super) fn binding_arg(
+        &self,
+        name: &str,
+        site: Span,
+        owner: Span,
+        args: &Arguments,
+    ) -> BoundArg {
+        let mut scope = self.parents.contains_key(&owner).then_some(owner);
+        if let Some((_, _, value)) = self
+            .locals
+            .iter()
+            .rev()
+            .find(|(block, key, _)| *key == name && block.contains_inclusive(site))
+        {
+            return BoundArg::Known(*value);
         }
-        false
+        loop {
+            if let Some(span) = scope {
+                if let Some(i) = self
+                    .params
+                    .get(&span)
+                    .into_iter()
+                    .flatten()
+                    .position(|p| *p == Some(name))
+                {
+                    return args
+                        .iter()
+                        .find(|(key, _)| *key == span)
+                        .and_then(|(_, vals)| vals.get(i).copied())
+                        .unwrap_or(BoundArg::Missing);
+                }
+            }
+            if let Some(value) = self.bindings.get(&(scope, name)) {
+                return BoundArg::Known(*value);
+            }
+            let Some(parent) = scope.and_then(|s| self.parents.get(&s)) else {
+                return BoundArg::Missing;
+            };
+            scope = *parent;
+        }
+    }
+
+    pub(super) fn binding(
+        &self,
+        name: &str,
+        site: Span,
+        owner: Span,
+        args: &Arguments,
+    ) -> Option<Span> {
+        match self.binding_arg(name, site, owner, args) {
+            BoundArg::Known(span) => Some(span),
+            BoundArg::Spread | BoundArg::Missing => None,
+        }
     }
 }

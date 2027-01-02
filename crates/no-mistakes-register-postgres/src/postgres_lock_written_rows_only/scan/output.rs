@@ -1,3 +1,4 @@
+mod advisory;
 use super::{relation_matches, CompiledOptions, Mode, RuleFinding, Site, SqlFactContext, RULE_ID};
 use crate::postgres::{SqlObligationVerdict, SqlVerdictStatus};
 use no_mistakes_core::codebase::rules::PostgresFindings;
@@ -32,9 +33,7 @@ impl no_mistakes_postgres_rules::lock_written_rows_only::scan::Output for Output
             }))
     }
     fn unresolved(&mut self, site: &Site<'_>, message: &str) {
-        self.options.incomplete_files.insert(site.file.into());
-        let mode = self.options.unanalyzable;
-        self.push(site, "unanalyzable", None, None, message, mode);
+        self.push(site, "unanalyzable", None, None, message, None);
     }
     fn unresolved_sql_recovery(
         &mut self,
@@ -45,11 +44,7 @@ impl no_mistakes_postgres_rules::lock_written_rows_only::scan::Output for Output
         if self.options.delegate_sql_gaps && covered_by_ratchet {
             self.options.incomplete_files.insert(site.file.into());
         } else {
-            let index = self.findings.len();
-            self.unresolved(site, "executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked");
-            if let Some(row) = self.findings.0.get(index) {
-                crate::query_gap::recovery(self.facts, site.call, span, &row.finding);
-            }
+            self.push(site, "unanalyzable", None, None, "executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked", Some(span));
         }
     }
     fn mode(&self, check: &str) -> Mode {
@@ -63,8 +58,7 @@ impl no_mistakes_postgres_rules::lock_written_rows_only::scan::Output for Output
         key: Option<&str>,
         message: &str,
     ) {
-        let mode = self.options.mode(check);
-        self.push(site, check, relation, key, message, mode);
+        self.push(site, check, relation, key, message, None);
     }
 }
 impl Output<'_> {
@@ -75,8 +69,14 @@ impl Output<'_> {
         relation: Option<&str>,
         key: Option<&str>,
         message: &str,
-        mode: Mode,
+        recovery: Option<(u32, u32)>,
     ) {
+        let mode = if check == "unanalyzable" {
+            self.options.incomplete_files.insert(site.file.into());
+            self.options.unanalyzable
+        } else {
+            self.options.mode(check)
+        };
         if mode == Mode::Ignore {
             return;
         }
@@ -103,38 +103,23 @@ impl Output<'_> {
             |(name, line)| format!("{message}; helper {name} {verb} at line {line}"),
         );
         if mode == Mode::Fail {
-            let line = site.call.line as usize;
-            self.findings.push(finding(
+            let row = finding(
                 site.file,
-                line,
+                site.call.line as usize,
                 check,
                 &format!("{check}: {message}"),
-            ));
-        } else {
-            let start = site
-                .source
-                .split_inclusive('\n')
-                .take(site.call.line.saturating_sub(1) as usize)
-                .map(str::len)
-                .sum::<usize>() as u32;
-            self.facts.record_sql_advisory(SqlObligationVerdict {
-                profile: self.options.embedded.clone(),
-                rule: RULE_ID.into(),
-                application: None,
-                subcheck: check.into(),
-                file: site.file.into(),
-                span: (start, start),
-                status: if check == "unanalyzable" {
-                    SqlVerdictStatus::Abstain
-                } else {
-                    SqlVerdictStatus::Violation
-                },
-                advisory: true,
-                evidence: None,
-                known_prefix: None,
-                helper_lines: vec![],
-                residual_reasons: vec![message],
+            );
+            self.findings.push(match recovery {
+                Some(span) => crate::query_gap::record(
+                    self.facts,
+                    span,
+                    crate::query_gap::recovery_reason(site.call),
+                    row,
+                ),
+                None => row,
             });
+        } else {
+            self.advise(site, check, message, recovery);
         }
     }
     pub fn into_findings(self) -> PostgresFindings {

@@ -72,19 +72,4 @@ impl<'a> no_mistakes_playwright::test_flow::evaluate::Modules<'a> for Modules<'a
     ) -> Result<(&'a Path, &'a str), &'static str> {
         self.dynamic_export(file, import)
     }
-    fn const_strings(
-        &self,
-        file: &'a Path,
-    ) -> Option<&'a no_mistakes_core::fx::FxHashMap<oxc_semantic::SymbolId, std::sync::Arc<str>>>
-    {
-        Some(
-            &self
-                .facts
-                .ts
-                .get(file)?
-                .playwright_test_flow
-                .as_ref()?
-                .const_strings,
-        )
-    }
 }

@@ -113,7 +113,12 @@ fn direct(
                 no_mistakes_postgres_engine::SqlResidualReason::InvalidSql.code(),
             );
             if options.fail_unanalyzable {
-                findings.push(super::super::scan::unparsed(relative, call_line));
+                findings.push(crate::query_gap::record(
+                    context.facts,
+                    call.span,
+                    no_mistakes_postgres_engine::SqlResidualReason::InvalidSql,
+                    super::super::scan::unparsed(relative, call_line),
+                ));
             }
         }
         Some(ProjectedLiteral::Direct(Ok(None))) | None => {

@@ -5,6 +5,7 @@ use oxc_ast::ast::{Expression, IdentifierReference, Statement};
 use oxc_semantic::{Semantic, SymbolId};
 use oxc_span::GetSpan;
 mod callback;
+mod chain;
 pub(super) use callback::{
     console_method, forwards_handle_call, inert_predicate, is_sync_builtin_call, method_use,
     param_use,
@@ -12,6 +13,7 @@ pub(super) use callback::{
 mod console;
 mod control_flow;
 mod dynamic;
+mod expr;
 mod lower;
 mod navigation;
 mod patterns;
@@ -133,21 +135,15 @@ impl Syntax<'_, '_> {
     }
 
     fn expression(&self, expression: &Expression<'_>, awaited: bool) -> Result<Value, LowerError> {
+        if let Some(result) = self.lower_extended(expression) {
+            return result;
+        }
         Ok(match expression {
             Expression::Identifier(id) => self.identifier_value(id),
-            Expression::ComputedMemberExpression(member) if !member.optional => self
-                .rest_item(member)
-                .ok_or_else(|| self.lower_err_for_expr(expression))?,
             Expression::ThisExpression(_) => Value::This,
             Expression::StaticMemberExpression(member) if !member.optional => {
                 self.member_value(&member.object, &member.property.name)?
             }
-            Expression::ChainExpression(chain) => self
-                .navigation_status(chain)
-                .ok_or_else(|| self.lower_err_for_expr(expression))?,
-            Expression::LogicalExpression(_) => self
-                .fallback(expression)
-                .ok_or_else(|| self.lower_err_for_expr(expression))?,
             Expression::AwaitExpression(await_expr) => {
                 let inner = await_expr.argument.get_inner_expression();
                 if matches!(

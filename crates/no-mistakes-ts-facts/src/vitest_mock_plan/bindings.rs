@@ -41,34 +41,54 @@ pub(super) fn is_hoisted_vitest_object(
     ident: &IdentifierReference<'_>,
     semantic: &Semantic<'_>,
 ) -> bool {
-    matches!(ident.name.as_str(), "vi" | "vitest") && is_vitest_binding(ident, semantic)
+    is_hoisted_vitest_binding(ident, semantic.scoping(), semantic.nodes())
 }
 
 pub(super) fn is_vitest_binding(ident: &IdentifierReference<'_>, semantic: &Semantic<'_>) -> bool {
-    let Some(ref_id) = ident.reference_id.get() else {
+    is_vitest_binding_ref(ident, semantic.scoping(), semantic.nodes())
+}
+
+/// True when `ident` references an unmutated `vi` or `vitest` import from `"vitest"`.
+pub fn is_hoisted_vitest_binding(
+    ident: &IdentifierReference<'_>,
+    scoping: &oxc_semantic::Scoping,
+    nodes: &oxc_semantic::AstNodes<'_>,
+) -> bool {
+    matches!(ident.name.as_str(), "vi" | "vitest") && is_vitest_binding_ref(ident, scoping, nodes)
+}
+
+/// True when `ident` resolves to an unmutated value import of `vi`/`vitest` from `"vitest"`.
+pub fn is_vitest_binding_ref(
+    ident: &IdentifierReference<'_>,
+    scoping: &oxc_semantic::Scoping,
+    nodes: &oxc_semantic::AstNodes<'_>,
+) -> bool {
+    let Some(symbol) = ident
+        .reference_id
+        .get()
+        .and_then(|ref_id| scoping.get_reference(ref_id).symbol_id())
+    else {
         return false;
     };
-    let Some(symbol) = semantic.scoping().get_reference(ref_id).symbol_id() else {
-        return false;
-    };
-    if semantic
-        .scoping()
+    !scoping
         .get_resolved_references(symbol)
         .any(|r| r.is_write())
-    {
-        return false;
-    }
-    let decl = semantic.scoping().symbol_declaration(symbol);
-    let AstKind::ImportSpecifier(spec) = semantic.nodes().kind(decl) else {
-        return false;
-    };
-    if spec.import_kind.is_type() {
-        return false;
-    }
-    let AstKind::ImportDeclaration(import) = semantic.nodes().parent_kind(decl) else {
+        && is_vitest_import_declaration(scoping.symbol_declaration(symbol), nodes)
+}
+
+/// True when `declaration` is a non-type named import of `vi` or `vitest` from `"vitest"`.
+pub fn is_vitest_import_declaration(
+    declaration: oxc_semantic::NodeId,
+    nodes: &oxc_semantic::AstNodes<'_>,
+) -> bool {
+    let AstKind::ImportSpecifier(spec) = nodes.kind(declaration) else {
         return false;
     };
-    !import.import_kind.is_type()
+    let AstKind::ImportDeclaration(import) = nodes.parent_kind(declaration) else {
+        return false;
+    };
+    !spec.import_kind.is_type()
+        && !import.import_kind.is_type()
         && ast::js_literal(&import.source) == "vitest"
         && matches!(
             ast::module_export_name(&spec.imported).as_ref(),

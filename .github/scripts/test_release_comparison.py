@@ -19,6 +19,14 @@ class Comparison(unittest.TestCase):
                          "Ranges 100..105 ms -> 120..125 ms\n"
                          "Paired delta median +20 ms, range +15..+25 ms")
 
+    def test_grouped_advice_tracks_secondary_rules_once(self):
+        reports = [{"rules": [], "advisories": [
+            {"rule": "a", "affectedRules": ["a", other]}
+        ]} for other in ("b", "c")]
+        self.assertEqual(compare("check", reports, [[1], [1]]),
+                         '- advisories {"affectedRules": ["a", "b"], "rule": "a"}\n'
+                         '+ advisories {"affectedRules": ["a", "c"], "rule": "a"}')
+
     def test_reordering_and_duplicate_targets_do_not_change_selected_files(self):
         first, second = SAMPLE["plan"]
         files = first["selected_tests"] + second["selected_tests"]

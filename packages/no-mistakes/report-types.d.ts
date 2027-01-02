@@ -78,6 +78,7 @@ export interface GraphEdge {
   from: string;
   to: string;
   kind: string;
+  uncertain?: boolean;
 }
 
 /** Options that every infra query reads. */

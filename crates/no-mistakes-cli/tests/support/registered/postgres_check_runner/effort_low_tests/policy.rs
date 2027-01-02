@@ -75,7 +75,10 @@ fn low_modes_alias_and_max_profiles_keep_their_policy_semantics() {
     );
     for finding in &default_max.rules {
         assert!(
-            mixed.rules.contains(finding),
+            mixed.rules.contains(finding)
+                || mixed.blocking_for_rule(&finding.rule).any(|row| {
+                    row.file == finding.file && row.line == finding.line && row.target.is_none()
+                }),
             "max finding was lost: {finding:?}"
         );
     }

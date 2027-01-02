@@ -10,8 +10,10 @@ impl ExtractCtx<'_, '_> {
         let fn_id = self.frame.id;
         let (symbol, kind) = self.assignment(&assign.left, assign.operator);
         let value = self.expr_fact(fn_id, &assign.right);
+        self.mark_mutated_expr(&assign.right);
         let line = assign.span.start as usize;
         if let Some(member) = assign.left.as_member_expression() {
+            self.mark_mutated_expr(member.object());
             let field =
                 static_member_name(member).map_or(KeyWriteKind::DynamicField, KeyWriteKind::Field);
             self.facts.functions[fn_id].key_writes.push(KeyWrite {
@@ -25,6 +27,7 @@ impl ExtractCtx<'_, '_> {
                 uncertain: kind == WriteKind::Conditional,
             });
         } else if let Some(symbol) = symbol {
+            self.facts.mutated_params.insert(symbol);
             self.facts.functions[fn_id].outer_writes.push(OuterWrite {
                 symbol,
                 value,

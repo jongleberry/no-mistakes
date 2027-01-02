@@ -1,6 +1,10 @@
 //! Follow values at their use sites. A failed lookup can still have local
 //! candidates, such as the different return values of a factory.
-use super::{resolve::Arguments, Timing, When};
+use super::{
+    choices::{BoundArg, Choice, Step},
+    resolve::Arguments,
+    Timing, When,
+};
 use crate::react_traits::analyze::jsx_resolve::element_root_and_suffix;
 use oxc_ast::ast::{Expression, JSXOpeningElement};
 use oxc_span::Span;
@@ -62,8 +66,8 @@ impl Timing<'_> {
                 span
             };
             pending.push((target, captured, when));
-        } else if when != When::Deferred {
-            self.lost(expr, owner, args, pending);
+        } else {
+            self.lost_when(expr, owner, args, when.min(When::Unknown), pending);
         }
     }
 
@@ -80,25 +84,24 @@ impl Timing<'_> {
         };
         let mut captured = args.clone();
         let Some(mut span) = self.lookup(&name, tag.span, owner, &mut captured, 0) else {
-            if when != When::Deferred {
-                if let Some((scope, source)) = self
-                    .binding(&name, tag.span, owner, args)
-                    .and_then(|span| self.binding_source(span, owner))
-                {
+            match self.binding_arg(&name, tag.span, owner, args) {
+                BoundArg::Known(binding) => {
                     let path = suffix.as_deref().into_iter().map(Some).collect();
-                    self.lost_path(source, scope, args, path, pending);
+                    self.lost_binding(binding, owner, args, path, when.min(When::Unknown), pending);
                 }
+                BoundArg::Spread if when != When::Deferred => pending.incomplete = true,
+                BoundArg::Spread | BoundArg::Missing => {}
             }
             return;
         };
         // File-level components have their own report and child edges.
         if let Some(key) = suffix {
             let Some(member) = self.members.get(&span).and_then(|m| m.get(&key)) else {
-                pending.push((span, captured, When::Unknown));
+                pending.push((span, captured, when.min(When::Unknown)));
                 return;
             };
             let Some(value) = self.resolve(member, owner, &mut captured) else {
-                self.lost(member, owner, args, pending);
+                self.lost_when(member, owner, args, when.min(When::Unknown), pending);
                 return;
             };
             span = value;
@@ -112,5 +115,54 @@ impl Timing<'_> {
         {
             pending.push((span, captured, when));
         }
+    }
+
+    pub(super) fn lost(
+        &self,
+        expr: &Expression<'_>,
+        owner: Span,
+        args: &Arguments,
+        pending: &mut Pending,
+    ) {
+        self.lost_when(expr, owner, args, When::Unknown, pending);
+    }
+
+    pub(super) fn lost_when(
+        &self,
+        expr: &Expression<'_>,
+        owner: Span,
+        args: &Arguments,
+        when: When,
+        pending: &mut Pending,
+    ) {
+        self.lost_path(expr, owner, args, Vec::new(), when, pending);
+    }
+
+    pub(super) fn lost_path(
+        &self,
+        expr: &Expression<'_>,
+        owner: Span,
+        args: &Arguments,
+        path: Vec<Option<&str>>,
+        when: When,
+        pending: &mut Pending,
+    ) {
+        let steps = path.into_iter().map(Step::Member).collect();
+        let initial = Choice::Expr(expr, owner, steps, args.clone());
+        self.run_lost(initial, when, pending);
+    }
+
+    pub(super) fn lost_binding(
+        &self,
+        span: Span,
+        owner: Span,
+        args: &Arguments,
+        path: Vec<Option<&str>>,
+        when: When,
+        pending: &mut Pending,
+    ) {
+        let steps = path.into_iter().map(Step::Member).collect();
+        let initial = Choice::Span(span, owner, steps, args.clone());
+        self.run_lost(initial, when, pending);
     }
 }

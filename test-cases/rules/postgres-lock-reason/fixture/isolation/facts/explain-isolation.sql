@@ -1,0 +1,14 @@
+SET default_transaction_isolation = 'read committed';
+EXPLAIN ANALYSE SELECT pg_catalog.set_config('default_transaction_isolation', 'serializable', false);
+BEGIN;
+COMMIT;
+EXPLAIN (ANALYZE, RANGE_TABLE) SELECT pg_catalog.set_config('default_transaction_isolation', 'serializable', false);
+BEGIN;
+COMMIT;
+SET default_transaction_isolation = 'read committed';
+EXPLAIN (ANALYSE false) SELECT pg_catalog.set_config('default_transaction_isolation', 'serializable', false);
+BEGIN;
+COMMIT;
+EXPLAIN (ANALYZE, RANGE_TABLE) SELECT 1;
+BEGIN;
+COMMIT;

@@ -137,10 +137,8 @@ pub(super) fn lex_postgres_tokens(sql: &str) -> (Vec<TokenWithSpan>, Option<Toke
     }
     escaped.restore(&mut tokens);
     source_unicode::prepare(&mut tokens);
-    (
-        radix_numbers::repair(&tokens).unwrap_or(tokens),
-        lexical_error,
-    )
+    let tokens = radix_numbers::repair(&tokens).unwrap_or(tokens);
+    (tokens, lexical_error)
 }
 
 fn prepare_postgres_tokens_inner(
@@ -166,6 +164,7 @@ fn normalize_table_queries(tokens: &mut Vec<sqlparser::tokenizer::TokenWithSpan>
     distinct_group::qualified_names(tokens);
     table_only::normalize(tokens);
     derived_table::normalize(tokens);
+    crate::source::prepare_explain_aliases(tokens);
     standalone_table::normalize(tokens);
     table_boundary::normalize(tokens);
     merge_join::normalize(tokens);

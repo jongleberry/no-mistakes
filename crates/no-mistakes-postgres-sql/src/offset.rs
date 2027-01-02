@@ -3,7 +3,7 @@ mod locate;
 mod tests;
 
 use super::parse::{PostgresParseError, PreparedSql};
-use super::statements::walk_executed;
+use super::statements::{walk_executed, ExecutedWalk};
 use crate::erased_visit::VisitErased;
 use sqlparser::ast::{Expr, LimitClause, Query, Spanned, Statement, Value, Visitor};
 use sqlparser::keywords::Keyword;
@@ -38,7 +38,13 @@ pub fn sql_offset_uses(sql: &str) -> Result<Vec<OffsetUse>, PostgresParseError> 
 pub fn sql_offset_facts(sql: &str) -> Result<Vec<SqlOffsetFact>, PostgresParseError> {
     let prepared = PreparedSql::new(sql);
     let statements = prepared.parse()?;
-    Ok(offset_facts_prepared(&prepared, &statements))
+    let (facts, unknown) = offset_facts_prepared(&prepared, &statements);
+    if unknown {
+        return Err(PostgresParseError {
+            message: "EXPLAIN options could not be statically evaluated".to_owned(),
+        });
+    }
+    Ok(facts)
 }
 
 /// Parse `sql` and report whether any query uses an `OFFSET` clause.
@@ -58,17 +64,21 @@ pub fn sql_file_offset_uses(sql: &str) -> Vec<(usize, OffsetUse)> {
 pub(crate) fn offset_facts_prepared(
     prepared: &PreparedSql<'_>,
     statements: &[Statement],
-) -> Vec<SqlOffsetFact> {
+) -> (Vec<SqlOffsetFact>, bool) {
     let mut collector = OffsetCollector::default();
+    let mut unknown = false;
     for statement in statements {
         let mut executed = Vec::new();
-        walk_executed(statement, &mut executed);
+        if walk_executed(statement, &mut executed) == ExecutedWalk::Unknown {
+            unknown = true;
+            continue;
+        }
         for statement in executed {
             let _ = statement.visit_erased(&mut collector);
         }
     }
     if collector.uses.is_empty() {
-        return Vec::new();
+        return (Vec::new(), unknown);
     }
     let normalized = prepared.normalized();
     let recovered_tokens;
@@ -100,7 +110,7 @@ pub(crate) fn offset_facts_prepared(
         fact.line = fact.line.max(1);
     }
     collector.uses.sort_by_key(|fact| (fact.line, fact.column));
-    collector.uses
+    (collector.uses, unknown)
 }
 
 #[derive(Default)]

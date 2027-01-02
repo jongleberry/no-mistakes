@@ -12,436 +12,422 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-lock-ordering",
+            "postgres-sql-statement-policy"
+          ],
+          "file": "src/review-soundness-abstain.mts",
+          "line": 43,
+          "message": "src/review-soundness-abstain.mts:43 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"lock ordering\": postgres-lock-ordering, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1612,
+            1752
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query("
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-lock-ordering",
+            "postgres-sql-statement-policy"
+          ],
+          "file": "src/review-soundness-abstain.mts",
+          "line": 70,
+          "message": "src/review-soundness-abstain.mts:70 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"lock ordering\": postgres-lock-ordering, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2816,
+            2950
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query("
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/property-keys-abstain.mts",
           "line": 21,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "src/property-keys-abstain.mts:21 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            677,
+            745
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(`SELECT ${spec?.digest} FROM ${spec?.table}`, [item.recordId])",
-          "target": "unanalyzable"
+          "sourceLine": "return query(`SELECT ${spec?.digest} FROM ${spec?.table}`, [item.recordId])"
         },
         {
-          "file": "src/property-keys-abstain.mts",
-          "line": 21,
-          "message": "src/property-keys-abstain.mts:21: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(`SELECT ${spec?.digest} FROM ${spec?.table}`, [item.recordId])",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "src/property-keys-abstain.mts",
-          "line": 30,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(`SELECT ${spec!.digest} FROM ${spec!.table}`, [item.recordId])",
-          "target": "unanalyzable"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/property-keys-abstain.mts",
           "line": 30,
-          "message": "src/property-keys-abstain.mts:30: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(`SELECT ${spec!.digest} FROM ${spec!.table}`, [item.recordId])",
-          "target": "unanalyzable-sql"
+          "message": "src/property-keys-abstain.mts:30 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            972,
+            1040
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT ${spec!.digest} FROM ${spec!.table}`, [item.recordId])"
         },
         {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/property-keys-abstain.mts",
           "line": 41,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "src/property-keys-abstain.mts:41 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1355,
+            1421
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [item.recordId])",
-          "target": "unanalyzable"
+          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [item.recordId])"
         },
         {
-          "file": "src/property-keys-abstain.mts",
-          "line": 41,
-          "message": "src/property-keys-abstain.mts:41: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [item.recordId])",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "src/property-keys-abstain.mts",
-          "line": 50,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [item.recordId])",
-          "target": "unanalyzable"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/property-keys-abstain.mts",
           "line": 50,
-          "message": "src/property-keys-abstain.mts:50: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [item.recordId])",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "src/property-keys-abstain.mts",
-          "line": 60,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "src/property-keys-abstain.mts:50 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1660,
+            1726
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [])",
-          "target": "unanalyzable"
+          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [item.recordId])"
         },
         {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/property-keys-abstain.mts",
           "line": 60,
-          "message": "src/property-keys-abstain.mts:60: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [])",
-          "target": "unanalyzable-sql"
+          "message": "src/property-keys-abstain.mts:60 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1956,
+            2009
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [])"
         },
         {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/property-keys-abstain.mts",
           "line": 69,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "src/property-keys-abstain.mts:69 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2236,
+            2289
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [])",
-          "target": "unanalyzable"
+          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [])"
         },
         {
-          "file": "src/property-keys-abstain.mts",
-          "line": 69,
-          "message": "src/property-keys-abstain.mts:69: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${spec.table}`, [])",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "src/property-keys-abstain.mts",
-          "line": 79,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${item.kind}`, [item.recordId])",
-          "target": "unanalyzable"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/property-keys-abstain.mts",
           "line": 79,
-          "message": "src/property-keys-abstain.mts:79: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${item.kind}`, [item.recordId])",
-          "target": "unanalyzable-sql"
+          "message": "src/property-keys-abstain.mts:79 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2560,
+            2625
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT ${spec.digest} FROM ${item.kind}`, [item.recordId])"
         },
         {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/property-keys-abstain.mts",
           "line": 87,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "src/property-keys-abstain.mts:87 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2833,
+            2896
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(`SELECT ${spec?.digest} FROM ${spec?.table}`, [recordId])",
-          "target": "unanalyzable"
+          "sourceLine": "return query(`SELECT ${spec?.digest} FROM ${spec?.table}`, [recordId])"
         },
         {
-          "file": "src/property-keys-abstain.mts",
-          "line": 87,
-          "message": "src/property-keys-abstain.mts:87: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(`SELECT ${spec?.digest} FROM ${spec?.table}`, [recordId])",
-          "target": "unanalyzable-sql"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/review-soundness-abstain.mts",
           "line": 110,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "src/review-soundness-abstain.mts:110 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            4275,
+            4322
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(`SELECT count(*) FROM ${plan.table}`, [])",
-          "target": "unanalyzable"
+          "sourceLine": "return query(`SELECT count(*) FROM ${plan.table}`, [])"
         },
         {
-          "file": "src/review-soundness-abstain.mts",
-          "line": 110,
-          "message": "src/review-soundness-abstain.mts:110: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(`SELECT count(*) FROM ${plan.table}`, [])",
-          "target": "unanalyzable-sql"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/review-soundness-abstain.mts",
           "line": 123,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "src/review-soundness-abstain.mts:123 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            4634,
+            4680
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])",
-          "target": "unanalyzable"
+          "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])"
         },
         {
-          "file": "src/review-soundness-abstain.mts",
-          "line": 123,
-          "message": "src/review-soundness-abstain.mts:123: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])",
-          "target": "unanalyzable-sql"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/review-soundness-abstain.mts",
           "line": 129,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "src/review-soundness-abstain.mts:129 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            4855,
+            4901
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])",
-          "target": "unanalyzable"
+          "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])"
         },
         {
-          "file": "src/review-soundness-abstain.mts",
-          "line": 129,
-          "message": "src/review-soundness-abstain.mts:129: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])",
-          "target": "unanalyzable-sql"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/review-soundness-abstain.mts",
           "line": 135,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "src/review-soundness-abstain.mts:135 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            5088,
+            5134
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])",
-          "target": "unanalyzable"
+          "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])"
         },
         {
-          "file": "src/review-soundness-abstain.mts",
-          "line": 135,
-          "message": "src/review-soundness-abstain.mts:135: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])",
-          "target": "unanalyzable-sql"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/review-soundness-abstain.mts",
           "line": 141,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "src/review-soundness-abstain.mts:141 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            5293,
+            5335
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(`SELECT count(*) FROM ${table}`, [])",
-          "target": "unanalyzable"
+          "sourceLine": "return query(`SELECT count(*) FROM ${table}`, [])"
         },
         {
-          "file": "src/review-soundness-abstain.mts",
-          "line": 141,
-          "message": "src/review-soundness-abstain.mts:141: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(`SELECT count(*) FROM ${table}`, [])",
-          "target": "unanalyzable-sql"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/review-soundness-abstain.mts",
           "line": 15,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "src/review-soundness-abstain.mts:15 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            559,
+            607
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(`SELECT ${selectList} FROM ledgers t`, [])",
-          "target": "unanalyzable"
+          "sourceLine": "return query(`SELECT ${selectList} FROM ledgers t`, [])"
         },
         {
-          "file": "src/review-soundness-abstain.mts",
-          "line": 15,
-          "message": "src/review-soundness-abstain.mts:15: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(`SELECT ${selectList} FROM ledgers t`, [])",
-          "target": "unanalyzable-sql"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/review-soundness-abstain.mts",
           "line": 20,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "src/review-soundness-abstain.mts:20 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            752,
+            800
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(`SELECT ${selectList} FROM ledgers s`, [])",
-          "target": "unanalyzable"
+          "sourceLine": "return query(`SELECT ${selectList} FROM ledgers s`, [])"
         },
         {
-          "file": "src/review-soundness-abstain.mts",
-          "line": 20,
-          "message": "src/review-soundness-abstain.mts:20: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(`SELECT ${selectList} FROM ledgers s`, [])",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "src/review-soundness-abstain.mts",
-          "line": 43,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/review-soundness-abstain.mts",
-          "line": 43,
-          "message": "src/review-soundness-abstain.mts:43: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "src/review-soundness-abstain.mts",
-          "line": 43,
-          "message": "src/review-soundness-abstain.mts:43: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, add a `deadlock-safe` comment, or set unanalyzableSql: ignore",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/review-soundness-abstain.mts",
-          "line": 70,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/review-soundness-abstain.mts",
-          "line": 70,
-          "message": "src/review-soundness-abstain.mts:70: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "src/review-soundness-abstain.mts",
-          "line": 70,
-          "message": "src/review-soundness-abstain.mts:70: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, add a `deadlock-safe` comment, or set unanalyzableSql: ignore",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "unanalyzable"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/review-soundness-abstain.mts",
           "line": 84,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "src/review-soundness-abstain.mts:84 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            3312,
+            3362
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(`SELECT ${plan.col} FROM ${plan.table}`, [])",
-          "target": "unanalyzable"
+          "sourceLine": "return query(`SELECT ${plan.col} FROM ${plan.table}`, [])"
         },
         {
-          "file": "src/review-soundness-abstain.mts",
-          "line": 84,
-          "message": "src/review-soundness-abstain.mts:84: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(`SELECT ${plan.col} FROM ${plan.table}`, [])",
-          "target": "unanalyzable-sql"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/review-soundness-abstain.mts",
           "line": 9,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "src/review-soundness-abstain.mts:9 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            324,
+            372
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(`SELECT ${selectList} FROM ledgers t`, [])",
-          "target": "unanalyzable"
+          "sourceLine": "return query(`SELECT ${selectList} FROM ledgers t`, [])"
         },
         {
-          "file": "src/review-soundness-abstain.mts",
-          "line": 9,
-          "message": "src/review-soundness-abstain.mts:9: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(`SELECT ${selectList} FROM ledgers t`, [])",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "src/review-soundness-abstain.mts",
-          "line": 96,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])",
-          "target": "unanalyzable"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/review-soundness-abstain.mts",
           "line": 96,
-          "message": "src/review-soundness-abstain.mts:96: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])",
-          "target": "unanalyzable-sql"
+          "message": "src/review-soundness-abstain.mts:96 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            3792,
+            3838
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return query(`SELECT count(*) FROM ${row.table}`, [])"
         },
         {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/template-expansion-abstain.mts",
           "line": 17,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "src/template-expansion-abstain.mts:17 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            569,
+            709
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(",
-          "target": "unanalyzable"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/template-expansion-abstain.mts",
-          "line": 17,
-          "message": "src/template-expansion-abstain.mts:17: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(",
-          "target": "unanalyzable-sql"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/template-expansion-abstain.mts",
           "line": 31,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "src/template-expansion-abstain.mts:31 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1034,
+            1174
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(",
-          "target": "unanalyzable"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/template-expansion-abstain.mts",
-          "line": 31,
-          "message": "src/template-expansion-abstain.mts:31: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(",
-          "target": "unanalyzable-sql"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/template-expansion-abstain.mts",
           "line": 46,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "src/template-expansion-abstain.mts:46 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1555,
+            1695
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(",
-          "target": "unanalyzable"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/template-expansion-abstain.mts",
-          "line": 46,
-          "message": "src/template-expansion-abstain.mts:46: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(",
-          "target": "unanalyzable-sql"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/template-expansion-abstain.mts",
           "line": 60,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "src/template-expansion-abstain.mts:60 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1997,
+            2049
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(`SELECT ${plan.label} FROM ${plan.table}`, [])",
-          "target": "unanalyzable"
+          "sourceLine": "return query(`SELECT ${plan.label} FROM ${plan.table}`, [])"
         },
         {
-          "file": "src/template-expansion-abstain.mts",
-          "line": 60,
-          "message": "src/template-expansion-abstain.mts:60: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(`SELECT ${plan.label} FROM ${plan.table}`, [])",
-          "target": "unanalyzable-sql"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/template-expansion-abstain.mts",
           "line": 76,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "src/template-expansion-abstain.mts:76 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2458,
+            2505
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(`SELECT count(*) FROM ${plan.table}`, [])",
-          "target": "unanalyzable"
+          "sourceLine": "return query(`SELECT count(*) FROM ${plan.table}`, [])"
         },
         {
-          "file": "src/template-expansion-abstain.mts",
-          "line": 76,
-          "message": "src/template-expansion-abstain.mts:76: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(`SELECT count(*) FROM ${plan.table}`, [])",
-          "target": "unanalyzable-sql"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/template-expansion-abstain.mts",
           "line": 84,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "src/template-expansion-abstain.mts:84 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2750,
+            2814
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(`SELECT id FROM ${table} WHERE id = $1 FOR UPDATE`, ['1'])",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/template-expansion-abstain.mts",
-          "line": 84,
-          "message": "src/template-expansion-abstain.mts:84: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "return query(`SELECT id FROM ${table} WHERE id = $1 FOR UPDATE`, ['1'])",
-          "target": "unanalyzable-sql"
+          "sourceLine": "return query(`SELECT id FROM ${table} WHERE id = $1 FOR UPDATE`, ['1'])"
         }
       ],
       "skills": [

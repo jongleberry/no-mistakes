@@ -2,7 +2,7 @@
 //! the request's resolver, and every union branch must prove the same path.
 use super::EmbeddedSqlOptions;
 use oxc_ast::ast::TSType;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 mod callable;
 mod parameters;
@@ -36,7 +36,7 @@ enum Type {
     Union(Vec<Type>),
     Intersection(Vec<Type>),
     Promise(Box<Type>),
-    /// The declared return types of one method, one per overload.
+    /// The declared signatures (arity bounds and return type) of one method, one per overload.
     Method(Vec<Signature>),
     Function(Vec<Type>, Box<Type>),
     Project(Box<Type>, Step),
@@ -56,9 +56,10 @@ pub struct Module {
     names: BTreeMap<String, Type>,
     exports: BTreeMap<String, String>,
     stars: Vec<String>,
-    /// Local declarations that are configured executor types, set only for the
-    /// configured package's own declaration files.
-    executors: std::collections::BTreeSet<String>,
+    /// Local configured executor names: entry exports, owned, and forwarded declarations.
+    executors: BTreeSet<String>,
+    /// Top-level type bindings outside `names` (generics, enums, non-named imports).
+    shadowed_types: BTreeSet<String>,
 }
 
 #[derive(Default, Debug)]
@@ -85,7 +86,6 @@ impl Parameters {
     pub(crate) fn tracks_identity(&self, start: u32) -> bool {
         self.contains(start) || self.derived.constructed.contains(&start)
     }
-
     pub(crate) fn contains(&self, start: u32) -> bool {
         self.annotations.contains_key(&start)
     }

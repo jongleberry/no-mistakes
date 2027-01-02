@@ -17,23 +17,6 @@ pub(super) fn bench_only_set(
         .collect()
 }
 
-pub(super) fn is_non_test_bench_target(
-    target: &Path,
-    owner: &Path,
-    packages: &FxHashMap<PathBuf, Package>,
-    graph: &WorkspaceDepGraph,
-    failed_manifests_empty: bool,
-) -> bool {
-    failed_manifests_empty
-        && packages
-            .get(owner)
-            .is_some_and(|pkg| pkg.is_non_test_bench_root(target, owner))
-        && !graph.packages.get(owner).is_some_and(|meta| {
-            meta.targets.iter().any(|entry| entry.entry == target)
-                || meta.build_script.as_deref() == Some(target)
-        })
-}
-
 // Parsed files are released before deferred fixture edges are materialized.
 // Keep only providers and call sites that can affect dispatch.
 pub(super) struct Attachment {

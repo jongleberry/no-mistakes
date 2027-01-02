@@ -1,0 +1,8 @@
+projects:
+  api:
+    type: server
+    root: api
+    routes: ["**"]
+tests:
+  playwright:
+    configs: [playwright.config.ts]

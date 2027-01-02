@@ -169,11 +169,16 @@ pub fn project<T>(
                             },
                         );
                     value.no_complete_statements = no_complete_statements;
-                    value.parse_failures = failures
+                    let mut combined: Vec<_> = failures
                         .iter()
-                        .filter(|failure| failure.statement_unanalyzable)
+                        .filter(|f| f.statement_unanalyzable)
                         .cloned()
                         .collect();
+                    if !value.parse_failures.is_empty() {
+                        combined.extend(value.parse_failures);
+                        combined.sort_by_key(|f| (f.line, f.column));
+                    }
+                    value.parse_failures = combined;
                     if plan.postgres_lock_inventory {
                         value.project_routine_locks(source.as_ref().unwrap(), prepared.tokens());
                     }

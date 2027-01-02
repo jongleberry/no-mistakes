@@ -7,28 +7,49 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "affectedRules": [
+            "postgres-json-relation-ids"
+          ],
           "file": "src/risk.mts",
           "line": 13,
-          "message": "src/risk.mts:13: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "message": "src/risk.mts:13 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-json-relation-ids",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            371,
+            410
+          ],
           "rule": "postgres-json-relation-ids",
-          "sourceLine": "await dispatch(label(\"postmark\", new Date())) // GAP",
-          "target": "unanalyzable"
+          "sourceLine": "await dispatch(label(\"postmark\", new Date())) // GAP"
         },
         {
+          "affectedRules": [
+            "postgres-json-relation-ids"
+          ],
           "file": "src/risk.mts",
           "line": 8,
-          "message": "src/risk.mts:8: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "message": "src/risk.mts:8 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-json-relation-ids",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            242,
+            270
+          ],
           "rule": "postgres-json-relation-ids",
-          "sourceLine": "await dispatch(label(sealed.seal)) // GAP",
-          "target": "unanalyzable"
+          "sourceLine": "await dispatch(label(sealed.seal)) // GAP"
         },
         {
+          "affectedRules": [
+            "postgres-json-relation-ids"
+          ],
           "file": "src/risk.mts",
           "line": 9,
-          "message": "src/risk.mts:9: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "message": "src/risk.mts:9 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-json-relation-ids",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            286,
+            315
+          ],
           "rule": "postgres-json-relation-ids",
-          "sourceLine": "await dispatch(label(changed.seal)) // GAP",
-          "target": "unanalyzable"
+          "sourceLine": "await dispatch(label(changed.seal)) // GAP"
         }
       ],
       "codebase": [],
@@ -37,28 +58,49 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-explain-write-rollback"
+          ],
           "file": "src/risk.mts",
           "line": 13,
-          "message": "src/risk.mts:13: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately. Suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason` or set options.unanalyzable to advise or ignore.",
+          "message": "src/risk.mts:13 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explain-write-rollback",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            371,
+            410
+          ],
           "rule": "postgres-explain-write-rollback",
-          "sourceLine": "await dispatch(label(\"postmark\", new Date())) // GAP",
-          "target": "unanalyzable"
+          "sourceLine": "await dispatch(label(\"postmark\", new Date())) // GAP"
         },
         {
+          "affectedRules": [
+            "postgres-explain-write-rollback"
+          ],
           "file": "src/risk.mts",
           "line": 8,
-          "message": "src/risk.mts:8: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately. Suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason` or set options.unanalyzable to advise or ignore.",
+          "message": "src/risk.mts:8 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explain-write-rollback",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            242,
+            270
+          ],
           "rule": "postgres-explain-write-rollback",
-          "sourceLine": "await dispatch(label(sealed.seal)) // GAP",
-          "target": "unanalyzable"
+          "sourceLine": "await dispatch(label(sealed.seal)) // GAP"
         },
         {
+          "affectedRules": [
+            "postgres-explain-write-rollback"
+          ],
           "file": "src/risk.mts",
           "line": 9,
-          "message": "src/risk.mts:9: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately. Suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason` or set options.unanalyzable to advise or ignore.",
+          "message": "src/risk.mts:9 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explain-write-rollback",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            286,
+            315
+          ],
           "rule": "postgres-explain-write-rollback",
-          "sourceLine": "await dispatch(label(changed.seal)) // GAP",
-          "target": "unanalyzable"
+          "sourceLine": "await dispatch(label(changed.seal)) // GAP"
         }
       ],
       "skills": [

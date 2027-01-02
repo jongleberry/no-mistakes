@@ -14,12 +14,14 @@ mod language;
 mod next;
 mod render;
 mod router;
+mod storybook;
 mod tanstack;
 mod vite;
 pub use args::DeadExportsArgs;
 pub use language::language_report_with_prepared;
 pub use render::DeadExportsReport;
 use render::DeadResult;
+pub(crate) use storybook::StorybookCollector;
 
 fn compute_with_config(args: &DeadExportsArgs, config: Option<&Path>) -> Result<DeadExportsReport> {
     if let Some(rows) =
@@ -45,13 +47,23 @@ fn compute_with_config(args: &DeadExportsArgs, config: Option<&Path>) -> Result<
         Some(&source),
         &v2_config.generated_sources,
     );
-    let (mut analysis, vitest) = framework::analyze(&target, &v2_config)?;
+    let (mut analysis, vitest, storybook_collector) = framework::analyze(&target, &v2_config)?;
     let angular = angular::inspect(&target);
     angular::apply_malformed(&angular, &mut analysis.diagnostics, &target.root);
     let router = router::select(&target, &analysis);
     let tanstack = tanstack::TanstackContext::analyze(&target, &source);
     let symbols = analysis.symbols(&target)?;
+    let storybook = storybook::StorybookContext::analyze(
+        &target,
+        storybook_collector.as_deref(),
+        &analysis.facts,
+        &symbols,
+        &source,
+    );
     let mut diagnostics = analysis.diagnostics;
+    if let Some(ctx) = &storybook {
+        ctx.apply_gaps(&mut diagnostics, &target.root);
+    }
     // Each entry pairs the display name with the matching export (when one
     // exists), so default and `export *` rows are looked up correctly even when
     // names are passed explicitly.
@@ -131,11 +143,16 @@ fn compute_with_config(args: &DeadExportsArgs, config: Option<&Path>) -> Result<
                     _ => (None, false),
                 },
             };
+            let (reason, storybook_uncertain) = match (reason, *export, &storybook) {
+                (None, Some(export), Some(ctx)) => ctx.evaluate(export),
+                (reason, _, _) => (reason, false),
+            };
             let reason = reason.or_else(|| router.as_ref()?.reason((*export)?));
             let uncertain = importers.is_empty()
                 && (reason == Some("react-router-unknown")
                     || export.is_none()
                     || tanstack_uncertain
+                    || storybook_uncertain
                     || (vitest == framework::Selection::Unknown
                         && export.is_some_and(next::is_default_value)));
             let mut row = DeadResult {

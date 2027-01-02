@@ -92,9 +92,21 @@ fn readable_sql_advisories_keep_raw_verdict_codes_in_node_api() {
         .unwrap(),
     );
     let advisories = report["advisories"].as_array().unwrap();
-    assert_eq!(advisories.len(), 8);
+    assert_eq!(advisories.len(), 2);
+    assert_eq!(advisories[0]["queryCause"], "opaque-sql-tail");
+    assert_eq!(advisories[1]["queryCause"], "invalid-sql");
     for advisory in advisories {
+        assert_eq!(
+            advisory["affectedRules"],
+            json!([
+                "postgres-idempotent-insert",
+                "postgres-no-offset",
+                "postgres-sql-statement-policy"
+            ])
+        );
         let message = advisory["message"].as_str().unwrap();
+        assert!(message.contains("application #1"));
+        assert!(message.contains("application \"audit\" (#2)"));
         for forbidden in [
             "application #0",
             "opaque-sql-tail",
@@ -107,10 +119,9 @@ fn readable_sql_advisories_keep_raw_verdict_codes_in_node_api() {
             );
         }
     }
-    assert!(advisories.iter().any(|row| {
-        row["rule"] == "postgres-no-offset"
-            && row["message"].as_str().unwrap().contains("${\u{2026}}")
-    }));
+    assert!(advisories
+        .iter()
+        .any(|row| { row["message"].as_str().unwrap().contains("${\u{2026}}") }));
     let verdicts = report["sqlVerdicts"].as_array().unwrap();
     assert!(verdicts.iter().any(|row| {
         row["rule"] == "postgres-no-offset"

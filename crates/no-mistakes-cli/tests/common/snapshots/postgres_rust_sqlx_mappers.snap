@@ -12,20 +12,132 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-no-offset",
+            "postgres-require-query-annotation"
+          ],
           "file": "controls.rs",
           "line": 16,
-          "message": "controls.rs:16: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "message": "controls.rs:16 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-no-offset, postgres-require-query-annotation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            463,
+            482
+          ],
           "rule": "postgres-no-offset",
-          "sourceLine": "sqlx::query(branch).fetch_all(pool).await?;",
-          "target": "unanalyzable"
+          "sourceLine": "sqlx::query(branch).fetch_all(pool).await?;"
         },
         {
+          "affectedRules": [
+            "postgres-no-offset",
+            "postgres-require-query-annotation"
+          ],
           "file": "controls.rs",
-          "line": 16,
-          "message": "controls.rs:16: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
-          "rule": "postgres-require-query-annotation",
-          "sourceLine": "sqlx::query(branch).fetch_all(pool).await?;",
-          "target": "annotation"
+          "line": 29,
+          "message": "controls.rs:29 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-no-offset, postgres-require-query-annotation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            794,
+            808
+          ],
+          "rule": "postgres-no-offset",
+          "sourceLine": "sqlx::query(c).fetch_all(pool).await.unwrap();"
+        },
+        {
+          "affectedRules": [
+            "postgres-no-offset",
+            "postgres-require-query-annotation"
+          ],
+          "file": "controls.rs",
+          "line": 34,
+          "message": "controls.rs:34 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-no-offset, postgres-require-query-annotation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            931,
+            945
+          ],
+          "rule": "postgres-no-offset",
+          "sourceLine": "sqlx::query(s).fetch_all(pool).await.unwrap();"
+        },
+        {
+          "affectedRules": [
+            "postgres-no-offset",
+            "postgres-require-query-annotation"
+          ],
+          "file": "controls.rs",
+          "line": 39,
+          "message": "controls.rs:39 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-no-offset, postgres-require-query-annotation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1074,
+            1095
+          ],
+          "rule": "postgres-no-offset",
+          "sourceLine": "sqlx::query(imported).fetch_all(pool).await.unwrap();"
+        },
+        {
+          "affectedRules": [
+            "postgres-no-offset",
+            "postgres-require-query-annotation"
+          ],
+          "file": "controls.rs",
+          "line": 43,
+          "message": "controls.rs:43 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-no-offset, postgres-require-query-annotation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1188,
+            1207
+          ],
+          "rule": "postgres-no-offset",
+          "sourceLine": "sqlx::query(opaque).fetch_all(pool).await.unwrap();"
+        },
+        {
+          "affectedRules": [
+            "postgres-no-offset",
+            "postgres-require-query-annotation"
+          ],
+          "file": "controls.rs",
+          "line": 58,
+          "message": "controls.rs:58 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-no-offset, postgres-require-query-annotation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1543,
+            1561
+          ],
+          "rule": "postgres-no-offset",
+          "sourceLine": "::sqlx::query(sql).fetch_all(pool).await;"
+        },
+        {
+          "affectedRules": [
+            "postgres-no-offset",
+            "postgres-require-query-annotation"
+          ],
+          "file": "controls.rs",
+          "line": 6,
+          "message": "controls.rs:6 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-no-offset, postgres-require-query-annotation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            181,
+            201
+          ],
+          "rule": "postgres-no-offset",
+          "sourceLine": "sqlx::query(mutable).fetch_all(pool).await?;"
+        },
+        {
+          "affectedRules": [
+            "postgres-no-offset",
+            "postgres-require-query-annotation"
+          ],
+          "file": "controls.rs",
+          "line": 9,
+          "message": "controls.rs:9 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-no-offset, postgres-require-query-annotation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            297,
+            316
+          ],
+          "rule": "postgres-no-offset",
+          "sourceLine": "sqlx::query(shadow).fetch_all(pool).await?;"
         },
         {
           "file": "controls.rs",
@@ -37,123 +149,11 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "controls.rs",
-          "line": 29,
-          "message": "controls.rs:29: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "sqlx::query(c).fetch_all(pool).await.unwrap();",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "controls.rs",
-          "line": 29,
-          "message": "controls.rs:29: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
-          "rule": "postgres-require-query-annotation",
-          "sourceLine": "sqlx::query(c).fetch_all(pool).await.unwrap();",
-          "target": "annotation"
-        },
-        {
-          "file": "controls.rs",
-          "line": 34,
-          "message": "controls.rs:34: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "sqlx::query(s).fetch_all(pool).await.unwrap();",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "controls.rs",
-          "line": 34,
-          "message": "controls.rs:34: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
-          "rule": "postgres-require-query-annotation",
-          "sourceLine": "sqlx::query(s).fetch_all(pool).await.unwrap();",
-          "target": "annotation"
-        },
-        {
-          "file": "controls.rs",
-          "line": 39,
-          "message": "controls.rs:39: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "sqlx::query(imported).fetch_all(pool).await.unwrap();",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "controls.rs",
-          "line": 39,
-          "message": "controls.rs:39: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
-          "rule": "postgres-require-query-annotation",
-          "sourceLine": "sqlx::query(imported).fetch_all(pool).await.unwrap();",
-          "target": "annotation"
-        },
-        {
-          "file": "controls.rs",
-          "line": 43,
-          "message": "controls.rs:43: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "sqlx::query(opaque).fetch_all(pool).await.unwrap();",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "controls.rs",
-          "line": 43,
-          "message": "controls.rs:43: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
-          "rule": "postgres-require-query-annotation",
-          "sourceLine": "sqlx::query(opaque).fetch_all(pool).await.unwrap();",
-          "target": "annotation"
-        },
-        {
-          "file": "controls.rs",
           "line": 50,
           "message": "controls.rs:50: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "sqlx::query(sql).fetch_all(pool).await",
           "target": "unanalyzable"
-        },
-        {
-          "file": "controls.rs",
-          "line": 58,
-          "message": "controls.rs:58: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "::sqlx::query(sql).fetch_all(pool).await;",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "controls.rs",
-          "line": 58,
-          "message": "controls.rs:58: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
-          "rule": "postgres-require-query-annotation",
-          "sourceLine": "::sqlx::query(sql).fetch_all(pool).await;",
-          "target": "annotation"
-        },
-        {
-          "file": "controls.rs",
-          "line": 6,
-          "message": "controls.rs:6: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "sqlx::query(mutable).fetch_all(pool).await?;",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "controls.rs",
-          "line": 6,
-          "message": "controls.rs:6: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
-          "rule": "postgres-require-query-annotation",
-          "sourceLine": "sqlx::query(mutable).fetch_all(pool).await?;",
-          "target": "annotation"
-        },
-        {
-          "file": "controls.rs",
-          "line": 9,
-          "message": "controls.rs:9: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "sqlx::query(shadow).fetch_all(pool).await?;",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "controls.rs",
-          "line": 9,
-          "message": "controls.rs:9: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
-          "rule": "postgres-require-query-annotation",
-          "sourceLine": "sqlx::query(shadow).fetch_all(pool).await?;",
-          "target": "annotation"
         },
         {
           "file": "read.rs",

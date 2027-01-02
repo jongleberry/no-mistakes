@@ -1,10 +1,10 @@
 id: no-direct-route-matching
 valid:
   - 'fn edges() { matching_http_routes(); select_route_targets(); }'
-  - 'fn select_route_targets() { matcher::prefer_plain_siblings(); }'
+  - 'fn select_route_targets() { http_evidence::call_method_matches_route(); }'
   - 'fn edges() { log("call_method_matches_route"); }'
 invalid:
-  - 'fn edges() { matcher::prefer_plain_siblings(); }'
+  - 'fn edges() { http_evidence::call_method_matches_route(); }'
   - 'use http_evidence::call_method_matches_route as serves;'
   - 'fn edges() { let f = call_method_matches_route; }'
-  - 'fn edges() { matcher.prefer_plain_siblings(); }'
+  - 'fn edges() { matcher.call_method_matches_route(); }'

@@ -328,7 +328,7 @@ test("catalog SQL sites and verdicts survive rule selection", { skip: !compiled 
       process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes",
     );
   const rule = "postgres-catalog-counts";
-  const selected = (entry) => entry.rule === rule;
+  const selected = (entry) => (entry.affectedRules ?? [entry.rule]).includes(rule);
   let expected;
   for (const [file, selector] of [
     [".no-mistakes.yml", rule],
@@ -383,7 +383,20 @@ test("catalog SQL sites and verdicts survive rule selection", { skip: !compiled 
       verdicts.map((v) => v.status),
       ["abstain"],
     );
-    const actual = { findings, verdicts, advisories: report.advisories.filter(selected) };
+    const advisories = report.advisories.filter(selected);
+    assert.equal(advisories.length, 1);
+    const [advice] = advisories;
+    assert.equal(advice.file, "src/run.ts");
+    assert.equal(advice.line, 12);
+    if (file === ".no-mistakes.yml" && !selector) {
+      // The annotation rule blocks at this same call only in the full selection.
+      assert.deepEqual(advice.affectedRules, [rule]);
+      assert.equal(advice.queryCause, "opaque-sql-tail");
+      assert.deepEqual(advice.querySpan, report.rules.find((row) => row.queryCause)?.querySpan);
+    } else {
+      assert.equal(advice.target, "sql-counts");
+    }
+    const actual = { findings, verdicts };
     expected ??= actual;
     assert.deepEqual(actual, expected, file);
   }

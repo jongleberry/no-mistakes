@@ -38,3 +38,25 @@ pub(in crate::embedded::walk) fn named_fragment(
 fn complete(sql: RecoveredSql) -> Option<SiteArg> {
     (!sentinel::contains(&sql.sql)).then(|| SiteArg::Fragment(FragmentArg(Box::new(sql))))
 }
+
+/// Only an inline chain has no earlier owner. Never read a local receiver
+/// as a fresh fragment: calling append on it also mutates the caller.
+pub(super) fn fresh_chain(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> Option<SiteArg> {
+    let mut base_expr = unwrap_ts_wrappers(expr);
+    while let Expression::CallExpression(call) = base_expr {
+        let (base, arg) = super::super::static_append::append(call)?;
+        let literal = match arg {
+            Expression::StringLiteral(_) => true,
+            Expression::TemplateLiteral(template) => template.expressions.is_empty(),
+            Expression::TaggedTemplateExpression(tag) => visitor.template_strings(tag),
+            _ => false,
+        };
+        if !literal {
+            return None;
+        }
+        base_expr = base;
+    }
+    matches!(base_expr, Expression::TaggedTemplateExpression(tag) if visitor.template_strings(tag))
+        .then_some(())?;
+    complete(super::super::super::resolve::compose::resolve_chain_recovered(expr, visitor)?)
+}

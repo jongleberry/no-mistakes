@@ -27,14 +27,12 @@ pub(in crate::embedded::walk) use builders::is_builder;
 use builders::possible_builder;
 use fragment::fragment;
 pub(in crate::embedded::walk) use fragment::named_fragment;
-use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
 use oxc_ast::ast::{BinaryOperator, CallExpression, Expression};
 
 /// Every argument must be a value the projection can reason about; at most one
-/// may be a caller's builder. The second value is the argument whose text the
-/// walk writes before the call's hole: that builder, or the only SQL literal
-/// passed on its own (see [`ImportedSite::base`]).
+/// may be a caller's builder. The base before the call's hole is that
+/// builder or a single fresh fragment (see [`ImportedSite::base`]).
 ///
 /// [`ImportedSite::base`]: crate::embedded::helpers::ImportedSite::base
 pub(in crate::embedded::walk) fn classify<'a>(
@@ -91,6 +89,10 @@ pub(in crate::embedded::walk) fn classify<'a>(
             Expression::TaggedTemplateExpression(_) => {
                 static_fragment(expression, visitor)?;
                 fragment(visitor, expression).unwrap_or(SiteArg::Builder)
+            }
+            Expression::CallExpression(_) if call.arguments.len() == 1 => {
+                fragment::fresh_chain(visitor, expression)
+                    .or_else(|| value(visitor, expression, true))?
             }
             // Arithmetic and comparisons yield primitives. Keep the fixed same-file helper's bind
             // when another argument needs cross-module settlement.

@@ -121,6 +121,7 @@ fn suggested_test_entries_ignores_file_level_edges_without_file_nodes() {
         depth: 1,
         via: vec![EdgeKind::DynamicImport],
         roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
+        uncertain: false,
     }];
     let suggested = suggested_test_entries(
         &graph,

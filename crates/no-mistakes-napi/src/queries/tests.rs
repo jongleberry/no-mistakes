@@ -151,3 +151,139 @@ fn dead_exports_napi_and_analyze_project_keep_unreadable_remix_and_flat_routes_u
         assert_eq!(batched["reports"][0]["result"], direct, "{file}");
     }
 }
+
+#[test]
+fn storybook_dead_exports_retains_configured_consumers_and_reports_gaps() {
+    let retained =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/retained-exports");
+    let active = retained.join("storybook-active");
+    for (file, name, reason) in [
+        (".storybook/main.ts", "default", Some("storybook-config")),
+        (
+            ".storybook/preview.ts",
+            "default",
+            Some("storybook-preview"),
+        ),
+        ("src/Panel.stories.ts", "Basic", Some("storybook-story")),
+        ("src/Include.stories.ts", "mockData", None),
+    ] {
+        let options = json!({ "file": file, "names": [name], "root": active });
+        let output =
+            dead_exports_json_impl(crate::options::test_json_arg(options.to_string())).unwrap();
+        let report: serde_json::Value = serde_json::from_str(&output).unwrap();
+        assert_eq!(report["results"][0]["reason"].as_str(), reason, "{report}");
+        assert_eq!(report["anyDead"], reason.is_none(), "{report}");
+    }
+    let missing = json!({
+        "file": "src/Panel.stories.ts",
+        "root": retained.join("storybook-missing"),
+    });
+    let output =
+        dead_exports_json_impl(crate::options::test_json_arg(missing.to_string())).unwrap();
+    let report: serde_json::Value = serde_json::from_str(&output).unwrap();
+    assert_eq!(report["partial"], true);
+    assert_eq!(report["anyDead"], false);
+    assert_eq!(
+        report["incompleteFiles"][0]["file"],
+        ".storybook/missing.ts"
+    );
+    assert_eq!(report["incompleteFiles"][0]["reason"], "operational-error");
+
+    for (project, file, name, reason) in [
+        (
+            "storybook-preview-order",
+            ".storybook/preview.js",
+            "parameters",
+            Some("storybook-preview"),
+        ),
+        (
+            "storybook-preview-order",
+            ".storybook/preview.ts",
+            "parameters",
+            None,
+        ),
+        (
+            "storybook-preview-annotations",
+            ".storybook/preview.ts",
+            "beforeAll",
+            Some("storybook-preview"),
+        ),
+        (
+            "storybook-preview-annotations",
+            ".storybook/preview.ts",
+            "play",
+            None,
+        ),
+        (
+            "storybook-glob-segment",
+            "src/Direct.stories.ts",
+            "Basic",
+            Some("storybook-story"),
+        ),
+        (
+            "storybook-glob-segment",
+            "src/nested/Panel.stories.ts",
+            "Basic",
+            None,
+        ),
+        (
+            "storybook-cjs-main",
+            ".storybook/main.cjs",
+            "framework",
+            Some("storybook-config"),
+        ),
+        (
+            "storybook-define-main-cast",
+            "src/Button.tsx",
+            "Button",
+            None,
+        ),
+        (
+            "storybook-computed-keys",
+            "components/Card.stories.ts",
+            "Basic",
+            None,
+        ),
+        (
+            "storybook-computed-keys",
+            "b/New.stories.ts",
+            "Basic",
+            Some("storybook-story"),
+        ),
+        (
+            "storybook-dotted-dir",
+            "packages/ui.v2/Button.stories.ts",
+            "Basic",
+            Some("storybook-story"),
+        ),
+        (
+            "storybook-preview-mtsx",
+            ".storybook/preview.mtsx",
+            "decorators",
+            Some("storybook-preview"),
+        ),
+    ] {
+        let options = json!({
+            "file": file,
+            "names": [name],
+            "root": retained.join(project),
+        });
+        let output =
+            dead_exports_json_impl(crate::options::test_json_arg(options.to_string())).unwrap();
+        let report: serde_json::Value = serde_json::from_str(&output).unwrap();
+        assert_eq!(report["results"][0]["reason"].as_str(), reason, "{report}");
+        assert_eq!(report["anyDead"], reason.is_none(), "{report}");
+    }
+    for (project, file) in [
+        ("storybook-main-assign-call", "b/New.stories.ts"),
+        ("storybook-main-cjs-mutated", "b/New.stories.ts"),
+    ] {
+        let options = json!({ "file": file, "root": retained.join(project) });
+        let output =
+            dead_exports_json_impl(crate::options::test_json_arg(options.to_string())).unwrap();
+        let report: serde_json::Value = serde_json::from_str(&output).unwrap();
+        assert_eq!(report["partial"], true, "{report}");
+        assert_eq!(report["anyDead"], false, "{report}");
+        assert_eq!(report["results"][0]["uncertain"], true, "{report}");
+    }
+}

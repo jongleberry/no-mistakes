@@ -3,7 +3,7 @@ use crate::common::{run, stdout};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
-fn bench_fixture(name: &str) -> PathBuf {
+pub(crate) fn bench_fixture(name: &str) -> PathBuf {
     no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/test-plan/cargo-bench-plan")
@@ -11,7 +11,7 @@ fn bench_fixture(name: &str) -> PathBuf {
     )
 }
 
-fn plan_cargo(root: &Path, args: &[&str]) -> Value {
+pub(crate) fn plan_cargo(root: &Path, args: &[&str]) -> Value {
     let mut full = vec![
         "tests",
         "plan",
@@ -44,7 +44,7 @@ fn impacted(root: &Path, args: &[&str]) -> Value {
     serde_json::from_str(&stdout(&output)).unwrap()
 }
 
-fn has_bench_skipped(report: &Value, file: &str) -> bool {
+pub(crate) fn has_bench_skipped(report: &Value, file: &str) -> bool {
     report["warnings"].as_array().is_some_and(|warnings| {
         warnings
             .iter()
@@ -52,7 +52,7 @@ fn has_bench_skipped(report: &Value, file: &str) -> bool {
     })
 }
 
-fn selected_files(plan: &Value) -> Vec<&str> {
+pub(crate) fn selected_files(plan: &Value) -> Vec<&str> {
     plan["selected_tests"]
         .as_array()
         .unwrap()
@@ -427,84 +427,4 @@ fn bench_reader_cross_package_build_script_keeps_its_tests() {
         "{plan}"
     );
     assert!(!has_bench_skipped(&plan, file), "{plan}");
-}
-
-#[test]
-fn unparsed_test_readers_keep_bench_files_in_scope() {
-    for (fixture, bench, test) in [
-        (
-            "bench-unparsed-target",
-            "targetparse/benches/input.rs",
-            "targetparse/tests/smoke.rs",
-        ),
-        (
-            "bench-unparsed-helper",
-            "helperparse/benches/input.rs",
-            "helperparse/tests/helper_user.rs",
-        ),
-        (
-            "bench-unparsed-inferred-flat",
-            "flattest/benches/input.rs",
-            "flattest/tests/smoke.rs",
-        ),
-        (
-            "bench-unparsed-inferred-nested",
-            "nestedtest/benches/input.rs",
-            "nestedtest/tests/smoke.rs",
-        ),
-        (
-            "bench-unparsed-inferred-binary",
-            "binparse/benches/input.rs",
-            "binparse/tests/smoke.rs",
-        ),
-        (
-            "bench-unparsed-test-mod",
-            "modparse/benches/input.rs",
-            "modparse/tests/smoke.rs",
-        ),
-        (
-            "bench-unparsed-test-include",
-            "includeparse/benches/input.rs",
-            "includeparse/tests/smoke.rs",
-        ),
-        (
-            "bench-unparsed-test-include-nested",
-            "nestedparse/benches/input.rs",
-            "nestedparse/tests/smoke.rs",
-        ),
-        (
-            "bench-unparsed-tested-target-helper",
-            "benchhelper/benches/input.rs",
-            "benchhelper/tests/smoke.rs",
-        ),
-        (
-            "bench-unparsed-tested-target-helper",
-            "examplehelper/benches/input.rs",
-            "examplehelper/tests/smoke.rs",
-        ),
-    ] {
-        let root = bench_fixture(fixture);
-        let plan = plan_cargo(&root, &["--changed-file", bench]);
-        assert!(selected_files(&plan).contains(&test), "{plan}");
-        assert!(!has_bench_skipped(&plan, bench), "{plan}");
-        assert_eq!(plan["fallback_triggered"], true, "{plan}");
-    }
-}
-
-#[test]
-fn uncompiled_unparsed_fixture_keeps_bench_exclusion() {
-    let root = bench_fixture("bench-unparsed-control");
-    let file = "app/benches/input.rs";
-    let plan = plan_cargo(&root, &["--changed-file", file]);
-    assert!(has_bench_skipped(&plan, file), "{plan}");
-    assert!(selected_files(&plan).is_empty(), "{plan}");
-}
-
-#[test]
-fn unparsed_cfg_test_module_under_non_test_bench_keeps_bench_exclusion() {
-    let root = bench_fixture("bench-unparsed-bench-test-mod");
-    let file = "benchparse/benches/input.rs";
-    let plan = plan_cargo(&root, &["--changed-file", file]);
-    assert!(has_bench_skipped(&plan, file), "{plan}");
-    assert!(selected_files(&plan).is_empty(), "{plan}");
 }

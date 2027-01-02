@@ -18,6 +18,7 @@ fn entry(path: &str, depth: usize) -> NodeEntry {
         depth,
         via: vec![],
         roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
+        uncertain: false,
     }
 }
 
@@ -27,6 +28,7 @@ fn entry_with_via(path: &str, depth: usize, via: Vec<EdgeKind>) -> NodeEntry {
         depth,
         via,
         roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
+        uncertain: false,
     }
 }
 
@@ -36,6 +38,7 @@ fn queue_job_entry(queue_file: &str, job: &str, depth: usize) -> NodeEntry {
         depth,
         via: vec![],
         roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
+        uncertain: false,
     }
 }
 
@@ -45,6 +48,7 @@ fn workflow_job_entry(workflow_file: &str, job: &str, depth: usize) -> NodeEntry
         depth,
         via: vec![],
         roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
+        uncertain: false,
     }
 }
 
@@ -54,6 +58,7 @@ fn workflow_step_entry(workflow_file: &str, job: &str, step: usize, depth: usize
         depth,
         via: vec![EdgeKind::WorkflowStep],
         roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
+        uncertain: false,
     }
 }
 
@@ -63,6 +68,7 @@ fn trpc_procedure_entry(router_file: &str, procedure: &str, depth: usize) -> Nod
         depth,
         via: vec![EdgeKind::TrpcCall],
         roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
+        uncertain: false,
     }
 }
 
@@ -72,6 +78,7 @@ fn module_entry(specifier: &str, depth: usize, via: Vec<EdgeKind>) -> NodeEntry 
         depth,
         via,
         roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
+        uncertain: false,
     }
 }
 
@@ -81,6 +88,7 @@ fn symbol_entry(file: &str, symbol: &str, depth: usize, via: Vec<EdgeKind>) -> N
         depth,
         via,
         roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
+        uncertain: false,
     }
 }
 

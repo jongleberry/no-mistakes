@@ -53,6 +53,7 @@ impl<'a> Visit<'a> for RouteRefVisitor<'a, '_> {
                 file: self.file.to_string(),
                 line: byte_offset_to_line(self.source, attribute.span.start as usize),
                 method: Some("GET".to_string()),
+                kind: RouteRefKind::Navigation,
             });
         }
         let value = match &attribute.value {
@@ -65,7 +66,7 @@ impl<'a> Visit<'a> for RouteRefVisitor<'a, '_> {
             walk::walk_jsx_attribute(self, attribute);
             return;
         };
-        self.record_value(value, attribute.span.start, Some("GET".to_string()));
+        self.record_value(value, attribute.span.start, Some("GET".to_string()), RouteRefKind::Navigation);
         self.walk_recorded_value(|this| walk::walk_jsx_attribute(this, attribute));
     }
 
@@ -74,7 +75,7 @@ impl<'a> Visit<'a> for RouteRefVisitor<'a, '_> {
             walk::walk_object_property(self, property);
             return;
         }
-        self.record_value(&property.value, property.span.start, None);
+        self.record_value(&property.value, property.span.start, None, RouteRefKind::Navigation);
         self.walk_recorded_value(|this| walk::walk_object_property(this, property));
     }
 

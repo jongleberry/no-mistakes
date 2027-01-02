@@ -142,38 +142,23 @@ fn collect_route_edges_with_graph_files(
         frontend_root: frontend_abs.as_deref(),
         recall_route_matching: resolution.plan.recall_route_matching,
         interner,
+        route_projection: &resolution.route_projection,
     };
 
     edges.par_extend(scan_files.into_par_iter().flat_map_iter(|path| {
         let mut edges = Vec::new();
-        let mut push_edges_for_refs = |route_refs: Vec<(&str, Option<&str>)>| {
-            for (route_pattern, call_method) in route_refs {
-                if route_pattern_should_skip(
-                    route_pattern,
-                    &backend_prefixes,
-                    &backend_exact,
-                    has_backend_filter,
-                    opts.frontend_root.is_empty(),
-                ) {
+        let mut push_edges_for_refs = |route_refs: Vec<(&str, Option<&str>, crate::codebase::ts_routes::refs::RouteRefKind)>| {
+            for (route_pattern, call_method, kind) in route_refs {
+                if route_pattern_should_skip(route_pattern, &backend_prefixes, &backend_exact, has_backend_filter, opts.frontend_root.is_empty()) {
                     continue;
                 }
                 resolution.route_projection.client(&path, EdgeKind::RouteRef);
-                push_matching_typed_route_edges(
-                    &mut edges,
-                    &path,
-                    route_pattern,
-                    call_method,
-                    &match_target,
-                );
+                push_matching_typed_route_edges(&mut edges, &path, route_pattern, call_method, kind, &match_target);
             }
         };
         if let Some(file_facts) = facts.and_then(|facts| facts.get_ts_facts(&path)) {
             push_edges_for_refs(
-                file_facts
-                    .route_refs
-                    .iter()
-                    .map(|route_ref| (route_ref.pattern.as_str(), route_ref.method.as_deref()))
-                    .collect(),
+                file_facts.route_refs.iter().map(|r| (r.pattern.as_str(), r.method.as_deref(), r.kind)).collect(),
             );
             let helper_patterns = route_helper_ref_patterns_with_methods(
                 &path,
@@ -183,10 +168,7 @@ fn collect_route_edges_with_graph_files(
                 graph_files,
             );
             push_edges_for_refs(
-                helper_patterns
-                    .iter()
-                    .map(|(pattern, method)| (pattern.as_str(), method.as_deref()))
-                    .collect(),
+                helper_patterns.iter().map(|(pattern, method, kind)| (pattern.as_str(), method.as_deref(), *kind)).collect(),
             );
         }
         edges

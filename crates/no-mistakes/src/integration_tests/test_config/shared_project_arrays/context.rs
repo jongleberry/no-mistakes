@@ -133,7 +133,7 @@ impl<'a> Context<'a, '_> {
     }
 }
 
-pub(in crate::integration_tests::test_config) fn written_binding_names(
+pub(crate) fn written_binding_names(
     program: &oxc_ast::ast::Program<'_>,
     bindings: &ExprMap<'_>,
 ) -> BTreeSet<String> {

@@ -5,7 +5,7 @@ use crate::react_traits::analyze::components::react_callee_name;
 use oxc_ast::ast::{
     ArrayPatternElement, BindingPattern, CallExpression, Expression, VariableDeclarator,
 };
-use oxc_span::GetSpan;
+use oxc_span::{GetSpan, Span};
 
 impl<'a> Timing<'a> {
     pub(super) fn state_binding(&mut self, decl: &'a VariableDeclarator<'a>) {
@@ -46,6 +46,45 @@ impl<'a> Timing<'a> {
             return call.arguments.first()?.as_expression();
         }
         None
+    }
+
+    // A method named then is also legal on a synchronous API. Only defer
+    // the continuation when its receiver is a known promise producer.
+    pub(super) fn promise(&self, receiver: &Expression<'_>, owner: Span) -> bool {
+        let mut expr = receiver;
+        for _ in 0..=self.bindings.len() + self.calls.len() + 32 {
+            match expr.get_inner_expression() {
+                Expression::NewExpression(new) => return new.callee.is_specific_id("Promise"),
+                Expression::CallExpression(call) => {
+                    if call.callee.is_specific_id("fetch") {
+                        return true;
+                    }
+                    let Expression::StaticMemberExpression(m) = &call.callee else {
+                        return false;
+                    };
+                    if m.object.is_specific_id("Promise") {
+                        return true;
+                    }
+                    if !matches!(m.property.name.as_str(), "then" | "catch" | "finally") {
+                        return false;
+                    }
+                    expr = &m.object;
+                }
+                Expression::Identifier(id) => {
+                    let Some(init) = self
+                        .bindings
+                        .get(&(Some(owner), id.name.as_str()))
+                        .and_then(|value| self.initializers.get(value))
+                        .map(|&(_, init)| init)
+                    else {
+                        return false;
+                    };
+                    expr = init;
+                }
+                _ => return false,
+            }
+        }
+        false
     }
 }
 

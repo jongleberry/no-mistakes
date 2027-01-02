@@ -9,10 +9,8 @@ pub(in crate::integration_tests) use bindings::{
     binding_pattern_names, declared_body_binding_names, reassigned_program_names,
 };
 
-pub(in crate::integration_tests) use super::shared_literals::{
-    optional_string, property_key_name, required_string,
-};
-pub(in crate::integration_tests) use objects::{
+pub(crate) use super::shared_literals::{optional_string, property_key_name, required_string};
+pub(crate) use objects::{
     default_export_object, expression_config_object, plain_config_object, property_expression_deep,
     property_lookup_deep, property_lookup_literal_deep, PropertyLookup,
 };
@@ -85,7 +83,7 @@ pub(in crate::integration_tests) fn is_array_expression_reference(
         })
 }
 
-pub(in crate::integration_tests) fn expression_value<'a>(
+pub(crate) fn expression_value<'a>(
     expression: &'a Expression<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
 ) -> &'a Expression<'a> {

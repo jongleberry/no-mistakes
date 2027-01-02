@@ -87,6 +87,7 @@ impl SetupTraversal {
         let removed = graph.superseded_alias_resource_edges(
             &materialized.setup_targets,
             &materialized.emitted_aliases,
+            &materialized.known_files,
         );
         if !removed.is_empty() {
             overlay.remove_base_edges(&graph.edges, removed);
@@ -136,6 +137,26 @@ impl<'a> EdgeRoleView<'a> {
             }
         }
         base
+    }
+
+    pub(crate) fn is_uncertain(self, node: &NodeId, neighbor: &NodeId, kind: EdgeKind) -> bool {
+        if !matches!(kind, EdgeKind::RouteRef | EdgeKind::HttpCall) {
+            return false;
+        }
+        let pair = if self.reverse {
+            (neighbor, node)
+        } else {
+            (node, neighbor)
+        };
+        let (NodeId::File(from), NodeId::File(to)) = pair else {
+            return false;
+        };
+        self.graph
+            .route_gaps
+            .uncertain_edges
+            .get(&(from.clone(), to.clone(), kind))
+            .copied()
+            .unwrap_or(false)
     }
 
     /// Symbol walks collapse re-exports to depth one. Capture the actual

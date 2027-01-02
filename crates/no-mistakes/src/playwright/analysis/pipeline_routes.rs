@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod cache;
-pub(crate) use cache::mapped_index;
+pub(crate) use cache::{mapped_index, mapped_index_with_kit};
 
 /// Resolve browser paths without adding coverage requirements for aliases.
 fn prepare_index(
@@ -17,7 +17,26 @@ fn prepare_index(
     facts: Option<&dyn TsFactLookup>,
     routes: &[routes::Route],
     snapshot: &VisiblePathSnapshot,
+    kit_app: Option<&crate::playwright::sveltekit::DetectedSvelteKitApp>,
 ) -> super::context::RouteIndex {
+    if let Some(kit) = kit_app {
+        let mut index = route_index(root, routes);
+        if let Some(cfg_path) = &kit.config_path {
+            index.next_config = Some(cfg_path.clone());
+            let rel = crate::codebase::ts_source::relative_slash_path(root, cfg_path);
+            index.config_warning = kit.config.warning_summary(&rel);
+        }
+        match kit.config.effective_base_path() {
+            no_mistakes_playwright::sveltekit::ConfigValue::Known(base) => {
+                index.aliases.mount = base;
+            }
+            no_mistakes_playwright::sveltekit::ConfigValue::Unreadable(_) => {
+                index.sveltekit_base_unreadable = true;
+            }
+            no_mistakes_playwright::sveltekit::ConfigValue::Absent => {}
+        }
+        return index;
+    }
     let mut index = super::mount::route_index(root, settings, facts, snapshot, routes);
     if let Some((package, entries)) = app_mappings(root, settings, facts, snapshot) {
         let classifier = snapshot.classifier_for(root);
@@ -99,8 +118,41 @@ pub(crate) fn shared_playwright_routes(
 ) -> Arc<Vec<routes::Route>> {
     let route_root =
         no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
+    let kit_app = crate::playwright::sveltekit::detect_app_for_frontend_root(
+        root,
+        &route_root,
+        snapshot,
+        facts,
+    );
+    shared_playwright_routes_with_kit(root, settings, facts, snapshot, kit_app.as_ref())
+}
+
+pub(crate) fn shared_playwright_routes_with_kit(
+    root: &Path,
+    settings: &Settings,
+    facts: Option<&dyn TsFactLookup>,
+    snapshot: &VisiblePathSnapshot,
+    kit_app: Option<&crate::playwright::sveltekit::DetectedSvelteKitApp>,
+) -> Arc<Vec<routes::Route>> {
+    let route_root =
+        no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
     let compute_routes = || {
-        let mut routes = routes::collect_routes_from_snapshot(&route_root, snapshot);
+        let mut routes = if let Some(kit) = kit_app {
+            let paths = snapshot.paths_for(&kit.routes_dir);
+            let classifier = snapshot.classifier_for(&kit.routes_dir);
+            no_mistakes_playwright::sveltekit::collect_routes(
+                &kit.routes_dir,
+                &kit.config,
+                &paths,
+                |file| {
+                    classifier
+                        .classification_for(file)
+                        .is_some_and(crate::codebase::ts_source::FileClassification::target_is_file)
+                },
+            )
+        } else {
+            routes::collect_routes_from_snapshot(&route_root, snapshot)
+        };
         let virtual_routes = crate::routes::rewrites::expand_rewrites(&settings.rewrites, &routes);
         routes.extend(virtual_routes);
         routes
@@ -111,14 +163,30 @@ pub(crate) fn shared_playwright_routes(
     }
 }
 
-/// Whether a visible path can be a page. It runs before there are facts to
-/// share a route list through, and stops at the first page.
+/// Whether a visible path can be a route (Next.js page or SvelteKit route).
+/// Runs before there are facts to share a route list through, stops at the
+/// first Next.js page, and counts unreadable SvelteKit routes as possible.
 pub(crate) fn may_have_routes(
     root: &Path,
     settings: &Settings,
     snapshot: &VisiblePathSnapshot,
 ) -> bool {
     let app = no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
+    if let Some(kit) =
+        crate::playwright::sveltekit::detect_app_for_frontend_root(root, &app, snapshot, None)
+    {
+        if kit.routes_unreadable {
+            return true;
+        }
+        let paths = snapshot.paths_for(&kit.routes_dir);
+        return !no_mistakes_playwright::sveltekit::collect_routes(
+            &kit.routes_dir,
+            &kit.config,
+            &paths,
+            |_| true,
+        )
+        .is_empty();
+    }
     let has_page = |paths: &[PathBuf]| {
         !no_mistakes_playwright::routes::collect_routes(&app, paths, |_| true).is_empty()
     };

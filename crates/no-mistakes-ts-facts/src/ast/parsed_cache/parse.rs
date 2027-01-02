@@ -105,17 +105,11 @@ fn source_type(path: &Path, mode: ParseMode) -> anyhow::Result<SourceType> {
         } else {
             SourceType::ts()
         }),
-        ParseMode::LegacySymbols => {
-            let is_tsx = matches!(
-                path.extension().and_then(|extension| extension.to_str()),
-                Some("tsx" | "jsx")
-            );
-            Ok(if is_tsx {
-                SourceType::tsx()
-            } else {
-                SourceType::ts()
-            })
-        }
+        ParseMode::LegacySymbols => Ok(if crate::extract::is_tsx_file(path) {
+            SourceType::tsx()
+        } else {
+            SourceType::ts()
+        }),
     }
 }
 

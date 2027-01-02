@@ -141,8 +141,9 @@ impl<'a> Collector<'_, '_, 'a> {
             return;
         }
         if !reported_opening {
-            let reason =
-                UnanalyzableReason::ChildSpread(spread.span.source_text(self.source).to_owned());
+            let reason = UnanalyzableReason::ChildSpread(
+                no_mistakes_rule_kernel::text::source_excerpt(spread.span.source_text(self.source)),
+            );
             let item = if interactive_opening {
                 Item::UnanalyzableUnlessInteractive(reason)
             } else {

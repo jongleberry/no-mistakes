@@ -1,7 +1,7 @@
 use crate::ast;
 use oxc_ast::ast::{Expression, PropertyKey};
 
-pub(in crate::integration_tests) fn property_key_name(key: &PropertyKey<'_>) -> Option<String> {
+pub(crate) fn property_key_name(key: &PropertyKey<'_>) -> Option<String> {
     match key {
         PropertyKey::StaticIdentifier(identifier) => Some(identifier.name.to_string()),
         PropertyKey::StaticStringLiteral(literal) | PropertyKey::StringLiteral(literal) => {
@@ -11,10 +11,7 @@ pub(in crate::integration_tests) fn property_key_name(key: &PropertyKey<'_>) -> 
     }
 }
 
-pub(in crate::integration_tests) fn optional_string(
-    expression: &Expression<'_>,
-    source: &str,
-) -> Option<String> {
+pub(crate) fn optional_string(expression: &Expression<'_>, source: &str) -> Option<String> {
     match expression {
         Expression::StringLiteral(literal) => Some(crate::ast::js_literal(literal).into_owned()),
         Expression::TemplateLiteral(template) if template.expressions.is_empty() => {
@@ -27,7 +24,7 @@ pub(in crate::integration_tests) fn optional_string(
     }
 }
 
-pub(in crate::integration_tests) fn required_string(
+pub(crate) fn required_string(
     expression: &Expression<'_>,
     source: &str,
     name: &str,

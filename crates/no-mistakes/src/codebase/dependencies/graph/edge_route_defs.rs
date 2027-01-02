@@ -174,6 +174,7 @@ fn collect_backend_typed_routes_from_graph_inputs(
                             route.method.clone()
                         },
                         implicit_head: route.implicit_head,
+                        is_page: false,
                     })
                     .collect::<Vec<_>>()
             })

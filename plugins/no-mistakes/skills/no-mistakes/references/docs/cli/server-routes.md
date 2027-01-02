@@ -52,7 +52,10 @@ bound from `test`, a hook, `test.extend`, or an explicit `@playwright/test`
 type annotation. Relative `test` imports (including custom fixture names and
 re-exported aliases) are followed through the import graph and accepted only
 when they come from `@playwright/test`, directly or through `test.extend`.
-Unrelated helpers are ignored.
+Custom fixtures typed as `Page`, `BrowserContext`, `APIRequestContext`, or
+`Playwright` in `test.extend<T>(...)` (including renamed destructuring) are
+verified locally and across re-exports. Unrelated helpers and locally
+shadowed `fetch` are ignored.
 
 For TanStack Start contracts, query reads in method shorthand and in
 `GET: { middleware, handler }` count toward the handler's contract. An unreadable
@@ -174,13 +177,19 @@ When tracing a test plan, compare the request against the fixed parts of
 cannot match. Check for a computed tail, an encoded dot or a separate
 catch-all registration if a test is still selected.
 
-For `dependents` and test plans, check for a plain sibling. Given both
-`/posts/:id` and `/posts/:id.csv`, a request for `/posts/${value}` favors the
-plain route only if it serves the known method. Pages serve GET and HEAD.
-An unknown request method keeps both candidates. Check for an explicit HEAD
-among the remaining targets before relying on GET as a fallback.
-Write `/posts/${value}.csv` explicitly if the caller intends the CSV
-handler, since a suffix supplied entirely at runtime can be missed.
+For `dependents`, `server related`, `server edges`, and test plans, computed
+requests (`fetch`, `page.request`, configured HTTP clients) such as
+`/posts/${value}` keep every possible matching route regardless of sibling
+routes or registration order. For navigations (`href`, `to`,
+`router.push`/`replace`/`prefetch`, and redirects), when a configured page
+matches with certainty, only the page is linked—not a suffixed server route
+that matches only if an unknown value contains the suffix; navigations with the
+suffix written out or with no certain matching page still link the suffixed
+route. Check `uncertain: true` in JSON output for TypeScript client matches
+whose dynamic interpolation or unknown caller HTTP method cannot prove a
+route's fixed affix, converter, or verb (wildcard/unknown route methods and
+non-TypeScript clients such as Python, Ruby, Elixir, Go, Rust, PHP, Java,
+Kotlin, C#, Dart, and Swift are not marked uncertain).
 
 For Fastify, follow the `@fastify/autoload` registration to check a plugin's
 public path. With `dir: path.join(import.meta.dirname, 'routes')`, a GET on

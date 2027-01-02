@@ -16,7 +16,7 @@ pub fn classify(origin: Option<&PathOrigin>, fixture_dirs: &[&str]) -> Verdict {
 pub fn classify_path(origin: Option<&PathOrigin>, fixture_dirs: &[&str], glob: bool) -> Verdict {
     let Some(origin) = origin else {
         return Verdict::Unresolved(
-            "the path argument was not recorded (spread argument or unparsed module)",
+            "the analysis could not trace a directory root from the call arguments",
         );
     };
     if origin.require_scalar && origin.value_kind != PathValueKind::Scalar {

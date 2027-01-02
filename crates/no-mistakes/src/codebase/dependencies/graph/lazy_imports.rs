@@ -165,7 +165,7 @@ fn lazy_import_walk(
         .filter_map(|(node, visit)| {
             Some((
                 visit.result_order?,
-                NodeEntry { node, depth: visit.depth, via: visit.via, roles: visit.roles },
+                NodeEntry { node, depth: visit.depth, via: visit.via, roles: visit.roles, uncertain: false },
             ))
         })
         .collect();

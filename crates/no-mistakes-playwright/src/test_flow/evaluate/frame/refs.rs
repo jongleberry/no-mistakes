@@ -110,11 +110,15 @@ impl<'a> Frame<'a> {
                 .unwrap_or(Runtime::Callback(CallbackKind::ImmediateOp)));
         }
         let result = self.value(value, Some(line), modules, effects)?;
-        if let (BindingTarget::Object(_), Value::Container(container)) = (target, value) {
-            if let Some(properties) = &container.record {
-                return helpers::eval_record(properties, result, &mut |field| {
-                    self.value(field, Some(line), modules, effects)
-                });
+        if let (BindingTarget::Object(_) | BindingTarget::Name(_), Value::Container(container)) =
+            (target, value)
+        {
+            if !tracked_container_fixture(&result) {
+                if let Some(properties) = &container.record {
+                    return helpers::eval_record(properties, result, &mut |field| {
+                        self.value(field, Some(line), modules, effects)
+                    });
+                }
             }
         }
         Ok(result)

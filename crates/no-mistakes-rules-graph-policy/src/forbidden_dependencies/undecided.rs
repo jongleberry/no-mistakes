@@ -117,6 +117,7 @@ pub(super) fn findings<F: Fn(&Path) -> Rc<[NodeEntry]>>(
             depth: 1,
             via: vec![EdgeKind::RustUse],
             roles: ImportRoles::EMPTY,
+            uncertain: false,
         };
         let behind = (walk.deps)(&gap.target);
         for entry in std::iter::once(&target).chain(behind.iter()) {

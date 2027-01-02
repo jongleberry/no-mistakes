@@ -87,7 +87,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutations.test.ts",
           "line": 67,
-          "message": "tests/mutations.test.ts:67: proved a violation, but remaining SQL is unresolved: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore",
+          "message": "tests/mutations.test.ts:67: proved a violation, but remaining SQL is unresolved: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; unproven SQL at `query(mixedPoisonedStatement)` (bytes 2170..2199)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "return query(mixedPoisonedStatement);",
           "target": "test-state-mutation"

@@ -95,6 +95,7 @@ pub fn collect_changed_files(args: &PlanArgs, root: &Path) -> Result<ChangedFile
 
     if let Some(ref base) = args.base {
         let head = args.head.as_deref().unwrap_or("HEAD");
+        no_mistakes_rule_kernel::git_partial_clone::warn_if_partial_clone(root)?;
         if has_explicit_diff_source(args) {
             match get_git_changed_files(root, base, args.head.as_deref()) {
                 Ok(git_files) => {

@@ -98,27 +98,26 @@ fn mark_shadowed_fetch_import(
     import: &oxc_ast::ast::ImportDeclaration<'_>,
     bindings: &mut RouterBindings<'_>,
 ) {
-    let Some(specifiers) = &import.specifiers else {
+    if import.import_kind != oxc_ast::ast::ImportOrExportKind::Value
+        || is_real_fetch_package(no_mistakes_ts_facts::ast::js_literal(&import.source).as_ref())
+    {
         return;
-    };
-    for specifier in specifiers {
-        match specifier {
-            ImportDeclarationSpecifier::ImportSpecifier(specifier)
-                if specifier.local.name.as_str() == "fetch" =>
-            {
-                bindings.fetch_shadowed = true;
+    }
+    for specifier in import.specifiers.iter().flatten() {
+        let shadows = match specifier {
+            ImportDeclarationSpecifier::ImportSpecifier(s) => {
+                s.import_kind == oxc_ast::ast::ImportOrExportKind::Value
+                    && s.local.name.as_str() == "fetch"
             }
-            ImportDeclarationSpecifier::ImportDefaultSpecifier(specifier)
-                if specifier.local.name.as_str() == "fetch" =>
-            {
-                bindings.fetch_shadowed = true;
+            ImportDeclarationSpecifier::ImportDefaultSpecifier(s) => {
+                s.local.name.as_str() == "fetch"
             }
-            ImportDeclarationSpecifier::ImportNamespaceSpecifier(specifier)
-                if specifier.local.name.as_str() == "fetch" =>
-            {
-                bindings.fetch_shadowed = true;
+            ImportDeclarationSpecifier::ImportNamespaceSpecifier(s) => {
+                s.local.name.as_str() == "fetch"
             }
-            _ => {}
+        };
+        if shadows {
+            bindings.fetch_shadowed = true;
         }
     }
 }

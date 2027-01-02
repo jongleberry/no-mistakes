@@ -1,0 +1,3 @@
+[workspace]
+members = ["exprparse"]
+resolver = "2"

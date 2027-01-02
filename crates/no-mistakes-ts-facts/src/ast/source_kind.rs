@@ -9,6 +9,14 @@ use std::path::Path;
 /// `.mjs` and `.cjs` files, and it only adds to JavaScript: a `<` where an
 /// expression starts has no other meaning there. OXC allows it only in `.jsx`.
 pub fn source_type(path: &Path) -> Result<SourceType, UnknownExtension> {
+    if let Some(ext) = path.extension().and_then(|ext| ext.to_str()) {
+        if ext.eq_ignore_ascii_case("mtsx") {
+            return Ok(SourceType::mjs().with_typescript(true).with_jsx(true));
+        }
+        if ext.eq_ignore_ascii_case("ctsx") {
+            return Ok(SourceType::cjs().with_typescript(true).with_jsx(true));
+        }
+    }
     let kind = SourceType::from_path(path)?;
     Ok(kind.with_jsx(kind.is_jsx() || kind.is_javascript()))
 }

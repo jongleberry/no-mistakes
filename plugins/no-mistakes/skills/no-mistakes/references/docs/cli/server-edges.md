@@ -21,6 +21,13 @@ Configured HTTP helpers add `client-call` edges. Read each edge's `calls`
 array for the source `line`, HTTP `method` and resolved `path` of every
 request, including requests grouped under the same route. An unresolved URL
 produces a warning. The analyzer cannot link that request to a route.
+Edges from TypeScript client paths whose HTTP method or dynamic path affix
+cannot be proven carry `uncertain: true` (non-TypeScript clients such as
+Python, Ruby, Elixir, Go, Rust, PHP, Java, Kotlin, C#, Dart, and Swift are not
+marked uncertain). Navigations (`href`, `to`,
+`router.push`/`replace`/`prefetch`, and redirects) do not link to suffixed
+server routes when a configured page matches with certainty; requests keep
+every possible matching route.
 
 Filters select client-call source files, not helper modules: an included client
 can still resolve a static local or imported helper omitted by the filter.

@@ -100,10 +100,12 @@ the same semantic cost as uncached results. Cycles or exhausted limits remain
 uncertain; they are never assumed safe.
 
 This subset does not infer mutable, exported, or opaque captured globals.
-It does not model generators, arbitrary switches, or callback bodies,
+It does not model generators, arbitrary switches, callback bodies,
 mutation of caller-owned builders, rest/spread arguments, computed object
-definitions, unknown await behavior, or unresolved/ambiguous exports. Imported
-helpers must already have facts in the selected low-effort scope; analysis does
+definitions, unknown await behavior, or unresolved/ambiguous exports.
+A helper whose entire body unconditionally appends one parameterized SQL tag
+comes from imported-helper extraction,
+not this low-effort subset. Imported helpers must already have facts in the selected low-effort scope; analysis does
 not broaden the file selection or parse excluded files as a fallback.
 For test-state checks, helper models are available only in configured
 `testGlobs` and `helperRoots`, intersected with the application's

@@ -1,10 +1,10 @@
 use super::collect::collect_aliases;
-use super::scope::Scope;
+use super::scope::{Resolved, Scope};
 use super::MAX_DEPTH;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::types::ModuleNameMapping;
 use oxc_ast::ast::{Argument, AssignmentTarget, Expression, ObjectExpression, ObjectPropertyKind};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 pub(super) fn visit_returned_config<'a>(
@@ -17,12 +17,16 @@ pub(super) fn visit_returned_config<'a>(
     if depth >= MAX_DEPTH {
         return;
     }
-    match scope.resolve_expr(expr) {
-        Expression::ObjectExpression(config) => visit_resolve_object(config, scope, visited, out),
-        Expression::CallExpression(call) if is_merge_config(&call.callee, scope) => {
+    match scope.resolve_expr_in_scope(expr) {
+        Resolved::Expr(Expression::ObjectExpression(config), resolved_scope) => {
+            visit_resolve_object(config, &resolved_scope, visited, out);
+        }
+        Resolved::Expr(Expression::CallExpression(call), resolved_scope)
+            if is_merge_config(&call.callee, &resolved_scope) =>
+        {
             for arg in call.arguments.iter().rev() {
                 if let Some(arg_expr) = arg.as_expression() {
-                    visit_returned_config(arg_expr, scope, depth + 1, visited, out);
+                    visit_returned_config(arg_expr, &resolved_scope, depth + 1, visited, out);
                 }
             }
         }
@@ -40,7 +44,7 @@ pub(super) fn visit_config_statement<'a>(
         Expression::AssignmentExpression(assign) => {
             if let AssignmentTarget::StaticMemberExpression(member) = &assign.left {
                 if member.property.name == "alias" && is_resolve_member(&member.object, scope, 0) {
-                    collect_aliases(&assign.right, scope, 0, &BTreeMap::new(), visited, out);
+                    collect_aliases(&assign.right, scope, 0, visited, out);
                 }
             }
         }
@@ -74,7 +78,7 @@ fn visit_alias_push<'a>(
             _ => arg.as_expression(),
         };
         if let Some(expr) = expr {
-            collect_aliases(expr, scope, 0, &BTreeMap::new(), visited, out);
+            collect_aliases(expr, scope, 0, visited, out);
         }
     }
 }
@@ -85,11 +89,13 @@ fn visit_resolve_object<'a>(
     visited: &mut BTreeSet<(PathBuf, String)>,
     out: &mut Vec<ModuleNameMapping>,
 ) {
-    let Some(Expression::ObjectExpression(resolve)) = scope.property(config, "resolve") else {
+    let Some((Expression::ObjectExpression(resolve), resolve_scope)) =
+        scope.property(config, "resolve")
+    else {
         return;
     };
-    if let Some(alias) = scope.property(resolve, "alias") {
-        collect_aliases(alias, scope, 0, &BTreeMap::new(), visited, out);
+    if let Some((alias, alias_scope)) = resolve_scope.property(resolve, "alias") {
+        collect_aliases(alias, &alias_scope, 0, visited, out);
     }
 }
 
@@ -127,9 +133,12 @@ fn is_resolve_member(expr: &Expression<'_>, scope: &Scope<'_, '_, '_>, depth: us
         Expression::StaticMemberExpression(owner) if owner.property.name == "resolve" => {
             is_config_expr(&owner.object, scope, depth + 1)
         }
-        Expression::Identifier(id) => scope
-            .resolve_ident(id.name.as_str())
-            .is_some_and(|init| is_resolve_member(init, scope, depth + 1)),
+        Expression::Identifier(id) => match scope.lookup_ident(id.name.as_str()) {
+            Some(Resolved::Expr(init, init_scope)) => {
+                is_resolve_member(init, &init_scope, depth + 1)
+            }
+            _ => false,
+        },
         _ => false,
     }
 }
@@ -140,12 +149,15 @@ fn is_config_expr(expr: &Expression<'_>, scope: &Scope<'_, '_, '_>, depth: usize
     }
     match unwrap_ts_wrappers(expr) {
         Expression::Identifier(id) => {
-            if scope.config_param == Some(id.name.as_str()) {
+            if scope.is_config_param(id.name.as_str()) {
                 return true;
             }
-            scope
-                .resolve_ident(id.name.as_str())
-                .is_some_and(|init| is_config_expr(init, scope, depth + 1))
+            match scope.lookup_ident(id.name.as_str()) {
+                Some(Resolved::Expr(init, init_scope)) => {
+                    is_config_expr(init, &init_scope, depth + 1)
+                }
+                _ => false,
+            }
         }
         Expression::ObjectExpression(object) => object.properties.iter().any(|prop| {
             matches!(prop, ObjectPropertyKind::SpreadProperty(spread)

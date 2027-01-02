@@ -1,5 +1,5 @@
 use super::UNSUPPORTED;
-use crate::test_flow::{syntax::Syntax, Param, Value};
+use crate::test_flow::{syntax::Syntax, Param, ParamDefault, Value};
 use oxc_ast::ast::{BindingPattern, Expression, FormalParameters};
 use oxc_semantic::SymbolId;
 use std::sync::Arc;
@@ -29,8 +29,16 @@ pub(super) fn params(
         .iter()
         .map(|param| {
             if let BindingPattern::ObjectPattern(pattern) = &param.pattern {
-                if pattern.rest.is_some() || param.initializer.is_some() {
+                if pattern.rest.is_some() {
                     return Err(DESTRUCTURED);
+                }
+                if let Some(init) = param.initializer.as_deref() {
+                    if !matches!(
+                        init.get_inner_expression(),
+                        Expression::ObjectExpression(object) if object.properties.is_empty()
+                    ) {
+                        return Err(DESTRUCTURED);
+                    }
                 }
                 return pattern
                     .properties
@@ -55,7 +63,7 @@ fn binding(
     syntax: &Syntax<'_, '_>,
     pattern: &BindingPattern<'_>,
     initializer: Option<&Expression<'_>>,
-) -> Result<(SymbolId, Option<Value>), &'static str> {
+) -> Result<(SymbolId, ParamDefault), &'static str> {
     let (pattern, initializer) = match pattern {
         BindingPattern::AssignmentPattern(assignment) => {
             (&assignment.left, Some(&assignment.right))
@@ -69,11 +77,19 @@ fn binding(
     if syntax.semantic.scoping().symbol_is_mutated(symbol) {
         return Err("the helper reassigns a parameter");
     }
-    let default = initializer
-        .map(|expression| match syntax.value(expression) {
-            Ok(value @ (Value::Text(_) | Value::Boolean(_) | Value::Number(_))) => Ok(value),
-            _ => Err("the helper has a parameter default the check cannot follow"),
-        })
-        .transpose()?;
+    let default = match initializer {
+        None => ParamDefault::None,
+        Some(expression) => match expression.get_inner_expression() {
+            Expression::ObjectExpression(object) if object.properties.is_empty() => {
+                ParamDefault::EmptyObject
+            }
+            _ => match syntax.value(expression) {
+                Ok(value @ (Value::Text(_) | Value::Boolean(_) | Value::Number(_))) => {
+                    ParamDefault::Literal(value)
+                }
+                _ => ParamDefault::Opaque,
+            },
+        },
+    };
     Ok((symbol, default))
 }

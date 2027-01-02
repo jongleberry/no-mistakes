@@ -11,8 +11,9 @@ mod missing;
 pub(super) use files::ModuleFiles;
 
 pub(super) type ParsedFile<'a> = (&'a PathBuf, &'a Path, Option<Parsed>);
-/// Scope, included file, and whether only a test build includes it.
-type IncludeEntry<'a> = (Vec<String>, &'a Path, bool);
+/// Scope, included file, whether only a test build includes it, and whether it
+/// is an expression fragment rather than module items.
+type IncludeEntry<'a> = (Vec<String>, &'a Path, bool, bool);
 /// Scope, module name, a file it may stand for, and whether only a test build
 /// takes that file. One name has several when `cfg` picks between them.
 type ChildEntry<'a> = (Vec<String>, &'a str, &'a Path, bool, &'a [String]);

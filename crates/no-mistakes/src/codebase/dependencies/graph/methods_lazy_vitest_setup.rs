@@ -41,7 +41,7 @@ impl DepGraph {
         }
         let candidates = setup_owner_candidates(&self.vitest_setup_projects, &overrides);
         if candidates.is_empty() {
-            return SetupMaterialization { edges, setup_targets, emitted_aliases };
+            return SetupMaterialization { edges, setup_targets, emitted_aliases, known_files };
         }
         tests.extend(self.vitest_setup_projects.iter().flat_map(|project| project.tests.iter().cloned()));
         let mut owners = vec![Vec::new(); self.vitest_setup_projects.len()];
@@ -92,7 +92,7 @@ impl DepGraph {
             }
             emitted_aliases[project_idx] = self.emit_mapped_imports(&tests, project, &known_files, paths, &mut edges);
         }
-        SetupMaterialization { edges, setup_targets, emitted_aliases }
+        SetupMaterialization { edges, setup_targets, emitted_aliases, known_files }
     }
 
     fn emit_mapped_imports(

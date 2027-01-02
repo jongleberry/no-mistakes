@@ -63,7 +63,9 @@ pub(super) fn bind_pattern<'a>(
                             .iter()
                             .filter_map(|field| field_name(&field.key, bindings))
                             .collect();
-                        if !excluded.contains("basePath") {
+                        if written.is_some_and(|w| {
+                            w.tracked_keys().iter().any(|key| !excluded.contains(*key))
+                        }) {
                             bindings.insert(name.to_owned(), inner);
                         }
                         // Keep the source for later member reads so the regular

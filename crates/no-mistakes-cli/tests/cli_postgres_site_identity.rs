@@ -425,3 +425,25 @@ fn postgres_query_groups_preserve_unstamped_advisories_and_baselines() {
     .unwrap();
     assert_eq!(writes_baseline["advisories"], writes["advisories"]);
 }
+
+#[test]
+fn postgres_query_groups_preserve_the_test_input_per_application() {
+    let human = check_query_groups("applications", "human", &["--config", "test-input.yml"], 0);
+    let calls: Vec<_> = human
+        .lines()
+        .filter(|line| line.contains("query.ts:4"))
+        .collect();
+    assert_eq!(calls.len(), 2, "{human}");
+    for (line, call, label, other) in [
+        (calls[0], "query(text)", "Check reads", "Check audits"),
+        (calls[1], "audit(text)", "Check audits", "Check reads"),
+    ] {
+        assert!(
+            line.contains(call) && line.contains(label) && !line.contains(other),
+            "{line}"
+        );
+        assert!(line.contains("postgres-no-offset"), "{line}");
+        assert_eq!(line.matches("(bytes ").count(), 1, "{line}");
+    }
+    insta::assert_snapshot!("test_query_applications", human);
+}

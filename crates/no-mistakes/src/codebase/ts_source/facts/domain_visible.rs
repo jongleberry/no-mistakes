@@ -62,6 +62,9 @@ impl TsFactContext {
         if let (Some(index), Some(built)) = (&self.json_key_uses, semantic) {
             index.record(path, program, &built.semantic);
         }
+        if let Some(collector) = &self.storybook_dead_exports {
+            collector.record(path, source, program);
+        }
     }
 
     #[doc(hidden)]
@@ -130,11 +133,18 @@ impl TsFactContext {
             .as_ref()
             .map(|v| v as &dyn VisiblePathLookup)
             .or_else(|| self.visible_files.as_deref().map(|files| files as _));
-        let keep_probe = |path: &Path| self.plan_links.as_ref().is_some_and(|links| {
-            path.ancestors().any(|p| links.directory_links.contains(p))
-        });
+        let keep_probe = |path: &Path| {
+            self.plan_links
+                .as_ref()
+                .is_some_and(|links| path.ancestors().any(|p| links.directory_links.contains(p)))
+        };
         let mut facts = extract_spawn_facts_with_probes(
-            program, source, path, &self.root, visible, &keep_probe,
+            program,
+            source,
+            path,
+            &self.root,
+            visible,
+            &keep_probe,
         );
         if let Some(links) = &self.plan_links {
             let mut expanded = Vec::with_capacity(facts.edges.len());

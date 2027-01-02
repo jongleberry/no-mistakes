@@ -2,7 +2,7 @@
 
 mod extra;
 
-use super::extract::{Kind, ReportMode};
+use super::extract::{Kind, ReportMode, UnanalyzableReason};
 use super::link::Link;
 use super::RULE_ID;
 use anyhow::{Context, Result};
@@ -65,6 +65,12 @@ pub(super) fn check_file(
                 format!("<{inner}> is nested inside <{outer}>. Move the inner control outside the outer control and render them as sibling elements."),
             ),
             Kind::NestedInteractive { inner, outer } => (None, inner.finding_message(outer)),
+            Kind::Unanalyzable(UnanalyzableReason::MockChild(source, name, value)) => {
+                let Err(reason) = link.mock_children(path, source, name) else {
+                    continue;
+                };
+                (Some("unanalyzable".into()), format!("Cannot prove what `{value}` renders inside this mocked button or link. {reason}"))
+            }
             Kind::Unanalyzable(reason) => (Some("unanalyzable".into()), reason.message()),
         };
         let finding = RuleFinding {

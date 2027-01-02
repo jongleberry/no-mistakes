@@ -105,12 +105,14 @@ fn stored_client_calls_match_braced_and_literal_server_routes() {
         from: "client.dart".to_string(),
         to: "/users/{id}".to_string(),
         kind: EdgeKind::ClientCall,
+        uncertain: false,
     }));
     assert!(report.edges.contains(&Edge {
         calls: Vec::new(),
         from: "client.dart".to_string(),
         to: "/health".to_string(),
         kind: EdgeKind::ClientCall,
+        uncertain: false,
     }));
 }
 

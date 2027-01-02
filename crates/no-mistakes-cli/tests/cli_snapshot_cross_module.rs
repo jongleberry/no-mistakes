@@ -120,3 +120,141 @@ fn jsx_proof_cases() {
         ["example", "uncertain"].map(|case| (case, root.join(case), root.join("rules.yml")));
     assert_saved_fixture("jsx_proof_cases", &cases);
 }
+
+#[test]
+fn jsx_caller_proofs() {
+    let root = rules_path("cross-module", "jsx-proofs", "");
+    let cases = [
+        "simple",
+        "missing",
+        "open-callers",
+        "values",
+        "type-exports",
+        "renamed-vitest",
+    ]
+    .map(|case| (case, root.join(case), root.join("rules.yml")));
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "jsx_caller_proofs",
+        &cases,
+        &[],
+        &["--timeout", "0"],
+    );
+    assert_eq!(
+        reports["simple"]["report"]["advisories"],
+        serde_json::json!([])
+    );
+    assert_eq!(
+        reports["open-callers"]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    let type_export_files: std::collections::BTreeSet<_> = reports["type-exports"]["report"]
+        ["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|item| item["file"].as_str())
+        .collect();
+    for entry in [
+        "entry-export-type.tsx",
+        "entry-rename-type.tsx",
+        "entry-namespace-type.tsx",
+    ] {
+        assert!(
+            type_export_files.contains(entry),
+            "expected advisory for {entry}, got {type_export_files:?}"
+        );
+    }
+    let renamed = &reports["renamed-vitest"]["report"];
+    assert_eq!(renamed["rules"], serde_json::json!([]));
+    let renamed_advisories = renamed["advisories"].as_array().unwrap();
+    assert_eq!(renamed_advisories.len(), 2, "{renamed:#?}");
+    for (file, expected) in [
+        (
+            "vitest-as-vi.tsx",
+            "The caller at vitest-as-vi.tsx:8 may supply a control.",
+        ),
+        (
+            "vi-as-vitest.tsx",
+            "The caller at vi-as-vitest.tsx:8 may supply a control.",
+        ),
+    ] {
+        assert!(
+            renamed_advisories.iter().any(|item| {
+                item["rule"] == "react-no-nested-buttons-and-links"
+                    && item["file"] == file
+                    && item["line"] == 5
+                    && item["message"].as_str().unwrap().contains(expected)
+            }),
+            "expected caller advisory for {file}, got {renamed_advisories:#?}"
+        );
+    }
+}
+
+#[test]
+fn jsx_excerpt_diagnostics() {
+    let root = rules_path("cross-module", "jsx-proofs", "");
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "jsx_excerpt_diagnostics",
+        &[("excerpts", root.join("excerpts"), root.join("rules.yml"))],
+        &[],
+        &["--timeout", "0"],
+    );
+    let report = &reports["excerpts"]["report"];
+    let rules = report["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 2, "{rules:#?}");
+    assert!(rules.iter().any(|item| {
+        item["file"] == "spreads.tsx" && item["line"] == 47 && item["target"] == "data-testid"
+    }));
+    assert!(rules
+        .iter()
+        .any(|item| item["file"] == "children.tsx" && item["line"] == 42));
+
+    let advisories = report["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 17, "{advisories:#?}");
+    for item in advisories {
+        let message = item["message"].as_str().unwrap();
+        assert!(
+            !message.contains(['\n', '\r', '\t']),
+            "expected single-line message: {message:?}"
+        );
+        assert_ne!(item["rule"], "unused-disable-directive", "{item:#?}");
+    }
+    let at = |file: &str, line: u64| -> Vec<&str> {
+        advisories
+            .iter()
+            .filter(|item| item["file"] == file && item["line"] == line)
+            .filter_map(|item| item["message"].as_str())
+            .collect()
+    };
+    assert!(at("children.tsx", 19)[0].contains("`row.label`"));
+    assert!(!at("children.tsx", 19)[0].contains('…'));
+    assert!(at("spreads.tsx", 23)[0].contains("`shortProps`"));
+    assert!(!at("spreads.tsx", 23)[0].contains('…'));
+    for (file, line) in [
+        ("children.tsx", 21),
+        ("children.tsx", 28),
+        ("children.tsx", 32),
+        ("children.tsx", 39),
+        ("children.tsx", 40),
+        ("spreads.tsx", 24),
+        ("spreads.tsx", 31),
+        ("spreads.tsx", 38),
+        ("spreads.tsx", 45),
+    ] {
+        let msg = at(file, line)[0];
+        assert!(
+            msg.contains('…') && msg.contains(" [#"),
+            "expected truncated excerpt at {file}:{line}, got {msg:?}"
+        );
+    }
+    for (file, line) in [("children.tsx", 41), ("spreads.tsx", 46)] {
+        let pair = at(file, line);
+        assert_eq!(pair.len(), 2, "{file}:{line}: {pair:#?}");
+        assert_ne!(pair[0], pair[1], "{file}:{line}: {pair:#?}");
+    }
+    assert!(at("children.tsx", 44).is_empty());
+    assert!(at("spreads.tsx", 48).is_empty());
+}

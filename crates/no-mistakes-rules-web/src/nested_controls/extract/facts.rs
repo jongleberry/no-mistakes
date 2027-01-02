@@ -11,6 +11,7 @@ pub(crate) struct FileControls {
     pub(crate) rendered: Vec<(usize, Item, super::props::Ancestor)>,
     /// Nesting that the file proves or cannot prove on its own.
     pub(crate) locations: Vec<Location>,
+    pub(crate) formatters: FxHashSet<String>,
     pub(crate) components: FxHashMap<String, Component>,
     /// Local binding to `(specifier, imported name)`; `*` is a namespace.
     pub(crate) imports: FxHashMap<String, (String, String)>,

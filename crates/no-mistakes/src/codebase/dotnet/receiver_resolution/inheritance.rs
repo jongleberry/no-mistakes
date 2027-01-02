@@ -92,10 +92,7 @@ fn inherited(
     let mut seen: BTreeMap<String, bool> = BTreeMap::new();
     let mut result = ReceiverMatch::No;
     while let Some((identity, via_class, uncertain)) = pending.pop() {
-        if seen
-            .get(&identity)
-            .is_some_and(|&prev| !prev || uncertain)
-        {
+        if seen.get(&identity).is_some_and(|&prev| !prev || uncertain) {
             continue;
         }
         seen.insert(identity.clone(), uncertain);
@@ -147,7 +144,10 @@ fn inherited(
     result
 }
 
-fn surely_hides(non_overrides: &[&MemberDecl], target_signatures: &BTreeSet<MemberSignature>) -> bool {
+fn surely_hides(
+    non_overrides: &[&MemberDecl],
+    target_signatures: &BTreeSet<MemberSignature>,
+) -> bool {
     let public_decls: Vec<_> = non_overrides.iter().filter(|decl| decl.public).collect();
     if public_decls
         .iter()

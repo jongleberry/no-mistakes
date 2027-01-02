@@ -15,8 +15,8 @@ use std::path::PathBuf;
 mod tests;
 
 #[cfg(test)]
-#[path = "forward_dispatch_tests.rs"]
-mod dispatch_tests;
+#[path = "forward/proof_tests.rs"]
+mod proof_tests;
 
 include!("forward/proof.rs");
 

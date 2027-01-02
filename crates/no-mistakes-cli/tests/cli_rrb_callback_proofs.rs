@@ -115,10 +115,25 @@ fn query_reached_per_item_typed_forwarding_check_json_snapshot() {
     assert!(findings
         .iter()
         .any(|finding| finding["sourceLine"] == "walk(make())"));
+    assert!(findings
+        .iter()
+        .any(|finding| finding["sourceLine"] == "walk(shadowed)"));
+    assert!(findings
+        .iter()
+        .any(|finding| finding["sourceLine"] == "walk(reassigned)"));
+    assert!(findings
+        .iter()
+        .any(|finding| finding["sourceLine"] == "walk(mixed)"));
     assert!(!findings.iter().any(|finding| {
         matches!(
             finding["sourceLine"].as_str(),
-            Some("walk(console.log)") | Some("walk(log)")
+            Some("walk(console.log)")
+                | Some("walk(log)")
+                | Some("walk(chosen)")
+                | Some("walk(console?.log)")
+                | Some("walk(log ?? console.log)")
+                | Some("walk(log || console.log)")
+                | Some("walk(flag && console.log)")
         )
     }));
 }

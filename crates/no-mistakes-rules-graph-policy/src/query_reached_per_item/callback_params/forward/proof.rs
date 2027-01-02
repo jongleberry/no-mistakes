@@ -5,14 +5,18 @@ fn update_foreign_proof(
     idx: usize,
     caller_key: (PathBuf, CallableId, usize),
 ) -> bool {
-    single_target
-        .then_some(target_key)
-        .flatten()
-        .is_some_and(|(target_file, target_owner)| {
-            foreign_params.contains(&(target_file, target_owner, idx))
-        })
-        .then(|| foreign_params.insert(caller_key))
-        .unwrap_or(false)
+    let foreign_proof =
+        single_target
+            .then_some(target_key)
+            .flatten()
+            .is_some_and(|(target_file, target_owner)| {
+                foreign_params.contains(&(target_file, target_owner, idx))
+            });
+    if foreign_proof {
+        foreign_params.insert(caller_key)
+    } else {
+        false
+    }
 }
 
 fn update_proof(

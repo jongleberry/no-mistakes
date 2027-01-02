@@ -80,3 +80,45 @@ export function aliasedLoggedWalk() {
 export function postgresWalk(make: () => TransactionQuery) {
   walk(make())
 }
+
+export function shadowedConsoleWalk(make: () => TransactionQuery) {
+  const console = {
+    log: make(),
+  }
+  const shadowed = console.log
+  walk(shadowed)
+}
+
+export function reassignedConsoleWalk(make: () => TransactionQuery) {
+  let reassigned = console.log
+  reassigned = make()
+  walk(reassigned)
+}
+
+export function conditionalLoggedWalk(flag: boolean) {
+  const chosen = flag ? console.log : log
+  walk(chosen)
+}
+
+
+export function conditionalMixedWalk(flag: boolean, make: () => TransactionQuery) {
+  const mixed = flag ? console.log : make()
+  walk(mixed)
+}
+
+export function optionalLoggedWalk() {
+  walk(console?.log)
+}
+
+export function nullishLoggedWalk() {
+  walk(log ?? console.log)
+}
+
+export function shortCircuitLoggedWalk(flag: boolean) {
+  walk(flag && console.log)
+}
+
+
+export function orLoggedWalk() {
+  walk(log || console.log)
+}

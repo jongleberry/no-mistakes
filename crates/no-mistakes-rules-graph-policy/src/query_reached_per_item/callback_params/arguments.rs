@@ -1,14 +1,13 @@
-use super::{
-    exact_local_callable, is_reassigned_local, resolve, usable_ts, CallbackArgCandidate,
-    EffectParamIndex,
-};
+use super::{resolve, usable_ts, CallbackArgCandidate, EffectParamIndex};
 use no_mistakes_core::codebase::dependencies::extract::{CallableId, ValueCall, ValueExpression};
 use no_mistakes_core::codebase::dependencies::graph::{NodeId, ResolvedCallSite};
 use no_mistakes_core::codebase::ts_source::facts::TsFileFacts;
 use no_mistakes_core::fx::FxHashMap;
-use no_mistakes_ts_facts::builtin_receivers::GLOBAL_OBJECTS;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+
+mod non_sink;
+use non_sink::definitely_non_sink;
 
 #[derive(Default)]
 pub(in super::super) struct ArgOutcome {
@@ -130,68 +129,6 @@ impl EffectParamIndex<'_> {
         }
         out
     }
-}
-
-// Whether this exact value cannot be a configured effect sink. Unknown values
-// stay false so a proven parameter can still explain them; platform objects
-// and plainly non-callable values must not inherit that proof.
-fn definitely_non_sink(
-    ctx: &resolve::ResolveContext<'_>,
-    value: &ValueExpression,
-    depth: u8,
-) -> bool {
-    if depth >= 4 {
-        return false;
-    }
-    match value {
-        ValueExpression::Null | ValueExpression::Undefined | ValueExpression::Scalar(_) => true,
-        ValueExpression::Object(..)
-        | ValueExpression::OpenObject(..)
-        | ValueExpression::Array(..) => !super::value_proof::object_is_thenable(value),
-        ValueExpression::Member(..) => unshadowed_builtin_member(ctx, value),
-        ValueExpression::Named { name, scope, .. } => {
-            let Some(scope) = scope else {
-                return false;
-            };
-            if exact_local_callable(ctx.ts, name, *scope).is_some()
-                || is_reassigned_local(ctx.ts, name, *scope)
-            {
-                return false;
-            }
-            let Some(binding) = ctx.ts.value_flow.bindings.iter().find(|binding| {
-                binding.scope == *scope
-                    && binding.name == *name
-                    && binding.immutable
-                    && binding.invalidated_at.is_none()
-            }) else {
-                return false;
-            };
-            definitely_non_sink(ctx, &binding.value, depth + 1)
-        }
-        ValueExpression::Default(left, right)
-        | ValueExpression::Either(left, right)
-        | ValueExpression::Nullish(left, right)
-        | ValueExpression::ShortCircuit(_, left, right) => {
-            definitely_non_sink(ctx, left, depth + 1) && definitely_non_sink(ctx, right, depth + 1)
-        }
-        _ => false,
-    }
-}
-
-fn unshadowed_builtin_member(ctx: &resolve::ResolveContext<'_>, value: &ValueExpression) -> bool {
-    let mut root = value;
-    while let ValueExpression::Member(base, _) = root {
-        root = base;
-    }
-    let ValueExpression::Named {
-        name, scope: None, ..
-    } = root
-    else {
-        return false;
-    };
-    GLOBAL_OBJECTS.contains(&name.as_str())
-        && super::resolve_import::find_import_binding(ctx.ts, name).is_none()
-        && !super::resolve_member::has_receiver_mutation(ctx.ts, name, None)
 }
 
 // Resolve every supplied arm in the caller. Only explicit undefined selects

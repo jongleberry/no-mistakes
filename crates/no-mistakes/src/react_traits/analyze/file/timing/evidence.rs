@@ -3,7 +3,7 @@ use oxc_ast::ast::{Expression, FormalParameters};
 use oxc_span::{GetSpan, Span};
 
 impl<'a> Timing<'a> {
-    pub(super) fn record_argument(&mut self, owner: Span, arg: &'a Expression<'a>) {
+    pub(super) fn record_arg_source(&mut self, owner: Span, arg: &'a Expression<'a>) {
         // Keep the forms lost_path can follow in the caller's scope. A helper
         // may ignore or defer the value, so only follow it at the use site.
         let inner = arg.get_inner_expression();
@@ -18,13 +18,17 @@ impl<'a> Timing<'a> {
         {
             self.argument_sources.insert(arg.span(), (owner, arg));
         }
+    }
+
+    pub(super) fn record_argument(&mut self, owner: Span, arg: &'a Expression<'a>) {
+        self.record_arg_source(owner, arg);
         self.handled(arg);
     }
 
     pub(super) fn bind(&mut self, name: &'a str, value: &'a Expression<'a>) {
         let value = value.get_inner_expression();
         self.handled(value);
-        self.initializers.insert(value.span(), value);
+        self.initializers.insert(value.span(), (self.owner, value));
         // Writes in a nested block still update the nearest enclosing binding.
         let previous = if let Some((_, _, local)) =
             self.locals.iter_mut().rev().find(|(block, key, _)| {
@@ -48,7 +52,7 @@ impl<'a> Timing<'a> {
             if let Some(init) = param.initializer.as_deref() {
                 self.handled(init);
                 self.defaults.insert((span, i), init);
-                self.initializers.insert(init.span(), init);
+                self.initializers.insert(init.span(), (Some(span), init));
             }
         }
         self.functions.push(span);
@@ -129,6 +133,7 @@ impl<'a> Timing<'a> {
                         .bindings
                         .get(&(Some(owner), id.name.as_str()))
                         .and_then(|value| self.initializers.get(value))
+                        .map(|&(_, init)| init)
                     else {
                         return false;
                     };

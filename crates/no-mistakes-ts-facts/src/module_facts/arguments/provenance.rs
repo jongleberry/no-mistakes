@@ -8,6 +8,7 @@ mod call_guards;
 mod concurrent;
 mod config_keys;
 mod consumers;
+pub(super) mod display;
 mod env_diagnostic;
 mod env_writes;
 mod getters;
@@ -117,6 +118,7 @@ pub(super) fn collect(
             _ => {}
         }
     }
+    result.sort_display_calls();
     value_refs::add_imported_names(facts, &mut result);
     consumers::from_facts(facts, semantic, &mut result);
     result
@@ -131,6 +133,7 @@ fn collect_call<'a>(
     result: &mut PathProvenance,
 ) {
     let semantic = projector.semantic;
+    result.record_display_call(call);
     registry_dispatch::from_call(semantic, call, result);
     if concurrent::overlap(semantic, call) {
         result

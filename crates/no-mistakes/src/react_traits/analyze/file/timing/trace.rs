@@ -112,34 +112,24 @@ impl Timing<'_> {
                     {
                         continue;
                     }
-                    let values = call
-                        .arguments
-                        .iter()
-                        .enumerate()
-                        .map(|(i, arg)| {
-                            let expr = arg.as_expression()?;
-                            if !matches!(self.params[&local].get(i), Some(Some(_))) {
-                                self.enqueue(expr, owner, &args, when.min(Unknown), &mut pending);
-                            }
-                            self.argument_value(expr, owner, &mut captured)
-                        })
-                        .collect();
-                    let bound = self.arguments(local, call, &captured, values, 0);
-                    if let Some(previous) = self.ambiguous.get(&local) {
-                        for old in previous {
-                            pending.push((*old, bound.clone(), when.min(Unknown)));
-                        }
-                        pending.push((local, bound, when.min(Unknown)));
-                    } else {
-                        pending.push((local, bound, when));
-                    }
+                    let bound = self.bind_call_for(
+                        local,
+                        (call, owner, &args),
+                        &captured,
+                        when.min(Unknown),
+                        &mut pending,
+                    );
+                    pending.push((local, bound, when));
                     continue;
                 }
-                if when != Deferred {
-                    if target.is_none() && self.missing_dispatch(callee, owner, &mut captured) {
-                        return Unknown;
-                    }
-                    self.lost(callee, owner, &args, &mut pending);
+                if when != Deferred
+                    && target.is_none()
+                    && self.missing_dispatch(callee, owner, &mut captured)
+                {
+                    return Unknown;
+                }
+                if self.lost_call(call, owner, &args, when, &mut pending) {
+                    continue;
                 }
                 let promise = matches!(callee, Expression::StaticMemberExpression(m)
                     if self.promise(&m.object, owner));

@@ -27,7 +27,7 @@ fn missing_path_argument_fact_has_a_distinct_reason() {
         assert!(missing_argument["message"]
             .as_str()
             .unwrap()
-            .contains("path argument was not recorded (spread argument or unparsed module)"));
+            .contains("could not trace a directory root from the call arguments"));
     }
     let unknown_value = advisories
         .iter()
@@ -36,7 +36,7 @@ fn missing_path_argument_fact_has_a_distinct_reason() {
     assert!(!unknown_value["message"]
         .as_str()
         .unwrap()
-        .contains("path argument was not recorded"));
+        .contains("could not trace a directory root"));
     assert_eq!(unknown_value["target"], "unresolved root");
     assert_eq!(findings[0]["sourceLine"], "readdirSync(...livePaths);");
     assert_eq!(findings[0]["line"], 13);

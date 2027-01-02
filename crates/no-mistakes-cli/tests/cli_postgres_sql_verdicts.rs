@@ -462,3 +462,39 @@ fn postgres_fragment_inputs_check_json_snapshot() {
         }
     }
 }
+
+#[test]
+fn postgres_builder_pieces_check_json_snapshot() {
+    use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+
+    let cases = ["builder-pieces", "builder-pieces-controls"].map(|label| {
+        let root = rules_path("postgres-sql-verdicts", "fixture", label);
+        let config = root.join(".no-mistakes.yml");
+        (label, root, config)
+    });
+    let reports = assert_saved_fixture_report(
+        "postgres_builder_pieces",
+        &cases,
+        &[],
+        &["--timeout", "0", "--lock-timeout", "0"],
+    );
+    let positive = &reports["builder-pieces"]["report"];
+    assert_eq!(positive["advisories"], serde_json::json!([]));
+    let findings = positive["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 4);
+    assert!(findings
+        .iter()
+        .all(|row| row["rule"] == "postgres-no-offset"));
+    let controls = &reports["builder-pieces-controls"]["report"];
+    assert_eq!(controls["rules"], serde_json::json!([]));
+    let gaps = controls["advisories"].as_array().unwrap();
+    for line in [
+        9, 10, 11, 12, 13, 14, 15, 16, 19, 23, 27, 47, 50, 53, 61, 71, 78, 83, 86, 93, 102, 110,
+    ] {
+        assert_eq!(
+            gaps.iter().filter(|row| row["line"] == line).count(),
+            2,
+            "expected both advisories on {line}"
+        );
+    }
+}

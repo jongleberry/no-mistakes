@@ -1,7 +1,8 @@
 //! Expression freshness evaluation and producer escape checks.
 
+use super::call_eval::{eval_call, eval_callback_arg, CallArgs, CallbackArg};
 use super::env::Env;
-use super::flow::{Freshness, RetryContext, MAX_DEPTH};
+use super::flow::{Freshness, RetryContext};
 use super::{Issue, IssueKind};
 use crate::no_fresh_idempotency_key_in_retry::facts::{ExprFact, FnFacts, FnId};
 use crate::no_fresh_idempotency_key_in_retry::link::Link;
@@ -20,7 +21,7 @@ pub(super) fn eval_expr(
     evaluate(link, file, expr, env, depth, 0, active)
 }
 
-fn evaluate(
+pub(super) fn evaluate(
     link: &Link<'_>,
     file: &Path,
     expr: &ExprFact,
@@ -41,67 +42,37 @@ fn evaluate(
             line,
             args,
             spread,
-        } => {
-            if let Some(producer) = link.match_producer(file, callee) {
-                return Freshness::Fresh {
-                    producer_label: producer_label(producer),
-                    producer_file: file.to_path_buf(),
-                    producer_line: *line,
-                };
-            }
-            let Some((path, id)) = link.resolve_fn(file, callee) else {
-                if link.uncertain_producer(file, callee)
-                    || args
-                        .iter()
-                        .map(&mut child)
-                        .any(|v| !matches!(v, Freshness::Stable))
-                {
-                    return Freshness::Ambiguous {
-                        reason: "cannot trace the producer through this call".into(),
-                    };
-                }
-                return Freshness::Stable;
-            };
-            let Some(func) = link.file(&path).and_then(|facts| facts.functions.get(id)) else {
-                return Freshness::Stable;
-            };
-            if depth >= MAX_DEPTH {
-                return Freshness::Ambiguous {
-                    reason: "helper depth exceeds the analysis limit (4)".into(),
-                };
-            }
-            if active.contains(&(path.clone(), id)) {
-                return Freshness::Ambiguous {
-                    reason: "recursive helper return".into(),
-                };
-            }
-            let inner = super::params::bind(
-                link,
-                (file, env),
-                (&path, func),
-                (args, *spread),
-                depth,
-                active,
-            );
-            // Return values see the same closure effects as a direct sink.
-            let inner = super::flow::analyze_fn(
-                link,
-                None,
-                (&path, id),
-                inner,
-                depth + 1,
-                active,
-                &mut Vec::new(),
-            );
-            active.insert((path.clone(), id));
-            let value = alternatives(
-                func.returns
-                    .iter()
-                    .map(|ret| eval_expr(link, &path, ret, &inner, depth + 1, active)),
-            );
-            active.remove(&(path, id));
-            value
-        }
+        } => eval_call(
+            link,
+            file,
+            CallArgs {
+                callee,
+                args,
+                spread: *spread,
+                line: *line,
+            },
+            env,
+            depth,
+            nesting,
+            active,
+        ),
+        ExprFact::CallbackArg {
+            callee,
+            value,
+            line,
+        } => eval_callback_arg(
+            link,
+            file,
+            CallbackArg {
+                callee,
+                value,
+                line: *line,
+            },
+            env,
+            depth,
+            nesting,
+            active,
+        ),
         ExprFact::Binding {
             symbol,
             prop: None,
@@ -110,12 +81,15 @@ fn evaluate(
         } => env.get(*symbol, *offset),
         ExprFact::Binding {
             symbol,
-            prop: Some(_),
+            prop: Some(prop),
             offset,
             ..
-        } => env
-            .get(*symbol, *offset)
-            .uncertain("cannot trace the selected property"),
+        } => env.rest_element(*symbol, prop).unwrap_or_else(|| {
+            env.get(*symbol, *offset)
+                .uncertain("cannot trace the selected property")
+        }),
+        ExprFact::Arguments(Some(index)) => env.argument(*index),
+        ExprFact::Arguments(None) => env.all_arguments(),
         ExprFact::Object(props) => alternatives(props.iter().map(|(_, expr)| child(expr)))
             .uncertain("cannot trace the selected property"),
         ExprFact::OpaqueContainer(value) => child(value),
@@ -180,7 +154,7 @@ pub(super) fn check_escapes(
     }
 }
 
-fn producer_label(producer: &ProducerTarget) -> String {
+pub(super) fn producer_label(producer: &ProducerTarget) -> String {
     match producer {
         ProducerTarget::Global(name) => name.clone(),
         ProducerTarget::Module { module, export } => format!("{export} (from `{module}`)"),

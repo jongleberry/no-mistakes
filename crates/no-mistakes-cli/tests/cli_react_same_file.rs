@@ -461,3 +461,5 @@ fn selected_render_fetches() {
 
 #[path = "cli_react_same_file/classes.rs"]
 mod classes;
+#[path = "cli_react_same_file/timing.rs"]
+mod timing;

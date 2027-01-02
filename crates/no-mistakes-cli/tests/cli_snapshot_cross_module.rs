@@ -167,3 +167,69 @@ fn jsx_caller_proofs() {
         );
     }
 }
+
+#[test]
+fn jsx_excerpt_diagnostics() {
+    let root = rules_path("cross-module", "jsx-proofs", "");
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "jsx_excerpt_diagnostics",
+        &[("excerpts", root.join("excerpts"), root.join("rules.yml"))],
+        &[],
+        &["--timeout", "0"],
+    );
+    let report = &reports["excerpts"]["report"];
+    let rules = report["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 2, "{rules:#?}");
+    assert!(rules.iter().any(|item| {
+        item["file"] == "spreads.tsx" && item["line"] == 47 && item["target"] == "data-testid"
+    }));
+    assert!(rules
+        .iter()
+        .any(|item| item["file"] == "children.tsx" && item["line"] == 42));
+
+    let advisories = report["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 17, "{advisories:#?}");
+    for item in advisories {
+        let message = item["message"].as_str().unwrap();
+        assert!(
+            !message.contains(['\n', '\r', '\t']),
+            "expected single-line message: {message:?}"
+        );
+        assert_ne!(item["rule"], "unused-disable-directive", "{item:#?}");
+    }
+    let at = |file: &str, line: u64| -> Vec<&str> {
+        advisories
+            .iter()
+            .filter(|item| item["file"] == file && item["line"] == line)
+            .filter_map(|item| item["message"].as_str())
+            .collect()
+    };
+    assert!(at("children.tsx", 19)[0].contains("`row.label`"));
+    assert!(!at("children.tsx", 19)[0].contains('…'));
+    assert!(at("spreads.tsx", 23)[0].contains("`shortProps`"));
+    assert!(!at("spreads.tsx", 23)[0].contains('…'));
+    for (file, line) in [
+        ("children.tsx", 21),
+        ("children.tsx", 28),
+        ("children.tsx", 32),
+        ("children.tsx", 39),
+        ("children.tsx", 40),
+        ("spreads.tsx", 24),
+        ("spreads.tsx", 31),
+        ("spreads.tsx", 38),
+        ("spreads.tsx", 45),
+    ] {
+        let msg = at(file, line)[0];
+        assert!(
+            msg.contains('…') && msg.contains(" [#"),
+            "expected truncated excerpt at {file}:{line}, got {msg:?}"
+        );
+    }
+    for (file, line) in [("children.tsx", 41), ("spreads.tsx", 46)] {
+        let pair = at(file, line);
+        assert_eq!(pair.len(), 2, "{file}:{line}: {pair:#?}");
+        assert_ne!(pair[0], pair[1], "{file}:{line}: {pair:#?}");
+    }
+    assert!(at("children.tsx", 44).is_empty());
+    assert!(at("spreads.tsx", 48).is_empty());
+}

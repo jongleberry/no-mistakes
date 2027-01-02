@@ -214,6 +214,25 @@ fn rule_def_round_trip_preserves_explicit_error_severity_for_lock_reason() {
 }
 
 #[test]
+fn exported_fragment_reason_outside_rule_paths_reuses_one_parse() {
+    crate::tests::install_for_test();
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(&fixture(
+        "exported-fragment-scope",
+    ));
+    no_mistakes_core::ast::begin_parse_count(&root);
+    let report = no_mistakes_core::test_support::check_json(serde_json::json!({
+        "root": root,
+        "config": ".no-mistakes.yml",
+    }))
+    .unwrap();
+    let counts = no_mistakes_core::ast::finish_parse_count(&root);
+    assert!(!report.is_empty());
+    for path in ["src/run.mts", "sql/fragments.mts"] {
+        assert_eq!(counts.get(&root.join(path)), Some(&1), "{counts:#?}");
+    }
+}
+
+#[test]
 fn unmatched_advisory_in_do_reports_unanalyzable_for_native_and_embedded() {
     crate::tests::install_for_test();
     let root = fixture("unmatched-advisory");

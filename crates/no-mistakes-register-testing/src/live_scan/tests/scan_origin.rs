@@ -101,7 +101,7 @@ fn missing_prepared_path_provenance_keeps_recorded_argument_facts_unresolved() {
     assert_eq!(
         classify(scan_origin(&facts, &site), DEFAULT_FIXTURE_DIRS),
         Verdict::Unresolved(
-            "the path argument was not recorded (spread argument or unparsed module)"
+            "the analysis could not trace a directory root from the call arguments"
         )
     );
 }

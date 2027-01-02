@@ -36,3 +36,5 @@ pub use regex_syntax;
 
 #[cfg(test)]
 mod postgres_unanalyzable_schema_tests;
+#[cfg(test)]
+mod text_tests;

@@ -62,8 +62,8 @@ impl Timing<'_> {
                 span
             };
             pending.push((target, captured, when));
-        } else if when != When::Deferred {
-            self.lost(expr, owner, args, pending);
+        } else {
+            self.lost_when(expr, owner, args, when.min(When::Unknown), pending);
         }
     }
 
@@ -80,14 +80,9 @@ impl Timing<'_> {
         };
         let mut captured = args.clone();
         let Some(mut span) = self.lookup(&name, tag.span, owner, &mut captured, 0) else {
-            if when != When::Deferred {
-                if let Some((scope, source)) = self
-                    .binding(&name, tag.span, owner, args)
-                    .and_then(|span| self.binding_source(span, owner))
-                {
-                    let path = suffix.as_deref().into_iter().map(Some).collect();
-                    self.lost_path(source, scope, args, path, pending);
-                }
+            if let Some(binding) = self.binding(&name, tag.span, owner, args) {
+                let path = suffix.as_deref().into_iter().map(Some).collect();
+                self.lost_binding(binding, owner, args, path, when.min(When::Unknown), pending);
             }
             return;
         };
@@ -98,7 +93,7 @@ impl Timing<'_> {
                 return;
             };
             let Some(value) = self.resolve(member, owner, &mut captured) else {
-                self.lost(member, owner, args, pending);
+                self.lost_when(member, owner, args, when.min(When::Unknown), pending);
                 return;
             };
             span = value;

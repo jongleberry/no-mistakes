@@ -154,3 +154,34 @@ fn omitted_prepared_write_demand_is_an_error() {
         .to_string()
         .contains("prepared PostgreSQL facts are missing"));
 }
+
+#[test]
+fn advising_applications_leave_advisories_unstamped_without_verdict_sink() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check/postgres-query-groups/advisories");
+    let mut config: no_mistakes_core::config::v2::NoMistakesConfig =
+        serde_yaml::from_str(include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../test-cases/check/postgres-query-groups/advisories/generated-writes.yml"
+        )))
+        .unwrap();
+    config.materialize_analysis_defaults().unwrap();
+    let paths = [root.join("schema.sql"), root.join("writes.sql")];
+    let sources = no_mistakes_core::codebase::rules::source_store_for_files(&paths);
+    let facts = crate::postgres::prepare_rule_sql_facts(
+        &root,
+        &paths,
+        sources.clone(),
+        &config,
+        &[RULE_ID],
+    )
+    .unwrap();
+    let findings =
+        check_with_files_sources_and_facts(&root, &config, &paths, &sources, &facts).unwrap();
+    assert!(findings.is_empty(), "{findings:?}");
+    let verdicts = facts.sql_verdicts();
+    assert_eq!(verdicts.len(), 2, "{verdicts:?}");
+    assert!(verdicts
+        .iter()
+        .all(|verdict| verdict.advisory && verdict.application.is_none()));
+}

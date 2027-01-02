@@ -106,7 +106,9 @@ fn graph_candidates(
             };
 
             if let (Some(projects), Some(owners)) = (context.dotnet, &owners) {
-                if !inputs.reaches(root, projects, owners, test_path) {
+                if !edge_path.contains(&EdgeKind::Resource)
+                    && !inputs.reaches(root, projects, owners, test_path)
+                {
                     continue;
                 }
             }

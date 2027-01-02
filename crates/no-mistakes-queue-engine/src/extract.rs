@@ -1,7 +1,6 @@
 pub use crate::extract_model::{FileFacts, ProducerSite, WorkerSite};
 use crate::extract_visitor::QueueVisitor;
 use oxc_ast::ast::Program;
-use oxc_ast_visit::Visit;
 use oxc_semantic::Scoping;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -10,6 +9,8 @@ pub use super::enqueue_wrapper::needs_scoping as needs_enqueue_scoping;
 
 pub fn needs_dispatch_scoping(source: &str) -> bool {
     no_mistakes_ts_facts::commonjs::may_need_scoping(source)
+        || source.contains("Broadcast")
+        || (source.contains("class") && source.contains("new "))
         || (source.contains("name") || source.contains('\\'))
             && (source.contains("==") || source.contains("!=") || source.contains("switch"))
 }
@@ -24,7 +25,6 @@ pub fn needs_rate_limit_scoping(source: &str) -> bool {
             || super::extract_prefilter::contains_bytes(bytes, b"throw")
             || bytes.contains(&b'\\'))
 }
-
 pub fn needs_scheduler_scoping(
     source: &str,
     roles: &no_mistakes_rule_kernel::config::queues::QueueFactoryRoles,
@@ -92,6 +92,7 @@ fn extract_queue_facts<'a>(
         path,
         source,
         queue_require: index.queue_require,
+        static_require: index.static_require,
         requires: no_mistakes_ts_facts::commonjs::Requires::new(scoping),
         facts: Default::default(),
         sender_imports: Default::default(),
@@ -102,6 +103,7 @@ fn extract_queue_facts<'a>(
         job_id_flows: Default::default(),
         job_id_queues: Default::default(),
         job_id_pending: Vec::new(),
+        track_publishers: source.contains("publish") || source.contains("export"),
         binding_is_const: false,
         queue_classes: HashSet::new(),
         worker_classes: HashSet::new(),
@@ -144,8 +146,9 @@ fn extract_queue_facts<'a>(
     super::extract_processor::exports::index(&mut visitor, program);
     visitor.note_wrapper_replacements(program);
     super::enqueue_wrapper::returned::index(&mut visitor, program);
-    visitor.visit_program(program);
+    visitor.visit_with_members(program);
     visitor.publish_commonjs(program);
+    visitor.publish_exports(program);
     super::enqueue_wrapper::returned::finish(&mut visitor, program);
     super::extract_factory::resolve_default_function(&mut visitor.facts, program);
     visitor.workers.settle(

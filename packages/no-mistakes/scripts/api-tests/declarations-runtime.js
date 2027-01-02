@@ -180,3 +180,18 @@ test("duplication exposes the generated file override", () => {
     /export interface DuplicationRuleOptions \{[^}]*includeGenerated\?: boolean;/,
   );
 });
+
+test("react-no-nested-buttons-and-links exposes opt-in interactive descendant option", () => {
+  const declarations = readFileSync(
+    join(packageRoot, "react-no-nested-buttons-and-links-types.d.ts"),
+    "utf8",
+  );
+  assert.match(
+    declarations,
+    /export interface ReactNoNestedButtonsAndLinksOptions \{[^}]*checkInteractiveDescendants\?: boolean;[^}]*unanalyzable\?: Unanalyzable;/,
+  );
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export type \* from "\.\/react-no-nested-buttons-and-links-types";/,
+  );
+});

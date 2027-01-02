@@ -1,0 +1,4 @@
+queues:
+  factories:
+    queue:
+      - { callee: createQueue, name: 0 }

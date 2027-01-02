@@ -176,7 +176,10 @@ fn configured_dotnet_projects(
         .collect()
 }
 
-fn sort_dotnet_diagnostics(diagnostics: &mut Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>) {
-    diagnostics.sort_by(|left, right| (&left.path, &left.message).cmp(&(&right.path, &right.message)));
+fn sort_dotnet_diagnostics(
+    diagnostics: &mut Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
+) {
+    diagnostics
+        .sort_by(|left, right| (&left.path, &left.message).cmp(&(&right.path, &right.message)));
     diagnostics.dedup();
 }

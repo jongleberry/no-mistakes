@@ -21,6 +21,7 @@ const MAX_JOINED: usize = 64 * 1024;
 /// A text of which nothing is read.
 fn unread() -> QueryStart {
     QueryStart {
+        bind_rows_only: false,
         sql: placeholders::internal_placeholder(1),
         open: true,
     }
@@ -137,6 +138,7 @@ impl ScopeVisitor<'_> {
         let known = !texts.is_empty() && texts.iter().all(|text| !text.variants_truncated);
         known.then(|| {
             let start = |sql: &str| QueryStart {
+                bind_rows_only: false,
                 sql: marked(sql),
                 open: true,
             };
@@ -154,6 +156,7 @@ fn whole_starts(pieces: &[CallSqlFragment], open: bool) -> Option<Vec<QueryStart
                 && piece.assembly != CallSqlFragmentAssembly::TrailingPiece
         })
         .map(|piece| QueryStart {
+            bind_rows_only: false,
             sql: piece.sql.clone(),
             open,
         })

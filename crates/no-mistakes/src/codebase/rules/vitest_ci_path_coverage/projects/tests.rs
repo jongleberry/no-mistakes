@@ -55,6 +55,7 @@ fn project_pattern_helpers_cover_roots_relative_patterns_and_excludes() {
         matcher_warnings: Vec::new(),
         vitest_conditions: Default::default(),
         runtime_aliases: Default::default(),
+        unread_vitest_aliases: Vec::new(),
         additional_suites: Vec::new(),
         vitest_concurrent: false,
         playwright_storage_state: None,

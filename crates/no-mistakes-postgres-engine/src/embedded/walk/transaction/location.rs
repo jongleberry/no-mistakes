@@ -21,3 +21,22 @@ pub(in crate::embedded::walk) fn annotate_execution_location(
         )
     });
 }
+
+pub(in crate::embedded::walk) fn execution_unconditional(
+    visitor: &ScopeVisitor<'_>,
+    owner: u32,
+) -> bool {
+    visitor.control_depth == 0
+        && visitor.loop_depth == 0
+        && visitor.caught_effect_depth == 0
+        && !visitor.exited_functions.contains(&owner)
+}
+
+pub(in crate::embedded::walk) fn execution_scope(visitor: &ScopeVisitor<'_>) -> u32 {
+    visitor
+        .member_query_proof
+        .function_ids
+        .last()
+        .copied()
+        .unwrap_or(0)
+}

@@ -179,6 +179,7 @@ const GROUPS: &[(RuleGroup, &[&str])] = &[
             "forbidden-dependencies",
             "forbidden-lint-suppressions",
             "lint-rule-enforcement",
+            "no-fresh-idempotency-key-in-retry",
             "no-placeholder-never-type-reexports",
             "query-reached-per-item",
             "required-companion-imports",

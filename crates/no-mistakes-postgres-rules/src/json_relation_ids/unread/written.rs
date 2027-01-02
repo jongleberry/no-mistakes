@@ -13,26 +13,41 @@ use target::Target;
 /// False only when no statement in `known` can write a JSON column, whatever its
 /// unread values are. `open` says that more text may follow.
 pub(super) fn may_write_json(known: &str, open: bool, columns: &JsonColumns<'_>) -> bool {
-    let mut tokens = Vec::new();
-    let read =
-        Tokenizer::new(&PostgreSqlDialect {}, known).tokenize_with_location_into_buf(&mut tokens);
-    if read.is_err() {
-        return column_write_may_start_open(known, open);
-    }
-    let tokens: Vec<Token> = (tokens.into_iter().map(|token| token.token))
+    write_advice(known, open, columns).is_some()
+}
+
+pub(super) const UNKNOWN: &str =
+    "Pass each possible SQL statement as a literal and bind the values separately.";
+
+pub(super) fn write_advice(
+    known: &str,
+    open: bool,
+    columns: &JsonColumns<'_>,
+) -> Option<&'static str> {
+    let tokens = match Tokenizer::new(&PostgreSqlDialect {}, known).tokenize() {
+        Ok(tokens) => tokens,
+        Err(_) => return column_write_may_start_open(known, open).then_some(UNKNOWN),
+    };
+    let tokens: Vec<_> = tokens
+        .into_iter()
         .filter(|token| !matches!(token, Token::Whitespace(_)))
         .collect();
     let mut statements = tokens.split(|token| *token == Token::SemiColon).peekable();
-    let mut may = tokens.is_empty();
     while let Some(statement) = statements.next() {
         let open = open && statements.peek().is_none();
-        // Nothing after a `;` is a statement that was not read, if text may follow.
-        may |= match statement {
-            [] => open,
-            _ => statement_may(statement, open, columns),
-        };
+        if statement.is_empty() {
+            if open || tokens.is_empty() {
+                return Some(UNKNOWN);
+            }
+        } else if statement_may(statement, open, columns) {
+            return Some(match Cursor::new(statement).next_keyword() {
+                Some(Keyword::WITH) => "Write out each CTE body and the final statement, including the target columns of any writes.",
+                Some(Keyword::INSERT | Keyword::UPDATE | Keyword::MERGE) => "Spell out the target table, written columns and JSON keys, including any ON CONFLICT assignments.",
+                _ => UNKNOWN,
+            });
+        }
     }
-    may
+    None
 }
 
 fn statement_may(tokens: &[Token], open: bool, columns: &JsonColumns<'_>) -> bool {

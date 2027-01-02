@@ -376,6 +376,12 @@ fn queue_required_options_resolved_receiver_check_json_snapshot() {
         serde_json::json!([
             {
                 "file": "enqueue.ts",
+                "line": 9,
+                "message": "dynamic or unresolved queue producer",
+                "severity": "warning"
+            },
+            {
+                "file": "enqueue.ts",
                 "line": 11,
                 "message": "mixed-priority was not judged for queue \"shared\" because the flow queue has multiple definition files",
                 "severity": "warning"

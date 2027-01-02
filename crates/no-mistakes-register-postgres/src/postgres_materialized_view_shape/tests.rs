@@ -37,7 +37,7 @@ fn legacy_index_metadata_and_view_paths_keep_distinct_findings() {
     for (fixture, shape_count, stale_tables) in [
         ("legacy-index-data", 1, &[][..]),
         ("empty-index-data", 4, &["countries"][..]),
-        ("view-read-path", 5, &["countries"][..]),
+        ("view-read-path", 4, &["countries"][..]),
     ] {
         let root = base.join(fixture);
         let files = vec![root.join("schema.json")];

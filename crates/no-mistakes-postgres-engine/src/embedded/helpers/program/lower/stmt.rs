@@ -55,13 +55,16 @@ fn one(scope: &mut Scope<'_, '_>, statement: &Statement<'_>) -> Option<Vec<Stmt>
             vec![Stmt::Expr(expr::lower(scope, &statement.expression))]
         }
         Statement::IfStatement(statement) => {
-            let test = expr::lower(scope, &statement.test);
+            let mut test = expr::lower(scope, &statement.test);
             let then = body(scope, &statement.consequent)?;
             let otherwise = match &statement.alternate {
                 Some(alternate) => body(scope, alternate)?,
                 None => Vec::new(),
             };
             if matches!(then.as_slice(), [Stmt::Throw]) && statement.alternate.is_none() {
+                if let Some(name) = super::compound::regex_guard(&statement.test) {
+                    test = Expr::RegexRejection(name);
+                }
                 if let Some(guard) = length_guard(&statement.test) {
                     return Some(vec![guard]);
                 }

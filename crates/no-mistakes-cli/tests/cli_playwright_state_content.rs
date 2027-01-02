@@ -24,6 +24,7 @@ fn check(input: &[&str], fallback: bool) {
         .unwrap_or_else(|| panic!("{args:?}: {plan}"));
     let message = warning["message"].as_str().unwrap();
     assert!(message.contains("Cannot determine the Playwright storageState path"));
+    assert!(message.contains("use.storageState"));
     if !fallback {
         assert!(plan["fallback_reason"].is_null());
         assert!(!message.contains("full suite"));

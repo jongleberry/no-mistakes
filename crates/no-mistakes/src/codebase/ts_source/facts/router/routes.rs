@@ -145,9 +145,10 @@ impl RouteVisitor<'_> {
         let arg = |i: usize| call.arguments.get(i)?.as_expression();
         if kind == "flatRoutes" {
             let mut flat = Flat::default();
-            if !call.arguments.is_empty()
-                && options::parse_flat(arg(0)?.get_inner_expression(), &mut flat)
-            {
+            if !call.arguments.is_empty() {
+                options::parse_flat(arg(0)?.get_inner_expression(), &mut flat);
+            }
+            if flat.root_unknown {
                 self.config.incomplete = true;
             }
             self.config.flat.push(flat);

@@ -1,0 +1,10 @@
+---
+source: crates/no-mistakes-cli/tests/cli_postgres_site_identity.rs
+expression: human
+---
+blocking findings (3):
+query.ts:4 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: Review query: application "query" (#1): postgres-lock-written-rows-only, Review query: application "query" (#1): postgres-no-duplicate-keyed-lookups, Review query: application "query" (#1): postgres-no-offset, Review shared: application "shared" (#3): postgres-no-offset
+query.ts:5 (bytes 134..145) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: Review query: application "query" (#1): postgres-lock-written-rows-only, Review query: application "query" (#1): postgres-no-duplicate-keyed-lookups, Review query: application "query" (#1): postgres-no-offset, Review shared: application "shared" (#3): postgres-no-offset
+query.ts:5 (bytes 147..158) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: Review audit: application "audit" (#2): postgres-lock-written-rows-only, Review audit: application "audit" (#2): postgres-no-duplicate-keyed-lookups, Review audit: application "audit" (#2): postgres-no-offset, Review shared: application "shared" (#3): postgres-no-offset
+Rules skill for these findings: postgresql-rules — load it if you have it; otherwise run: no-mistakes skill postgresql-rules
+check failed: 3 blocking findings, 0 advisories

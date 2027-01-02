@@ -127,6 +127,7 @@ impl<'a> Group<'a> {
         } else {
             &mut self.advising
         };
+        let prefix = gap.application.prefix.as_deref().unwrap_or(prefix);
         labels.insert(format!("{prefix}{}{}", gap.application.label, row.rule));
     }
 

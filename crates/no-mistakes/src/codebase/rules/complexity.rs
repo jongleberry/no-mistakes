@@ -16,8 +16,14 @@ use std::sync::Arc;
 
 mod api;
 mod inputs;
+mod reexport_lines;
 mod report;
 mod structural_lines;
+
+pub(crate) use reexport_lines::{
+    collect as collect_reexport_lines, has_ambiguous_line_terminators,
+};
+pub(crate) use structural_lines::collect as collect_structural_lines;
 
 pub use api::{analyze_complexity, ComplexityApiOptions};
 #[doc(hidden)]
@@ -38,6 +44,7 @@ pub struct ComplexityDemand {
     pub optional_chaining: bool,
     pub declarations: bool,
     pub structural_lines: bool,
+    pub reexport_lines: bool,
 }
 
 impl ComplexityDemand {
@@ -47,6 +54,7 @@ impl ComplexityDemand {
         self.optional_chaining |= other.optional_chaining;
         self.declarations |= other.declarations;
         self.structural_lines |= other.structural_lines;
+        self.reexport_lines |= other.reexport_lines;
     }
 
     pub fn for_optional_chaining(count_optional_chaining: bool) -> Self {
@@ -56,6 +64,7 @@ impl ComplexityDemand {
             optional_chaining: count_optional_chaining,
             declarations: false,
             structural_lines: false,
+            reexport_lines: false,
         }
     }
 }
@@ -65,6 +74,7 @@ impl ComplexityDemand {
 #[doc(hidden)]
 pub struct CollectedComplexity {
     pub structural_lines: Option<std::collections::BTreeSet<u32>>,
+    pub reexport_lines: Option<std::collections::BTreeSet<u32>>,
     pub standard: Option<Vec<FunctionComplexity>>,
     pub duplication: Option<Vec<no_mistakes_metrics::duplication::SourceToken>>,
     pub(crate) optional_chaining: Option<Vec<FunctionComplexity>>,
@@ -117,6 +127,10 @@ pub(crate) fn collect_for_plan(
         structural_lines: demand
             .structural_lines
             .then(|| structural_lines::collect(program, source)),
+        reexport_lines: demand
+            .reexport_lines
+            .then(|| reexport_lines::collect(program, source))
+            .flatten(),
         duplication,
         standard,
         optional_chaining,

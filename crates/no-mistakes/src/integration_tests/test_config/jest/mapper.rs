@@ -60,17 +60,27 @@ pub(crate) fn apply_compiled_mapper_with_origin<'a>(
     entries: &'a [CompiledModuleNameMapping],
     specifier: &str,
 ) -> Vec<(String, Option<&'a Path>)> {
-    let mut mapped = Vec::new();
-    for entry in entries {
-        if let Some(captures) = entry.regex.find(specifier) {
-            let origin = entry.require_from.as_deref();
-            for template in &entry.replacements {
-                mapped.push((replace_js_captures(template, specifier, &captures), origin));
-            }
-            break;
-        }
-    }
-    mapped
+    let Some((index, captures)) = first_mapping(entries, specifier) else {
+        return Vec::new();
+    };
+    let entry = &entries[index];
+    let origin = entry.require_from.as_deref();
+    entry
+        .replacements
+        .iter()
+        .map(|template| (replace_js_captures(template, specifier, &captures), origin))
+        .collect()
+}
+
+// Binding variants preserve the declaration order, including entries with
+// no local replacements. The index identifies a mapping within its project.
+fn first_mapping(entries: &[CompiledModuleNameMapping], specifier: &str) -> Option<(usize, Match)> {
+    entries.iter().enumerate().find_map(|(index, entry)| {
+        entry
+            .regex
+            .find(specifier)
+            .map(|captures| (index, captures))
+    })
 }
 
 fn replace_js_captures(template: &str, specifier: &str, captures: &Match) -> String {

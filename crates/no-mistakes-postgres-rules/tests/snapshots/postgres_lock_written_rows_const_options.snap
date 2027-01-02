@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "const_options": {
@@ -14,7 +14,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 107,
-          "message": "src/query.ts:107: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "message": "src/query.ts:107: row-lock-unwritten-relation: locked row in items is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query('SELECT id FROM items WHERE id = $1 FOR UPDATE', [id]);",
           "target": "row-lock-unwritten-relation"
@@ -22,7 +22,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 114,
-          "message": "src/query.ts:114: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "message": "src/query.ts:114: row-lock-unwritten-relation: locked row in items is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query('SELECT id FROM items WHERE id = $1 FOR UPDATE', [id]);",
           "target": "row-lock-unwritten-relation"
@@ -30,7 +30,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 120,
-          "message": "src/query.ts:120: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "message": "src/query.ts:120: row-lock-unwritten-relation: locked row in items is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query('SELECT id FROM items WHERE id = $1 FOR UPDATE', [id]);",
           "target": "row-lock-unwritten-relation"
@@ -38,7 +38,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 126,
-          "message": "src/query.ts:126: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "message": "src/query.ts:126: row-lock-unwritten-relation: locked row in items is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query('SELECT id FROM items WHERE id = $1 FOR UPDATE', [id]);",
           "target": "row-lock-unwritten-relation"
@@ -46,7 +46,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 24,
-          "message": "src/query.ts:24: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "message": "src/query.ts:24: row-lock-unwritten-relation: locked row in items is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query('SELECT id FROM items WHERE id = $1 FOR UPDATE', [id]);",
           "target": "row-lock-unwritten-relation"
@@ -54,7 +54,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 30,
-          "message": "src/query.ts:30: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "message": "src/query.ts:30: row-lock-unwritten-relation: locked row in items is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query('SELECT id FROM items WHERE id = $1 FOR UPDATE', [id]);",
           "target": "row-lock-unwritten-relation"
@@ -62,7 +62,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 37,
-          "message": "src/query.ts:37: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "message": "src/query.ts:37: row-lock-unwritten-relation: locked row in items is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query('SELECT id FROM items WHERE id = $1 FOR UPDATE', [id]);",
           "target": "row-lock-unwritten-relation"
@@ -70,7 +70,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 44,
-          "message": "src/query.ts:44: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "message": "src/query.ts:44: row-lock-unwritten-relation: locked row in items is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query('SELECT id FROM items WHERE id = $1 FOR UPDATE', [id]);",
           "target": "row-lock-unwritten-relation"
@@ -78,7 +78,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 50,
-          "message": "src/query.ts:50: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "message": "src/query.ts:50: row-lock-unwritten-relation: locked row in items is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query('SELECT id FROM items WHERE id = $1 FOR UPDATE', [id]);",
           "target": "row-lock-unwritten-relation"
@@ -86,7 +86,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 57,
-          "message": "src/query.ts:57: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "message": "src/query.ts:57: row-lock-unwritten-relation: locked row in items is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query('SELECT id FROM items WHERE id = $1 FOR UPDATE', [id]);",
           "target": "row-lock-unwritten-relation"
@@ -94,7 +94,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 65,
-          "message": "src/query.ts:65: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "message": "src/query.ts:65: row-lock-unwritten-relation: locked row in items is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query('SELECT id FROM items WHERE id = $1 FOR UPDATE', [id]);",
           "target": "row-lock-unwritten-relation"
@@ -102,7 +102,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 74,
-          "message": "src/query.ts:74: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "message": "src/query.ts:74: row-lock-unwritten-relation: locked row in items is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query('SELECT id FROM items WHERE id = $1 FOR UPDATE', [id]);",
           "target": "row-lock-unwritten-relation"
@@ -110,7 +110,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 82,
-          "message": "src/query.ts:82: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "message": "src/query.ts:82: row-lock-unwritten-relation: locked row in items is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query('SELECT id FROM items WHERE id = $1 FOR UPDATE', [id]);",
           "target": "row-lock-unwritten-relation"
@@ -134,7 +134,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 99,
-          "message": "src/query.ts:99: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "message": "src/query.ts:99: row-lock-unwritten-relation: locked row in items is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query('SELECT id FROM items WHERE id = $1 FOR UPDATE', [id]);",
           "target": "row-lock-unwritten-relation"

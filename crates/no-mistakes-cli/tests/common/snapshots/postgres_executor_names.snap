@@ -66,6 +66,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/excluded-all.ts",
           "line": 7,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "db",
           "sourceLine": "await db.query('SELECT 5');"
         }
@@ -486,12 +487,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/excluded-all.ts",
           "line": 11,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "transaction",
           "sourceLine": "await transaction.query('SELECT 7');"
         },
         {
           "file": "src/excluded-all.ts",
           "line": 9,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "transaction",
           "sourceLine": "await transaction.query('SELECT 6');"
         }
@@ -513,12 +516,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/excluded-all.ts",
           "line": 11,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "transaction",
           "sourceLine": "await transaction.query('SELECT 7');"
         },
         {
           "file": "src/excluded-all.ts",
           "line": 9,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "transaction",
           "sourceLine": "await transaction.query('SELECT 6');"
         }
@@ -540,18 +545,21 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/excluded-all.ts",
           "line": 11,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "transaction",
           "sourceLine": "await transaction.query('SELECT 7');"
         },
         {
           "file": "src/excluded-all.ts",
           "line": 7,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "db",
           "sourceLine": "await db.query('SELECT 5');"
         },
         {
           "file": "src/excluded-all.ts",
           "line": 9,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "transaction",
           "sourceLine": "await transaction.query('SELECT 6');"
         }

@@ -1,0 +1,14 @@
+version: 2
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      importSpecifier: '@example/db'
+      schemaCatalogPath: schema.json
+      include: [list.ts]
+      trustedSqlTags: [{ module: "@example/db", name: sql }]
+      executorNames: [query]
+      unanalyzableSql: fail
+      relations:
+        - table: topics
+          require: ["deleted_at IS NULL", "merged_into_topic_id IS NULL"]

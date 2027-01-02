@@ -107,6 +107,46 @@ With `idKeyPattern` set, an executed JS/TS query that cannot be read is an
 advisory: "cannot verify postgres-json-relation-ids (executor SQL could not be
 resolved)". It is raised only when the unread part could put JSON into a column.
 
+For a batch insert, start with an empty function-local `const` array. Push
+the same tuple template on every iteration, for example
+`` rows.push(`($${args.length}::integer, 'new')`) ``. Use a literal comma
+separator and make the join the only interpolation in the query template.
+The rule accepts both forms below.
+
+```ts
+query(`INSERT INTO events (id, status) VALUES ${rows.join(', ')}`)
+query(`INSERT INTO events (id, status)
+  SELECT src.k, src.tag FROM (VALUES ${rows.join(',')}) AS src(k, tag)
+  ON CONFLICT (id) DO NOTHING`)
+```
+
+Pass the template directly or store it in a local `const text`. Either can
+also supply the `text` field of an inline query object, as in
+`query({ text, values: args })`. Appending SQL to a mutable string or spreading
+an unknown object after `text` leaves the write unproven.
+
+Tuple fields can be numbered binds with an optional simple cast, simple
+quoted labels or `'{}'`. The `SELECT` must read only that one `VALUES` list,
+without joins. Project individual columns, binds, `NULL` or the same safe
+strings. Both `CAST(CASE … END AS jsonb)` and `(CASE … END)::jsonb` work
+when each result is safe. A literal object containing `ownerId` in any
+branch still needs review.
+An extra row source, a wildcard, a JSON constructor or an
+`ON CONFLICT DO UPDATE` assignment leaves the write unproven.
+
+A loop can build a list of bind tuples for a `VALUES` CTE. The number of
+tuples does not change which columns the statement writes. When a local
+constant holds that CTE and supplies the first interpolation of a plain
+template, the rule checks the statement that follows it. For example, an
+insert into an integer column can be clear while an update to a JSON column
+using the same CTE still needs review.
+
+Keep the row list local. Start with an empty array and push only tuples of
+numbered binds, such as `` rows.push(`($${slot}::integer)`) ``. Join them with a
+comma in the CTE. Aliasing the array, pushing arbitrary text or adding a
+dynamic clause after the CTE leaves the query unproven. Spell out each CTE,
+the target columns and the JSON keys when the rule cannot read a write.
+
 | Query, where only `events.payload` is JSON | Reported |
 | --- | --- |
 | `query(buildUpdate(id))`, `` query(`${verb} events SET id = 1`) `` | yes, the start is unknown |

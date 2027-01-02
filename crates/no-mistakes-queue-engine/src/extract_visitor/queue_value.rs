@@ -6,7 +6,7 @@ use oxc_ast::ast::{Expression, NewExpression};
 
 /// Whether the bound value may also be judged for invalid job ids.
 #[derive(Clone, Copy)]
-pub(super) enum Bound {
+pub(in crate::extract_visitor) enum Bound {
     Queue,
     Flow,
     None,
@@ -14,7 +14,7 @@ pub(super) enum Bound {
 
 impl<'a> QueueVisitor<'a> {
     /// Records `declaration` as a queue or flow producer when `value` is one.
-    pub(super) fn bind_queue_value(
+    pub(in crate::extract_visitor) fn bind_queue_value(
         &mut self,
         name: &str,
         declaration: u32,
@@ -37,14 +37,14 @@ impl<'a> QueueVisitor<'a> {
                 let Some(queue) = local.or_else(|| self.import_reference(value)) else {
                     return Bound::None;
                 };
-                let library = self
+                let source = self
                     .lexical_binding(id.name.as_str(), id.span.start)
-                    .and_then(|binding| {
-                        self.facts
-                            .queue_declaration_libraries
-                            .get(&binding.resolve_at)
-                            .copied()
-                    });
+                    .map(|binding| binding.resolve_at);
+                if source.is_some_and(|at| self.facts.broadcast_declarations.contains(&at)) {
+                    self.facts.broadcast_declarations.insert(declaration);
+                }
+                let library =
+                    source.and_then(|at| self.facts.queue_declaration_libraries.get(&at).copied());
                 if let Some(library) = library {
                     self.facts
                         .queue_declaration_libraries
@@ -84,7 +84,11 @@ impl<'a> QueueVisitor<'a> {
             return Bound::None;
         }
         if !self.is_queue_constructor(&new_expr.callee) {
+            self.pending_stream(name, declaration, new_expr);
             return Bound::None;
+        }
+        if self.is_broadcast_constructor(&new_expr.callee, "Broadcast") {
+            self.facts.broadcast_declarations.insert(declaration);
         }
         let library = if let Some((source, _)) = self.requires.resolve(&new_expr.callee) {
             QueueLibrary::source(&source)
@@ -109,7 +113,7 @@ impl<'a> QueueVisitor<'a> {
         let (queue_name, queue_import) = new_expr
             .arguments
             .first()
-            .map(|arg| self.declared_queue_name(arg, declaration))
+            .map(|arg| self.resolve_queue_name_arg(arg))
             .unwrap_or((None, None));
         let queue = queue_name
             .map(LocalQueue::Known)
@@ -168,6 +172,7 @@ impl<'a> QueueVisitor<'a> {
     /// Binds the class fields that have one known source. Runs after the walk,
     /// so a field may use a constant declared below its class.
     pub(crate) fn bind_class_fields(&mut self) {
+        self.facts.broadcast_types = std::mem::take(&mut self.fields.broadcast_types);
         for field in std::mem::take(&mut self.fields.known) {
             self.bind_queue_value(&field.name, field.id, field.value);
             if self.flow_bindings.contains(&field.id) {

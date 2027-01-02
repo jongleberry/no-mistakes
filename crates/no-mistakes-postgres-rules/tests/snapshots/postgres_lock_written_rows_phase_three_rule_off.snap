@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "aliases": {
@@ -27,6 +27,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 3,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "tx",
           "sourceLine": "await tx.query(`SELECT 1`);"
         }

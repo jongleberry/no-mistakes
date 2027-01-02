@@ -16,6 +16,12 @@ pub(crate) fn resolve_producers<R: ImportResolverFacade>(
     let mut opaque = Vec::new();
     let mut checks = Vec::new();
     for (path, file) in facts.iter() {
+        if file.producers.is_empty()
+            && file.job_id_sites.is_empty()
+            && file.opaque_priority_bindings.is_empty()
+        {
+            continue;
+        }
         let local = local_queues(path, file, queue_defs, definitions, resolver, remapper);
         let sites = super::producer_library::sites(facts, resolver, remapper, path, file);
         for (site, library, binding) in sites {

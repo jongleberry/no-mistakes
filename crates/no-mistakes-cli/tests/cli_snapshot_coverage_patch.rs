@@ -1,5 +1,7 @@
 use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 
+#[path = "cli_snapshot_bun_reexports.rs"]
+mod bun_reexports;
 #[path = "cli_snapshot_coverage_patch_cases.rs"]
 mod cases;
 #[path = "cli_snapshot_coverage_patch_deleted_rows.rs"]

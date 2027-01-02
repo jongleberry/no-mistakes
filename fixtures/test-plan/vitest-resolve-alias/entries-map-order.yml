@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: vitest.entries-map-order.config.ts

@@ -110,17 +110,28 @@ Each call runs the model against the call site's arguments:
   helper's module, an array literal, or a parameter that received one of those,
   so ``NAMES.map(name => `${alias}.${name}`).join(', ')`` is read for
   `columns('w')`. The callback takes only the element and returns an expression
-  of literals, names, templates and conditions; one that calls a function leaves
-  the list unread. A module list may be passed to another function of the same
-  file only when that function does nothing but join it. A helper whose only SQL
-  is a join it cannot read counts as an ordinary function.
+  of literals, names, templates and conditions. It can also return a direct
+  formatter call such as `name => qualify(prefix, name)` when every argument
+  is a known string and every returning path gives known text. A module list,
+  including the keys of a closed object, may be passed to another function of
+  the same file only when that function does nothing but join it. An escaped
+  list or an unresolved formatter leaves the join unread. A conditional
+  selection used only as a join argument can leave the original list intact
+  even when the selected subset remains unknown.
+- **String guards.** A literal string cannot be an instance of the global
+  `Date`. A local binding named `Date` prevents that proof. If a helper
+  throws when a literal regular expression rejects a known string, every
+  continuing path still has that exact string. The check never supplies text
+  for a runtime argument, even if the pattern limits it to identifier characters.
 - **Ordinary template identifiers.** A direct, stable same-file helper call
   inside an untagged template can supply finite literal strings when every
   path returns a string and the surrounding caller SQL is complete. The
   prepared projection may resolve a throwing default through an exact import
   or re-export. Calls with arguments that have side effects, shadowed or aliased helpers,
   unresolved defaults, and tagged-template bind substitutions do not become
-  identifier text.
+  identifier text. Multiline strings in ordinary templates need the original
+  source positions for each line. A helper can preserve these for its own
+  literal, including when it appears in a second template.
 - **`??`.** A bound scalar `??` fallback stays a bind, so a string constant
   there is not its own SQL alternative. `??` on a name the helper does not
   bind (it may be an SQL fragment) stays unknown and does not publish the

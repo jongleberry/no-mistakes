@@ -1,0 +1,7 @@
+tests:
+  rust:
+    runner: nextest
+    packages:
+      - app
+      - other
+      - consumer

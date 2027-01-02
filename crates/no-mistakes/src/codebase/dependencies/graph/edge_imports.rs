@@ -36,13 +36,17 @@ fn collect_import_edges(
         })
         .collect::<Vec<_>>();
     let mut pass = ImportPass::default();
-    for FileImportPass { importer, edges, edge_roles, possible_edges, targets, template_prefixes } in grouped
+    for (FileImportPass { importer, edges, edge_roles, possible_edges, targets, template_prefixes }, (_, facts, _)) in grouped.into_iter().zip(parsed_imports)
     {
         let importer = interner.intern_path(importer);
         pass.edges.extend(edges);
         merge_edge_roles_map(&mut pass.edge_roles, edge_roles);
         if !targets.is_empty() {
             let entry = pass.targets.entry(Arc::clone(&importer)).or_default();
+            // Computed imports have no target record. A resolved sibling must
+            // never erase their file-level diagnostic.
+            entry.literal_dynamic_imports = !facts.imports.iter()
+                .any(|imp| imp.kind == ImportKind::Dynamic && imp.computed);
             entry.records.reserve(targets.len());
             for (specifier, kind, include_in_aggregate, target) in targets {
                 entry.merge(interner.intern_str(specifier), kind, target, include_in_aggregate);

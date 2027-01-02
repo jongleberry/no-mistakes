@@ -26,7 +26,9 @@ pub(crate) fn collect_path_warnings_for_framework<'a>(
         if let Some(file) = current.as_file() {
             push_resource_diagnostics_for_framework(graph, root, file, framework, warnings, seen);
         }
-        no_mistakes_core::tests::push_edge_warning(root, current, parent, *kind, warnings, seen);
+        no_mistakes_core::tests::push_edge_warning(
+            graph, root, current, parent, *kind, warnings, seen,
+        );
         current = parent;
     }
     if let Some(file) = current.as_file() {

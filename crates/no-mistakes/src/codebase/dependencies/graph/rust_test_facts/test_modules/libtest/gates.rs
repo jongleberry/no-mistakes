@@ -1,11 +1,14 @@
 use super::super::RustPackageMeta;
 use super::{Candidate, TargetWalkOut};
+use std::sync::Arc;
+
 impl Candidate<'_> {
     pub(super) fn apply_gates(
         &mut self,
         gates: &super::BTreeMap<String, Vec<Vec<String>>>,
         meta: &RustPackageMeta,
         out: &mut TargetWalkOut<'_>,
+        whole_target: &mut Option<Arc<[String]>>,
     ) -> bool {
         let host = meta.proc_macro && self.target.target_flag == "--lib";
         let active = |feature: &String| {
@@ -19,6 +22,21 @@ impl Candidate<'_> {
             if !meta.features.defaults.contains(feature) {
                 self.target.features.push(feature.clone());
             }
+        }
+        // Dispatch can remove a filter after the walk. Share the active
+        // non-default gates once per target, including its sibling modules.
+        if self.target.module_path.is_some() && !gates.is_empty() {
+            let features = whole_target.get_or_insert_with(|| {
+                gates
+                    .values()
+                    .flatten()
+                    .filter(|declaration| declaration.iter().all(active))
+                    .flatten()
+                    .filter(|feature| !meta.features.defaults.contains(*feature))
+                    .cloned()
+                    .collect()
+            });
+            self.target.whole_target_features = Some(Arc::clone(features));
         }
         for (prefix, declarations) in gates {
             let under = |path: &str| {

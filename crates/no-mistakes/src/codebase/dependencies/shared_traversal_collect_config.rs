@@ -121,7 +121,8 @@ fn angular_manifest_diagnostics(
                 UnreadableKind::Read => "read",
                 UnreadableKind::Parse => "parsed",
             };
-            let rel = crate::codebase::ts_source::relative_slash_path(&shared.root, &manifest.manifest);
+            let rel =
+                crate::codebase::ts_source::relative_slash_path(&shared.root, &manifest.manifest);
             diagnostics.push(TsConfigDiagnostic::config(
                 TsConfigDiagnosticKind::AngularConfigUnreadable,
                 &manifest.manifest,

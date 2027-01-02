@@ -81,6 +81,10 @@ fn uncertain(
         ". Check the import path and module resolution. If the module is generated, generate it before running check or declare its specifier in generatedModules for a targeted diagnostic"
     } else if reason.starts_with("declared generated module") {
         ""
+    } else if reason.starts_with("symbol consumers of ")
+        || reason.starts_with("production export consumers for ")
+    {
+        ". Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads"
     } else {
         "; use explicit named imports and statically analyzable exports"
     };

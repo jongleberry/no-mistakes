@@ -39,23 +39,12 @@ fn update_proof(
         single_target
             .then_some(target_key)
             .flatten()
-            .and_then(|(target_file, target_owner)| {
-                proven_params
-                    .get(&(target_file, target_owner, idx))
-                    .cloned()
+            .is_some_and(|(target_file, target_owner)| {
+                proven_params.contains(&(target_file, target_owner, idx))
             });
-    let Some((proof_name, transaction)) = proof else {
-        return false;
-    };
-    match proven_params.get_mut(&caller_key) {
-        Some((_, existing)) if *existing && !transaction => {
-            *existing = false;
-            true
-        }
-        Some(_) => false,
-        None => {
-            proven_params.insert(caller_key, (proof_name, transaction));
-            true
-        }
+    if proof {
+        proven_params.insert(caller_key)
+    } else {
+        false
     }
 }

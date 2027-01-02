@@ -185,15 +185,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "for (const id of ids) read({ page: undefined })",
           "target": "storage: mixed → read → load → walk → execute"
-        },
-        {
-          "file": "readers.mts",
-          "import": "walk",
-          "line": 74,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `walk` reaches `storage` via load → walk → execute (readers.mts:69) → execute",
-          "rule": "query-reached-per-item",
-          "sourceLine": "function load(execute: typeof write) { return walk(execute) }",
-          "target": "storage: load → walk → execute (readers.mts:69) → execute"
         }
       ],
       "warnings": []
@@ -580,15 +571,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "query-reached-per-item",
           "sourceLine": "read(page = load(write)) { return page }",
           "target": "storage: Reader/read → load → pages → execute (pages.mts:5) → write"
-        },
-        {
-          "file": "readers.mts",
-          "import": "pages",
-          "line": 4,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `pages` reaches `storage` via load → pages → execute (pages.mts:5) → execute",
-          "rule": "query-reached-per-item",
-          "sourceLine": "function load(execute: typeof write) { return pages(execute) }",
-          "target": "storage: load → pages → execute (pages.mts:5) → execute"
         },
         {
           "file": "readers.mts",

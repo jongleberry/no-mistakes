@@ -46,28 +46,21 @@ impl PerItemParamIndex {
                 )
             })
             .collect();
-        let mut proven_sites: FxHashMap<(PathBuf, u32, String), bool> = FxHashMap::default();
-        let mut other_proven_sites: FxHashMap<(PathBuf, u32, String), bool> = FxHashMap::default();
+        let mut proven_sites: FxHashSet<(PathBuf, u32, String)> = FxHashSet::default();
+        let mut other_proven_sites: FxHashSet<(PathBuf, u32, String)> = FxHashSet::default();
         for site in graph.resolved_call_sites() {
             let key = (
                 site.file.to_path_buf(),
                 site.offset,
                 site.source_callee.to_string(),
             );
-            if let Some(transaction) = sinks.match_proven_site(site) {
-                proven_sites
-                    .entry(key.clone())
-                    .and_modify(|existing| *existing = *existing && transaction)
-                    .or_insert(transaction);
-            } else {
-                for other in other_sinks {
-                    if let Some(transaction) = other.match_proven_site(site) {
-                        other_proven_sites
-                            .entry(key.clone())
-                            .and_modify(|existing| *existing = *existing && transaction)
-                            .or_insert(transaction);
-                    }
-                }
+            if sinks.match_proven_site(site).is_some() {
+                proven_sites.insert(key);
+            } else if other_sinks
+                .iter()
+                .any(|other| other.match_proven_site(site).is_some())
+            {
+                other_proven_sites.insert(key);
             }
         }
         let mut params = super::ParamIndices::new();
@@ -109,13 +102,9 @@ impl PerItemParamIndex {
                     Vec::new(),
                 );
             let proof_key = (site.file.clone(), site.owner, site.param_idx);
-            if let Some(transaction) = proven_sites.get(&key).copied() {
-                proofs
-                    .current
-                    .entry(proof_key)
-                    .and_modify(|(_, existing)| *existing = *existing && transaction)
-                    .or_insert_with(|| (site.callee.clone(), transaction));
-            } else if other_proven_sites.contains_key(&key) {
+            if proven_sites.contains(&key) {
+                proofs.current.insert(proof_key);
+            } else if other_proven_sites.contains(&key) {
                 proofs.foreign.insert(proof_key);
             }
             param_call_sites.insert(key, site.owner);

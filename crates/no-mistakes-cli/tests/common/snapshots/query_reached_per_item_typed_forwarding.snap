@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
-assertion_line: 172
 ---
 {
   "typed_forwarding": {
@@ -78,15 +77,6 @@ assertion_line: 172
         },
         {
           "file": "src/entry.mts",
-          "import": "forwardTyped",
-          "line": 19,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `forwardTyped` reaches `postgres` via forwardedTyped → forwardTyped → typedLeaf → executor (src/entry.mts:6) → executor (transaction client only; merge statements instead of parallelizing)",
-          "rule": "query-reached-per-item",
-          "sourceLine": "await forwardTyped(executor)",
-          "target": "postgres: forwardedTyped → forwardTyped → typedLeaf → executor (src/entry.mts:6) → executor"
-        },
-        {
-          "file": "src/entry.mts",
           "import": "query",
           "line": 26,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for-of `query` reaches `postgres` via spellingLeaf → query (transaction client only; merge statements instead of parallelizing)",
@@ -105,57 +95,12 @@ assertion_line: 172
         },
         {
           "file": "src/entry.mts",
-          "import": "typedLeaf",
-          "line": 11,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `typedLeaf` reaches `postgres` via forwardTyped → typedLeaf → executor (src/entry.mts:6) → executor (transaction client only; merge statements instead of parallelizing)",
-          "rule": "query-reached-per-item",
-          "sourceLine": "await typedLeaf(executor)",
-          "target": "postgres: forwardTyped → typedLeaf → executor (src/entry.mts:6) → executor"
-        },
-        {
-          "file": "src/entry.mts",
-          "import": "walk",
-          "line": 106,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `walk` reaches `postgres` via conditionalMixedWalk → walk → run (src/entry.mts:62) → run (transaction client only; merge statements instead of parallelizing)",
-          "rule": "query-reached-per-item",
-          "sourceLine": "walk(mixed)",
-          "target": "postgres: conditionalMixedWalk → walk → run (src/entry.mts:62) → run"
-        },
-        {
-          "file": "src/entry.mts",
           "import": "walk",
           "line": 67,
           "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `walk` reaches `valkey` via cachedWalk → walk → run (src/entry.mts:62) → writeCache",
           "rule": "query-reached-per-item",
           "sourceLine": "walk(writeCache)",
           "target": "valkey: cachedWalk → walk → run (src/entry.mts:62) → writeCache"
-        },
-        {
-          "file": "src/entry.mts",
-          "import": "walk",
-          "line": 81,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `walk` reaches `postgres` via postgresWalk → walk → run (src/entry.mts:62) → run (transaction client only; merge statements instead of parallelizing)",
-          "rule": "query-reached-per-item",
-          "sourceLine": "walk(make())",
-          "target": "postgres: postgresWalk → walk → run (src/entry.mts:62) → run"
-        },
-        {
-          "file": "src/entry.mts",
-          "import": "walk",
-          "line": 89,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `walk` reaches `postgres` via shadowedConsoleWalk → walk → run (src/entry.mts:62) → run (transaction client only; merge statements instead of parallelizing)",
-          "rule": "query-reached-per-item",
-          "sourceLine": "walk(shadowed)",
-          "target": "postgres: shadowedConsoleWalk → walk → run (src/entry.mts:62) → run"
-        },
-        {
-          "file": "src/entry.mts",
-          "import": "walk",
-          "line": 95,
-          "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: per-item callback argument `walk` reaches `postgres` via reassignedConsoleWalk → walk → run (src/entry.mts:62) → run (transaction client only; merge statements instead of parallelizing)",
-          "rule": "query-reached-per-item",
-          "sourceLine": "walk(reassigned)",
-          "target": "postgres: reassignedConsoleWalk → walk → run (src/entry.mts:62) → run"
         }
       ],
       "warnings": []

@@ -6,9 +6,6 @@ use no_mistakes_core::fx::FxHashMap;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-mod non_sink;
-use non_sink::non_sink_proof;
-
 #[derive(Default)]
 pub(in super::super) struct ArgOutcome {
     pub arg_nodes: Vec<NodeId>,
@@ -76,25 +73,19 @@ impl EffectParamIndex<'_> {
     ) -> ArgOutcome {
         let mut out = ArgOutcome::default();
         let proof_key = (target_file.clone(), owner, idx);
-        let proven = self
-            .proven_params
-            .get(&proof_key)
-            .map(|(name, transaction)| (name.clone(), *transaction));
-        let foreign_proven = proven.is_none() && self.foreign_proven_params.contains(&proof_key);
+        let proven = self.proven_params.contains(&proof_key)
+            || self.foreign_proven_params.contains(&proof_key);
 
         use super::spreads::ExpandedArg;
         let mut supplied = false;
-        let mut known_non_sink = false;
         let use_default = match super::spreads::expanded_argument_at(ctx.ts, call, idx) {
             ExpandedArg::Element(arg) => {
                 supplied = true;
-                known_non_sink = non_sink_proof(ctx, arg, 0).blocks_inherited_proof();
                 resolve_element(ctx, arg, &mut out)
             }
             ExpandedArg::Exact(ValueExpression::Undefined) | ExpandedArg::Omitted => true,
             ExpandedArg::Exact(arg) => {
                 supplied = true;
-                known_non_sink = non_sink_proof(ctx, arg, 0).blocks_inherited_proof();
                 resolve::resolve_arg(ctx, arg, &mut out);
                 false
             }
@@ -119,13 +110,8 @@ impl EffectParamIndex<'_> {
                 }
             }
         }
-        if supplied && !use_default && !out.has_targets() && !known_non_sink {
-            if let Some((name, transaction)) = proven {
-                out.merge_direct(&name, transaction);
-                out.unresolved = false;
-            } else if foreign_proven {
-                out.unresolved = false;
-            }
+        if supplied && !use_default && !out.has_targets() && proven {
+            out.unresolved = false;
         }
         out
     }

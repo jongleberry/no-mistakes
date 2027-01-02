@@ -19,8 +19,10 @@ pub fn documented_row_lock_coverage(
     embedded: &EmbeddedSqlFileFacts,
     statements: &[SqlStatementFileFacts],
 ) -> BTreeMap<(usize, usize), Vec<bool>> {
+    let fragments = crate::lock_reason::FragmentReasons::default();
     let mut ts_comments = TsComments {
         path,
+        fragments: &fragments,
         sources,
         syntax,
         marker: options.marker,

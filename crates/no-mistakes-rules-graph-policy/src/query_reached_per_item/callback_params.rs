@@ -82,7 +82,7 @@ struct Route {
 }
 type Routes = BTreeMap<Route, Vec<String>>;
 type ParamIndices = BTreeMap<(PathBuf, CallableId), BTreeMap<usize, Routes>>;
-type ProvenParams = BTreeMap<(PathBuf, CallableId, usize), (String, bool)>;
+type ProvenParams = BTreeSet<(PathBuf, CallableId, usize)>;
 type ForeignProvenParams = BTreeSet<(PathBuf, CallableId, usize)>;
 
 #[derive(Default)]

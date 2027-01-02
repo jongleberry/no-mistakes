@@ -3651,6 +3651,46 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "page.tsx",
+          "line": 140,
+          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button>{local(source.count)}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 143,
+          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button>{identity(props.icon)}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 150,
+          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "{identity(props.icon)}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 151,
+          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "{orElse(props.title, props.icon)}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 156,
+          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return rows.map(row => <button>{identity(row.icon)}</button>);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
           "line": 16,
           "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",

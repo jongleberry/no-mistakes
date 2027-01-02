@@ -54,34 +54,13 @@ impl Collector<'_, '_, '_> {
         })
     }
 
-    // The helper can have a narrower input contract than its caller.
-    // Only forward a direct field of a stable parameter across that boundary.
-    fn input_field(&self, expr: &Expression<'_>) -> bool {
-        let Expression::StaticMemberExpression(member) = expr else {
-            return false;
-        };
-        let Expression::Identifier(id) = &member.object else {
-            return false;
-        };
-        member.property.name != "children"
-            && symbol(self.scoping, id).is_some_and(|sym| {
-                !self.scoping.symbol_is_mutated(sym)
-                    && self.scoping.symbol_redeclarations(sym).is_empty()
-                    && matches!(
-                        self.nodes.kind(self.scoping.symbol_declaration(sym)),
-                        AstKind::FormalParameter(_)
-                    )
-                    && self.only_field_reads(sym)
-            })
-    }
-
     pub(super) fn formatter(&self, call: &CallExpression<'_>) -> Option<Render> {
-        // A JSX argument can contradict a declared scalar input. Do not
-        // erase it through a cast, spread, conditional or another call.
+        // A helper can return an argument unchanged, even if its parameter
+        // annotation promises text. Prove each input at the call site.
         if call.optional
             || !call.arguments.iter().all(|arg| {
                 arg.as_expression()
-                    .is_some_and(|expr| self.primitive(expr, None) || self.input_field(expr))
+                    .is_some_and(|expr| self.primitive(expr, None))
             })
         {
             return None;

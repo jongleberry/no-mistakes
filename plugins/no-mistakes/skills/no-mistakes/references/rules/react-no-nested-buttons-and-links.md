@@ -59,8 +59,10 @@ is a field read. Assigning the field or handing the object to another
 function prevents that proof. The check still follows the caller's `children`.
 
 A direct call to a stable function declaration can supply a text label when
-the source proves its returns are primitive, including through a static
-import. A return annotation alone does not prove what an opaque call returns.
+the check can prove every argument and return value is primitive. This also
+works through a static import. A helper that returns its input can pass a
+nested control straight through, so `label(props.icon)` keeps an advisory
+when `props` is untyped or `icon` has type `any`.
 
 ```tsx
 type Entry = { title: string | null };
@@ -225,7 +227,7 @@ elements. Use the surrounding layout for row styling.
 - For unknown callers, replace unrestricted `children` with a `label: string`
   prop if the control only needs text. Otherwise put the content beside it.
 - For an unknown call or field, pass the text as a separate scalar prop or
-  use a named helper whose return expressions all produce text.
+  use a named helper with proven primitive arguments and return values.
 - For an unresolved component, inline its static markup or place it outside
   the control. For a spread, list the attributes and supply text explicitly.
 - For an uncertain link, use a literal `href` after the last spread.

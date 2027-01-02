@@ -49,8 +49,10 @@ is a field read. Assigning the field or handing the object to another
 function prevents that proof. The check still follows the caller's `children`.
 
 A direct call to a stable function declaration can supply a text label when
-the source proves its returns are primitive, including through a static
-import. A return annotation alone does not prove what an opaque call returns.
+the check can prove every argument and return value is primitive. This also
+works through a static import. A helper that returns its input can pass a
+nested control straight through, so `label(props.icon)` keeps an advisory
+when `props` is untyped or `icon` has type `any`.
 
 ```tsx
 type Entry = { title: string | null };

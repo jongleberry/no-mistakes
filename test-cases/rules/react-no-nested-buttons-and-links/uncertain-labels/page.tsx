@@ -139,3 +139,19 @@ export function Choices(source, props) {
 export function Forward(source) {
   return <button>{local(source.count)}</button>;
 }
+export function Untyped(props) {
+  return <button>{identity(props.icon)}</button>;
+}
+function orElse(text: string | null, fallback: string) {
+  return text ?? fallback;
+}
+export function Fallback(props: { title: string | null; icon: any }) {
+  return <a href="/">
+    {identity(props.icon)}
+    {orElse(props.title, props.icon)}
+    {orElse(props.title, "Open")}
+  </a>;
+}
+export function Icons(rows: { icon: unknown }[]) {
+  return rows.map(row => <button>{identity(row.icon)}</button>);
+}

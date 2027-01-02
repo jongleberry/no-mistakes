@@ -22,7 +22,7 @@ impl Link<'_> {
         }
     }
 
-    /// The component behind a top-level binding of `file`.
+    /// Resolve a top-level binding to a component or, for render proofs, a formatter.
     pub(super) fn local(
         &self,
         file: &Path,

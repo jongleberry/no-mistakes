@@ -1,6 +1,6 @@
 use super::{is_fn_name, quoted_array_expansion, static_word, Flow, Word};
 
-impl<'a> Flow<'a> {
+impl Flow<'_> {
     pub(super) fn forget_f_unset<'w, 'b: 'w>(
         &mut self,
         iter: impl Iterator<Item = &'w Word<'b>>,

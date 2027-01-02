@@ -95,9 +95,7 @@ fn hoisted_object<'a>(
     let Expression::CallExpression(call) = init.get_inner_expression() else {
         return None;
     };
-    let Some(member) = call.callee.get_inner_expression().as_member_expression() else {
-        return None;
-    };
+    let member = call.callee.get_inner_expression().as_member_expression()?;
     let Expression::Identifier(object) = member.object().get_inner_expression() else {
         return None;
     };

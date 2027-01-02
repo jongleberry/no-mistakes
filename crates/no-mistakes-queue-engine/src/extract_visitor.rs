@@ -16,6 +16,8 @@ mod enqueue_calls;
 pub(super) mod forwarding;
 mod helpers;
 mod import_reference;
+mod member_exports;
+mod member_fields;
 mod owners;
 mod processor;
 mod publish;

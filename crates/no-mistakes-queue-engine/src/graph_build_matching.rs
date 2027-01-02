@@ -33,3 +33,27 @@ pub(super) fn add_matched_job(
             }),
     );
 }
+
+/// A proven member read replaces the importer's unresolved producer warning.
+/// Keep the send visible even when there is no worker endpoint to link.
+pub(super) fn add_imported_sends(
+    root: &Path,
+    job: &JobKey,
+    producers: &[&InternalProducer],
+    facts: &std::collections::HashMap<std::path::PathBuf, crate::extract::FileFacts>,
+    scope: &dyn crate::TestScopeMatcher,
+    relationships: &mut Vec<RelationshipEdge>,
+) {
+    for &producer in producers {
+        let crate::extract_model::ProducerBinding::Local(id) = producer.site.binding else {
+            continue;
+        };
+        if facts
+            .get(&producer.site.file)
+            .is_some_and(|file| file.class_fields.members.origins.contains_key(&id))
+            && crate::file_scope::judges_unmatched_producer(root, producer, scope)
+        {
+            add_matched_job(root, job, &[producer], &[], scope, relationships);
+        }
+    }
+}

@@ -62,9 +62,20 @@ pub(super) fn environment(
     )
 }
 
+// Unsupported modules have no path facts. Show the source at the graph
+// offset for context only, never as path or ownership evidence.
+fn location(ctx: &super::evaluate::Evaluation<'_>, site: &ResolvedCallSite) -> Option<String> {
+    let sources = ctx.resolution.session?.source_store_for_path(ctx.root);
+    let text = no_mistakes_rule_kernel::source_access::reread_source(&sources, &site.file)?;
+    let line = text.get(site.offset as usize..)?.lines().next()?;
+    Some(format!(
+        "a directory at `{}`",
+        &line[..line.floor_char_boundary(160)]
+    ))
+}
+
 pub(super) fn unresolved(
-    root: &Path,
-    application: &RuleDef,
+    ctx: &super::evaluate::Evaluation<'_>,
     site: &ResolvedCallSite,
     why: &str,
     ts: Option<&no_mistakes_core::codebase::ts_source::facts::TsFileFacts>,
@@ -79,8 +90,10 @@ pub(super) fn unresolved(
             .find(|arg| arg.index == index && arg.property.is_none())
             .map(|arg| arg.text.as_str())
     };
-    let mut input =
-        argument(0).map_or_else(|| "a directory".to_owned(), |value| format!("`{value}`"));
+    let mut input = argument(0)
+        .map(|value| format!("`{value}`"))
+        .or_else(|| location(ctx, site))
+        .unwrap_or_else(|| "a directory".to_owned());
     let fix = if super::enumerators::uses_glob_cwd(site) {
         if let Some(options) = argument(1) {
             input.push_str(&format!(" with options `{options}`"));
@@ -90,8 +103,8 @@ pub(super) fn unresolved(
         "pass a const fixture path or an owned mkdtemp directory directly or from every test caller"
     };
     build(
-        root,
-        application,
+        ctx.root,
+        ctx.application,
         site,
         format!(
             "unresolved root: `{}` enumerates {input}, but {why}. Fix: {fix}. As a last option, add `no-mistakes-disable-next-line {RULE_ID}` with a reason.",

@@ -19,7 +19,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "options.test.ts",
           "import": "new Bun.Glob().scanSync",
           "line": 12,
-          "message": "unresolved root: `new Bun.Glob().scanSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `new Bun.Glob().scanSync` enumerates a directory at `new Bun.Glob(\"*.ts\").scanSync({ cwd: \".\", ...process.env })]).toBeDefined())`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "test(\"spread cwd\", () => expect([...new Bun.Glob(\"*.ts\").scanSync({ cwd: \".\", ...process.env })]).toBeDefined())",
           "target": "unresolved root"

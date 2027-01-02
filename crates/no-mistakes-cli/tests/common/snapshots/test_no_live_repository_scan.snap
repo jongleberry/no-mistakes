@@ -127,7 +127,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/remaining-shapes.test.ts",
           "import": "import.meta.glob",
           "line": 18,
-          "message": "unresolved root: `import.meta.glob` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `import.meta.glob` enumerates a directory at `import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved",
           "target": "unresolved root"
@@ -923,7 +923,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/remaining-shapes.test.ts",
           "import": "import.meta.glob",
           "line": 18,
-          "message": "unresolved root: `import.meta.glob` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `import.meta.glob` enumerates a directory at `import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved",
           "target": "unresolved root"
@@ -1800,7 +1800,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/remaining-shapes.test.ts",
           "import": "import.meta.glob",
           "line": 18,
-          "message": "unresolved root: `import.meta.glob` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `import.meta.glob` enumerates a directory at `import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved",
           "target": "unresolved root"
@@ -2425,7 +2425,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/remaining-shapes.test.ts",
           "import": "import.meta.glob",
           "line": 18,
-          "message": "unresolved root: `import.meta.glob` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `import.meta.glob` enumerates a directory at `import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved",
           "target": "unresolved root"
@@ -2987,7 +2987,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/remaining-shapes.test.ts",
           "import": "import.meta.glob",
           "line": 18,
-          "message": "unresolved root: `import.meta.glob` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `import.meta.glob` enumerates a directory at `import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved",
           "target": "unresolved root"
@@ -4134,7 +4134,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/remaining-shapes.test.ts",
           "import": "import.meta.glob",
           "line": 18,
-          "message": "unresolved root: `import.meta.glob` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `import.meta.glob` enumerates a directory at `import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved",
           "target": "unresolved root"
@@ -4871,7 +4871,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/remaining-shapes.test.ts",
           "import": "import.meta.glob",
           "line": 18,
-          "message": "unresolved root: `import.meta.glob` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `import.meta.glob` enumerates a directory at `import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved",
           "target": "unresolved root"

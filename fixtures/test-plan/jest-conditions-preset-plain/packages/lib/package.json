@@ -1,0 +1,6 @@
+{
+  "name": "kit",
+  "exports": {
+    "./tools": "./src/tools.js"
+  }
+}

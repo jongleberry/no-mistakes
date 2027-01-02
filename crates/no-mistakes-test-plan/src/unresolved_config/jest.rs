@@ -44,12 +44,24 @@ fn describe(gap: &JestGap, config: &str) -> Option<(&'static str, String)> {
 
 pub(super) fn apply(args: &PlanArgs, prepared: &PreparedTestPlanRequest, plan: &mut TestPlan) {
     if matches!(args.framework, None | Some(TestFramework::Jest)) {
+        let invalid = prepared
+            .graph()
+            .ok()
+            .map(|graph| {
+                graph
+                    .jest_docblock_invalid()
+                    .map(|(path, line)| (path.clone(), line))
+                    .collect()
+            })
+            .unwrap_or_default();
         append(
             &prepared.root,
             &prepared.prepared_test_projects.jest_gaps,
             prepared
                 .setup_projects(TestFramework::Jest)
                 .unwrap_or_default(),
+            prepared.workspace_map.has_runner_conditional_targets(),
+            &invalid,
             plan,
         );
     }
@@ -59,8 +71,22 @@ pub fn append(
     root: &Path,
     gaps: &std::collections::BTreeMap<(std::path::PathBuf, JestGap), u32>,
     projects: &[ConfigProject],
+    conditional_targets: bool,
+    docblock_invalid: &std::collections::BTreeMap<std::path::PathBuf, u32>,
     plan: &mut TestPlan,
 ) {
+    // A docblock Jest could not run keeps every conditional target. Without
+    // any conditional package target the unreadable docblock warns of nothing.
+    if conditional_targets {
+        for (path, line) in docblock_invalid {
+            plan.warnings.push(Warning {
+                r#type: super::WARNING_TYPE.into(),
+                file: super::super::plan::relative_path(root, path),
+                line: Some(*line),
+                message: "Cannot determine Jest export conditions statically: this file's `@jest-environment` docblock names an unknown environment or its options are not valid JSON. Planning keeps every conditional package target.".into(),
+            });
+        }
+    }
     // A complete callback needs a scope notice, not a full-suite fallback.
     for ((path, gap), line) in gaps {
         if *gap == JestGap::CallbackScope {
@@ -72,8 +98,10 @@ pub fn append(
             });
         }
     }
+    // Without any conditional package target, an unreadable environment
+    // cannot change which file an import resolves to, so it warns of nothing.
     for ((path, gap), line) in gaps {
-        if *gap != JestGap::ExportConditions {
+        if *gap != JestGap::ExportConditions || !conditional_targets {
             continue;
         }
         plan.warnings.push(Warning {

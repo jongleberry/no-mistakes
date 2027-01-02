@@ -1,0 +1,10 @@
+{
+  "name": "kit",
+  "exports": {
+    "./tools": {
+      "browser": "./src/browser.js",
+      "node": "./src/node.js",
+      "default": "./src/tools.js"
+    }
+  }
+}

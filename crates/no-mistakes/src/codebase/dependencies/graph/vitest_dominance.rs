@@ -32,13 +32,12 @@ fn vitest_scope_is_descendant(ancestor: &str, descendant: &str) -> bool {
 // suppress a parent config's edges for tests matched by both projects.
 fn setup_owner_candidates<'a>(
     projects: &'a [VitestSetupProject],
-    overrides: &[Option<std::sync::Arc<VitestOverrides<'_>>>],
+    overrides: &[Option<ProjectOverrideSets<'_>>],
 ) -> Vec<(usize, &'a VitestSetupProject)> {
     let active = |index: usize, project: &VitestSetupProject| {
-        overrides[index]
-            .as_ref()
-            .is_none_or(|paths| !paths.is_empty())
-            || !project.setups.is_empty()
+        overrides[index].as_ref().is_none_or(|sets| {
+            !sets.default.is_empty() || sets.docblock.iter().any(|paths| !paths.is_empty())
+        }) || !project.setups.is_empty()
             || !project.linked_tests.is_empty()
             || project.module_name_mapper.len() != 1
     };

@@ -169,3 +169,118 @@ fn jest_conditions_do_not_change_the_vitest_control_plan() {
         .collect::<Vec<_>>();
     assert_eq!(files, ["packages/app/use.test.js"], "{plan}");
 }
+
+#[test]
+fn jest_docblock_environment_partitions_tests_in_one_project() {
+    // A docblock jsdom test resolves the browser branch; the plain node test
+    // beside it keeps the node branch of the same workspace import. Runner
+    // edges are additive over the base graph, so the node target also keeps
+    // the base edge into the jsdom test: over-selected, never missed.
+    assert_eq!(
+        selected("docblock", "packages/lib/src/browser.js"),
+        ["packages/app/dom.test.js"]
+    );
+    assert_eq!(
+        selected("docblock", "packages/lib/src/node.js"),
+        ["packages/app/dom.test.js", "packages/app/plain.test.js"]
+    );
+}
+
+#[test]
+fn jest_docblock_strict_parsing_follows_jest() {
+    // Jest reads only the first block comment: a line-comment pragma and a
+    // docblock behind a license comment leave both tests under the project's
+    // node environment, so the browser target selects neither. A multi-line
+    // `@jest-environment-options` value joins into valid JSON, selects the
+    // browser branch, and raises no warning.
+    assert_eq!(
+        selected("docblock-strict", "packages/lib/src/browser.js"),
+        ["packages/app/multiline-options.test.js"]
+    );
+    let node = selected("docblock-strict", "packages/lib/src/node.js");
+    for test in [
+        "packages/app/line-comment.test.js",
+        "packages/app/second-comment.test.js",
+    ] {
+        assert!(node.iter().any(|path| path == test), "{test}: {node:?}");
+    }
+    let plan = plan("docblock-strict", "packages/lib/src/browser.js");
+    assert!(
+        plan["warnings"].as_array().unwrap().is_empty(),
+        "{plan}"
+    );
+}
+
+#[test]
+fn jest_docblock_options_merge_over_project_environment_options() {
+    // Project conditions still apply when the docblock options do not replace
+    // them; an explicit empty list in the docblock replaces them instead.
+    assert_eq!(
+        selected("docblock-options", "packages/lib/src/browser.js"),
+        ["packages/app/opts.test.js"]
+    );
+    assert_eq!(
+        selected("docblock-options", "packages/lib/src/tools.js"),
+        ["packages/app/replaced.test.js"]
+    );
+}
+
+#[test]
+fn jest_docblock_unknown_environment_keeps_everything_with_a_warning() {
+    for source in ["browser", "node", "tools"] {
+        assert_eq!(
+            selected("docblock-unknown", &format!("packages/lib/src/{source}.js")),
+            ["packages/app/unknown.test.js"],
+            "{source}"
+        );
+    }
+    let plan = plan("docblock-unknown", "packages/lib/src/browser.js");
+    assert!(
+        plan["warnings"].as_array().unwrap().iter().any(|warning| {
+            warning["message"]
+                .as_str()
+                .is_some_and(|message| message.contains("Cannot determine Jest export conditions"))
+        }),
+        "{plan}"
+    );
+}
+
+#[test]
+fn jest_preset_environment_applies_unless_the_project_overrides_it() {
+    assert_eq!(
+        selected("preset", "packages/lib/src/browser.js"),
+        ["packages/app/dom.test.js"]
+    );
+    // Additive runner edges: the node target also keeps the base edge into
+    // the jsdom test.
+    assert_eq!(
+        selected("preset", "packages/lib/src/node.js"),
+        ["packages/app/dom.test.js", "packages/app/node.test.js"]
+    );
+}
+
+#[test]
+fn unreadable_jest_preset_keeps_every_conditional_target_with_a_warning() {
+    for source in ["browser", "node", "tools"] {
+        assert_eq!(
+            selected("preset-unread", &format!("packages/lib/src/{source}.js")),
+            ["packages/app/use.test.js"],
+            "{source}"
+        );
+    }
+    let plan = plan("preset-unread", "packages/lib/src/browser.js");
+    assert!(
+        plan["warnings"].as_array().unwrap().iter().any(|warning| {
+            warning["message"]
+                .as_str()
+                .is_some_and(|message| message.contains("Cannot determine Jest export conditions"))
+        }),
+        "{plan}"
+    );
+}
+
+#[test]
+fn unreadable_jest_preset_without_conditional_targets_stays_silent() {
+    let plan = plan("preset-plain", "packages/lib/src/tools.js");
+    assert_eq!(plan["warnings"], serde_json::json!([]), "{plan}");
+}

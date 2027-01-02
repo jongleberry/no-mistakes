@@ -8,8 +8,8 @@ use std::{collections::BTreeMap, path::Path};
 #[derive(Clone, Default)]
 pub(in super::super) struct Transforms {
     pub(in super::super) unknown: bool,
-    pub(super) unknown_preset: bool,
-    pub(super) preset: Option<String>,
+    pub(in super::super) unknown_preset: bool,
+    pub(in super::super) preset: Option<String>,
     pub(in super::super) entries: Option<Vec<(String, Value)>>,
     pub(in super::super) ignore: Option<Vec<String>>,
 }

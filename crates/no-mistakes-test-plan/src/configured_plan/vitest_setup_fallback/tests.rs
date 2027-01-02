@@ -33,6 +33,7 @@ fn project(scope: Option<&str>, setup: VitestSetupDependency) -> ConfigProject {
         playwright_name_unresolved: false,
         vitest_setup: vec![setup],
         module_name_mapper: Vec::new(),
+        jest_environment: Default::default(),
     }
 }
 

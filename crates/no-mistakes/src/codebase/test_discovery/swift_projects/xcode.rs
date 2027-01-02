@@ -57,23 +57,7 @@ pub(super) fn extend_xcode_projects(
                     scope: None,
                     include: member_globs,
                     exclude,
-                    jest: None,
-                    directory_fallback: None,
-                    declared_deadlines: Default::default(),
-                    unproven_include: Vec::new(),
-                    any_folder: Default::default(),
-                    matcher_warnings: Vec::new(),
-                    vitest_conditions: Default::default(),
-                    runtime_aliases: Default::default(),
-                    unread_vitest_aliases: Vec::new(),
-                    additional_suites: Vec::new(),
-                    vitest_concurrent: false,
-                    playwright_storage_state: None,
-                    playwright_patterns: None,
-                    playwright_dependencies: Vec::new(),
-                    playwright_name_unresolved: false,
-                    vitest_setup: Vec::new(),
-                    module_name_mapper: Vec::new(),
+                    ..Default::default()
                 });
             }
         }

@@ -13,6 +13,7 @@ mod ast_extract;
 pub mod babel;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod condition_tests;
+pub(crate) mod docblock;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod extglob_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

@@ -42,3 +42,27 @@ pub enum RuntimeAliases {
     Vite(Vec<(String, String)>),
     Unknown,
 }
+
+/// The written Jest environment inputs of one project, kept separate so a
+/// per-file `@jest-environment` docblock can merge over them later.
+#[derive(Clone, Debug, Default)]
+pub struct JestEnvironmentSettings {
+    pub environment: JestEnvironmentSetting,
+    pub custom_conditions: JestCustomExportConditions,
+}
+
+#[derive(Clone, Debug, Default)]
+pub enum JestEnvironmentSetting {
+    #[default]
+    Node,
+    Jsdom,
+    Unknown,
+}
+
+#[derive(Clone, Debug, Default)]
+pub enum JestCustomExportConditions {
+    #[default]
+    Absent,
+    Known(Vec<String>),
+    Unknown,
+}

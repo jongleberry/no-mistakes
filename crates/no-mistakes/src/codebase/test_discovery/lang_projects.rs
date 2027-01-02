@@ -94,6 +94,7 @@ fn project_for(
         any_folder: Default::default(),
         matcher_warnings: Vec::new(),
         vitest_conditions: Default::default(),
+        jest_environment: Default::default(),
         runtime_aliases: Default::default(),
         unread_vitest_aliases: Vec::new(),
         additional_suites: if runner == TestRunner::Rails {

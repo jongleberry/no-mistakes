@@ -112,6 +112,9 @@ pub(super) fn materialize_project(
         .iter()
         .map(|p| relative_slash_path(ctx.root, p))
         .collect();
+    let preset_reading = super::babel::read_preset(&ctx, &effective_root_dir, &options.transforms);
+    preset_environment::merge(&ctx, &mut options, preset_reading.as_ref());
+    let jest_environment = conditions::environment_settings(&options);
     let (vitest_conditions, unread_conditions) = conditions::resolve(&options);
     if let Some((path, line)) = unread_conditions {
         crate::integration_tests::runner_config::record_jest_gap_at(
@@ -147,6 +150,7 @@ pub(super) fn materialize_project(
         any_folder: Default::default(),
         matcher_warnings: compiler.warnings,
         vitest_conditions,
+        jest_environment,
         runtime_aliases: if options.mapper_unread || mapper_count != module_name_mapper.len() {
             RuntimeAliases::Unknown
         } else {
@@ -170,12 +174,14 @@ pub(super) fn materialize_project(
         &effective_root_dir,
         &effective_roots,
         options.transforms,
+        preset_reading.as_ref(),
         &mut project,
     );
     Ok(project)
 }
 
 mod conditions;
+mod preset_environment;
 mod setup;
 use setup::expand_setup_specifier;
 pub(super) use setup::normalize_and_resolve_setup;

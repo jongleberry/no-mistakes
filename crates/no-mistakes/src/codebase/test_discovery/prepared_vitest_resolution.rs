@@ -60,7 +60,7 @@ impl PreparedTestProjects {
             if !seen.insert((runner, &config.names, config.browser, config.unknown)) {
                 continue;
             }
-            mappers.extend(runner_mapper(runner, project, workspace));
+            mappers.extend(jest_docblock_projection::runner_mapper(runner, project, workspace));
         }
         mappers
     }

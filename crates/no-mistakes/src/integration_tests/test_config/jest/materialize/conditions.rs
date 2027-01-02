@@ -43,3 +43,27 @@ fn unknown() -> VitestConditions {
         unknown: true,
     }
 }
+
+use super::super::docblock;
+use no_mistakes_testing_engine::vitest_project_merge::{
+    JestCustomExportConditions, JestEnvironmentSetting, JestEnvironmentSettings,
+};
+
+pub(super) fn environment_settings(
+    options: &JestRawOptions,
+) -> no_mistakes_testing_engine::vitest_project_merge::JestEnvironmentSettings {
+    let environment = match &options.test_environment {
+        JestOption::Inherit | JestOption::Absent => JestEnvironmentSetting::Node,
+        JestOption::Known { value, .. } => docblock::environment_setting(value),
+        JestOption::Unreadable { .. } => JestEnvironmentSetting::Unknown,
+    };
+    let custom_conditions = match &options.custom_export_conditions {
+        JestOption::Inherit | JestOption::Absent => JestCustomExportConditions::Absent,
+        JestOption::Known { value, .. } => JestCustomExportConditions::Known(value.clone()),
+        JestOption::Unreadable { .. } => JestCustomExportConditions::Unknown,
+    };
+    JestEnvironmentSettings {
+        environment,
+        custom_conditions,
+    }
+}

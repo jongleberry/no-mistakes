@@ -178,12 +178,15 @@ pub(super) fn finish(
                 &graph,
             ),
             graph: graph.with_vitest_setup_projects(
-                projects.plan_setup_projects(Some(prepared_graph_config.workspace())),
+                projects.plan_setup_projects(Some(prepared_graph_config.workspace()), Some(&facts)),
             ),
             test_filter,
             vitest_projects,
             jest_projects,
             jest_gaps: projects.jest_gaps,
+            jest_conditional_targets: prepared_graph_config
+                .workspace()
+                .has_runner_conditional_targets(),
             vitest_plan_gaps: projects.vitest_plan_gaps,
             cargo_discovered,
             vitest_discovered,

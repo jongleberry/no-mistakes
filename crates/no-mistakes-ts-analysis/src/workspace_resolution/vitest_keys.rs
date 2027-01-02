@@ -64,3 +64,36 @@ fn has_runner_key(value: &serde_json::Value, browser: bool) -> bool {
         _ => false,
     }
 }
+
+impl WorkspaceMap {
+    /// Whether any package `exports` or `imports` shape can resolve to a
+    /// different file under runner conditions than a plain Node resolution,
+    /// so an unreadable Jest environment can matter at all.
+    pub fn has_runner_conditional_targets(&self) -> bool {
+        for package in self.packages.iter().chain(&self.root_package) {
+            let mut conditional = |value: &serde_json::Value| has_runner_key(value, true);
+            if let Some(exports) = &package.exports {
+                if let Some(map) = exports
+                    .as_object()
+                    .filter(|map| map.keys().any(|k| k.starts_with('.')))
+                {
+                    if map.values().any(&mut conditional) {
+                        return true;
+                    }
+                } else if conditional(exports) {
+                    return true;
+                }
+            }
+            if let Some(map) = package
+                .imports
+                .as_ref()
+                .and_then(serde_json::Value::as_object)
+            {
+                if map.values().any(&mut conditional) {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+}

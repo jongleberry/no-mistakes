@@ -30,6 +30,19 @@ pub struct VitestSetupProject {
     pub(crate) module_name_mapper: Vec<crate::integration_tests::test_config::jest::mapper::BoundMapper>,
     pub(crate) alias_replacements: Vec<(usize, no_mistakes_testing_engine::vitest_project_merge::AliasReplacement)>,
     pub(crate) linked_tests: BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
+    /// Per-file `@jest-environment` resolution that differs from the project's
+    /// own conditions. Unlisted tests resolve with the project default.
+    pub(crate) jest_docblock: Option<JestDocblockProjection>,
+}
+
+pub(crate) struct JestDocblockProjection {
+    /// Distinct effective resolvers of docblock-overridden tests.
+    pub resolvers: Vec<std::sync::Arc<crate::codebase::workspace_resolution::VitestResolver>>,
+    /// Test file to its index in `resolvers`.
+    pub assignments: BTreeMap<PathBuf, usize>,
+    /// Tests whose docblock environment or options Jest could not run, with
+    /// the docblock line. Their resolution keeps every conditional target.
+    pub invalid: Vec<(PathBuf, u32)>,
 }
 impl VitestSetupProject {
     fn setups_for<'a>(&'a self, relative: &'a str) -> impl Iterator<Item = &'a (PathBuf, VitestSetupField)> {

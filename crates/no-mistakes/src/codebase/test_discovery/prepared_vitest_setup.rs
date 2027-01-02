@@ -1,3 +1,4 @@
+mod jest_docblock_projection;
 impl PreparedTestProjects {
     /// Keep project ownership compact; the graph scans its existing file
     /// universe only when a traversal first requests test adjacency.
@@ -5,14 +6,17 @@ impl PreparedTestProjects {
     pub fn vitest_setup_projects(
         &self,
     ) -> Vec<crate::codebase::dependencies::graph::VitestSetupProject> {
-        self.plan_setup_projects(None)
+        self.plan_setup_projects(None, None)
     }
 
     /// Condition-dependent package targets belong only to test execution.
+    /// `facts` is the graph build's shared fact map; preparation-time facts
+    /// cover only what runner config parsing itself needed.
     #[doc(hidden)]
     pub fn plan_setup_projects(
         &self,
         workspace: Option<&crate::codebase::workspace_resolution::IndexedWorkspaceMap>,
+        facts: Option<&dyn crate::codebase::dependencies::graph::TsFactLookup>,
     ) -> Vec<crate::codebase::dependencies::graph::VitestSetupProject> {
         let fallback = workspace.and_then(|_| self.default_vitest_project());
         let dependency_configs = self.prepared_projects(TestRunner::Playwright).unwrap_or_default()
@@ -92,7 +96,7 @@ impl PreparedTestProjects {
                     };
                 let projection = workspace
                     .filter(|_| matches!(runner, TestRunner::Vitest | TestRunner::Jest))
-                    .and_then(|workspace| runner_mapper(runner, project, workspace));
+                    .and_then(|workspace| jest_docblock_projection::runner_mapper(runner, project, workspace));
                 let needs_inventory = runner == TestRunner::Playwright || !setups.is_empty()
                     || !project.module_name_mapper.is_empty() || !linked_tests.is_empty();
                 (projection.is_some() || needs_inventory).then(|| {
@@ -132,6 +136,17 @@ impl PreparedTestProjects {
                             Vec::new()
                         },
                         linked_tests,
+                        jest_docblock: (runner == TestRunner::Jest)
+                            .then(|| {
+                                jest_docblock_projection::projection(
+                                    workspace,
+                                    project,
+                                    facts,
+                                    &self.discovery_files,
+                                    &self.graph_facts,
+                                )
+                            })
+                            .flatten(),
                     })
                 }).flatten()
             })
@@ -189,22 +204,4 @@ impl PreparedTestProjects {
             ..Default::default()
         })
     }
-}
-
-fn runner_mapper(
-    runner: TestRunner,
-    project: &ConfigProject,
-    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-) -> Option<BoundMapper> {
-    let conditions = &project.vitest_conditions;
-    let resolver = match runner {
-        TestRunner::Vitest => workspace.vitest_resolver(
-            &conditions.names,
-            conditions.browser.unwrap_or(false),
-            conditions.unknown,
-        ),
-        TestRunner::Jest => workspace.jest_resolver(&conditions.names, conditions.unknown),
-        _ => None,
-    }?;
-    Some(BoundMapper::Vitest(std::sync::Arc::new(resolver)))
 }

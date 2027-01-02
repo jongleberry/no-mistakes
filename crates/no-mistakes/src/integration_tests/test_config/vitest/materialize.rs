@@ -178,6 +178,7 @@ fn to_project(
             .chain(mappings::for_entries(&resolved_aliases, &project_root))
             .collect(),
         vitest_conditions: options.conditions,
+        jest_environment: Default::default(),
         runtime_aliases,
         unread_vitest_aliases,
         additional_suites,

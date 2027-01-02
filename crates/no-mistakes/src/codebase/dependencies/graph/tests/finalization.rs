@@ -175,6 +175,7 @@ fn with_materialized_vitest_cache(mut graph: DepGraph) -> DepGraph {
                 any_folder: Default::default(),
                 matcher_warnings: Vec::new(),
                 vitest_conditions: Default::default(),
+                jest_environment: Default::default(),
                 runtime_aliases: Default::default(),
                 unread_vitest_aliases: Vec::new(),
                 additional_suites: Vec::new(),
@@ -198,6 +199,7 @@ fn with_materialized_vitest_cache(mut graph: DepGraph) -> DepGraph {
         module_name_mapper: Vec::new(),
         alias_replacements: Vec::new(),
         linked_tests: Default::default(),
+        jest_docblock: None,
     }]);
     let _ = graph.dependents_of_node(&n("/repo/unused.ts"));
     assert!(graph.vitest_setup_edges_materialized());

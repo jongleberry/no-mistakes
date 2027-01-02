@@ -71,6 +71,7 @@ pub(super) fn mark_factory_fallback(
     commit::apply_fallback_args(call, bindings, source, scope, options)?;
     let line = line_number(source, call.span().start) as u32;
     record_unresolved_jest_config(scope.path, line);
+    super::super::environment::opaque_may_override(source, call.span().start, scope.path, options);
     options.test_match_has_dynamic = true;
     options.partly_read = true;
     setup::add(

@@ -1,0 +1,12 @@
+{
+  "name": "runner-profiles",
+  "exports": {
+    "./tools": {
+      "development": "./dev.js",
+      "production": "./prod.js",
+      "browser": "./browser.js",
+      "node": "./node.js",
+      "default": "./default.js"
+    }
+  }
+}

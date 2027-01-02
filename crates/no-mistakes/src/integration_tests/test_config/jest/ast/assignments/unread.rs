@@ -21,6 +21,9 @@ impl Unread {
             options.transforms.unknown = true;
             options.transforms.ignore = None;
         }
+        if may_set("preset") {
+            options.transforms.unknown_preset = true;
+        }
         if may_set("testMatch") {
             options.widen_for_plan = true;
             options.set_unread("testMatch", at);
@@ -28,6 +31,20 @@ impl Unread {
         if may_set("testRegex") {
             options.widen_for_plan = true;
             options.set_unread("testRegex", at);
+        }
+        if may_set("testEnvironment") {
+            options.test_environment =
+                crate::integration_tests::test_config::jest::JestOption::Unreadable {
+                    path: self.path.clone(),
+                    line: self.line,
+                };
+        }
+        if may_set("testEnvironmentOptions") {
+            options.custom_export_conditions =
+                crate::integration_tests::test_config::jest::JestOption::Unreadable {
+                    path: self.path.clone(),
+                    line: self.line,
+                };
         }
         if self.key == Some("moduleNameMapper") {
             options.mapper_unread = true;

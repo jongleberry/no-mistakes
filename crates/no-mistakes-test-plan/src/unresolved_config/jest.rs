@@ -7,11 +7,11 @@ const IGNORED: &str = "Jest projects of a listed config are not planned";
 const MISSING_ROOT_DIR: &str = "A Jest project `rootDir` names no folder";
 const UNRUNNABLE: &str = "A Jest config cannot be run from the plan root";
 
-/// The plan's fallback reason and warning for one gap of `config`. `None` for `CallbackScope`,
-/// which `append` reports without a fallback.
+/// The plan's fallback reason and warning for one gap of `config`. `None` for `CallbackScope`
+/// and `ExportConditions`, which `append` reports without a fallback.
 fn describe(gap: &JestGap, config: &str) -> Option<(&'static str, String)> {
     Some(match gap {
-        JestGap::CallbackScope => return None,
+        JestGap::CallbackScope | JestGap::ExportConditions => return None,
         JestGap::Setting(key) => (
             UNRESOLVED,
             format!("Cannot resolve all Jest `{key}` entries. Use static configuration values to narrow test selection."),
@@ -44,12 +44,24 @@ fn describe(gap: &JestGap, config: &str) -> Option<(&'static str, String)> {
 
 pub(super) fn apply(args: &PlanArgs, prepared: &PreparedTestPlanRequest, plan: &mut TestPlan) {
     if matches!(args.framework, None | Some(TestFramework::Jest)) {
+        let invalid = prepared
+            .graph()
+            .ok()
+            .map(|graph| {
+                graph
+                    .jest_docblock_invalid()
+                    .map(|(path, line)| (path.clone(), line))
+                    .collect()
+            })
+            .unwrap_or_default();
         append(
             &prepared.root,
             &prepared.prepared_test_projects.jest_gaps,
             prepared
                 .setup_projects(TestFramework::Jest)
                 .unwrap_or_default(),
+            prepared.workspace_map.has_runner_conditional_targets(),
+            &invalid,
             plan,
         );
     }
@@ -59,8 +71,22 @@ pub fn append(
     root: &Path,
     gaps: &std::collections::BTreeMap<(std::path::PathBuf, JestGap), u32>,
     projects: &[ConfigProject],
+    conditional_targets: bool,
+    docblock_invalid: &std::collections::BTreeMap<std::path::PathBuf, u32>,
     plan: &mut TestPlan,
 ) {
+    // A docblock Jest could not run keeps every conditional target. Without
+    // any conditional package target the unreadable docblock warns of nothing.
+    if conditional_targets {
+        for (path, line) in docblock_invalid {
+            plan.warnings.push(Warning {
+                r#type: super::WARNING_TYPE.into(),
+                file: super::super::plan::relative_path(root, path),
+                line: Some(*line),
+                message: "Cannot determine Jest export conditions statically: this file's `@jest-environment` docblock repeats a pragma, names an unknown environment, or has options that are not valid JSON. Planning keeps every conditional package target.".into(),
+            });
+        }
+    }
     // A complete callback needs a scope notice, not a full-suite fallback.
     for ((path, gap), line) in gaps {
         if *gap == JestGap::CallbackScope {
@@ -72,6 +98,19 @@ pub fn append(
             });
         }
     }
+    // Without any conditional package target, an unreadable environment
+    // cannot change which file an import resolves to, so it warns of nothing.
+    for ((path, gap), line) in gaps {
+        if *gap != JestGap::ExportConditions || !conditional_targets {
+            continue;
+        }
+        plan.warnings.push(Warning {
+            r#type: super::WARNING_TYPE.into(),
+            file: super::super::plan::relative_path(root, path),
+            line: Some(*line),
+            message: "Cannot determine Jest export conditions statically. Planning keeps every conditional package target. Set `testEnvironmentOptions.customExportConditions` to a static array of strings to narrow test selection.".into(),
+        });
+    }
     // Keep diagnostics for strict mode. A setup list cannot load files outside
     // Jest's module extensions. Discovery gaps still apply to every change.
     let setup_only = !gaps.is_empty()
@@ -80,7 +119,7 @@ pub fn append(
                 key.as_str(),
                 "setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown"
             ),
-            JestGap::CallbackScope => true,
+            JestGap::CallbackScope | JestGap::ExportConditions => true,
             _ => false,
         });
     let advisory = setup_only

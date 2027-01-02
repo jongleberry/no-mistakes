@@ -11,6 +11,8 @@ use std::path::{Path, PathBuf};
 pub(in crate::integration_tests::test_config) struct JestRawOptions {
     pub(super) transforms: super::babel::Transforms,
     pub(in crate::integration_tests::test_config) display_name: Option<String>,
+    pub(in crate::integration_tests::test_config) test_environment: JestOption<String>,
+    pub(in crate::integration_tests::test_config) custom_export_conditions: JestOption<Vec<String>>,
     pub(in crate::integration_tests::test_config) root_dir: Option<String>,
     pub(in crate::integration_tests::test_config) roots: Option<Vec<String>>,
     pub(in crate::integration_tests::test_config) test_match: Option<Vec<String>>,
@@ -47,6 +49,31 @@ pub(in crate::integration_tests::test_config) struct JestRawOptions {
     pub(in crate::integration_tests::test_config) partly_read: bool,
     /// What the whole file says, for rules, when the config itself is only partly read.
     pub(in crate::integration_tests::test_config) written: Option<Box<JestRawOptions>>,
+}
+
+/// One project setting as written. `Inherit` means the key itself is absent;
+/// `Absent` means a replacing `testEnvironmentOptions` object omitted it;
+/// `Unreadable` means the key is present but static analysis cannot evaluate it.
+#[derive(Clone, Debug, Default)]
+pub(in crate::integration_tests::test_config) enum JestOption<T> {
+    #[default]
+    Inherit,
+    Absent,
+    Known {
+        value: T,
+        path: PathBuf,
+        line: u32,
+    },
+    Unreadable {
+        path: PathBuf,
+        line: u32,
+    },
+}
+
+impl<T> JestOption<T> {
+    pub(super) fn is_inherit(&self) -> bool {
+        matches!(self, Self::Inherit)
+    }
 }
 
 impl JestRawOptions {

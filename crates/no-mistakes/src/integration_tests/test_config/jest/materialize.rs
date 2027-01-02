@@ -29,36 +29,7 @@ pub(super) fn resolve_effective_root_dir(config_dir: &Path, root_dir: Option<&st
     }
 }
 
-pub(super) fn inherit_root_options(
-    child: &mut JestRawOptions,
-    parent: &JestRawOptions,
-    parent_path: &Path,
-    parent_root_dir: &Path,
-) {
-    if matches!(child.module_extensions, ModuleExtensions::Inherit) {
-        child.module_extensions = parent.module_extensions.clone();
-    }
-    child
-        .imported_configs
-        .extend(parent.imported_configs.iter().cloned());
-    for setup in &parent.global_setup {
-        let mut inherited = setup.clone();
-        inherited.resolution_base = parent_root_dir.to_path_buf();
-        if let Some(specifier) = inherited.specifier.as_mut() {
-            *specifier = expand_setup_specifier(specifier, parent_root_dir);
-        }
-        child.global_setup.push(inherited);
-    }
-    if child.deadlines.case.is_none() {
-        if let Some(mut case) = parent.deadlines.case.clone() {
-            case.inherited_through.push(DeadlineInheritance {
-                path: parent_path.to_path_buf(),
-                project: parent.display_name.clone(),
-            });
-            child.deadlines.case = Some(case);
-        }
-    }
-}
+include!("materialize/inherit.rs");
 
 pub(super) fn materialize_project(
     ctx: MaterializeContext<'_>,
@@ -141,6 +112,17 @@ pub(super) fn materialize_project(
         .iter()
         .map(|p| relative_slash_path(ctx.root, p))
         .collect();
+    let preset_reading = super::babel::read_preset(&ctx, &effective_root_dir, &options.transforms);
+    preset_environment::merge(&ctx, &mut options, preset_reading.as_ref());
+    let jest_environment = conditions::environment_settings(&options);
+    let (vitest_conditions, unread_conditions) = conditions::resolve(&options);
+    if let Some((path, line)) = unread_conditions {
+        crate::integration_tests::runner_config::record_jest_gap_at(
+            &path,
+            crate::integration_tests::types::JestGap::ExportConditions,
+            line,
+        );
+    }
     let mut setups = Vec::new();
     for mut setup in options.setup_files.into_iter().chain(options.global_setup) {
         let base = if setup.resolution_base.as_os_str().is_empty() {
@@ -167,7 +149,8 @@ pub(super) fn materialize_project(
         unproven_include,
         any_folder: Default::default(),
         matcher_warnings: compiler.warnings,
-        vitest_conditions: Default::default(),
+        vitest_conditions,
+        jest_environment,
         runtime_aliases: if options.mapper_unread || mapper_count != module_name_mapper.len() {
             RuntimeAliases::Unknown
         } else {
@@ -191,11 +174,16 @@ pub(super) fn materialize_project(
         &effective_root_dir,
         &effective_roots,
         options.transforms,
+        preset_reading.as_ref(),
         &mut project,
     );
     Ok(project)
 }
 
+mod conditions;
+mod preset_environment;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod preset_environment_tests;
 mod setup;
 use setup::expand_setup_specifier;
 pub(super) use setup::normalize_and_resolve_setup;

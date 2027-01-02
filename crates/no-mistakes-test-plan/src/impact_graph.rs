@@ -27,6 +27,7 @@ pub struct ImpactGraph {
         u32,
     >,
     pub vitest_plan_gaps: no_mistakes_core::integration_tests::runner_config::VitestPlanGaps,
+    pub jest_conditional_targets: bool,
     pub cargo_discovered: Option<no_mistakes_core::codebase::test_discovery::DiscoveredTests>,
     pub vitest_discovered: no_mistakes_core::codebase::test_discovery::DiscoveredTests,
     pub jest_discovered: no_mistakes_core::codebase::test_discovery::DiscoveredTests,

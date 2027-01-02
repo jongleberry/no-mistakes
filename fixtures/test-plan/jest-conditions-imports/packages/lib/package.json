@@ -1,0 +1,12 @@
+{
+  "name": "kit",
+  "exports": {
+    "./loader": "./loader.js"
+  },
+  "imports": {
+    "#mode": {
+      "browser": "./src/browser.js",
+      "default": "./src/default.js"
+    }
+  }
+}

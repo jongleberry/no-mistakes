@@ -12,6 +12,9 @@ mod ast_extract;
 #[doc(hidden)]
 pub mod babel;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod condition_tests;
+pub(crate) mod docblock;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod extglob_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod factory_tests;
@@ -36,7 +39,7 @@ mod test_match_syntax;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 
-pub(super) use options::{JestProjectEntry, JestRawOptions};
+pub(super) use options::{JestOption, JestProjectEntry, JestRawOptions};
 
 pub(in crate::integration_tests) fn parse_config_input(
     input: &ConfigProjectInput<'_>,

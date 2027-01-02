@@ -1,7 +1,10 @@
 //! Explicit project overrides preserve runner-owned warnings, setup and deadlines.
 
 mod conditions;
-pub use conditions::{RuntimeAliases, UnreadVitestAlias, VitestConditions};
+pub use conditions::{
+    JestCustomExportConditions, JestEnvironmentSetting, JestEnvironmentSettings, RuntimeAliases,
+    UnreadVitestAlias, VitestConditions,
+};
 mod run_config;
 pub use run_config::{RunConfig, TestTransformMap, TransformInputs};
 
@@ -112,6 +115,8 @@ pub struct ConfigProject<W, S, D, P> {
     /// Setup modules statically declared for this effective project.
     pub vitest_setup: Vec<S>,
     pub vitest_conditions: VitestConditions,
+    /// Written Jest environment inputs, for per-file docblock merging.
+    pub jest_environment: JestEnvironmentSettings,
     pub runtime_aliases: RuntimeAliases,
     pub unread_vitest_aliases: Vec<UnreadVitestAlias>,
     /// Candidate files relative to the runner working directory and whether
@@ -143,6 +148,7 @@ impl<W, S, D: Default, P> Default for ConfigProject<W, S, D, P> {
             matcher_warnings: Vec::new(),
             vitest_setup: Vec::new(),
             vitest_conditions: Default::default(),
+            jest_environment: Default::default(),
             runtime_aliases: Default::default(),
             unread_vitest_aliases: Vec::new(),
             playwright_storage_state: None,

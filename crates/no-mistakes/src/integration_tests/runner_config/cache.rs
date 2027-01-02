@@ -16,7 +16,8 @@ mod playwright_projects;
 mod vitest_json;
 pub(crate) use jest_gaps::take_jest_gaps;
 pub(in crate::integration_tests) use jest_gaps::{
-    forget_ignored_jest_projects, record_jest_gap, record_unresolved_jest_config, without_jest_gaps,
+    forget_ignored_jest_projects, record_jest_gap, record_jest_gap_at,
+    record_unresolved_jest_config, without_jest_gaps,
 };
 pub(in crate::integration_tests) use linked_roots::linked_visible_files;
 pub(crate) use linked_roots::{take_linked_roots, LinkedDiscoveryRoot};

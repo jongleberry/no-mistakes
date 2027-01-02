@@ -32,6 +32,7 @@ fn vitest_setup_edges_are_lazy_and_connect_setup_dependencies_to_tests() {
                 any_folder: Default::default(),
                 matcher_warnings: Vec::new(),
                 vitest_conditions: Default::default(),
+                jest_environment: Default::default(),
                 runtime_aliases: Default::default(),
         unread_vitest_aliases: Vec::new(),
                 additional_suites: Vec::new(),
@@ -55,6 +56,7 @@ fn vitest_setup_edges_are_lazy_and_connect_setup_dependencies_to_tests() {
         module_name_mapper: Vec::new(),
         alias_replacements: Vec::new(),
         linked_tests: Default::default(),
+        jest_docblock: None,
     }]);
 
     assert!(!graph.vitest_setup_edges_materialized());
@@ -269,6 +271,7 @@ fn runner_project(
         any_folder: Default::default(),
         matcher_warnings: Vec::new(),
         vitest_conditions: Default::default(),
+        jest_environment: Default::default(),
         runtime_aliases: Default::default(),
         unread_vitest_aliases: Vec::new(),
         additional_suites: Vec::new(),
@@ -296,6 +299,7 @@ fn runner_project(
         module_name_mapper: Vec::new(),
         alias_replacements: Vec::new(),
         linked_tests: Default::default(),
+        jest_docblock: None,
     }
 }
 

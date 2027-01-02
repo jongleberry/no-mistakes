@@ -1,0 +1,15 @@
+{
+  "name": "kit",
+  "exports": {
+    "./tools": {
+      "import": {
+        "browser": "./src/esm-browser.js",
+        "default": "./src/esm.js"
+      },
+      "require": {
+        "browser": "./src/cjs-browser.js",
+        "default": "./src/cjs.js"
+      }
+    }
+  }
+}

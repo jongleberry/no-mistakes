@@ -216,6 +216,8 @@ mod cli_partial_runner_settings;
 #[path = "cli_module_suffixes.rs"]
 mod cli_module_suffixes;
 
+#[path = "cli_jest_conditions.rs"]
+mod cli_jest_conditions;
 #[path = "cli_vitest_conditions.rs"]
 mod cli_vitest_conditions;
 #[path = "cli_test_plan_lang/python_runner.rs"]

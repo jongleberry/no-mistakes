@@ -974,21 +974,39 @@ Framework selection filters test endpoints before graph traversal terminates.
 `tests plan playwright` only at Playwright-owned tests; canonical dependency and
 resource edges between ordinary files remain available to both traversals.
 For conditional workspace exports and package-private `#` imports, check the
-owning Vitest project's `resolve.conditions`, `ssr.resolve.conditions` and
-test environment. Literal lists narrow custom conditions. A computed list
-can retain multiple targets, and the plan keeps both development and
-production when either mode can run. A shared test qualifies through any of
-its projects. Use `tests plan vitest` or `impacted-checks` to see this impact.
-`resolve-check` and `dependents` keep ordinary resolution. The same file
-inventory and build-output exclusions still apply.
+owning project's conditions: Vitest reads `resolve.conditions`,
+`ssr.resolve.conditions` and the test environment, while Jest reads
+`testEnvironmentOptions.customExportConditions` and the test environment's
+defaults. Literal lists narrow custom conditions. A computed list can retain
+multiple targets, and a Vitest plan keeps both development and production when
+either mode can run. A shared test qualifies through any of its projects.
+Jest also reads `testEnvironment` and `testEnvironmentOptions` from a `preset`
+(the project's own keys win over the preset's), and each test file can replace
+its environment with a `@jest-environment` docblock and merge options over the
+project's with `@jest-environment-options`; a project's explicit condition
+list still applies under a docblock environment. Docblocks are read as Jest
+reads them: only the file's first block comment, with nothing but whitespace
+before it (not a shebang or a license comment), a pragma starting its comment
+line, a continued value joined over the following lines, and a repeated pragma
+invalid. An unknown docblock environment, a repeated pragma, docblock options
+that are not valid JSON, or an unreadable preset the project does not
+override keeps every conditional target and warns. Runner
+condition edges add to the base graph rather than replacing it: a change to
+one branch can also select a test that resolves a different branch, so a few
+extra tests can appear, but an affected test is never dropped. Use
+`tests plan` or `impacted-checks` to see this impact. `resolve-check` and
+`dependents` keep ordinary resolution. The same file inventory and
+build-output exclusions still apply.
 
 `tests plan jest` uses explicit `tests.jest.configs` (or `tests.jest.projects`),
 supporting JS/TS configs, JSON configs, and `package.json` `"jest"` blocks. It
 resolves `projects` (inline objects, config/directory paths, and globs),
 `rootDir`, `roots`, `testMatch`, `testRegex`, `testPathIgnorePatterns` (as
-full-path regexes), `setupFiles`, `setupFilesAfterEnv`, `globalSetup`,
-`globalTeardown`, `moduleNameMapper`, and `testTimeout`, scoping setup edges and
-module aliases to each project and emitting `--selectProjects` for named
+full-path regexes), `testEnvironment`,
+`testEnvironmentOptions.customExportConditions`, `setupFiles`,
+`setupFilesAfterEnv`, `globalSetup`, `globalTeardown`, `moduleNameMapper`, and
+`testTimeout`, scoping setup edges and module aliases to each project and
+emitting `--selectProjects` for named
 projects. Jest regexes support lookaround. If a pattern cannot compile, the
 planner skips that pattern and reports `jest-invalid-pattern` with its option
 and config file. Check these warnings for incomplete selection. Setup edges

@@ -151,6 +151,7 @@ fn configured_project(
         playwright_name_unresolved: runtime.name_unresolved,
         module_name_mapper: runtime.mapper,
         vitest_conditions: Default::default(),
+        jest_environment: Default::default(),
         runtime_aliases: runtime.runtime_aliases,
         unread_vitest_aliases: runtime.unread_vitest_aliases,
         additional_suites: runtime.additional_suites,

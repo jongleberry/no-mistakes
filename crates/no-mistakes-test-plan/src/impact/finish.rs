@@ -160,6 +160,12 @@ pub(super) fn finish(
         root,
         &impact_graph.jest_gaps,
         &impact_graph.jest_projects,
+        impact_graph.jest_conditional_targets,
+        &impact_graph
+            .graph
+            .jest_docblock_invalid()
+            .map(|(path, line)| (path.clone(), line))
+            .collect(),
         &mut plan,
     );
     plan

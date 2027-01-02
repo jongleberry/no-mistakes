@@ -159,6 +159,25 @@ fn vitest_projection_skips_ordinary_workspace_targets() {
 }
 
 #[test]
+fn runner_projection_keys_keep_vitest_modes_out_of_jest_conditions() {
+    let dir = fixture_dir("runner-profiles");
+    let map = IndexedWorkspaceMap::from_packages(vec![load_package(&dir)]);
+    let vitest = map.vitest_resolver(&[], true, false).unwrap();
+    let jest = map.jest_resolver(&["browser".into()], false).unwrap();
+    let source = dir.join("consumer.test.js");
+
+    assert_ne!(vitest.condition_key(), jest.condition_key());
+    assert_eq!(
+        vitest.targets(&source, "runner-profiles/tools", false, |_| true),
+        [dir.join("dev.js"), dir.join("prod.js")]
+    );
+    assert_eq!(
+        jest.targets(&source, "runner-profiles/tools", false, |_| true),
+        [dir.join("browser.js")]
+    );
+}
+
+#[test]
 fn vitest_projection_leaves_an_ordinary_exact_match_to_the_graph() {
     let dir = fixture_dir("mixed");
     let map = IndexedWorkspaceMap::from_packages(vec![load_package(&dir)]);

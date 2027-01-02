@@ -122,6 +122,7 @@ pub fn collect_file_facts_from_program_with_semantic(
         vitest_mock_plan: modules::vitest_mock_plan(plan, program, semantic, parsed),
         module_reads: modules::with_loader_reads(module_reads, &import_facts, plan),
         operational_error: None,
+        jest_docblock: super::super::jest_docblock::extract(source),
         parse_error,
         fatal_parse_error: false,
         source: stored_source.or_else(|| plan.source.then(|| Arc::<str>::from(source))),

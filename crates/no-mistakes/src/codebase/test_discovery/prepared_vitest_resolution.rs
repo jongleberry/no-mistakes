@@ -47,14 +47,20 @@ impl PreparedTestProjects {
     pub fn plan_mappers(&self, workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap) -> Vec<BoundMapper> {
         let mut mappers = self.jest_mappers();
         let fallback = self.default_vitest_project();
-        let projects = self.prepared_projects(TestRunner::Vitest).unwrap_or_default();
+        let vitest_projects = self.prepared_projects(TestRunner::Vitest).unwrap_or_default();
+        let jest_projects = self.prepared_projects(TestRunner::Jest).unwrap_or_default();
         let mut seen = std::collections::BTreeSet::new();
-        for project in projects.iter().chain(&fallback) {
+        for (runner, project) in vitest_projects
+            .iter()
+            .chain(&fallback)
+            .map(|project| (TestRunner::Vitest, project))
+            .chain(jest_projects.iter().map(|project| (TestRunner::Jest, project)))
+        {
             let config = &project.vitest_conditions;
-            if !seen.insert((&config.names, config.browser, config.unknown)) {
+            if !seen.insert((runner, &config.names, config.browser, config.unknown)) {
                 continue;
             }
-            mappers.extend(vitest_mapper(project, workspace));
+            mappers.extend(jest_docblock_projection::runner_mapper(runner, project, workspace));
         }
         mappers
     }

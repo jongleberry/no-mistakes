@@ -8,6 +8,12 @@ pub(super) fn apply_json_options(target: &mut JestRawOptions, parsed: JestRawOpt
     if parsed.display_name.is_some() {
         target.display_name = parsed.display_name;
     }
+    if !parsed.test_environment.is_inherit() {
+        target.test_environment = parsed.test_environment;
+    }
+    if !parsed.custom_export_conditions.is_inherit() {
+        target.custom_export_conditions = parsed.custom_export_conditions;
+    }
     if parsed.root_dir.is_some() {
         target.root_dir = parsed.root_dir;
     }

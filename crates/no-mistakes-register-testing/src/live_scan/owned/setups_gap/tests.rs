@@ -41,6 +41,7 @@ fn project(config: Option<&str>, include: &str) -> ConfigProject {
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),
         declared_deadlines: Default::default(),
+        jest_environment: Default::default(),
     }
 }
 

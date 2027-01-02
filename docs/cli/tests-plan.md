@@ -74,12 +74,17 @@ endpoints reached via a page visit. `request.get(...)` and other
 unreadable values emit `playwright-sveltekit-config-unreadable` and widen the
 plan rather than dropping pages.
 
-A Vitest consumer can run a different workspace entry from the one Node or
-TypeScript selects. Test plans and impacted checks keep the consumer when
-any project that runs it reaches the changed file through package exports
-or private `#` imports. If the mode or condition list is uncertain, more than
-one branch can matter. Ordinary dependency and resolution queries retain
-their own answers.
+A Vitest or Jest consumer can run a different workspace entry from the one
+Node or TypeScript selects. Test plans and impacted checks keep the consumer
+when any project that runs it reaches the changed file through package exports
+or private `#` imports. Jest conditions come from the project, its preset, and
+each file's `@jest-environment` docblock and options, read as Jest reads them:
+only the file's first block comment, with nothing but whitespace before it, a
+pragma starting its comment line, continued values joined, and a repeated
+pragma invalid. An unreadable value keeps every conditional target with a
+warning. Runner edges add to the base
+graph, so an extra test can be selected through it, never fewer. Ordinary
+dependency and resolution queries retain their own answers.
 
 When a JavaScript workspace has no root runner config or explicit Vitest
 selection, the repository plan combines package runs. Each workspace member's

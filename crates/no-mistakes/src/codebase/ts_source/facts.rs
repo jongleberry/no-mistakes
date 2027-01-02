@@ -43,6 +43,7 @@ mod map;
 mod map_iter;
 mod node_require;
 pub(crate) use no_mistakes_queue_engine::facts as queue_facts;
+mod jest_docblock;
 mod plan;
 #[doc(hidden)]
 pub mod react_analysis;
@@ -50,6 +51,7 @@ mod reexports;
 #[doc(hidden)]
 pub use collect::collect_file_facts_from_program;
 pub(crate) use collect::collect_file_facts_from_program_with_semantic;
+pub use jest_docblock::JestDocblock;
 pub use reexports::*;
 #[derive(Debug, Clone, Default)]
 pub struct TsFileFacts {
@@ -71,6 +73,8 @@ pub struct TsFileFacts {
     /// A source read or collector failure. Consumers that need a complete answer
     /// must surface this instead of treating the empty facts as a successful result.
     pub operational_error: Option<String>,
+    /// Jest `@jest-environment` docblock settings of a test file.
+    pub jest_docblock: Option<JestDocblock>,
     /// Parser diagnostic for this source file. Facts may contain the parser's
     /// recovered AST, but consumers that require sound syntax can reject it.
     pub parse_error: Option<String>,

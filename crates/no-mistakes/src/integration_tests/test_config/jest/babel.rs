@@ -6,6 +6,9 @@ mod returns;
 mod transformer;
 pub(super) mod transforms;
 pub(super) use transforms::Transforms;
+pub(super) mod preset;
+use preset::preset_transforms;
+pub(super) use preset::{read_preset, PresetReading};
 
 use super::materialize::MaterializeContext;
 use crate::codebase::ts_source::relative_slash_path;
@@ -22,6 +25,7 @@ pub(super) fn record(
     root: &Path,
     roots: &[PathBuf],
     mut transforms: Transforms,
+    reading: Option<&PresetReading>,
     project: &mut ConfigProject,
 ) {
     let Some(files) = ctx.visible_files else {
@@ -29,39 +33,46 @@ pub(super) fn record(
     };
 
     transforms.unknown |= transforms.unknown_preset;
-    if let Some(name) = &transforms.preset {
-        let name = super::mapper::expand_root_dir_in_value(name, root);
-        if let Some(path) = preset_path(ctx, root, &name) {
-            let preset = preset(ctx, &path, &name).unwrap_or_else(|| Transforms {
-                unknown: true,
-                ..Default::default()
-            });
-            project.run_config = RunConfig::with_imported(
-                project.run_config.take(),
-                vec![relative_slash_path(ctx.root, &path)],
-            );
-            if preset.unknown || preset.unknown_preset {
-                files::unread(&path);
-                transforms.unknown = true;
-            }
-            if transforms.ignore.is_none() {
-                transforms.ignore = preset.ignore;
-            }
-            if let Some(entries) = preset.entries {
-                let own = transforms.entries.get_or_insert_default();
-                for entry in entries {
-                    if !own.iter().any(|(key, _)| key == &entry.0) {
-                        own.push(entry);
+    if let Some(reading) = reading {
+        match reading {
+            PresetReading::Parsed { path, preset } => {
+                let preset = preset_transforms(preset);
+                project.run_config = RunConfig::with_imported(
+                    project.run_config.take(),
+                    vec![relative_slash_path(ctx.root, path)],
+                );
+                if preset.unknown || preset.unknown_preset {
+                    files::unread(path);
+                    transforms.unknown = true;
+                }
+                if transforms.ignore.is_none() {
+                    transforms.ignore = preset.ignore;
+                }
+                if let Some(entries) = preset.entries {
+                    let own = transforms.entries.get_or_insert_default();
+                    for entry in entries {
+                        if !own.iter().any(|(key, _)| key == &entry.0) {
+                            own.push(entry);
+                        }
                     }
                 }
             }
-        } else {
-            // A checkout may omit installed dependencies. Keep Babel candidates
-            // without marking unrelated queries partial for an absent package.
-            if name.starts_with('.') || Path::new(&name).is_absolute() {
-                files::unread(&ctx.root.join(ctx.raw_config));
+            PresetReading::Unreadable { path } => {
+                project.run_config = RunConfig::with_imported(
+                    project.run_config.take(),
+                    vec![relative_slash_path(ctx.root, path)],
+                );
+                files::unread(path);
+                transforms.unknown = true;
             }
-            transforms.unknown = true;
+            PresetReading::Unresolved { name } => {
+                // A checkout may omit installed dependencies. Keep Babel candidates
+                // without marking unrelated queries partial for an absent package.
+                if name.starts_with('.') || Path::new(name).is_absolute() {
+                    files::unread(&ctx.root.join(ctx.raw_config));
+                }
+                transforms.unknown = true;
+            }
         }
     }
     let mut entries = transforms
@@ -165,34 +176,4 @@ fn preset_path(ctx: &MaterializeContext<'_>, root: &Path, name: &str) -> Option<
                 })
             })
     }
-}
-
-fn preset(ctx: &MaterializeContext<'_>, path: &Path, name: &str) -> Option<Transforms> {
-    let source = read_request_source(path).ok()?;
-    let parsed = if path.extension()? == "json" {
-        super::json::parse_json_options(path, &source).ok()?
-    } else {
-        use crate::integration_tests::{project_config::ConfigProjectInput, types::Framework};
-        let input = ConfigProjectInput {
-            root: ctx.root,
-            framework: Framework::Jest,
-            raw: name,
-            path,
-            source: &source,
-            config_dir: path.parent()?,
-            resolver: ctx.resolver,
-        };
-        with_program(path, &source, |program, source| {
-            // This read supplies transform options only. A dynamic matcher in
-            // the preset must not introduce a project-discovery fallback.
-            crate::integration_tests::runner_config::without_jest_gaps(|| {
-                super::ast::parse_program_options(program, source, path, &input)
-            })
-        })
-        .ok()?
-        .ok()?
-    };
-    let mut transforms = parsed.transforms;
-    transforms.unknown |= parsed.partly_read;
-    Some(transforms)
 }

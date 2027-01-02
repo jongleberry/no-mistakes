@@ -41,6 +41,7 @@ fn project(include: &str, exclude: &str) -> ConfigProject {
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),
         vitest_conditions: Default::default(),
+        jest_environment: Default::default(),
         runtime_aliases: Default::default(),
         unread_vitest_aliases: Vec::new(),
         additional_suites: Vec::new(),

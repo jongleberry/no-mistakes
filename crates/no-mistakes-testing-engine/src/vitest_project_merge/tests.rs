@@ -34,6 +34,7 @@ fn project(
         playwright_name_unresolved: false,
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),
+        jest_environment: Default::default(),
     }
 }
 

@@ -167,7 +167,7 @@ pub(super) fn build_dep_graph(
         let mut graph = graph.with_vitest_setup_projects(
             request
                 .prepared_test_projects
-                .plan_setup_projects(Some(request.prepared_graph_config.workspace())),
+                .plan_setup_projects(Some(request.prepared_graph_config.workspace()), Some(facts)),
         );
         let is_pw = !request.args.direct_test_owner
             && request.args.framework == Some(no_mistakes_core::tests::TestFramework::Playwright);

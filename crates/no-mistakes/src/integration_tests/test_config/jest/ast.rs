@@ -12,6 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 mod assign;
 mod assignments;
 mod display;
+mod environment;
 mod factory_call;
 mod json_merge;
 mod setup;
@@ -92,6 +93,12 @@ fn apply_object_properties(
                     record_unresolved_jest_config(scope.path, line);
                     options.test_match_has_dynamic = true;
                     options.partly_read = true;
+                    environment::opaque_may_override(
+                        source,
+                        spread.span().start,
+                        scope.path,
+                        options,
+                    );
                     setup::spread(spread, bindings, source, scope, options);
                 }
             }
@@ -127,6 +134,10 @@ fn apply_property(
             options.transforms.read(key, value, bindings, source, path);
         }
         "displayName" => options.display_name = extract_display_name(value, bindings, source),
+        "testEnvironment" => environment::apply_test_environment(value, source, path, options),
+        "testEnvironmentOptions" => {
+            environment::apply_test_environment_options(value, bindings, source, scope, options);
+        }
         "rootDir" => {
             options.root_dir = root_dir::evaluate(value, bindings, source, path);
             let line = line_number(source, value.span().start) as u32;

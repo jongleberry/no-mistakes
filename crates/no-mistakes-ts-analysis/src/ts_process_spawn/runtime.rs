@@ -36,6 +36,13 @@ pub(super) const BUN_VAL_FLAGS: &[&str] = &[
     "--tsconfig-override",
     "--outdir",
     "--outfile",
+    "--root",
+    "--asset",
+    "--compile-exec-argv",
+    "--compile-executable-path",
+    "--bytecode-order",
+    "--aot-order",
+    "--windows-icon",
 ];
 pub(super) const TEST_VAL_FLAGS: &[&str] = &["-c", "--config", "-r", "--require"];
 pub(super) const NODEMON_VAL_FLAGS: &[&str] = &[

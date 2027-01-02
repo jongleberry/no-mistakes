@@ -32,6 +32,30 @@ pub(super) fn takes_value(command: &str, flag: &str) -> bool {
                 | "--footer"
                 | "--conditions"
                 | "--env"
+                | "--compile-exec-argv"
+                | "--bytecode-order"
+                | "--compile-jit-policy"
+                | "--compile-executable-path"
+                | "--asset"
+                | "--explain"
+                | "--trim-locales"
+                | "--aot-harden"
+                | "--aot-order"
+                | "--bytecode-depth"
+                | "--tsconfig-raw"
+                | "--abs-paths"
+                | "--line-limit"
+                | "--legal-comments"
+                | "--min-chunk-size"
+                | "--allow-unresolved"
+                | "--drop-labels"
+                | "--css-target"
+                | "--windows-icon"
+                | "--windows-title"
+                | "--windows-publisher"
+                | "--windows-version"
+                | "--windows-description"
+                | "--windows-copyright"
         ),
         "" | "run" => matches!(flag, "--filter" | "--shell"),
         _ => false,
@@ -63,7 +87,8 @@ pub(super) fn boolean(command: &str, flag: &str) -> bool {
     }
 }
 
-// Bun 1.5 also accepts --metafile and --sourcemap with an attached value.
+// Bun 1.5 also accepts attached values on --disallow-code-generation-from-strings,
+// --metafile, --metafile-md, --sourcemap, and --tree-shaking.
 fn build_switch(flag: &str) -> bool {
     matches!(
         flag,
@@ -85,12 +110,14 @@ fn build_switch(flag: &str) -> bool {
             | "--css-chunking"
             | "--deprecated-namespace-object-setters"
             | "--development"
+            | "--disallow-code-generation-from-strings"
             | "--dts"
             | "--emit-dce-annotations"
             | "--input-sourcemaps"
             | "--keep-names"
             | "--library"
             | "--metafile"
+            | "--metafile-md"
             | "--minify"
             | "--minify-identifiers"
             | "--minify-restructure"
@@ -115,6 +142,7 @@ fn build_switch(flag: &str) -> bool {
             | "--runExternalCode"
             | "--sourcemap"
             | "--splitting"
+            | "--tree-shaking"
             | "--trim"
             | "--watch"
             | "--windows-hide-console"

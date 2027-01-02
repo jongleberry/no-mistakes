@@ -1,0 +1,75 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "bun-build-compile": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/compile.yml",
+          "line": 11,
+          "message": ".github/workflows/compile.yml:11: job `compile` step 4 uses unsupported Bun option `--future`, so the script input cannot be identified. Use a supported option or invoke the script directly.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun build --compile --future scripts/missing.ts",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/compile.yml",
+          "line": 10,
+          "message": ".github/workflows/compile.yml:10: job `compile` step 3 runs repository script `scripts/fourth.ts`, which is not covered by on.push.paths. Add `scripts/fourth.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun build --compile --metafile-md=meta.md --disallow-code-generation-from-strings=strict scripts/fourth.ts",
+          "target": "scripts/fourth.ts"
+        },
+        {
+          "file": ".github/workflows/compile.yml",
+          "line": 8,
+          "message": ".github/workflows/compile.yml:8: job `compile` step 1 runs repository script `scripts/first.ts`, which is not covered by on.push.paths. Add `scripts/first.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun build --compile --compile-exec-argv \"--smol\" --asset assets/data.txt --outfile dist/cli scripts/first.ts scripts/second.ts",
+          "target": "scripts/first.ts"
+        },
+        {
+          "file": ".github/workflows/compile.yml",
+          "line": 8,
+          "message": ".github/workflows/compile.yml:8: job `compile` step 1 runs repository script `scripts/second.ts`, which is not covered by on.push.paths. Add `scripts/second.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun build --compile --compile-exec-argv \"--smol\" --asset assets/data.txt --outfile dist/cli scripts/first.ts scripts/second.ts",
+          "target": "scripts/second.ts"
+        },
+        {
+          "file": ".github/workflows/compile.yml",
+          "line": 9,
+          "message": ".github/workflows/compile.yml:9: job `compile` step 2 runs repository script `scripts/first.ts`, which is not covered by on.push.paths. Add `scripts/first.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun build --compile scripts/first.ts --windows-title \"Demo CLI\" --tree-shaking=false scripts/third.ts",
+          "target": "scripts/first.ts"
+        },
+        {
+          "file": ".github/workflows/compile.yml",
+          "line": 9,
+          "message": ".github/workflows/compile.yml:9: job `compile` step 2 runs repository script `scripts/third.ts`, which is not covered by on.push.paths. Add `scripts/third.ts` (or its script directory) to on.push.paths so edits to this script trigger the workflow.",
+          "rule": "github-actions-workflow-script-paths",
+          "sourceLine": "- run: bun build --compile scripts/first.ts --windows-title \"Demo CLI\" --tree-shaking=false scripts/third.ts",
+          "target": "scripts/third.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-workflow-script-paths"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

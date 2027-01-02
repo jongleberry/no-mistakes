@@ -51,7 +51,7 @@ pub(super) fn walk_target(
             next_gates.extend_from_slice(features);
             queue.push_back((*child, next_segs, child_test, next_ancestors, next_gates));
         }
-        for (scope, child, test_only) in include_links {
+        for (scope, child, test_only, expr_position) in include_links {
             let child = *child;
             if ancestors.contains(&child) {
                 continue;
@@ -63,7 +63,7 @@ pub(super) fn walk_target(
             queue.push_back((
                 child,
                 next_segs,
-                in_test_mod || *test_only,
+                !*expr_position && (in_test_mod || *test_only),
                 next_ancestors,
                 gates.clone(),
             ));

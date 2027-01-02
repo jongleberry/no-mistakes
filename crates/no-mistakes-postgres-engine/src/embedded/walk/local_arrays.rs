@@ -11,6 +11,7 @@ use oxc_ast::AstKind;
 use oxc_semantic::SemanticBuilder;
 use oxc_span::{GetSpan, Span};
 
+mod bind_lists;
 mod guard;
 mod length;
 mod lists;
@@ -27,6 +28,7 @@ pub(super) struct LocalArrays {
     lengths: FxHashSet<Span>,
     numbers: FxHashSet<Span>,
     pub(super) lists: Lists,
+    pub(super) bind_joins: FxHashMap<Span, String>,
     projections: FxHashSet<Span>,
 }
 
@@ -48,6 +50,13 @@ impl LocalArrays {
                     let BindingPattern::BindingIdentifier(name) = &declarator.id else {
                         continue;
                     };
+                    bind_lists::record(
+                        &semantic,
+                        node.id(),
+                        declarator,
+                        name,
+                        &mut found.bind_joins,
+                    );
                     let Some(list) = handle_syntax::is_const(&semantic, node.id())
                         .then(|| lists::list(&semantic, node.id(), declarator, name))
                         .flatten()

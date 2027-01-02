@@ -13,6 +13,8 @@ pub(super) use uses::{collect as collect_uses, Held};
 /// One way a query can be written, with a marker for each part that is not read.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QueryStart {
+    /// A single INSERT of repeated bind tuples, with no expression that can construct JSON keys.
+    pub bind_rows_only: bool,
     pub sql: String,
     /// More text may follow.
     pub open: bool,

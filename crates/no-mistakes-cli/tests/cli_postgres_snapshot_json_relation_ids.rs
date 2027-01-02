@@ -144,3 +144,15 @@ fn postgres_json_relation_ids_runtime_table_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn postgres_joined_bind_rows_check_json_snapshot() {
+    let root = rules_path("postgres-json-relation-ids", "fixture", "joined-binds");
+    assert_saved_fixture(
+        "postgres_joined_bind_rows",
+        &[
+            ("batch", root.clone(), root.join("batch.yml")),
+            ("queries", root.clone(), root.join(".no-mistakes.yml")),
+        ],
+    );
+}

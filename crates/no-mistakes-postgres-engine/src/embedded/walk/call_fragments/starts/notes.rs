@@ -96,7 +96,10 @@ impl ScopeVisitor<'_> {
         argument: &Expression<'_>,
         pieces: bool,
     ) {
-        let starts = self.starts_of(recovered, argument, pieces, Some(call.span.start));
+        let starts = match self.arrays.values_start(argument) {
+            Some(start) if recovered.is_unanalyzable() => vec![start],
+            _ => self.starts_of(recovered, argument, pieces, Some(call.span.start)),
+        };
         if !starts.is_empty() {
             let span = (call.span.start, call.span.end);
             self.query_starts.calls.insert(span, starts);

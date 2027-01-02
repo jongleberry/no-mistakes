@@ -54,6 +54,13 @@ catalog and not JSON, and a column that is not read matters only when the table
 has a JSON column. Otherwise ordinary writes with one unread condition would hide
 the queries that matter.
 
+A loop can build a list of identical bind tuples for an `INSERT`. The number of
+rows is unknown, but repeating `($1::jsonb)` cannot add a literal key to the SQL.
+The rule can prove that for a direct `VALUES` list or a projection from
+`(VALUES …)` when every push has the same shape. An escaped list, a projection
+that builds a JSON object, or an `ON CONFLICT DO UPDATE` assignment still needs
+a separate proof.
+
 Nested keys and non-literal dynamic keys are out of scope and skipped. This rule
 does not infer a JSON document format. Only `jsonb_build_object` and literal objects
 cast to `jsonb` are collected. Keys introduced by `json_build_object`,

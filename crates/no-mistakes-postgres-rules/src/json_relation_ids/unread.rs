@@ -81,10 +81,16 @@ fn may_hold_json_write(
     span: (u32, u32),
     columns: &JsonColumns<'_>,
 ) -> bool {
-    appends_json_write(embedded, span, columns)
-        || text_may(call, None, embedded, span, |text, open| {
-            may_write_json(text, open, columns)
-        })
+    if appends_json_write(embedded, span, columns) {
+        return true;
+    }
+    let starts = embedded.query_starts.get(&span).map(Vec::as_slice);
+    if matches!(starts, Some([start]) if start.bind_rows_only) {
+        return false;
+    }
+    text_may(call, None, embedded, span, |text, open| {
+        may_write_json(text, open, columns)
+    })
 }
 
 /// One finding for each query that was not read and may write JSON into a column.

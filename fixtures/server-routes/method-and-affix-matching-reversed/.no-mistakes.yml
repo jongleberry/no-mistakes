@@ -1,0 +1,25 @@
+projects:
+  api:
+    type: server
+    root: backend
+    routes:
+      - "api/**"
+  web:
+    type: nextjs
+    root: web
+rules:
+  - rule: route-consistency
+    scope: repository
+    options:
+      frontendRoot: web/app
+      backendPrefixes:
+        - "/api/"
+  - rule: http-call-static-paths
+    scope: repository
+    options:
+      backendPrefixes:
+        - "/api/"
+tests:
+  playwright:
+    configs:
+      - playwright.config.ts

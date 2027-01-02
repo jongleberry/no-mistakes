@@ -76,6 +76,7 @@ impl TsConfigCatalog {
             has_linked_configs: false,
             build_diagnostics,
             diagnostics: Mutex::new(BTreeSet::new()),
+            direct_inputs: BTreeMap::new(),
             runtime_diagnostics_gate: Mutex::new(()),
         }
     }

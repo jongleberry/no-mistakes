@@ -67,7 +67,14 @@ export interface PlaywrightCoverageReport extends PlaywrightIncompleteFiles {
   fetchApis: PlaywrightCoverageFetch[];
 }
 
+export interface ServerHttpCallSite {
+  line: number;
+  method: string;
+  path: string;
+}
+
 export interface GraphEdge {
+  calls?: ServerHttpCallSite[];
   from: string;
   to: string;
   kind: string;

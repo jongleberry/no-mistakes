@@ -1,8 +1,8 @@
 //! The walk over one file.
 
 use super::bindings::symbol;
-use super::props::{self, Ancestor, ChildrenProp};
-use super::Collector;
+use super::props::{self, Ancestor};
+use super::{Collector, Item, UnanalyzableReason};
 use oxc_ast::ast::{
     CallExpression, ConditionalExpression, ExportNamedDeclaration, Expression, IdentifierReference,
     IfStatement, ImportExpression, JSXAttributeItem, JSXElement, JSXFragment, LogicalExpression,
@@ -16,61 +16,42 @@ impl<'a> Visit<'a> for Collector<'_, '_, 'a> {
         let ancestor = self.ancestor.take();
         let prev_wrapped = self.wrapped_in_control;
         let tag = props::tag_name(opening);
-        // SVG and MathML use a different native element namespace.
+        let control = props::classify_control(tag, opening);
+        let mut reported_opening =
+            ancestor.is_some_and(|outer| self.check_inner(element, outer, control));
+        let interactive_opening = self.check_interactive_inner(tag, opening, ancestor, control);
         if matches!(tag, Some("svg" | "math")) {
             self.ancestor = ancestor;
             return;
         }
-        let control = props::classify_control(tag, opening);
-        // An image with no child source cannot introduce a nested control.
-        // Keep walking its attributes for independent JSX expressions.
-        let childless_image = tag == Some("img")
-            && element.children.is_empty()
-            && matches!(props::children_prop(opening), ChildrenProp::Absent);
-        let reported_opening =
-            !childless_image && self.check_nested(opening.span.start, tag, control, ancestor);
-        let used = self.component_use(opening, ancestor);
-        let through = props::is_allowed_wrapper(tag)
+        let wrapper = props::is_allowed_wrapper(tag);
+        let native = wrapper
             .then(|| props::next_ancestor(control, ancestor))
-            .flatten()
-            .or(used);
+            .flatten();
+        if let Some(outer) = native.filter(|_| props::has_inner_html(opening)) {
+            let item = Item::Unanalyzable(UnanalyzableReason::InnerHtml);
+            self.record(opening.span.start, item, outer);
+            reported_opening = true;
+        }
+        let through = native.or(self.component_use(opening, ancestor));
         let child_wrapped = prev_wrapped
-            || (!props::is_allowed_wrapper(tag)
+            || (!wrapper
                 && matches!(
                     ancestor,
                     Some(Ancestor::Definite(_) | Ancestor::UncertainLink)
                 ));
         let has_children = props::has_effective_jsx_children(&element.children);
-        let mut handled_children_attr = None;
-        let mut spent_wrapped_spread = None;
-        if let Some(outer) = through.filter(|_| !has_children) {
-            match props::children_prop(opening) {
-                ChildrenProp::Absent => {}
-                ChildrenProp::Spread(spread) => {
-                    self.spread_children(opening.span.start, spread, outer, reported_opening);
-                }
-                ChildrenProp::Attribute(index, attr) => {
-                    handled_children_attr = Some(index);
-                    self.wrapped_in_control = child_wrapped;
-                    self.children_attribute(attr, through);
-                }
-            }
-        } else if child_wrapped && !has_children {
-            match props::children_prop(opening) {
-                ChildrenProp::Absent => {}
-                ChildrenProp::Spread(spread) => {
-                    if self.carries(&spread.argument) {
-                        self.mark_wrapped_children(opening.span.start);
-                        spent_wrapped_spread = Some(spread.span.start);
-                    }
-                }
-                ChildrenProp::Attribute(index, attr) => {
-                    handled_children_attr = Some(index);
-                    self.wrapped_in_control = true;
-                    self.children_attribute(attr, None);
-                }
-            }
-        }
+        let (handled_children_attr, spent_wrapped_spread) = if has_children {
+            (None, None)
+        } else {
+            self.handle_children_prop(
+                opening,
+                through,
+                child_wrapped,
+                reported_opening,
+                interactive_opening,
+            )
+        };
         for (index, item) in opening.attributes.iter().enumerate() {
             // A spread of `props` is judged above, or JSX children override it.
             let spent = matches!(item, JSXAttributeItem::SpreadAttribute(spread)
@@ -107,8 +88,33 @@ impl<'a> Visit<'a> for Collector<'_, '_, 'a> {
         }
     }
 
+    fn visit_formal_parameter(&mut self, param: &oxc_ast::ast::FormalParameter<'a>) {
+        self.parameter(param);
+        walk::walk_formal_parameter(self, param);
+    }
+
     fn visit_variable_declarator(&mut self, declarator: &VariableDeclarator<'a>) {
         self.record_require_declarator(declarator);
+        if let (oxc_ast::ast::BindingPattern::BindingIdentifier(id), Some(expr)) =
+            (&declarator.id, &declarator.init)
+        {
+            let sym = id.symbol_id();
+            if self.scoping.symbol_flags(sym).is_const_variable()
+                && self.scoping.symbol_redeclarations(sym).is_empty()
+            {
+                if self.primitive(expr, None) {
+                    self.primitives.insert(sym);
+                }
+                self.hold_jsx(sym, expr);
+                // Only one read: the array cannot have escaped before the map call.
+                if self.scoping.get_resolved_reference_ids(sym).len() == 1
+                    && !self.facts.exports.contains_key(id.name.as_str())
+                    && self.primitive_array(expr)
+                {
+                    self.arrays.insert(sym);
+                }
+            }
+        }
         let tracked = self.owner.as_ref().is_some_and(|owner| {
             matches!(&declarator.init, Some(Expression::Identifier(init))
                 if owner.own.props.is_some() && symbol(self.scoping, init) == owner.own.props)

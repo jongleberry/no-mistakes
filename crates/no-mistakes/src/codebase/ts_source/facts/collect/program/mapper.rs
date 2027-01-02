@@ -2,6 +2,20 @@ use no_mistakes_ts_facts::extract::needs_chunk_mapper_bindings;
 use oxc_ast::ast::Program;
 use oxc_semantic::SemanticBuilderReturn;
 
+pub(super) fn needs_call_semantic(
+    program: &Program<'_>,
+    source: &str,
+    plan: super::TsFactPlan,
+) -> bool {
+    // A contextual Pick needs lexical bindings for both the parameter and its type.
+    plan.trpc_calls
+        || plan.trpc_router
+        || (plan.call_sites
+            && program.source_type.is_typescript()
+            && source.contains("typeof")
+            && source.contains("import"))
+}
+
 pub(super) fn prepare<'a>(
     program: &'a Program<'a>,
     query_chunk_proofs: bool,

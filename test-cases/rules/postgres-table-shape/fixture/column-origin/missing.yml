@@ -1,0 +1,11 @@
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      mode: source
+      sqlInclude: ['missing.sql']
+      shapes:
+        - name: pauses
+          tablePattern: '.'
+          matchColumnPattern: '^paused$'
+          requiredColumns: [{name: resumed_on}]

@@ -62,16 +62,28 @@ export interface CompactResolveCheckImport {
   ignoredBy?: ResolveCheckIgnoredBy;
 }
 
+export interface CompactResolveCheckWarning {
+  type: "ambient-declaration-incomplete";
+  /** Omitted when `messages[type]` supplies the template for this warning. */
+  message?: string;
+  /** Root-relative path of the file, directory, or tsconfig that left ambient discovery incomplete. */
+  file: string;
+}
+
 export interface CompactResolveCheckRow {
   file: string;
   allResolve: boolean;
   imports: CompactResolveCheckImport[];
   /** Defaults to `[]` when omitted. */
   unresolved?: string[];
+  warnings?: CompactResolveCheckWarning[];
 }
 
 export interface CompactResolveCheckResult extends CompactResolveCheckRow {
   compactVersion: CompactJsonVersion;
+  /** Keep an inline message. Otherwise use messages[type], replacing every
+   * `{file}` with the warning entry's own `file`. */
+  messages?: Record<string, string>;
 }
 
 export interface CompactResolveCheckBatchResult {
@@ -94,7 +106,7 @@ export interface CompactTestPlan extends Omit<TestPlan, "warnings"> {
   compactVersion: CompactJsonVersion;
   warnings: CompactTestPlanWarning[];
   /** Keep an inline message. Otherwise use messages[type], replacing every
-   * `{file}` with the row's file and `line {line}` with `line <line>` when present. */
+   * `{file}` with the warning entry's own `file` and `line {line}` with `line <line>` when present. */
   messages?: Record<string, string>;
 }
 
@@ -116,6 +128,6 @@ export interface CompactTestsTargetsReport {
   tests: CompactTestTargetRow[];
   warnings: CompactTargetWarning[];
   /** Keep an inline message. Otherwise use messages[type], replacing every
-   * `{file}` with the row's file and `line {line}` with `line <line>` when present. */
+   * `{file}` with the warning entry's own `file` and `line {line}` with `line <line>` when present. */
   messages?: Record<string, string>;
 }

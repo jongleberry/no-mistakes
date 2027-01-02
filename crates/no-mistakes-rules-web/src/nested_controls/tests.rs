@@ -47,6 +47,7 @@ fn native_control_nesting_merges_disjoint_fact_demands() {
         &sources,
         None,
         Unanalyzable::Report,
+        false,
     )
     .unwrap();
     assert_eq!(actions_diag.findings.len(), 1);
@@ -57,6 +58,7 @@ fn native_control_nesting_merges_disjoint_fact_demands() {
         &sources,
         None,
         Unanalyzable::Report,
+        false,
     )
     .unwrap();
     let definite = variants_report
@@ -69,8 +71,8 @@ fn native_control_nesting_merges_disjoint_fact_demands() {
         .iter()
         .filter(|finding| finding.target.as_deref() == Some("unanalyzable"))
         .count();
-    assert_eq!(definite, 7);
-    assert_eq!(unanalyzable, 15);
+    assert_eq!(definite, 8);
+    assert_eq!(unanalyzable, 12);
 
     let variants_advise = check_file(
         &root,
@@ -79,10 +81,11 @@ fn native_control_nesting_merges_disjoint_fact_demands() {
         &sources,
         None,
         Unanalyzable::Advise,
+        false,
     )
     .unwrap();
-    assert_eq!(variants_advise.findings.len(), 7);
-    assert_eq!(variants_advise.advisories.len(), 15);
+    assert_eq!(variants_advise.findings.len(), 8);
+    assert_eq!(variants_advise.advisories.len(), 12);
 
     let variants_ignore = check_file(
         &root,
@@ -91,9 +94,10 @@ fn native_control_nesting_merges_disjoint_fact_demands() {
         &sources,
         None,
         Unanalyzable::Ignore,
+        false,
     )
     .unwrap();
-    assert_eq!(variants_ignore.findings.len(), 7);
+    assert_eq!(variants_ignore.findings.len(), 8);
     assert!(variants_ignore.advisories.is_empty());
 }
 
@@ -132,6 +136,7 @@ fn native_control_nesting_distinguishes_missing_file_and_missing_rule_facts() {
         &sources,
         None,
         Unanalyzable::Report,
+        false,
     )
     .err()
     .unwrap();
@@ -150,6 +155,7 @@ fn native_control_nesting_distinguishes_missing_file_and_missing_rule_facts() {
         &sources,
         None,
         Unanalyzable::Report,
+        false,
     )
     .err()
     .unwrap();
@@ -191,6 +197,7 @@ fn native_control_nesting_handles_clean_bare_children_and_nested_spread() {
         &sources,
         None,
         Unanalyzable::Report,
+        false,
     )
     .unwrap();
     assert!(clean_diag.findings.is_empty(), "{:?}", clean_diag.findings);
@@ -207,6 +214,7 @@ fn native_control_nesting_handles_clean_bare_children_and_nested_spread() {
         &sources,
         None,
         Unanalyzable::Report,
+        false,
     )
     .unwrap();
     let lines: Vec<usize> = edge_diag.findings.iter().map(|f| f.line).collect();
@@ -327,6 +335,7 @@ fn without_a_graph_only_same_file_uses_are_followed() {
         &sources,
         None,
         Unanalyzable::Advise,
+        false,
     )
     .unwrap();
     assert!(

@@ -9,8 +9,9 @@ mod parameters;
 use crate::codebase::ts_source::facts::react_analysis::usages::RawCallsite;
 use crate::react_traits::analyze::import_table::ImportTable;
 use crate::react_traits::analyze::jsx_resolve::{
-    attribute_name, collect_local_components, element_root_and_suffix, resolve_target,
+    attribute_name, element_root_and_suffix, resolve_target,
 };
+use crate::react_traits::pipeline::usages::dynamic::Loaders;
 use oxc_ast::ast::{
     JSXAttributeItem, JSXElementName, JSXMemberExpression, JSXMemberExpressionObject,
     JSXOpeningElement, Program,
@@ -42,8 +43,7 @@ impl<'a> Visit<'a> for Sites<'a> {
 
 struct Callsites<'a> {
     import_table: &'a ImportTable,
-    loaders: &'a ImportTable,
-    scope: Option<&'a oxc_semantic::Scoping>,
+    loaders: &'a Loaders<'a>,
     local_components: &'a HashMap<String, String>,
     file_path: &'a PathBuf,
     source: &'a str,
@@ -80,7 +80,7 @@ impl Callsites<'_> {
                         self.local_components,
                         self.file_path,
                     ));
-                    if let Some(entry) = self.loaders.get(name) {
+                    if let Some(entry) = self.loaders.module_binding(name) {
                         targets.insert((entry.module.clone(), entry.exported_name.clone()));
                     }
                 }
@@ -89,19 +89,18 @@ impl Callsites<'_> {
                 }
                 return;
             }
-            if let Some(entry) = self.loaders.get(&root) {
-                if !self
-                    .scope
-                    .is_some_and(|scope| parameters::module_reference(scope, &elem.name))
-                {
+            if let Some(scope) = &self.loaders.scope {
+                if let Some(entry) = self.loaders.resolve(&elem.name) {
+                    self.push(
+                        elem,
+                        entry.module.clone(),
+                        entry.exported_name.clone(),
+                        first.clone(),
+                    );
+                }
+                if !parameters::module_reference(scope, &elem.name) {
                     return;
                 }
-                self.push(
-                    elem,
-                    entry.module.clone(),
-                    entry.exported_name.clone(),
-                    first.clone(),
-                );
             }
             if let Some((module, export)) = resolve_target(
                 &root,
@@ -161,15 +160,17 @@ fn properties(name: &JSXElementName<'_>) -> Vec<String> {
 pub(crate) fn collect_jsx_callsites(
     program: &Program<'_>,
     import_table: &ImportTable,
-    loaders: &ImportTable,
+    loaders: &Loaders<'_>,
+    local_components: &HashMap<String, String>,
     file_path: &PathBuf,
     source: &str,
     semantic: Option<&oxc_semantic::Semantic<'_>>,
 ) -> Vec<RawCallsite> {
     let mut sites = Sites::default();
     sites.visit_program(program);
-    let needs_scope = !sites.elements.is_empty() && (sites.has_candidate || !loaders.is_empty());
+    let needs_scope = !sites.elements.is_empty() && sites.has_candidate;
     let built = (semantic.is_none() && needs_scope).then(|| {
+        no_mistakes_ts_facts::hooks::record_work("react_usages.semantic_builds", 1);
         oxc_semantic::SemanticBuilder::new()
             .with_build_nodes(sites.has_candidate)
             .build(program)
@@ -179,12 +180,10 @@ pub(crate) fn collect_jsx_callsites(
         .filter(|_| sites.has_candidate)
         .map(parameters::collect)
         .unwrap_or_default();
-    let local_components = collect_local_components(program);
     let mut visitor = Callsites {
         import_table,
         loaders,
-        scope: semantic.map(oxc_semantic::Semantic::scoping),
-        local_components: &local_components,
+        local_components,
         file_path,
         source,
         callsites: Vec::new(),

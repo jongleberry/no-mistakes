@@ -1,7 +1,7 @@
 use super::jsx::Shape;
 mod fixed;
 use crate::codebase::ts_symbols::{ExportKind, FileSymbols};
-use crate::fx::{fx_map, FxHashMap};
+use crate::fx::{fx_map, FxHashMap, FxHashSet};
 use oxc_ast::ast::{
     ArrowFunctionBody, Declaration, ExportDefaultDeclarationKind, Expression, Function,
     FunctionBody, Program, Statement,
@@ -16,7 +16,15 @@ pub(super) fn collect<'a>(
     semantic: Option<&SemanticBuilderReturn<'a>>,
 ) -> FxHashMap<String, Shape> {
     let mut shapes = fx_map();
-    if symbols.exports.is_empty() {
+    let exported: FxHashSet<&str> = symbols
+        .exports
+        .iter()
+        .filter(|export| {
+            !export.is_type_only && !matches!(export.kind, ExportKind::ReExport { .. })
+        })
+        .map(|export| export.local.as_deref().unwrap_or(&export.name))
+        .collect();
+    if exported.is_empty() {
         return shapes;
     }
     let owned = std::cell::OnceCell::new();
@@ -36,11 +44,7 @@ pub(super) fn collect<'a>(
         ) {
             return;
         }
-        if symbols.exports.iter().any(|export| {
-            !export.is_type_only
-                && !matches!(export.kind, ExportKind::ReExport { .. })
-                && export.local.as_deref().unwrap_or(&export.name) == name
-        }) {
+        if exported.contains(name) {
             if let Some(shape) = fixed::shape(result, &scopes) {
                 shapes.insert(name.to_owned(), shape);
             }

@@ -101,6 +101,7 @@ fn graph_config_options_from_loaded_with_test_filter(
         queue_factory_roles: v2_config.queue_factory_roles(),
         queue_diff_facts: HashMap::new(),
         queue_diff_failures: Vec::new(),
+        queue_failed_renames: HashMap::new(),
         dotnet_projects: dotnet.projects,
         dotnet_solution_errors: dotnet.solution_errors,
         swift_packages: v2_config.tests.swift.packages.clone(),

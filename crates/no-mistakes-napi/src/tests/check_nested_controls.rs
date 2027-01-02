@@ -17,8 +17,8 @@ fn check_json_reports_native_control_nesting() {
     let report: Value = serde_json::from_str(&output).unwrap();
     let findings = report["rules"].as_array().unwrap();
     let advisories = report["advisories"].as_array().unwrap();
-    assert_eq!(findings.len(), 8, "{report}");
-    assert_eq!(advisories.len(), 15, "{report}");
+    assert_eq!(findings.len(), 9, "{report}");
+    assert_eq!(advisories.len(), 12, "{report}");
     assert!(
         advisories
             .iter()
@@ -62,7 +62,7 @@ fn check_json_reports_native_control_nesting() {
     .unwrap();
     assert_eq!(
         reported["rules"].as_array().unwrap().len(),
-        23,
+        21,
         "{reported}"
     );
     assert_eq!(
@@ -72,7 +72,7 @@ fn check_json_reports_native_control_nesting() {
             .iter()
             .filter(|finding| finding["target"] == "unanalyzable")
             .count(),
-        15,
+        12,
         "{reported}"
     );
     assert!(
@@ -119,7 +119,7 @@ fn rust_checks_native_control_nesting_from_supplied_files() {
     let files = no_mistakes::codebase::ts_source::discover_files(&root, &[]);
     let direct = nested_controls::check_with_files(&root, &config, &files).unwrap();
     let dispatched = run_filesystem_rules_with_config(&root, &config, &files).unwrap();
-    assert_eq!(direct.len(), 8);
+    assert_eq!(direct.len(), 9);
     assert_eq!(direct, dispatched);
 }
 
@@ -309,4 +309,62 @@ fn napi_matches_cli_for_issue_9237_cases() {
         .unwrap();
         assert_eq!(batch["reports"][0]["result"], report, "{case}");
     }
+}
+
+#[test]
+fn napi_interactive_descendants_matches_cli_and_rejects_invalid_option() {
+    let fixture = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/react-no-nested-buttons-and-links"),
+    );
+    for (dir, cfg) in [
+        ("interactive-examples", "configs/wrappers-and-defaults.yml"),
+        (
+            "interactive-examples",
+            "configs/interactive-descendants.yml",
+        ),
+        ("interactive", "configs/wrappers-and-defaults.yml"),
+        ("interactive", "configs/interactive-descendants.yml"),
+        ("interactive", "configs/interactive-descendants-report.yml"),
+        ("interactive", "configs/interactive-descendants-ignore.yml"),
+    ] {
+        let mut options = json!({
+            "root": fixture.join(dir),
+            "config": fixture.join(cfg),
+        });
+        let report: Value = serde_json::from_str(
+            &check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
+        )
+        .unwrap();
+        options["reports"] = json!([{ "type": "check" }]);
+        let batch: Value = serde_json::from_str(
+            &crate::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(
+                options.to_string(),
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(batch["reports"][0]["result"], report, "{dir} {cfg}");
+        if dir == "interactive-examples" && cfg.ends_with("wrappers-and-defaults.yml") {
+            assert_eq!(report["rules"], json!([]));
+            assert_eq!(report["advisories"], json!([]));
+        }
+        if dir == "interactive-examples" && cfg.ends_with("interactive-descendants.yml") {
+            assert_eq!(report["rules"].as_array().unwrap().len(), 2, "{report}");
+            assert_eq!(report["advisories"], json!([]));
+        }
+    }
+    let invalid = check_json_impl(crate::options::test_json_arg(
+        json!({
+            "root": fixture.join("interactive-examples"),
+            "config": fixture.join("configs/interactive-descendants-invalid.yml"),
+        })
+        .to_string(),
+    ))
+    .err()
+    .unwrap();
+    assert!(
+        invalid.to_string().contains("checkInteractiveDescendants"),
+        "{invalid}"
+    );
 }

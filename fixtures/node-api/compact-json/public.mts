@@ -11,6 +11,13 @@ const resolveCheckCompact: api.CompactResolveCheckResult =
 const resolveCheckCollected = (await api.collectDiagnostics("resolveCheck", resolveCheckOptions))
   .result;
 const resolveCheckVersion: 1 = resolveCheckCollected.compactVersion;
+const resolveCheckWarnings: api.ResolveCheckWarning[] | undefined = resolveCheckFull.warnings;
+const resolveCheckCompactWarnings: api.CompactResolveCheckWarning[] | undefined =
+  resolveCheckCompact.warnings;
+const resolveCheckMessages: Record<string, string> | undefined = resolveCheckCompact.messages;
+void resolveCheckWarnings;
+void resolveCheckCompactWarnings;
+void resolveCheckMessages;
 
 declare const resolveCheckFiles: api.ResolveCheckFilesOptions;
 const resolveCheckFilesFull: api.ResolveCheckBatchResult =

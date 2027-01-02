@@ -1,0 +1,8 @@
+{
+  // Only direct inputs belong in a depth-one answer.
+  "extends": [
+    "../other/tsconfig.build.json",
+    "@repo/shared/strict.json",
+    "../node_modules/external/tsconfig.json",
+  ],
+}

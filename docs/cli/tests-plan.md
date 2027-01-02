@@ -84,7 +84,13 @@ stories listed by its Storybook main file within the configured `test.dir`.
 Literal exclusions still apply when another entry is computed, and the plan
 warns about the unread entry. A component edit can select both
 its jsdom test and a browser story, each in its own project. Changing main or
-preview selects the stories for that configuration. When story patterns or
+preview selects the stories for that configuration. Static Vite `resolve.alias`
+entries configured by `.storybook/main`'s `viteFinal` (and array-form
+`resolve.alias` entries in Vitest configs) are followed per importing story, and
+setup traversal withdraws the config module's base `module-url` `resource` edge
+only for the exact replacement sites that were read and bound into a mapper.
+Unread alias forms, regexes with flags, and real file reads keep their
+`resource` edge and continue selecting all stories. When story patterns or
 test tags are uncertain, the plan warns and retains known candidates.
 A repository with `testPlan.unresolvedConfig: error` can now fail on an
 unreadable Storybook pattern or tag filter. Only tags on the default meta,
@@ -525,7 +531,13 @@ these warnings.
 A design system often exports every component from one barrel file. When one of
 them changes, a Vitest or Playwright plan selects the pages that import that
 name, so a change to a dialog does not run the tests of every page with a
-button. When the names cannot be read, the plan keeps the test.
+button. This includes a named read from `await import('./components')`.
+The plan keeps tests that can observe a sibling's initialization or read
+the whole namespace. It also keeps them when the names cannot be proved.
+
+An explicit Playwright project can include specs outside its runner's
+`testDir`. When a page changes, the plan also considers those specs' visits
+and selectors using that project's base URL and test ID attribute.
 
 A known Playwright match can establish which project owns a file. An
 unresolved exclusion keeps broader selections in the plan.
@@ -833,9 +845,13 @@ listed packages that depend on it. With no listed dependent it adds nothing
 unless the planner selects the whole configured suite. Apart from an untraced
 fixture, a file does not use this unlisted-package fallback only when a test
 target or a `#[cfg(test)]` module positively reaches it and no product target
-or build script statically reads or embeds it. Absence from the product module
-tree is not enough: a `.rs` file that no target or module declares still uses
-the fallback.
+or build script statically reads or embeds it. An incomplete build script
+disables this exception if there is a dependency override or if its package
+or any transitive dependent is listed in `tests.rust.packages` or has a
+binary. An empty package list puts every package in scope. A file missing
+from the product module tree still needs positive evidence of test use.
+For example, a `.rs` file that no target or module declares still uses the
+fallback.
 
 In an unlisted package, a changed file under `test-cases/` or `fixtures/` selects
 the whole configured suite if no test traces it, regardless of its extension.

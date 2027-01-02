@@ -28,7 +28,7 @@ pub(super) mod mock_boundaries;
 mod mocked_reads;
 mod mocks;
 mod selectors;
-mod type_selection;
+pub(super) mod type_selection;
 
 pub(super) fn collect(semantic: &Semantic<'_>, facts: &mut TypeScriptModuleFacts, arguments: bool) {
     let mut node_loaders = super::node_loaders::Collector::new(semantic);

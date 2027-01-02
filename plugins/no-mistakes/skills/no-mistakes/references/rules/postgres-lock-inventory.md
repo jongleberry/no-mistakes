@@ -28,6 +28,12 @@ re-exports by default, including renames and chains. Use the original export
 name in `executorNames`. If `export *` leaves the configured origin ambiguous,
 the call is unanalyzable. Re-export the name explicitly to disambiguate.
 
+For a fixed sequence of appends, use a single call such as
+`for (const part of [' WHERE active', ' FOR UPDATE']) appendPart(q, part)`.
+The helper can be local or imported. Use a direct array of up to 16 literals
+and a `const` loop variable. A runtime list or a helper that saves the
+statement for later use can leave the SQL unproven.
+
 ## Setup
 
 Enable `postgres-lock-inventory` only for explicitly selected executors, helper

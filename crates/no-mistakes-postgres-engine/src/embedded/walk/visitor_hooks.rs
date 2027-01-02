@@ -18,23 +18,25 @@ impl<'a> ScopeVisitor<'a> {
         self.declaring_const = self.is_const_declaration(declaration.kind);
         for declarator in &declaration.declarations {
             if let Some(init) = &declarator.init {
-                // A mutable alias or mixed const result can expose `.query`.
-                let tracked_alias =
-                    matches!(declarator.id, ast::BindingPattern::BindingIdentifier(_))
-                        && matches!(unwrap_ts_wrappers(init), ast::Expression::Identifier(_))
-                        && !self.receiver_origins(init).is_empty()
-                        && self.aggregate_all_origins(init).is_empty();
-                let copied_query = !crate::executor_detachment::executor_bindings(
+                let has_executor = !crate::executor_detachment::executor_bindings(
                     &declarator.id,
                     &self.executor_options.executor_names,
                 )
-                .is_empty()
-                    && self.detached_query_receiver(init);
+                .is_empty();
+                let copied_query = has_executor && self.detached_query_receiver(init);
+                let sibling_read = self.declaring_plain_const
+                    && !has_executor
+                    && crate::executor_detachment::plain_field_reads(&declarator.id);
+                let tracked = matches!(unwrap_ts_wrappers(init), ast::Expression::Identifier(_))
+                    && (sibling_read
+                        || (matches!(declarator.id, ast::BindingPattern::BindingIdentifier(_))
+                            && !self.receiver_origins(init).is_empty()))
+                    && self.aggregate_all_origins(init).is_empty();
                 if !copied_query
-                    && ((!tracked_alias && !self.declaring_const)
+                    && !tracked
+                    && (!self.declaring_const
                         || (self.stable_executor_category(init).is_none()
-                            && self.relative_executor_proof(init).is_none()
-                            && !tracked_alias))
+                            && self.relative_executor_proof(init).is_none()))
                 {
                     self.revoke_query_receiver(init);
                 }
@@ -56,6 +58,7 @@ impl<'a> ScopeVisitor<'a> {
     }
 
     pub(super) fn walk_closed_call(&mut self, call: &ast::CallExpression<'a>) {
+        self.note_fragment_append(call);
         for argument in &call.arguments {
             if let Some(ast::Expression::Identifier(id)) =
                 argument.as_expression().map(unwrap_ts_wrappers)
@@ -113,6 +116,7 @@ impl<'a> ScopeVisitor<'a> {
     }
     pub(super) fn walk_executor_identifier(&mut self, id: &ast::IdentifierReference<'a>) {
         self.note_forwarded_function_reference(id);
+        self.note_fragment_reference(id);
         self.note_preproof_reference(id);
         self.note_executor_identifier(id);
         self.poison_literal_reference(id);
@@ -143,6 +147,7 @@ impl<'a> ScopeVisitor<'a> {
     pub(super) fn walk_program_scope(&mut self, program: &ast::Program<'a>) {
         self.push_scope();
         self.note_closed_imports(program);
+        self.note_static_exports(program);
         self.collect_domains(program);
         self.arrays.lists = self.closed_lists();
         resolve::hoist_vars(&program.body, self);
@@ -183,9 +188,7 @@ impl<'a> ScopeVisitor<'a> {
             statement.span.start,
             oxc_span::GetSpan::span(&statement.right),
         );
-        self.with_append_loop(statement.span.start, |visitor| {
-            walk::walk_for_of_statement(visitor, statement);
-        });
+        imported::fixed_loop::walk_body(self, statement);
         if runtime_length {
             self.call_fragment_state.runtime_for_of_scopes.pop();
         }

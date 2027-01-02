@@ -22,6 +22,7 @@ pub fn evaluate_unanalyzable_calls(
     opts: &CompiledOptions,
     embedded: &[&EmbeddedSqlFileFacts],
     unanalyzable_message: &str,
+    mut record: impl FnMut(&EmbeddedSqlFileFacts, usize, RuleFinding) -> RuleFinding,
 ) -> Vec<RuleFinding> {
     if !opts.fail_unanalyzable {
         return Vec::new();
@@ -29,13 +30,17 @@ pub fn evaluate_unanalyzable_calls(
     let mut findings = Vec::new();
     for file in embedded {
         let rel = relative_slash_path(root, &file.path);
-        for call in &file.calls {
+        for (index, call) in file.calls.iter().enumerate() {
             if call.is_unanalyzable() {
-                findings.push(sql_finding(
-                    &rel,
-                    call.line.max(1) as usize,
-                    unanalyzable_message,
-                    "unanalyzable",
+                findings.push(record(
+                    file,
+                    index,
+                    sql_finding(
+                        &rel,
+                        call.line.max(1) as usize,
+                        unanalyzable_message,
+                        "unanalyzable",
+                    ),
                 ));
             }
         }

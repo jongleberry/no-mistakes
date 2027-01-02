@@ -87,6 +87,22 @@ pub(super) fn binary_expression(
     scope: &mut Scope<'_, '_>,
     binary: &oxc_ast::ast::BinaryExpression<'_>,
 ) -> Expr {
+    if let (BinaryOperator::In, Expression::StringLiteral(key), Expression::Identifier(object)) = (
+        binary.operator,
+        unwrap_ts_wrappers(&binary.left),
+        unwrap_ts_wrappers(&binary.right),
+    ) {
+        let key = no_mistakes_ts_facts::ast::js_literal(key);
+        // Neither the spread sentinel nor a prototype setter proves an own key.
+        if !matches!(key.as_ref(), "..." | "__proto__")
+            && scope
+                .params
+                .iter()
+                .any(|param| param == object.name.as_str())
+        {
+            return Expr::HasKey(object.name.to_string(), key.into_owned());
+        }
+    }
     let (strict, negate) = match binary.operator {
         BinaryOperator::StrictEquality => (true, false),
         BinaryOperator::StrictInequality => (true, true),

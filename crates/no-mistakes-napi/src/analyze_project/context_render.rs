@@ -14,7 +14,7 @@ fn render_server_report(
     indexed: Option<&no_mistakes::server_routes::PreparedProjectReport>,
     filters: &[String],
 ) -> Result<Box<RawValue>> {
-    if report_type != "serverRoutes" {
+    if report_type != "serverRoutes" && report_type != "serverContracts" {
         report.warn_diagnostics(&[]);
     }
     match report_type {
@@ -54,6 +54,7 @@ fn render_server_report(
             let contracts = no_mistakes::server_routes::analyze_contracts_with_prepared(
                 prepared, report, filters,
             )?;
+            contracts.warn_diagnostics();
             Ok(json_raw(&contracts))
         }
         _ => bail!("unknown server report type: {report_type}"),

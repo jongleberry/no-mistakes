@@ -14,8 +14,8 @@ pub(in crate::integration_tests::test_config) struct Options {
     pub(super) unread_storybook: Option<PathBuf>,
     pub(super) storybook: Option<super::storybook::Plugins>,
     pub(super) conditions: no_mistakes_testing_engine::vitest_project_merge::VitestConditions,
-    pub(in crate::integration_tests::test_config) test_aliases: RuntimeAliases,
-    pub(in crate::integration_tests::test_config) aliases: RuntimeAliases,
+    pub(in crate::integration_tests::test_config) test_aliases: VitestAliases,
+    pub(in crate::integration_tests::test_config) aliases: VitestAliases,
     pub(super) enabled: Option<Result<bool, ()>>,
     pub(super) suites: super::suites::Suites,
     pub(in crate::integration_tests::test_config) concurrent: Option<bool>,
@@ -117,10 +117,10 @@ impl Options {
             list.incomplete |= is_stale(&list.source);
         }
         if self.test_alias_sources.iter().any(is_stale) {
-            self.test_aliases = RuntimeAliases::Unknown;
+            self.test_aliases = VitestAliases::unknown();
         }
         if self.alias_sources.iter().any(is_stale) {
-            self.aliases = RuntimeAliases::Unknown;
+            self.aliases = VitestAliases::unknown();
         }
         let includes = self.include_sources.iter();
         for source in includes.filter(|source| is_stale(source)) {

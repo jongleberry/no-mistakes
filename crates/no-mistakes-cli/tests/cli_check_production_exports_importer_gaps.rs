@@ -203,3 +203,68 @@ fn importer_gaps_check_json_snapshot() {
     .collect();
     crate::check_json_snapshot::assert_saved_fixture("production_exports_importer_gaps", &cases);
 }
+
+#[test]
+fn proof_cases_test_loads() {
+    let root = root("test-loads");
+    let cases = [".no-mistakes.yml", "generated.yml", "invalid.yml"]
+        .map(|config| (config, root.clone(), root.join(config)));
+    crate::check_json_snapshot::assert_saved_fixture("test_loads", &cases);
+}
+
+#[test]
+fn advisory_proof_selected_graph() {
+    let fixture = root("selected-graph");
+    let cases = [(
+        "selected",
+        fixture.clone(),
+        fixture.join(".no-mistakes.yml"),
+    )];
+    let selected = crate::check_json_snapshot::assert_saved_fixture_report(
+        "production_exports_selected_graph",
+        &cases,
+        &[],
+        &["--only", RULE, "--timeout", "0"],
+    );
+    let full = crate::check_json_snapshot::assert_saved_fixture_report(
+        "production_exports_full_graph",
+        &cases,
+        &[],
+        &["--timeout", "0"],
+    );
+    for key in ["advisories", "rules"] {
+        assert_eq!(
+            selected["selected"]["report"][key], full["selected"]["report"][key],
+            "{key}"
+        );
+    }
+}
+
+#[test]
+fn advisory_proof_project_importers() {
+    let walk = crate::saved_fixture::materialize_path(&root("walk"));
+    let cases = [
+        ("external", root("outside/app")),
+        ("outside_git", walk.path().join("app")),
+    ]
+    .map(|(name, path)| (name, path.clone(), path.join(".no-mistakes.yml")));
+    let run = |name, args: &[&str]| {
+        crate::check_json_snapshot::assert_saved_fixture_report(name, &cases, &[], args)
+    };
+    let full = run("production_exports_projects_full", &["--timeout", "0"]);
+    let selected = run(
+        "production_exports_projects_only",
+        &["--only", RULE, "--timeout", "0"],
+    );
+    for (name, _, _) in cases {
+        let findings = &full[name]["report"]["rules"];
+        assert_eq!(findings.as_array().unwrap().len(), 1);
+        assert_eq!(findings[0]["target"], "paint");
+        for key in ["rules", "advisories"] {
+            assert_eq!(
+                selected[name]["report"][key], full[name]["report"][key],
+                "{name}"
+            );
+        }
+    }
+}

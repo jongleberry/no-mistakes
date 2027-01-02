@@ -1,0 +1,8 @@
+---
+source: crates/no-mistakes-cli/tests/cli_postgres_site_identity.rs
+expression: human
+---
+advisories (1):
+advisory query.ts:4 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explain-write-rollback, postgres-lock-reason, postgres-no-duplicate-keyed-lookups, postgres-no-offset
+Rules skill for these findings: postgresql-rules — load it if you have it; otherwise run: no-mistakes skill postgresql-rules
+check passed: 0 blocking findings, 1 advisory

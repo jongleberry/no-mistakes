@@ -162,6 +162,7 @@ fn any_ts_route_file_matches_project_backend_and_next_routes() {
         unresolved_projects: Default::default(),
         playwright_preparation_failures: Vec::new(),
         playwright_settings: Vec::new(),
+        planned_specs: Vec::new(),
         no_page_specs: false,
         navigation_closure: false,
         integration_routes_only: false,

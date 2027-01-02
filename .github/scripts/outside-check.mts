@@ -45,16 +45,18 @@ export function release(dir, fetchFile, output, fetchMetadata = fetchFile) {
   const asset = assets.find((a) => a.name === `no-mistakes-${tag_name}-x86_64-unknown-linux-gnu`);
   if (!asset) throw new Error(`missing Linux CLI for ${tag_name}`);
   const path = join(dir, "published");
+  const digests = [];
   for (let attempt = 0; ; attempt++) {
     fetchFile(asset.browser_download_url, path);
-    if (
-      "sha256:" + createHash("sha256").update(readFileSync(path)).digest("hex") ===
-      asset.digest
-    ) {
-      break;
-    }
+    const digest = "sha256:" + createHash("sha256").update(readFileSync(path)).digest("hex");
+    if (digest === asset.digest) break;
     rmSync(path, { force: true });
-    if (attempt >= DOWNLOAD_RETRIES) throw new Error("release checksum mismatch");
+    digests.push(digest);
+    if (attempt >= DOWNLOAD_RETRIES) {
+      throw new Error(
+        `release checksum mismatch: expected ${asset.digest}, received ${digests.join(" then ")}`,
+      );
+    }
   }
   writeFileSync(join(output, "release.json"), JSON.stringify({ tag_name, digest: asset.digest }));
   chmodSync(path, 0o700);

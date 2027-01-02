@@ -5,6 +5,20 @@
 The inventory lists routes the analyzer can identify from server registrations.
 It makes the exposed endpoint surface available for review.
 
+A registration inside a fixed loop contributes one route per readable path.
+For example, iterating over the keys of `{ "/a.txt": 1, "/b.txt": 2 }` exposes
+both paths at the same registration line. When the list is unknown, a warning
+identifies the registration file and line.
+
+Inside a configured Next.js App Router root, a `route.ts`, `route.tsx`,
+`route.js`, or `route.jsx` module contributes its explicit runtime HTTP
+exports. A module exporting GET and HEAD lists both, even when a separate
+backend project restricts its own route files. Files outside the app root
+and private folders do not become handlers. Named re-exports count as
+explicit handlers. A runtime `export *` warns at the export because it
+can hide additional methods. Type-only and namespace exports do not
+forward individual handlers.
+
 Next.js App Router metadata files found by the existing Next.js app discovery
 also contribute GET routes that match `HEAD` requests implicitly without
 listing `HEAD` as a separate route. Root `robots` and `manifest` modules map to
@@ -185,6 +199,33 @@ are followed through the import graph and accepted only when they come from
 
 `server edges` includes Playwright requests from specs while excluding ordinary
 client calls and server registrations in tests.
+
+`server edges`, `server related`, and `dependents` match known HTTP methods
+when both the caller and the route declare one. `HEAD` requests match `GET`
+routes unless an explicit `HEAD` route matches the same path; `all` and `use`
+routes and route modules exporting multiple methods match each declared verb.
+Unknown methods on either side keep the link. Fixed prefixes and suffixes
+around dynamic path segments (such as `:name.md` or `v-:name.md`) must agree.
+Test plans keep method alternatives and compare those fixed parts. For
+`/posts/:id.md`, a request for `/posts/a.json` or `/posts/a` cannot reach the
+handler. Plans keep `/posts/a%2Emd` because a router may decode the dot.
+
+For both `dependents` and test plans, a computed final value such as
+`/review/${value}` favors the plain `/review/:id` over `/review/:id.md` only
+when the plain route can serve the known request method. A plain GET or
+Next.js page cannot hide a POST handler. An unknown request method keeps
+both candidates. A HEAD request can use an implicit GET fallback when the
+explicit HEAD handler was excluded, including by this sibling preference.
+If a HEAD catch-all survives, a plain GET no longer hides a suffixed HEAD
+handler. Test plans keep the GET alternative as well, so a change to any
+of the three handlers selects the HEAD test.
+This assumes the caller would write the extension explicitly
+to request that variant. A runtime value that supplies the extension itself
+can therefore be missed. Without the plain sibling, the computed request
+still reaches the suffixed route. Both `/review/one.md` and
+`/review/${value}.md` keep the suffixed handler. A catch-all remains
+independent of this preference. Registration order makes no difference.
+
 Fixture verification follows namespace calls such as `fixtures.test(...)` and
 re-exports until it finds the binding or exhausts the graph. An unreadable
 fixture import warns at the request. A URL built from an explicit context

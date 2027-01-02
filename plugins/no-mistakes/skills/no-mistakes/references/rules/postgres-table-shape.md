@@ -6,6 +6,8 @@ Tables whose names match a configured pattern must have that concept's columns,
 primary-key types, and triggers. A banned name is reported even when no shape
 matches.
 
+## Check the catalog
+
 The rule replays SQL files selected by `postgresCatalog.sqlInclude` or
 `projects.<name>.postgres.sqlInclude`. An optional `schemaCatalogPath` or live
 connection supplies facts only in categories that replay leaves unknown.
@@ -69,6 +71,73 @@ rules:
         - pattern: '_(history|change_logs|audit_logs)$'
           message: use a *_revisions table
 ```
+
+## Check CREATE TABLE source
+
+Set `mode: source` and a nonempty rule-level `sqlInclude`. No catalog or
+database is required. The default `mode: catalog` checks the final schema.
+Use separate rule applications when you need both.
+
+```yaml
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      mode: source
+      sqlInclude: ['migrations/*.sql']
+      shapes:
+        - name: concrete-links
+          tablePattern: '.'
+          matchColumns: [link_kind]
+          storedColumnsOnly: true
+          forbiddenColumns: [link_key]
+        - name: pauses
+          tablePattern: '.'
+          matchColumnPattern: '^paused(_|$)'
+          requiredColumns: [{ names: [resumed_on, cancelled_on] }]
+        - name: clock
+          tablePattern: '.'
+          matchPrimaryKeyColumn: token
+          matchPrimaryKeyDefaultFunction: next_token
+          matchColumnPattern: '^issued_on$'
+          requiredColumns:
+            - name: issued_on
+              generatedFrom: { function: token_time, column: token }
+        - name: cents
+          tablePattern: '.'
+          matchColumnPattern: '_cents$'
+          allowedTypes: [bigint, integer]
+```
+
+- `tablePattern` matches the unqualified table name. `matchColumns` requires
+  all exact names. `storedColumnsOnly` excludes generated columns from both
+  selectors and forbidden companions. A query alias never declares a column.
+- `matchColumnPattern` checks each match. Use `requiredColumns` with `name`,
+  `names` (any one), or `namePattern`. Captures expand in names as below.
+  Require a single `type` or `generatedFrom` on a required column. Use
+  `allowedTypes` or `forbiddenTypes` on the shape for each pattern match.
+  These compare base types using the aliases of
+  [postgres-column-naming](postgres-column-naming.md).
+- `matchPrimaryKeyDefaultFunction` checks the root call on a primary key
+  member. Add `matchPrimaryKeyColumn` for the exact member. Match the
+  generated column too when it may be absent. Names follow SQL quoting.
+- Only explicit top-level declarations count. Later ALTER and DROP statements
+  cannot repair a declaration. Catalog-only requirements such as triggers,
+  foreign keys, comments and partition checks are rejected. Unreadable
+  statements follow `unanalyzable`. Inspect the declarations with the
+  [Node inventory](../postgres-source.md).
+- `LIKE`, `INHERITS`, typed tables (`CREATE TABLE … OF`) and
+  `ALTER TABLE … INHERIT` report a gap at the statement, even on rollback.
+  The default is advisory. Set `options.unanalyzable: error` to block on gaps.
+  On `LIKE` and `INHERITS` tables, a `requiredColumns` type or `generatedFrom`
+  mismatch is conclusive only when every candidate in `name` or `names` is
+  explicit after capture expansion. A `namePattern` may still match another
+  column. Declare columns explicitly to check the full list in source mode.
+  `PARTITION OF` leaves the checks on the parent.
+- Correct the original definition or place
+  `-- no-mistakes-disable-next-line postgres-table-shape` before the column,
+  `-- no-mistakes-disable-line postgres-table-shape` on it, or
+  `-- no-mistakes-disable-file postgres-table-shape` in the file.
 
 ## Why and when
 

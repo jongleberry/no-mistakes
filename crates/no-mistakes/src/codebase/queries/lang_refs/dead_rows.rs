@@ -86,6 +86,7 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> Result<DeadExportRows
         ),
         _ => Default::default(),
     };
+    let receivers = super::receivers::Index::build(view);
     let implicit = contracts::collect(view);
     let rows = wanted
         .into_iter()
@@ -122,7 +123,11 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> Result<DeadExportRows
                 importer_count: users.len(),
                 reason,
                 uncertain: users.is_empty()
-                    && (possible || (reason.is_none() && (more || !declared.contains(&name)))),
+                    && (possible
+                        || (reason.is_none()
+                            && (more
+                                || !declared.contains(&name)
+                                || receivers.may_be_used(&name)))),
                 name,
             }
         })

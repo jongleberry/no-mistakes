@@ -20,6 +20,8 @@ export interface ProductionExportsOnlyUsedByTestsOptions {
   ignoreExportsUsedInFile?: boolean;
   /** Exact platform-consumed exports; sibling exports remain independently analyzed. */
   platformConsumedExports?: PlatformConsumedExports[];
+  /** Exact generated import specifiers. Missing modules remain uncertain. */
+  generatedModules?: string[];
   /** Uncertain symbol consumers follow the shared policy; default: report. */
   unanalyzable?: Unanalyzable;
 }

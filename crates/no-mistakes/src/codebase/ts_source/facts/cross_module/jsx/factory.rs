@@ -1,5 +1,5 @@
 use super::{
-    render::return_expression, AstKind, Attribute, BindingPattern, Collector, Expression, Shape,
+    render::final_return, AstKind, Attribute, BindingPattern, Collector, Expression, Shape,
 };
 use oxc_ast::ast::{
     ArrowFunctionBody, CallExpression, FormalParameters, ObjectPropertyKind, Statement,
@@ -66,7 +66,7 @@ impl Collector<'_, '_> {
                     return None;
                 }
                 let result = match &arrow.body {
-                    ArrowFunctionBody::FunctionBody(body) => return_expression(body)?,
+                    ArrowFunctionBody::FunctionBody(body) => final_return(body)?,
                     _ => arrow.get_expression()?,
                 };
                 return Some(self.fixed_object(result));
@@ -138,7 +138,7 @@ impl<'a> Visit<'a> for IndirectAccess {
 }
 
 impl Collector<'_, '_> {
-    fn fixed_object(&self, expression: &Expression<'_>) -> Shape {
+    pub(super) fn fixed_object(&self, expression: &Expression<'_>) -> Shape {
         let mut keys = Vec::new();
         match self.collect_keys(expression.get_inner_expression(), None, &mut keys) {
             Some(()) => Shape::Object(keys),

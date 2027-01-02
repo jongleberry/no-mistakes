@@ -1,0 +1,13 @@
+tests:
+  swift:
+    packages:
+      - helpers
+      - unrelated
+testPlan:
+  swift:
+    environments:
+      ci:
+        groups:
+          - type: direct
+          - type: dependencies
+        globalConfigFallback: false

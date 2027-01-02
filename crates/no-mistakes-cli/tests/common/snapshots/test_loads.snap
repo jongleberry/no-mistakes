@@ -1,0 +1,133 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  ".no-mistakes.yml": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/app.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: unresolved module selector `./schema.mjs` prevents complete per-symbol analysis. Check the import path and module resolution. If the module is generated, generate it before running check or declare its specifier in generatedModules for a targeted diagnostic",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import { schema } from \"./schema.mjs\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/app.mts",
+          "line": 2,
+          "message": "cannot analyze production export importers: unresolved module selector `./other.mjs` prevents complete per-symbol analysis. Check the import path and module resolution. If the module is generated, generate it before running check or declare its specifier in generatedModules for a targeted diagnostic",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import { missing } from \"./other.mjs\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/format.test.mts",
+          "line": 3,
+          "message": "cannot analyze production export importers: symbol consumers of `sibling` include an unknown import selector: tests/format.test.mts:3 `../src/format.mjs` (dynamic or require selector), tests/format.test.mts:4 `../src/format.mjs` (type import selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const load = () => import(\"../src/format.mjs\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/mixed.test.mts",
+          "line": 3,
+          "message": "cannot analyze production export importers: symbol consumers of `read` include an unknown import selector: tests/mixed.test.mts:3 `../src/mixed.mjs` (dynamic or require selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const loaders = [import(\"../src/mixed.mjs\"), require(\"../src/mixed.mjs\")]",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/format.mts",
+          "line": 1,
+          "message": "production export `format` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const format = String",
+          "target": "format"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "generated.yml": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/app.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: declared generated module `./schema.mjs` did not resolve. Generate it before running check so its exports can be analyzed",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import { schema } from \"./schema.mjs\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/app.mts",
+          "line": 2,
+          "message": "cannot analyze production export importers: unresolved module selector `./other.mjs` prevents complete per-symbol analysis. Check the import path and module resolution. If the module is generated, generate it before running check or declare its specifier in generatedModules for a targeted diagnostic",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import { missing } from \"./other.mjs\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/format.test.mts",
+          "line": 3,
+          "message": "cannot analyze production export importers: symbol consumers of `sibling` include an unknown import selector: tests/format.test.mts:3 `../src/format.mjs` (dynamic or require selector), tests/format.test.mts:4 `../src/format.mjs` (type import selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const load = () => import(\"../src/format.mjs\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/mixed.test.mts",
+          "line": 3,
+          "message": "cannot analyze production export importers: symbol consumers of `read` include an unknown import selector: tests/mixed.test.mts:3 `../src/mixed.mjs` (dynamic or require selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const loaders = [import(\"../src/mixed.mjs\"), require(\"../src/mixed.mjs\")]",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/format.mts",
+          "line": 1,
+          "message": "production export `format` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const format = String",
+          "target": "format"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "invalid.yml": {
+    "exitCode": 2,
+    "stderr": "error: invalid.yml:8: production-exports-only-used-by-tests: options.generatedModules must contain nonempty module specifiers\n"
+  }
+}

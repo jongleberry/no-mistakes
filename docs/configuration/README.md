@@ -5,6 +5,12 @@ Repository settings define the scope of analysis and the policies that govern fi
 PostgreSQL checks can use migration SQL alone. A saved catalog or live
 database can supply facts the migrations leave unknown.
 
+### Identifier helpers
+
+The optional `sqlIdentifierHelpers` list identifies imports that preserve a
+runtime table name. The [relation query](../cli/sql-relations.md) can then
+report the source of a read or write while keeping unknown SQL visible.
+
 ### Runtime-generated PostgreSQL tables
 
 A migration may define a parent table while the application creates monthly

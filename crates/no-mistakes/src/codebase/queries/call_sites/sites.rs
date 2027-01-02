@@ -6,6 +6,10 @@ use crate::codebase::dependencies::graph::{CallRoot, DepGraph};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
+#[path = "factory.rs"]
+mod factory;
+use factory::calls_factory_result;
+
 pub struct PreparedCallSitesProjection<'a> {
     pub graph: &'a DepGraph,
     pub facts: &'a crate::codebase::ts_source::facts::TsFactMap,
@@ -29,19 +33,19 @@ pub(super) fn project_sites(
         .collect();
     // A factory can return a different function on each invocation. Compare
     // the exported const itself, without attributing every result to the factory.
-    let value = projection
+    let binding = projection
         .graph
-        .resolve_exported_value_binding(file, export_name)
-        .filter(|(producer, local)| {
-            projection.facts.get(producer).is_some_and(|facts| {
-                facts.value_flow.bindings.iter().any(|binding| {
-                    binding.scope == 0
-                        && binding.name == *local
-                        && binding.immutable
-                        && matches!(binding.value, ValueExpression::Call(..))
-                })
+        .resolve_exported_value_binding(file, export_name);
+    let factory = binding.filter(|(producer, local)| {
+        projection.facts.get(producer).is_some_and(|facts| {
+            facts.value_flow.bindings.iter().any(|binding| {
+                binding.scope == 0
+                    && binding.name == *local
+                    && binding.immutable
+                    && matches!(binding.value, ValueExpression::Call(..))
             })
-        });
+        })
+    });
     let mut sites: Vec<_> = projection
         .files
         .par_iter()
@@ -49,7 +53,8 @@ pub(super) fn project_sites(
             sites_for_file(
                 path,
                 &targets,
-                value,
+                binding,
+                factory,
                 root,
                 projection.graph,
                 projection.facts.get(path),
@@ -63,7 +68,8 @@ pub(super) fn project_sites(
 fn sites_for_file(
     path: &Path,
     targets: &crate::fx::FxHashSet<crate::codebase::dependencies::NodeId>,
-    value: Option<(&Path, &str)>,
+    binding: Option<(&Path, &str)>,
+    factory: Option<(&Path, &str)>,
     root: &Path,
     graph: &DepGraph,
     facts: Option<&crate::codebase::ts_source::facts::TsFileFacts>,
@@ -84,14 +90,21 @@ fn sites_for_file(
         .filter(|site| site.target_nodes().any(|node| targets.contains(node)))
         .map(|site| (site.offset, site.source_callee.as_ref()))
         .collect();
-    if invocations.is_empty() && value.is_none() {
+    if invocations.is_empty()
+        && factory.is_none()
+        && !facts
+            .call_sites
+            .iter()
+            .chain(&facts.constructors)
+            .any(|site| site.picked_export.is_some())
+    {
         return Vec::new();
     }
     // Use the import targets already selected for this caller. Enabling extra
     // selector edges here would widen the graph shared with batched checks.
     let mut imports = crate::fx::fx_set();
     let mut namespaces = crate::fx::fx_map();
-    if let Some(target) = value {
+    if let Some(target) = factory {
         for binding in facts
             .imported_bindings
             .iter()
@@ -124,7 +137,7 @@ fn sites_for_file(
             if invocations.contains(&(call.offset, call.source_callee.as_str())) {
                 return Some((span, None));
             }
-            let target = value?;
+            let target = factory?;
             (!call.bound
                 && calls_factory_result(&imports, &namespaces, graph, path, &call.callee, target))
             .then_some((span, Some(call.source_callee.as_str())))
@@ -133,59 +146,37 @@ fn sites_for_file(
     facts
         .call_sites
         .iter()
-        .filter(|raw| {
-            spans
+        .chain(&facts.constructors)
+        .filter_map(|raw| {
+            let proven = spans
                 .get(&(raw.offset, raw.end))
-                .is_some_and(|required| required.is_none_or(|name| name == raw.callee))
-        })
-        .chain(
-            facts
-                .constructors
-                .iter()
-                .filter(|raw| invocations.contains(&(raw.offset, raw.callee.as_str()))),
-        )
-        .map(|raw| CallSite {
-            file: rel_str(path, root),
-            line: raw.line,
-            caller: raw.caller.clone(),
-            arg_count: raw.arg_count,
-            has_spread: raw.has_spread,
-            args: raw.args.clone(),
-            reference_only: false,
+                .is_some_and(|required| required.is_none_or(|name| name == raw.callee));
+            if !proven {
+                let (specifier, member) = raw.picked_export.as_deref()?;
+                let module =
+                    graph.resolved_import_file_for_kind(path, specifier, ImportKind::Type)?;
+                let matches = match binding {
+                    Some(target) => {
+                        graph.resolve_exported_value_binding(module, member) == Some(target)
+                    }
+                    None => graph
+                        .resolve_exported_callable_root(module, member)
+                        .is_some_and(|nodes| nodes.iter().any(|node| targets.contains(node))),
+                };
+                if !matches {
+                    return None;
+                }
+            }
+            Some(CallSite {
+                possible: !proven,
+                file: rel_str(path, root),
+                line: raw.typescript_line,
+                caller: raw.caller.clone(),
+                arg_count: raw.arg_count,
+                has_spread: raw.has_spread,
+                args: raw.args.clone(),
+                reference_only: false,
+            })
         })
         .collect()
-}
-
-fn calls_factory_result(
-    imports: &crate::fx::FxHashSet<&str>,
-    namespaces: &crate::fx::FxHashMap<&str, &Path>,
-    graph: &DepGraph,
-    path: &Path,
-    callee: &ValueExpression,
-    (producer, local): (&Path, &str),
-) -> bool {
-    match callee {
-        ValueExpression::Named {
-            name,
-            scope: Some(0),
-            ..
-        } => path == producer && name == local,
-        // Imports have no local lexical frame. Shadows have their own scope.
-        ValueExpression::Named {
-            name, scope: None, ..
-        } => imports.contains(name.as_str()),
-        ValueExpression::Member(receiver, member) => {
-            let ValueExpression::Named {
-                name, scope: None, ..
-            } = receiver.as_ref()
-            else {
-                return false;
-            };
-            namespaces
-                .get(name.as_str())
-                .and_then(|module| graph.resolve_exported_value_binding(module, member))
-                == Some((producer, local))
-        }
-        _ => false,
-    }
 }

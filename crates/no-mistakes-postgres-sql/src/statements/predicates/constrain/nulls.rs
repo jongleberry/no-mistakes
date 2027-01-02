@@ -85,46 +85,17 @@ pub(super) fn both(left: NullTests, right: NullTests) -> NullTests {
     common
 }
 
-// A positive EXISTS needs a matching row. Restrict this proof to literal
-// projections without grouping, since aggregates can emit a row on empty input.
 pub(super) fn exists(
     query: &sqlparser::ast::Query,
     ctx: &Ctx<'_, impl super::super::Projection>,
 ) -> Cols {
-    use sqlparser::ast::{GroupByExpr, SelectItem, SetExpr, TableFactor};
-    let SetExpr::Select(select) = query.body.as_ref() else {
+    let Some(outer) = &ctx.instances[ctx.index].alias else {
         return Cols::default();
     };
-    let ([source], Some(predicate), Some(outer)) = (
-        select.from.as_slice(),
-        &select.selection,
-        &ctx.instances[ctx.index].alias,
-    ) else {
-        return Cols::default();
-    };
-    let TableFactor::Table {
-        alias: Some(local),
-        args: None,
-        ..
-    } = &source.relation
+    let Some((_, _, predicate)) = crate::statements::joined_nulls::matching_row(query, outer)
     else {
         return Cols::default();
     };
-    if crate::idents::stored_identifier(&ident_key(&local.name))
-        == crate::idents::stored_identifier(outer)
-        || !source.joins.is_empty()
-        || !matches!(
-            select.projection.as_slice(),
-            [SelectItem::UnnamedExpr(Expr::Value(_))]
-        )
-        || !matches!(&select.group_by, GroupByExpr::Expressions(keys, _) if keys.is_empty())
-        || select.having.is_some()
-        || !select.named_window.is_empty()
-        || query.order_by.is_some()
-        || select.distinct.is_some()
-    {
-        return Cols::default();
-    }
     correlated(predicate, outer, ctx)
 }
 

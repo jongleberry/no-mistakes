@@ -18,7 +18,7 @@ mod aggregate;
 use aggregate::evaluate_pool;
 pub use aggregate::FileCoverage;
 pub use no_mistakes_testing_engine::coverage_patch::{
-    describe_lines, Aggregate, CoveragePatchRuleOptions, TARGET,
+    describe_lines, Aggregate, CoveragePatchRuleOptions, LcovProviderMode, TARGET,
 };
 pub use no_mistakes_testing_engine::ids::COVERAGE_PATCH as RULE_ID;
 

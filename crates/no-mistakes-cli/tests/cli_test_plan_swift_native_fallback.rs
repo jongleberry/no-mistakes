@@ -11,7 +11,8 @@ fn test_plan_swift_falls_back_when_source_graph_is_unconfigured() {
     // suite when the caller explicitly opts in to global fallback behavior.
     let output = run(&[
         "test",
-        "plan", "swift",
+        "plan",
+        "swift",
         "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
@@ -65,13 +66,14 @@ fn test_plan_swift_falls_back_when_source_graph_is_unconfigured() {
 }
 
 #[test]
-fn test_plan_swift_manifest_without_global_opt_in_does_not_expand_to_package_tests() {
+fn test_plan_swift_manifest_without_global_opt_in_seeds_package_and_dependents() {
     let root = fixture("swift-test-plan");
     let config = root.join("no-trigger.no-mistakes.yml");
     let output = run(&[
         "test",
         "plan",
         "swift",
+        "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
         "--config",
@@ -88,31 +90,13 @@ fn test_plan_swift_manifest_without_global_opt_in_does_not_expand_to_package_tes
     );
     let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
     assert_eq!(plan["fallback_triggered"], false);
-    assert!(plan["selected_tests"].as_array().unwrap().is_empty());
-}
-
-#[test]
-fn test_plan_swift_deleted_package_manifest_scopes_native_fallback_to_package_tests() {
-    let root = fixture("swift-test-plan");
-    let diff_path = root.join("delete-core-package.diff");
-    let output = run(&[
-        "test",
-        "plan",
-        "swift",
-        "--root",
-        root.to_str().unwrap(),
-        "--diff",
-        diff_path.to_str().unwrap(),
-        "--json",
-    ]);
-
-    assert!(
-        output.status.success(),
-        "stderr: {}",
-        String::from_utf8_lossy(&output.stderr)
+    assert_eq!(
+        plan["incomplete"],
+        serde_json::json!([{
+            "kind": "dependency-baseline-missing",
+            "files": ["swift-clients/core/Package.swift"]
+        }])
     );
-    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(plan["fallback_triggered"], true);
     let selected: Vec<&str> = plan["selected_tests"]
         .as_array()
         .unwrap()
@@ -121,9 +105,15 @@ fn test_plan_swift_deleted_package_manifest_scopes_native_fallback_to_package_te
         .collect();
     assert_eq!(
         selected,
-        vec!["swift-clients/core/Tests/ExampleCoreTests/APIClientTests.swift"]
+        vec![
+            "swift-clients/core/Tests/ExampleCoreTests/APIClientTests.swift",
+            "swift-clients/ui/Tests/ExampleUITests/RSSFeedListViewModelTests.swift",
+        ]
     );
 }
+
+#[path = "native_dependency_triggers.rs"]
+mod native_dependency_triggers;
 
 #[test]
 fn swift_inherited_alias_preserves_xctest_class_candidates() {
@@ -135,7 +125,8 @@ fn swift_inherited_alias_preserves_xctest_class_candidates() {
     let ordinary = "Plain/Tests/PlainTests/Ordinary.swift";
     let output = run(&[
         "tests",
-        "plan", "swift",
+        "plan",
+        "swift",
         "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
@@ -183,7 +174,8 @@ fn secondary_swift_owner_reaches_the_whole_consumer_target() {
         .join("../../fixtures/test-plan/swift-secondary-owner");
     let output = run(&[
         "tests",
-        "plan", "swift",
+        "plan",
+        "swift",
         "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
@@ -224,7 +216,8 @@ fn unit_value_plan(case: &str) -> (bool, String) {
         .join(case);
     let output = run(&[
         "tests",
-        "plan", "swift",
+        "plan",
+        "swift",
         "--full-suite-threshold=off",
         "--root",
         root.to_str().unwrap(),
@@ -291,7 +284,11 @@ fn assert_unconfigured_warning(plan: &serde_json::Value, file: &str) {
         .find(|w| w["type"] == "unconfigured-swift-test" && w["file"] == file)
         .unwrap_or_else(|| panic!("missing unconfigured-swift-test warning for {file}: {plan}"));
     let message = warning["message"].as_str().unwrap();
-    for key in ["tests.swift.packages", "tests.swift.xcode", "tests.swift.projects"] {
+    for key in [
+        "tests.swift.packages",
+        "tests.swift.xcode",
+        "tests.swift.projects",
+    ] {
         assert!(message.contains(key), "missing {key} in {message}");
     }
 }
@@ -340,8 +337,14 @@ fn swift_configured_packages_skip_unconfigured_xcodegen_tests_in_fallback() {
         })
         .unwrap_or_else(|| panic!("missing warning for unlisted package test: {plan}"));
     let unlisted_msg = unlisted["message"].as_str().unwrap();
-    assert!(unlisted_msg.contains("Swift package `packages/core`"), "{unlisted_msg}");
-    assert!(unlisted_msg.contains("belongs to no test target"), "{unlisted_msg}");
+    assert!(
+        unlisted_msg.contains("Swift package `packages/core`"),
+        "{unlisted_msg}"
+    );
+    assert!(
+        unlisted_msg.contains("belongs to no test target"),
+        "{unlisted_msg}"
+    );
     let targets = plan["execution_targets"].as_array().unwrap();
     assert_eq!(targets.len(), 1, "{plan}");
     assert_eq!(targets[0]["config"], "packages/core");
@@ -351,7 +354,8 @@ fn swift_configured_packages_skip_unconfigured_xcodegen_tests_in_fallback() {
         .windows(2)
         .any(|pair| pair == ["--package-path", "packages/core"]));
 
-    let direct = configured_fallback_plan(&["--changed-file", "apps/mobile/Tests/MobileAppTests.swift"]);
+    let direct =
+        configured_fallback_plan(&["--changed-file", "apps/mobile/Tests/MobileAppTests.swift"]);
     assert_eq!(direct["fallback_triggered"], false, "{direct}");
     assert!(selected_test_files(&direct).is_empty(), "{direct}");
     assert_eq!(
@@ -361,7 +365,8 @@ fn swift_configured_packages_skip_unconfigured_xcodegen_tests_in_fallback() {
     );
     assert_unconfigured_warning(&direct, "apps/mobile/Tests/MobileAppTests.swift");
 
-    let targeted = configured_fallback_plan(&["--changed-file", "packages/core/Sources/Core/Widget.swift"]);
+    let targeted =
+        configured_fallback_plan(&["--changed-file", "packages/core/Sources/Core/Widget.swift"]);
     assert_eq!(targeted["fallback_triggered"], false, "{targeted}");
     assert_eq!(
         selected_test_files(&targeted),
@@ -429,8 +434,14 @@ fn swift_incomplete_package_manifest_keeps_fallback_inside_that_package_only() {
         })
         .unwrap_or_else(|| panic!("missing warning for nested unlisted test: {plan}"));
     let nested_msg = nested_unlisted["message"].as_str().unwrap();
-    assert!(nested_msg.contains("Swift package `packages/dynamic/Nested`"), "{nested_msg}");
-    assert!(nested_msg.contains("belongs to no test target"), "{nested_msg}");
+    assert!(
+        nested_msg.contains("Swift package `packages/dynamic/Nested`"),
+        "{nested_msg}"
+    );
+    assert!(
+        nested_msg.contains("belongs to no test target"),
+        "{nested_msg}"
+    );
 }
 
 #[test]

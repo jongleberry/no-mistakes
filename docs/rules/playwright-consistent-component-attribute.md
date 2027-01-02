@@ -10,7 +10,15 @@ same DOM hooks.
 
 The check follows a test-ID key from the caller's spread through the
 component's props. The finding points to the component opening tag and
-names the intrinsic element that receives the attribute.
+names the intrinsic element that receives the attribute. When an explicit
+attribute travels through another component's spread, the finding identifies
+the explicit attribute at its source.
+
+The receiving component can rule out a key even when the caller spreads
+unknown props. For example, `function Stamp({ ink }) { return <i title={ink} />; }`
+only reads `ink`. Extra keys in `<Stamp {...settings} />` cannot reach the
+element through that parameter. Collecting `...rest` and spreading it on the
+element leaves the test ID uncertain.
 
 A direct call such as `<Button {...styles({ "data-testid": "save" })} />`
 can carry the same key. The rule follows a local function declaration that
@@ -22,6 +30,17 @@ property value cannot change the key. A runtime spread can.
 For a conditional spread, both branches must agree about the test ID.
 For example, `flag && { title }` cannot add a legacy key, while
 `flag && { "data-testid": id }` remains uncertain.
+
+The rule can also follow a helper result stored in a local constant.
+Reading a property such as `labels.title` does not change the keys spread
+from `labels`. Passing the whole object to another function can.
+
+For local components, the rule checks whether every known caller omits
+the key. If a caller supplies the key and the component spreads it through
+another component to the DOM, the finding points to that caller.
+Destructuring the key out of rest props removes it. A rest parameter type
+can also explicitly forbid a key with `"data-testid"?: never`. Leaving it
+out of a structural type alone still allows extra properties.
 
 ## Counterexample
 

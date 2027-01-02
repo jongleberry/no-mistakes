@@ -129,6 +129,7 @@ impl CheckFactMap {
             baseline_sql_gaps: self.baseline_sql_gaps.clone(),
             test_body_selection: self.test_body_selection.clone(),
             duplicate_body_identities: self.duplicate_body_identities.clone(),
+            query_gaps: Arc::clone(&self.query_gaps),
             sql_advisories: Arc::clone(&self.sql_advisories),
             accepted_statement_bounds: Arc::clone(&self.accepted_statement_bounds),
             companion_import_plans: super::super::merge_companion_import_plans(

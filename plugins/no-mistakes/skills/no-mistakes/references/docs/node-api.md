@@ -1,5 +1,12 @@
 # Node/N-API Guide
 
+A C# receiver inferred from a factory or alternative values and a Swift
+extension's bare property read can point to more than one declaration.
+Native call sites return one row per file. A definite reference takes
+precedence over a possible match in that file. Only a possible match on
+its own carries `possible: true`. If all uses are possible, the dead-exports
+report marks the member with `uncertain: true`.
+
 Use `await check({ root, files: ["src/a.ts"] })` for a partial check.
 The array must be nonempty. Read `partial` and `skippedRules` even on a
 clean report. Omit `files` for the full check. File selection is unavailable
@@ -849,6 +856,10 @@ call.
 Read `DeadExportResult.reason` alongside `uncertain` for [implicit consumers](cli/dead-exports.md).
 Use `anyDead` for the gate in both direct and batched reports.
 
+For TypeScript, inspect `callSites[].possible` before treating a caller as
+proven. A parameter typed through `Pick` can receive another implementation.
+See [call-sites](cli/call-sites.md) for line numbers and examples.
+
 `symbols`, `deadExports`, and `callSites` return the same JSON rows as the
 CLI for a configured Swift, .NET, Python, Go, Rust, Rails, PHP, Java, Kotlin,
 Elixir, or Dart file. Language symbols report the recorded declaration line.
@@ -879,7 +890,9 @@ and `importers` stay TypeScript.
 | `dynamodb budgets` | `dynamodbBudgets(options)` evaluates sanitized DynamoDB metrics against cost, amplification, capacity, and fault budgets into `DynamodbBudgetsReport`. |
 | `postgres catalog --output <path>` | `generatePostgresCatalog({ ...options, output: path })` returns the [catalog](cli/postgres-catalog.md#complete-coverage), including row-security metadata in complete coverage. |
 | `postgres catalog --format markdown --output <path>` | `generatePostgresCatalog({ ...options, format: "markdown", output: path })` returns the [schema reference](cli/postgres-catalog.md#markdown-schema-reference) as a string. |
+| Top-level CREATE TABLE source inventory | `postgresTableInventory(sources)` |
 | `postgres parse-sql` | `parsePostgresSql(sourceOrSources)` |
+| Source-only `postgres-required-predicates` key matches | `postgresRequireMatches({ inputs, requireMatches })` judges each supplied SQL variant independently. |
 | Source-only `postgres-idempotent-insert` batch check | `postgresIdempotentInsert({ inputs, catalog, replaySafeTriggerFunctions, triggerWrittenColumns })` evaluates ordered `{ fileName, sql }` text against a `PostgresCompleteCatalogInput` without executing SQL or caller code, returning `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`). |
 | Source-only TS/JS executor SQL extraction | `extractExecutedPostgresSql({ sources, importSpecifier, includeDiagnostics: true })` |
 | Selected TS/JS modules | `analyzeTypeScriptModules({ root, files, sources, sourceFacts })` |
@@ -1018,11 +1031,13 @@ TypeScript `@deprecated` annotation.
 | `dependents` | `dependents(options)` |
 | `effects` | `effects(options)` |
 | `exportsOf` | `exportsOf(options)` |
+| `postgresRequireMatches` | `postgresRequireMatches(options)` takes `PostgresRequireMatchesOptions` and returns `Promise<PostgresMatchReport[]>` with protected and matched reads, violations and incomplete reasons in input order. |
 | `postgresIdempotentInsert` | `postgresIdempotentInsert(options)` (`PostgresIdempotentInsertBatchOptions`) evaluates `postgres-idempotent-insert` over ordered `{ fileName, sql }` inputs (`PostgresIdempotentInsertSqlInput[]`) and a `PostgresCompleteCatalogInput`, returning `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`) with `PostgresIdempotentInsertDiagnostic[]` for unparseable SQL. `PostgresIdempotentInsertOptions` types YAML rule configuration including `schemaCatalogPath`. |
 | `postgresLockInventory` | `postgresLockInventory(options)` |
 | `generatePostgresCatalog` | `generatePostgresCatalog(options)` |
+| `postgresTableInventory` | `postgresTableInventory(sources)` returns `PostgresTableInventory[]` with per-file declarations and diagnostics. |
 | `parsePostgresSql` | `parsePostgresSql(sourceOrSources)` |
-| `extractExecutedPostgresSql` | `extractExecutedPostgresSql({ sources, importSpecifier })` |
+| `extractExecutedPostgresSql` | `extractExecutedPostgresSql({ sources, importSpecifier })` accepts `sqlOutputs` to include contributions appended to statement parameters and helpers retained through text projections. |
 | `analyzeTypeScriptModules` | `analyzeTypeScriptModules({ root, files, sources, sourceFacts })` |
 | `fetches` | `fetches(options)` |
 | `flow` | `flow(options)` |
@@ -1045,7 +1060,7 @@ TypeScript `@deprecated` annotation.
 | `registryExtension` | `registryExtension(options)` |
 | `related` | `related(options)`; deprecated, use `dependents(options)` |
 | `resolveCheck` | `resolveCheck(options)` |
-| `sqlRelations` | `sqlRelations(options)` returns a `SqlRelationsResult`: `SqlRelation[]` rows of `file`, `line`, `relation` and `access`, `SqlRelationQualifier[]` column qualifiers and `SqlRelationsUnresolved[]` gaps for `SqlRelationsOptions.files`, trusting `sqlTags` (`SqlRelationsTag[]`), named constants selected by `sqlConstants` (`SqlRelationsConstant[]`) and/or named executors selected by `importSpecifier` (with optional `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`), and optionally filtered by `relations`. See [sql-relations](cli/sql-relations.md). |
+| `sqlRelations` | `sqlRelations(options)` returns a `SqlRelationsResult`: `SqlRelation[]` rows of `file`, `line`, `relation` and `access`, `SqlRelationQualifier[]` column qualifiers and `SqlRelationsUnresolved[]` gaps for `SqlRelationsOptions.files`, trusting `sqlTags` (`SqlRelationsTag[]`), named constants selected by `sqlConstants` (`SqlRelationsConstant[]`) and/or named executors selected by `importSpecifier` (with optional `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`), and optionally filtered by `relations`. Set `sqlIdentifierHelpers` (`SqlIdentifierHelper[]`) to retain member paths through exact imports. See [sql-relations](cli/sql-relations.md). |
 | `stringLiterals` | `stringLiterals(options)` returns a `StringLiteralsResult`: `StringLiteral[]` rows of `file`, `line` and `value` for `StringLiteralsOptions.files`, filtered by `pattern` or `prefixes`. See [string-literals](cli/string-literals.md). |
 | `staticCallProperties` | `staticCallProperties(options)` returns a `StaticCallPropertiesResult`: one `StaticCallProperty` row per matching call and property, with its `value` or a `StaticCallPropertiesReason`. See [static-call-properties](cli/static-call-properties.md). |
 | `resolveConfig` | `resolveConfig(options)` returns a resolved report with optional `playwright.httpClientHelpers` (`HttpClientHelper[]`); `resolveConfig({ view: "declared" })` returns `DeclaredConfig` through the same async `resolveConfigJson` binding. |
@@ -1063,9 +1078,9 @@ TypeScript `@deprecated` annotation.
 | `queueRelated` | `queueRelated(options)` accepts `QueueRelatedOptions` with at least one file or queue node in `files` |
 | `queues` | `queues(options)` |
 | `serverContracts` | `serverContracts(options)` |
-| `serverRouteEdges` | `serverRouteEdges(options)` returns `GraphEdge[]` or, with `includeDiagnostics: true`, `{ edges, diagnostics }`. |
+| `serverRouteEdges` | `serverRouteEdges(options)` returns `GraphEdge[]` or, with `includeDiagnostics: true`, `{ edges, diagnostics }`. Configured helper `client-call` edges carry `calls` with `line`, `method` and `path`. Check `diagnostics` for unresolved URLs. |
 | `serverRouteList` | `serverRouteList(options)` returns `ServerRoute[]` or, with `includeDiagnostics: true`, `{ routes, diagnostics }`. Each `ServerRouteDiagnostic` has `severity`, `file`, `line` and `message`. The same option works on each route view in `analyzeProject`. |
-| `serverRouteRelated` | `serverRouteRelated(options)` returns `GraphEdge[]` or, with `includeDiagnostics: true`, `{ edges, diagnostics }`. |
+| `serverRouteRelated` | `serverRouteRelated(options)` returns `GraphEdge[]` or, with `includeDiagnostics: true`, `{ edges, diagnostics }`. Configured helper `client-call` edges carry `calls` with `line`, `method` and `path`. Check `diagnostics` for unresolved URLs. |
 | `serverRoutes` | `serverRoutes(options)` and `serverRouteList(options)` include static Laravel resource forms and Phoenix `resources` macros; Remix file-based routes appear when a `type: remix` project is configured |
 | `testsAudit` | `testsAudit(options)` |
 | `testsGraph` | `testsGraph(options)` |

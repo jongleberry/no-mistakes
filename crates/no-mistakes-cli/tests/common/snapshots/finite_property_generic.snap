@@ -1,0 +1,82 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "generic-array": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "imported.mts",
+          "line": 2,
+          "message": "`Imported.things.[].status` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "type Imported = { things: Array<{status:'a'|'b'}> }",
+          "target": "Imported"
+        },
+        {
+          "file": "local.mts",
+          "line": 2,
+          "message": "`Local.things.[].status` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "type Local = { things: Array<{status:'a'|'b'}> }",
+          "target": "Local"
+        },
+        {
+          "file": "t.mts",
+          "line": 10,
+          "message": "`Malformed.things.[].status` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "type Malformed = { things: Array<string, string> }",
+          "target": "Malformed"
+        },
+        {
+          "file": "t.mts",
+          "line": 3,
+          "message": "Drift contains `c` but list does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export const LIST = ['a','b'] as const",
+          "target": "c"
+        },
+        {
+          "file": "t.mts",
+          "line": 6,
+          "message": "list contains `b` but Drift does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "type Drift = { things: Array<{status:'a'|'c'}> }",
+          "target": "b"
+        },
+        {
+          "file": "t.mts",
+          "line": 7,
+          "message": "`Optional.things.[].status` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "type Optional = { things?: Items }",
+          "target": "Optional"
+        },
+        {
+          "file": "t.mts",
+          "line": 8,
+          "message": "`TypeParam.things.[].status` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "type TypeParam<Array> = { things: Array<{ status: 'a' | 'b' }> }",
+          "target": "TypeParam"
+        },
+        {
+          "file": "t.mts",
+          "line": 9,
+          "message": "`Branch.things.[].status` is unanalyzable: use [] for each array element, for example tickets.[].state. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "type Branch = { things: Items | undefined }",
+          "target": "Branch"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -33,6 +33,7 @@ fn resource_edges_resolve_exact_directory_and_glob_with_sorted_provenance() {
     let button = under(&root, "resources/button.txt");
     let calls = vec![
         ResourceCall {
+            url_start: None,
             kind: ResourceCallKind::Glob,
             path: ResourcePath {
                 value: "resources/*.txt".to_string(),
@@ -44,6 +45,7 @@ fn resource_edges_resolve_exact_directory_and_glob_with_sorted_provenance() {
             function_scope_id: None,
         },
         ResourceCall {
+            url_start: None,
             kind: ResourceCallKind::ReadDirectorySync,
             path: ResourcePath {
                 value: "resources".to_string(),
@@ -55,6 +57,7 @@ fn resource_edges_resolve_exact_directory_and_glob_with_sorted_provenance() {
             function_scope_id: None,
         },
         ResourceCall {
+            url_start: None,
             kind: ResourceCallKind::ReadFile,
             path: ResourcePath {
                 value: "resources/page.txt".to_string(),
@@ -100,14 +103,17 @@ fn resource_edges_resolve_exact_directory_and_glob_with_sorted_provenance() {
         details.get(&(consumer, page)).unwrap(),
         &[
             ResourceCallSite {
+                url_start: None,
                 call_kind: "read-file".to_string(),
                 line: 1,
             },
             ResourceCallSite {
+                url_start: None,
                 call_kind: "read-directory-sync".to_string(),
                 line: 3,
             },
             ResourceCallSite {
+                url_start: None,
                 call_kind: "glob".to_string(),
                 line: 7,
             },
@@ -124,6 +130,7 @@ fn resource_edges_exclude_untracked_candidates_and_unreachable_scopes() {
         consumer.clone(),
         TsFileFacts {
             resource_calls: vec![ResourceCall {
+                url_start: None,
                 kind: ResourceCallKind::ReadFile,
                 path: ResourcePath {
                     value: "resources/page.txt".to_string(),
@@ -159,6 +166,7 @@ fn resource_edges_resolve_absolute_glob_patterns_inside_the_root() {
         consumer.clone(),
         TsFileFacts {
             resource_calls: vec![ResourceCall {
+                url_start: None,
                 kind: ResourceCallKind::GlobSync,
                 path: ResourcePath {
                     value: under(&root, "resources/*.txt").display().to_string(),
@@ -191,6 +199,7 @@ fn resource_edges_resolve_absolute_glob_patterns_inside_the_root() {
     assert_eq!(
         details.get(&(consumer, page)).unwrap(),
         &[ResourceCallSite {
+            url_start: None,
             call_kind: "glob-sync".to_string(),
             line: 1,
         }]

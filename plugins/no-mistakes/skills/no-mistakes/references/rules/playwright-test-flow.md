@@ -319,6 +319,27 @@ arrow or function expression, or a default export, at the top level of the
 same file or imported through re-exports and `tsconfig` aliases. Helpers can
 call helpers, 16 deep.
 
+An awaited literal import can supply the helper through a destructured
+binding or an omitted override. For example, these calls have the same
+effect when `options` was omitted and both exports resolve to the same
+function.
+
+```ts
+const { open: enter } = await import("./nav");
+await enter(page, "/orders");
+```
+
+```ts
+const enter = options?.open ?? (await import("./nav")).open;
+await enter(page, "/orders");
+```
+
+The check follows the binding in scope. A parameter or another local with
+the same name cannot stand in for that import. A supplied override, computed
+specifier, unreadable module or missing export leaves the flow incomplete.
+The check also follows a function declaration inside a suite when it can
+evaluate the body without capturing suite-local state.
+
 - A parameter takes the value the call passes, or its literal default. An
   object literal of names, literals, and templates passes its properties. An
   identifier rest parameter (`...args`) forwards its remaining arguments as a
@@ -328,9 +349,16 @@ call helpers, 16 deep.
 - `maxNavigationsPerTest` and `disallowedNavigationTargetPatterns` follow
   branches, loops, `switch`, and `try` inside a helper. A target that is still
   unknown behaves like `page.goto(unknown)`.
-- The assertion and action checks need a straight line. They report
-  `incomplete` when a helper navigates, or confirms a destination, from its
-  first branch, loop, or `try` on. A user action there does not count.
+- After a simple `if` whose branches fall through, the check follows the
+  helper's remaining statements through a final `return`. An action inside
+  just one branch cannot establish an unconditional interaction.
+- For a query check, use
+  `await expect(page).toHaveURL(url => url.searchParams.get('view') === 'grid')`.
+  Keep the key literal and compare directly with a string, `null`, or a
+  stable binding. Calls in the comparison can have unknown effects.
+- A single `reply?.status()` read on the direct result of an awaited page
+  `goto` or `reload` does not confirm the destination. Add a same-page
+  web-first assertion or await `waitForURL` as well.
 - A helper's condition may only call locators and state reads (`isVisible()`,
   `count()`, `url()`) on a page or locator.
 - A followed helper makes a `@playwright/test` test checked like a
@@ -340,12 +368,12 @@ call helpers, 16 deep.
   its properties are unknown, not their defaults.
 
 These stay `incomplete`: a namespace or object member (`nav.open(page)`), a
-wrapped function (`retry(async (page) => {})`), a function declared inside a
-`describe` or a test, a generator, a destructured rest parameter or an
+wrapped function (`retry(async (page) => {})`), a nested function that captures
+suite-local state or is reassigned, a generator, a destructured rest parameter or an
 unresolved spread argument, a reassigned parameter, a
 parameter default that is not a literal, a body with `let`, destructuring with
 rest or nesting, or a
-nested function declaration, a `for` loop over anything holding a fixture, a
+function declaration inside a followed helper, a `for` loop over anything holding a fixture, a
 method call on an options object that holds a page, a route to a page or locator that
 the check does not track (`opener()`, `frames()`, `context.pages()`,
 `context.browser()`, `page.$()`, `locator.all()`, a `page.on()` listener,

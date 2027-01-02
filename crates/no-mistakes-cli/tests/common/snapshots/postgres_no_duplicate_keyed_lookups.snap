@@ -327,7 +327,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries.ts",
           "line": 44,
-          "message": "src/queries.ts:44: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; pass static SQL or set unanalyzable: ignore",
+          "message": "src/queries.ts:44: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "return query(rawSql);",
           "target": "duplicate-keyed-lookups"
@@ -543,6 +543,84 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "LEFT JOIN accounts b ON b.created_on = DATE '2020-01-01';",
           "target": "accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "numeric_clauses": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "queries.ts",
+          "line": 12,
+          "message": "queries.ts:12: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 LIMIT ${…}\"",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "query(`SELECT 1 LIMIT ${size}`);",
+          "target": "duplicate-keyed-lookups"
+        },
+        {
+          "file": "queries.ts",
+          "line": 13,
+          "message": "queries.ts:13: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 LIMIT ${…}\"",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "query(`SELECT 1 LIMIT ${alias}`);",
+          "target": "duplicate-keyed-lookups"
+        },
+        {
+          "file": "queries.ts",
+          "line": 14,
+          "message": "queries.ts:14: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 LIMIT ${…}\"",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "query(`SELECT 1 LIMIT ${count}`);",
+          "target": "duplicate-keyed-lookups"
+        },
+        {
+          "file": "queries.ts",
+          "line": 15,
+          "message": "queries.ts:15: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 LIMIT ${…}\"",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "query(`SELECT 1 LIMIT ${options?.size}`);",
+          "target": "duplicate-keyed-lookups"
+        },
+        {
+          "file": "queries.ts",
+          "line": 16,
+          "message": "queries.ts:16: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 LIMIT ${…}\"",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "query(`SELECT 1 LIMIT ${options ? size : 2}`);",
+          "target": "duplicate-keyed-lookups"
+        },
+        {
+          "file": "queries.ts",
+          "line": 17,
+          "message": "queries.ts:17: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 LIMIT ${…}\"",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "query(`SELECT 1 LIMIT ${missing}`);",
+          "target": "duplicate-keyed-lookups"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.ts",
+          "line": 22,
+          "message": "queries.ts:22: duplicate keyed lookup of `shelves` on `id = b.shelf_id` (already looked up at line 21). Verify that consolidation preserves row multiplicity and unmatched rows.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "JOIN shelves y ON y.id = b.shelf_id LIMIT ${size}`);",
+          "target": "shelves"
         }
       ],
       "skills": [
@@ -823,7 +901,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "queries/check.sql",
           "line": 2,
-          "message": "queries/check.sql:2: SQL could not be parsed, so duplicate keyed lookups cannot be checked; rewrite it as parseable SQL, or set unanalyzable: ignore",
+          "message": "queries/check.sql:2: SQL could not be parsed, so duplicate keyed lookups cannot be checked; make it a complete PostgreSQL statement, in every branch if assembled conditionally, or set unanalyzable: ignore",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "INSERT INTO current_posts SELECT DISTINCT id FROM posts WHERE id::text COLLATE \"C\" =;",
           "target": "native-sql-parse"

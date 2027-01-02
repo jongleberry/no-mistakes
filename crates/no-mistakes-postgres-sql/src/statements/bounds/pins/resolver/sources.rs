@@ -106,8 +106,33 @@ impl Resolver {
             .contains(&crate::idents::ident_key(qualifier)))
         .then(|| SqlQualifiedRead {
             qualifier: qualifier.to_string(),
+            outer_table: None,
             scopes: Vec::new(),
         })
+    }
+
+    /// List bodies are checked independently. Retain the owner behind an alias
+    /// so an unknown table cannot supply evidence for a key lookup.
+    pub(in super::super::super) fn list_reads(
+        &self,
+        query: &sqlparser::ast::Query,
+        items: &[crate::SqlBoundItem],
+    ) -> Vec<SqlQualifiedRead> {
+        use crate::SqlBoundItemKind;
+        let mut reads = self.reads(query).qualified;
+        reads.retain_mut(|read| {
+            let qualifier = crate::sql_names::decoded_parts(&read.qualifier);
+            let Some(index) = self.item_named(&qualifier) else {
+                return false;
+            };
+            match &items[index].kind {
+                SqlBoundItemKind::Table(name) => read.outer_table = Some(name.clone()),
+                SqlBoundItemKind::Opaque => return false,
+                SqlBoundItemKind::Query(_) | SqlBoundItemKind::Other => {}
+            }
+            true
+        });
+        reads
     }
 
     /// Stored-array syntax retains self-owned dependencies without finite-key credit.

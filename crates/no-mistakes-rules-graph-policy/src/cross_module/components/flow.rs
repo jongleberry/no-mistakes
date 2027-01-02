@@ -30,6 +30,7 @@ impl Field {
 #[derive(Clone, Copy)]
 pub(super) enum Sink<'a> {
     None,
+    Unresolved,
     Unknown,
     Intrinsic(&'a Path, &'a str, u32),
 }
@@ -39,6 +40,7 @@ impl Sink<'_> {
         match (self, other) {
             (Self::Intrinsic(..), _) | (_, Self::None) => self,
             (Self::None, _) | (_, Self::Intrinsic(..)) => other,
+            (_, Self::Unresolved) | (Self::Unresolved, _) => Self::Unresolved,
             _ => Self::Unknown,
         }
     }
@@ -53,6 +55,7 @@ enum Visit {
 pub(super) struct Flow<'a, 'n> {
     modules: &'n Modules<'a>,
     name: &'n str,
+    pub(super) through_component: bool,
     visits: FxHashMap<(&'a Path, usize), Visit>,
 }
 
@@ -61,13 +64,14 @@ impl<'a, 'n> Flow<'a, 'n> {
         Self {
             modules,
             name,
+            through_component: false,
             visits: fx_map(),
         }
     }
 
     pub(super) fn target(&mut self, file: &'a Path, tag: &'a Tag) -> Sink<'a> {
         let Some((path, component)) = super::resolve::component(self.modules, file, tag) else {
-            return Sink::Unknown;
+            return Sink::Unresolved;
         };
         let id = (path, std::ptr::from_ref(component).addr());
         match self.visits.get(&id) {
@@ -84,7 +88,11 @@ impl<'a, 'n> Flow<'a, 'n> {
     }
 
     fn forward(&mut self, path: &'a Path, component: &'a Component) -> Sink<'a> {
-        let initial = if component.complete {
+        let accounted = component
+            .selected_keys
+            .as_ref()
+            .is_some_and(|keys| !keys.iter().any(|key| key == self.name));
+        let initial = if component.complete || accounted {
             Sink::None
         } else {
             Sink::Unknown
@@ -140,7 +148,11 @@ impl<'a, 'n> Flow<'a, 'n> {
             Field::Unknown => Sink::Unknown,
             Field::Present => match &site.tag {
                 Tag::Intrinsic(tag) => Sink::Intrinsic(path, tag, site.line),
-                tag => self.target(path, tag),
+                tag => {
+                    let sink = self.target(path, tag);
+                    self.through_component |= matches!(sink, Sink::Intrinsic(..));
+                    sink
+                }
             },
         }
     }

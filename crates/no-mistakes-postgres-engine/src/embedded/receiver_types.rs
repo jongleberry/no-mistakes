@@ -3,8 +3,9 @@
 use super::EmbeddedSqlOptions;
 use oxc_ast::ast::TSType;
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 mod callable;
+mod parameters;
 pub(crate) mod text;
 use callable::Step;
 pub use text::NamedQueryText;
@@ -25,6 +26,7 @@ enum Type {
     Readonly(Box<Type>),
     Import(String, String),
     Object(BTreeMap<String, Type>, bool, Vec<Type>, bool),
+    Optional(Box<Type>),
     Union(Vec<Type>),
     Intersection(Vec<Type>),
     Promise(Box<Type>),
@@ -67,6 +69,8 @@ pub(crate) struct Requirement {
     ty: Type,
     path: Vec<String>,
     pub reason: Option<&'static str>,
+    pub(crate) absent_ok: bool,
+    pub(crate) configured_executor_key: bool,
 }
 
 impl Parameters {
@@ -87,6 +91,8 @@ impl Parameters {
             ty: self.annotations.get(&start)?.clone(),
             path,
             reason: None,
+            absent_ok: false,
+            configured_executor_key: false,
         })
     }
 }
@@ -104,6 +110,7 @@ pub struct Pending {
     pub named_text: BTreeMap<u32, NamedQueryText>,
     pub forwarded_factories: std::collections::BTreeSet<u32>,
     pub requests: BTreeMap<u32, Request>,
+    pub read_proofs: BTreeMap<u32, Vec<bool>>,
     pub proven: std::collections::BTreeSet<u32>,
 }
 
@@ -139,6 +146,7 @@ impl Request {
             matches!(
                 item.ty,
                 Type::Union(_)
+                    | Type::Optional(_)
                     | Type::Intersection(_)
                     | Type::Readonly(_)
                     | Type::Applied(_)
@@ -146,26 +154,16 @@ impl Request {
             )
         })
     }
-
-    pub fn prove(
-        &self,
-        file: &Path,
-        module: &Module,
-        resolve: &impl Fn(&str, &str, &Path) -> Option<(PathBuf, bool)>,
-        lookup: &impl Fn(&Path) -> Option<Module>,
-    ) -> Result<(), String> {
-        let env = prove::Env::new(resolve, lookup);
-        self.0.iter().try_for_each(|item| {
-            prove::prove(&env, &item.ty, &item.path, file, module)
-                .map_err(|error| item.reason.map_or(error, String::from))
-        })
-    }
 }
+
+pub(crate) type ReadKey = (u32, Option<u32>);
 
 /// Owners within a group are alternatives. Every callable arm needs a proof.
 #[derive(Default, Clone, Debug, PartialEq, Eq)]
 pub struct Choice {
-    pub(crate) reads: BTreeMap<u32, Requirement>,
+    // A write to a parent object can supply several distinct property reads.
+    // Keep the original read and every reaching replacement in request order.
+    pub(crate) reads: BTreeMap<ReadKey, Requirement>,
     pub(crate) evidence: bool,
     pub(crate) gap: Option<&'static str>,
     pub(crate) groups: BTreeMap<Vec<u32>, &'static str>,

@@ -22,6 +22,7 @@ pub(super) enum Trust {
 pub(super) struct Bindings<'s, 'a> {
     pub(super) semantic: &'s Semantic<'a>,
     pub(super) tags: &'s [TrustedSqlTag],
+    pub(super) identifier_helpers: &'s std::collections::BTreeMap<TrustedSqlTag, usize>,
     /// Whether the file imports a tag module, asked once per file.
     pub(super) imports: OnceCell<bool>,
     pub(super) writes: std::collections::HashSet<String>,

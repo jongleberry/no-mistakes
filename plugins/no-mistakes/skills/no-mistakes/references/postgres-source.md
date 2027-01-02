@@ -1,5 +1,13 @@
 # Parse PostgreSQL source without a repository
 
+Use `await postgresTableInventory([{ fileName, sql }])` for explicit top-level
+CREATE TABLE declarations before replay. Each input returns `fileName`,
+`tables` and `diagnostics`. Inspect each table’s `span` and `columns` (including
+`span`, `dataType`, `default` and `generated`). A null column span means that
+the exact location is unknown. Preserve diagnostics when counting tables.
+For policies use [postgres-table-shape](rules/postgres-table-shape.md) with
+`mode: source`.
+
 Use `drop.names` for every domain named by DROP DOMAIN and `drop.table`
 for the table protected by a dropped policy. View check options, materialized
 view storage and function attributes without a dedicated field remain in
@@ -64,6 +72,28 @@ A returned parameter append chain qualifies only when its caller discards the
 result. Used aliases and nested captures stay unanalyzable.
 
 For JSON stdin, use [postgres parse-sql](docs/cli/postgres-parse-sql.md).
+### Check selected SQL variants
+
+Call `await postgresRequireMatches({ inputs, requireMatches })` with ordered
+`{ fileName, sql }` inputs. The name is an opaque identity, so give each
+variant its own name. No file is opened. Use the same nonempty list of
+`{ sourceTable, sourceColumn, table, column }` pairs as the rule.
+Select variants by `sqlOutputs.condition` before calling. Keep incomplete
+outputs unproven even when a recovered prefix would pass.
+
+Read `status` for each result. Each parsed statement is judged individually.
+Only `valid` proves one or more protected reads and every required match.
+`noProtectedReads` means every statement is either provably non-reading (such
+as `SET`, `COPY ... FROM`, or non-executing `EXPLAIN`) or a projected query
+with zero protected reads. `violation` includes the line and check for each
+missing match. `incomplete` includes the reason in `incompleteReasons`.
+`no-statement` applies only when no statement is parsed. Unprojected statements
+that can read a protected table (`COPY <table> TO`, `EXECUTE`, `CALL`, `DO`, or
+unknown `EXPLAIN` options) record `incomplete-query` even when other statements
+are present. Inspect `incompleteReasons` even on violations. Counts can be
+partial when a statement cannot be analyzed. `protectedReads` counts distinct
+read sites and `matchedReads` counts sites satisfying every applicable pair.
+
 Use the async Node `parsePostgresSql({ sql, fileName })` export for migration
 text and schema-authoring facts. Pass an array for a source batch. It needs no
 root, database, catalog, invocation lock, or raw AST traversal.
@@ -488,11 +518,16 @@ trustedSqlTags, sqlOutputs: { helpers } })`. Use the executor module for
 export name before local aliasing. Use `sqlOutputs: {}` for trusted templates
 without helper matching. Empty helper names and modules are invalid.
 
-Read `report.sqlOutputs` for `returned`, `exported`, `pushed` and `executed`
+Read `report.sqlOutputs` for `returned`, `exported`, `pushed`, `appended` and `executed`
 facts. Slice the UTF-8 source bytes from `start` to `end` (exclusive) for the
 value expression or executor call. Check `helpers` for contributing imports
 and `complete` before using `sqlText`. Inspect `incompleteReason` for unresolved
 composition. Keep using `report.statements` for execution alone.
+
+An `appended` span covers the argument contributed to a caller's
+`SQLStatement` parameter. Its completeness describes the argument alone.
+Reading `q.text` directly or inside a template snapshots possible helpers
+without proving completeness.
 
 Treat helpers on an unresolved fact as possible contributors. Branches join
 their alternatives, including the unchanged value when an assignment can be

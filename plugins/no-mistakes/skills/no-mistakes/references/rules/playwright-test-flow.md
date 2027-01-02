@@ -349,9 +349,13 @@ evaluate the body without capturing suite-local state.
 - `maxNavigationsPerTest` and `disallowedNavigationTargetPatterns` follow
   branches, loops, `switch`, and `try` inside a helper. A target that is still
   unknown behaves like `page.goto(unknown)`.
-- After a simple `if` whose branches fall through, the check follows the
-  helper's remaining statements through a final `return`. An action inside
-  just one branch cannot establish an unconditional interaction.
+- The assertion and action checks report `incomplete` when a helper navigates,
+  or confirms a destination, inside or after a branch, loop, `switch`, or
+  `try`, and a user action there does not count. The exception is a leading
+  `if` whose branches fall through with no early exit: the check follows the
+  helper's remaining linear statements through a final `return` (an action
+  inside just one branch still does not establish an unconditional
+  interaction).
 - For a query check, use
   `await expect(page).toHaveURL(url => url.searchParams.get('view') === 'grid')`.
   Keep the key literal and compare directly with a string, `null`, or a

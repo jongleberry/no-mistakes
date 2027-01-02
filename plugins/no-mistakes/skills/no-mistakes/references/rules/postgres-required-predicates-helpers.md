@@ -81,7 +81,9 @@ are recovered the same way.
 A non-literal argument in an identifier position, a helper parameter used
 outside a `${...}` interpolation, a loop other than a bounded unroll, more than
 16 alternatives, helpers more than 8 deep, a helper cycle, a caller's builder
-given to a parameter not annotated `SQLStatement` or read back by the helper, an
+given to a parameter without a proven builder use (neither annotated
+`SQLStatement` nor a named structural type whose body unconditionally appends
+one parameterized SQL tag) or read back by the helper, an
 unresolved or ambiguous import, a re-export cycle, CommonJS and dynamic
 `import()` keep the call `Dynamic`; `unanalyzableSql: fail` then reports it. The
 full rules and caps are in

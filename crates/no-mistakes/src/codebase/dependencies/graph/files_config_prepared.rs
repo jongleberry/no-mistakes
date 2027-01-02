@@ -8,6 +8,7 @@ pub struct PreparedGraphConfig {
     unresolved_projects: crate::codebase::playwright_hooks::UnresolvedProjects,
     playwright_preparation_failures: Vec<PlaywrightPreparationFailure>,
     playwright_settings: Vec<crate::codebase::playwright_facts::Settings>,
+    planned_specs: Vec<(PathBuf, String)>,
     no_page_specs: bool,
     navigation_closure: bool,
     integration_routes_only: bool,
@@ -161,6 +162,7 @@ fn prepare_graph_config_inner(
         unresolved_projects: Default::default(),
         playwright_preparation_failures,
         playwright_settings,
+        planned_specs: Vec::new(),
         no_page_specs,
         navigation_closure: plan.playwright_routes && !no_page_specs,
         integration_routes_only: plan.playwright_integration_routes
@@ -193,7 +195,6 @@ pub fn ts_fact_plan_and_context_for_plan_with_prepared(
 }
 
 include!("files_config_prepared/cross_language.rs");
-
 include!("files_config_prepared/partial.rs");
 
 include!("files_config_prepared/failure.rs");

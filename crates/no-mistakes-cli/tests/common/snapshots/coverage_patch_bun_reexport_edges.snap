@@ -1,0 +1,262 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "crlf": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/crlf.mts",
+          "line": 3,
+          "message": "test line 3: 0/1 instrumented changed lines are covered; at least 95% required",
+          "rule": "coverage-patch",
+          "sourceLine": "export const label = 'héllo 🚀';",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            3
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "head-broken": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/head-broken.mts",
+          "line": 1,
+          "message": "cannot verify Bun LCOV source: cannot parse source at revision `HEAD`: 1:17: syntax error: Expected `,` or `}` but found `from` (Opened here: 1:8); keeping LCOV counts as reported",
+          "rule": "coverage-patch",
+          "sourceLine": "export { value as fixedInWorktree } from './input.mts';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/head-broken.mts",
+          "line": 2,
+          "message": "test lines 2-3: 1/3 instrumented changed lines are covered; at least 95% required",
+          "rule": "coverage-patch",
+          "sourceLine": "",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            2,
+            3
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "head-reexport": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/head-reexport.mts",
+          "line": 3,
+          "message": "test line 3: 0/1 instrumented changed lines are covered; at least 95% required",
+          "rule": "coverage-patch",
+          "sourceLine": "function start() {",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            3
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "kinds": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/kinds.mts",
+          "line": 8,
+          "message": "test lines 8-12: 1/6 instrumented changed lines are covered; at least 95% required",
+          "rule": "coverage-patch",
+          "sourceLine": "export { local as localOut };",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            10,
+            11,
+            12,
+            8,
+            9
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/mixed.mts",
+          "line": 3,
+          "message": "test line 3: 1/2 instrumented changed lines are covered; at least 95% required",
+          "rule": "coverage-patch",
+          "sourceLine": "export { value as v2 } from './input.mts'; start();",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            3
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "multiline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/multiline.mts",
+          "line": 8,
+          "message": "test line 8: 0/1 instrumented changed lines are covered; at least 95% required",
+          "rule": "coverage-patch",
+          "sourceLine": "} from './input.mts'; start();",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            8
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "non-bun": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/non-bun.mts",
+          "line": 1,
+          "message": "test line 1: 0/1 instrumented changed lines are covered; at least 95% required",
+          "rule": "coverage-patch",
+          "sourceLine": "export { value as nonBun } from './input.mts';",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            1
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "reexport-only": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unparseable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/unparseable.mts",
+          "line": 1,
+          "message": "cannot verify Bun LCOV source: cannot parse source at revision `HEAD`: 1:17: syntax error: Expected `,` or `}` but found `from` (Opened here: 1:8); keeping LCOV counts as reported",
+          "rule": "coverage-patch",
+          "sourceLine": "export { broken from './input.mts';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unparseable.mts",
+          "line": 2,
+          "message": "test line 2: 1/2 instrumented changed lines are covered; at least 95% required",
+          "rule": "coverage-patch",
+          "sourceLine": "export const after = 1;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            2
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unparseable-worktree": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/unparseable.mts",
+          "line": 1,
+          "message": "cannot verify Bun LCOV source: cannot parse source: 1:17: syntax error: Expected `,` or `}` but found `from` (Opened here: 1:8); keeping LCOV counts as reported",
+          "rule": "coverage-patch",
+          "sourceLine": "export { broken from './input.mts';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unparseable.mts",
+          "line": 2,
+          "message": "test line 2: 1/2 instrumented changed lines are covered; at least 95% required",
+          "rule": "coverage-patch",
+          "sourceLine": "export const after = 1;",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            2
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -33,6 +33,7 @@ export const {
   postgresLockInventory,
   postgresRequireMatches,
   parsePostgresSql,
+  postgresTableInventory,
   impactedChecks,
   importUsages,
   importers,

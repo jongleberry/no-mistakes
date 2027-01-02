@@ -18,7 +18,7 @@ impl Syntax {
         let BindingPattern::ObjectPattern(object) = &declaration.id else {
             return;
         };
-        if object.rest.is_some() || object.properties.len() > 2 {
+        if object.rest.is_some() {
             return;
         }
         let Some(init) = &declaration.init else {
@@ -27,21 +27,32 @@ impl Syntax {
         let Some(callee) = super::super::helper_heads::callee(init) else {
             return;
         };
-        if let [property] = object.properties.as_slice() {
+        // A second binding of the same property would be an alias that
+        // single_read cannot see. Validate the whole pattern before publishing.
+        let mut seen = crate::fx::FxHashSet::default();
+        let mut fields = Vec::new();
+        for property in &object.properties {
             let BindingPattern::BindingIdentifier(local) = &property.value else {
                 return;
             };
             if property.key.is_computed() {
                 return;
             }
-            if let Some(key) = no_mistakes_ts_facts::ast::property_key_name(&property.key) {
-                self.contexts
-                    .insert(span(local.span), self.current_function);
-                self.fields.reads.insert(
-                    span(local.span),
-                    (key.to_string(), callee, span(init.span())),
-                );
+            let Some(key) = no_mistakes_ts_facts::ast::property_key_name(&property.key) else {
+                return;
+            };
+            if !seen.insert(key.clone()) {
+                return;
             }
+            fields.push((span(local.span), key.to_string()));
+        }
+        for (local, key) in fields {
+            self.contexts.insert(local, self.current_function);
+            self.fields
+                .reads
+                .insert(local, (key, callee, span(init.span())));
+        }
+        if object.properties.len() != 2 {
             return;
         }
         let mut text = None;

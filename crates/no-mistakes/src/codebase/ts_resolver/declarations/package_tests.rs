@@ -108,3 +108,21 @@ fn canonical_declaration_importer_can_chain_with_original_disk_consumer_root() {
         Some(canonical.join("node_modules/subpaths/part.d.ts"))
     );
 }
+
+#[test]
+fn null_exports_allows_a_declaration_subpath() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/resolve-check-subpath-disk-probes/fixture"),
+    );
+    let sources = source_store_for_files(&[]);
+    assert_eq!(
+        resolve_in_context(
+            "null-exports-pkg/sub",
+            &root.join("src/valid.ts"),
+            &root,
+            &sources
+        ),
+        Some(root.join("node_modules/null-exports-pkg/sub.d.ts"))
+    );
+}

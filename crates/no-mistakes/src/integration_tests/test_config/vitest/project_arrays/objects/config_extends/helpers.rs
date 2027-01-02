@@ -42,3 +42,20 @@ pub(super) fn merge_inherited_plugins(options: &mut Options, inherited: &mut Opt
             options.workers_plugin_inputs.take(),
         );
 }
+
+pub(super) fn merge_inherited_aliases(options: &mut Options, inherited: &mut Options) {
+    use crate::integration_tests::test_config::vitest::options::combined_vitest_aliases;
+    options.test_aliases = combined_vitest_aliases(
+        std::mem::take(&mut options.test_aliases),
+        std::mem::take(&mut inherited.test_aliases),
+    );
+    options.aliases = combined_vitest_aliases(
+        std::mem::take(&mut options.aliases),
+        std::mem::take(&mut inherited.aliases),
+    );
+    options.alias_site = options.alias_site.take().or(inherited.alias_site.take());
+    options.test_alias_site = options
+        .test_alias_site
+        .take()
+        .or(inherited.test_alias_site.take());
+}

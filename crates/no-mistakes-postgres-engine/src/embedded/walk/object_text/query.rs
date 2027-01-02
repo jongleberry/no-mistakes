@@ -24,7 +24,7 @@ impl ScopeVisitor<'_> {
         };
         self.execution_output(call, argument);
         let fragments = self.collect_call_fragments(call, recovered, argument);
-        self.note_query_start(call, recovered, argument, !fragments.is_empty());
+        self.note_query_start(call, recovered, argument, &fragments);
         if !fragments.is_empty() {
             let recorded = &mut self.call_fragment_state.call_fragments;
             recorded.insert((call.span.start, call.span.end), fragments);
@@ -92,7 +92,7 @@ impl ScopeVisitor<'_> {
             .map(|text| self.collect_call_fragments(call, &read, text))
             .unwrap_or_default();
         let starts = text
-            .map(|text| self.starts_of(&read, text, !fragments.is_empty(), Some(call.span.start)))
+            .map(|text| self.starts_of(&read, text, &fragments, Some(call.span.start)))
             .unwrap_or_default();
         QueryArm {
             call: read,

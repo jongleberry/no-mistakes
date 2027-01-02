@@ -10,6 +10,7 @@ mod factory_defaults;
 mod job_options;
 mod job_state;
 mod ordering_key;
+mod producer;
 mod queue_library;
 pub use job_state::{JobStatePattern, JobStateSite};
 mod rate_limit;
@@ -26,62 +27,15 @@ pub use job_options::{
     JobOptionEvidence, JobOptionFinding, JobOptionSite, JobOptionSpread, QueueDefaultOptions,
     RequiredJobOptions, RetentionEvidence, RetentionValue, UnboundedRetentionPolicy,
 };
+pub use producer::{JobIdQueue, LocalQueue, ProducerBinding, ProducerSite};
 pub use rate_limit::{RateLimitExport, RateLimitSite, RateLimitSiteKind};
-pub use worker::{ProcessorModule, SweepCall, WorkerSite};
+pub use worker::{ProcessorModule, SweepCall, WorkerFactory, WorkerSite};
 pub use worker_rate_limit::{ExportedWorkerBinding, WorkerRateLimitCall, WorkerRateLimitTarget};
 #[derive(Debug, Clone)]
 pub struct ImportBinding {
     pub local: String,
     pub imported: String,
     pub source: String,
-}
-
-#[derive(Debug, Clone)]
-pub struct ProducerSite {
-    pub file: PathBuf,
-    pub line: usize,
-    pub binding: ProducerBinding,
-    pub job: Option<String>,
-    /// Local name of an imported string constant used as the job name.
-    pub job_import: Option<String>,
-    pub raw_job: Option<String>,
-    /// Index of the worker (factory, `new Worker` or class) whose processor enqueues this.
-    pub worker_index: Option<usize>,
-    /// Ordering key for concurrency one. Templates retain their static parts.
-    pub ordering_key: Option<OrderingKey>,
-    /// The add reuses the active job's dedup id or job id. Judged after queue resolution.
-    pub self_dedup: bool,
-    pub dedup_case: Option<crate::dedup_case::DedupCase>,
-    /// Byte offset shared by the alternative templates of one scheduler call.
-    pub scheduler_start: Option<u32>,
-    pub glide_only: bool,
-    pub possible: bool,
-    /// Only the job name is uncertain. The queue stays certain for queue-wide checks.
-    pub job_possible: bool,
-    /// Static `priority` on this enqueue. `Dynamic` makes the queue abstain.
-    pub priority: EnqueuePriority,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum ProducerBinding {
-    Unknown,
-    Named(String),
-    Local(u32),
-    Flow(String),
-    QueueName(String),
-}
-
-#[derive(Debug, Clone)]
-pub enum LocalQueue {
-    Known(String),
-    ImportedName(String),
-    ImportedQueue(String),
-}
-
-#[derive(Debug, Clone)]
-pub enum JobIdQueue {
-    Named(ProducerBinding),
-    Namespace { source: String, exported: String },
 }
 
 #[derive(Debug, Clone)]
@@ -113,6 +67,14 @@ pub struct FileData {
     /// Module queue binding name to the declaration id used for provenance.
     pub queue_binding_declarations: HashMap<String, u32>,
     pub queue_declarations: HashMap<u32, LocalQueue>,
+    pub(crate) broadcast_types: no_mistakes_ts_facts::fx::FxHashSet<u32>,
+    pub(crate) publishers: crate::publishers::Evidence,
+    /// Module value to the initializer whose factory must be checked at a publish site.
+    /// Call position and whether the export selects part of the return value.
+    pub(crate) exported_publish_results: HashMap<String, (u32, bool)>,
+    /// A missing source denotes a call to a module-local function.
+    pub(crate) publish_results: HashMap<u32, (Option<String>, String)>,
+    pub(crate) broadcast_declarations: HashSet<u32>,
     pub queue_declaration_libraries: HashMap<u32, QueueLibrary>,
     pub queue_exports: HashMap<String, String>,
     /// Values exported directly by a declaration in this module.

@@ -111,10 +111,11 @@ fn entry(
     };
     let object = manifest.as_object().ok_or(())?;
     // Version-dependent type maps need a compiler-version projection we do not own.
-    if !object.contains_key("exports") && object.contains_key("typesVersions") {
+    let exports = object.get("exports").filter(|value| !value.is_null());
+    if exports.is_none() && object.contains_key("typesVersions") {
         return Err(());
     }
-    if let Some(value) = object.get("exports") {
+    if let Some(value) = exports {
         let (typed, targets) = exports::targets(value, subpath, consumer_root, mode, sources)?;
         let mut resolved = None;
         let mut absent = false;

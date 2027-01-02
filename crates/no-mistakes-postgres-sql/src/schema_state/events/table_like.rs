@@ -50,6 +50,9 @@ pub struct SqlSchemaCreateTable {
     pub partition_of: Option<SqlQualifiedName>,
     pub inherits: Vec<SqlQualifiedName>,
     pub likes: Vec<SqlSchemaTableLike>,
+    /// CREATE TABLE OF gets its columns from a composite type. Source checks
+    /// cannot treat the optional column overrides as a complete definition.
+    pub of_type: bool,
     pub columns_complete: bool,
     pub opaque_categories: Vec<SchemaCoverageCategory>,
     pub opaque_column_reason: Option<String>,

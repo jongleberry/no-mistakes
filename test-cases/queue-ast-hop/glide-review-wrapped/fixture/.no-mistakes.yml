@@ -1,0 +1,6 @@
+queues:
+  factories:
+    worker:
+      - callee: createWorker
+        name: 0
+        processor: 1

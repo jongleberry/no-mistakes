@@ -10,6 +10,24 @@ pub(super) use binding::factory_transaction;
 pub(super) use boundary::{end_boundary, note_method_boundary_read};
 pub(super) use pending_factory::annotate_pending_receiver;
 
+impl EmbeddedSqlCall {
+    /// Undo the extra annotations on a pending named import when reusing a
+    /// walk without transactions, option routing or lookup tracking. Keep
+    /// the sequence, SQL and bindings for export resolution.
+    pub fn reset_named_import_transaction_tracking(&mut self) {
+        self.lock_scope_analysis = false;
+        self.track_share_lock_writes = false;
+        self.track_redundant_prelocks = false;
+        self.next_discarded_query = None;
+        self.stable_prelock_parameters.clear();
+        self.execution_awaited = false;
+        self.execution_scope = 0;
+        self.execution_range = (0, 0);
+        self.result_type_range = None;
+        self.execution_try = None;
+    }
+}
+
 pub(super) fn annotate(
     visitor: &ScopeVisitor<'_>,
     call: &CallExpression<'_>,
@@ -102,24 +120,8 @@ pub(super) fn annotate(
     }
 }
 
-pub(super) fn execution_unconditional(visitor: &ScopeVisitor<'_>, owner: u32) -> bool {
-    visitor.control_depth == 0
-        && visitor.loop_depth == 0
-        && visitor.caught_effect_depth == 0
-        && !visitor.exited_functions.contains(&owner)
-}
-
-pub(super) fn execution_scope(visitor: &ScopeVisitor<'_>) -> u32 {
-    visitor
-        .member_query_proof
-        .function_ids
-        .last()
-        .copied()
-        .unwrap_or(0)
-}
-
 mod location;
-pub(super) use location::annotate_execution_location;
+pub(super) use location::{annotate_execution_location, execution_scope, execution_unconditional};
 
 pub(super) fn stable_parameter_identity(visitor: &ScopeVisitor<'_>, identity: &str) -> bool {
     identity.starts_with("literal:")

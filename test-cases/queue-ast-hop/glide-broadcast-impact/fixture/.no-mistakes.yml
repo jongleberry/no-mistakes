@@ -1,0 +1,28 @@
+queues:
+  factories:
+    worker:
+      - callee: createWorker
+        name: 0
+        processor: 1
+      - callee: createOrderWorker
+        name: 0
+        processor: 1
+      - callee: createDynamicOrderWorker
+        name: 0
+        processor: 1
+tests:
+  vitest:
+    projects:
+      unit:
+        include:
+          - src/**/*.test.ts
+  jest:
+    projects:
+      unit:
+        include:
+          - src/**/*.test.ts
+  bun:
+    projects:
+      unit:
+        include:
+          - src/**/*.test.ts

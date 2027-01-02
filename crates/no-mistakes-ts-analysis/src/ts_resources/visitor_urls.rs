@@ -64,6 +64,7 @@ impl ResourceVisitor<'_> {
 
     pub(super) fn push_url(&mut self, kind: ResourceCallKind, path: ResourcePath, start: u32) {
         self.facts.calls.push(ResourceCall {
+            url_start: Some(start),
             kind,
             path,
             cwd: None,

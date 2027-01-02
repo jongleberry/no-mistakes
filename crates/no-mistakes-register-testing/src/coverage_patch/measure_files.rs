@@ -96,7 +96,7 @@ pub(super) fn load_lcovs(
     policy: Unanalyzable,
     coverage: &mut PatchCoverage,
     resolved_lcovs: &[(String, std::path::PathBuf)],
-    reports: &no_mistakes_core::codebase::rules::lcov_reports::Reports<'_>,
+    reports: &no_mistakes_core::codebase::rules::lcov_reports::PatchReports<'_>,
     sources: &SourceStore,
     output: &mut AnalysisDiagnostics,
 ) -> anyhow::Result<bool> {

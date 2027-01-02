@@ -185,7 +185,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries.ts",
           "line": 32,
-          "message": "src/queries.ts:32: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it",
+          "message": "src/queries.ts:32: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it. Locked relations in this statement: accounts.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "return query(",
           "target": "guard-exists-lock"
@@ -227,7 +227,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:mv_parent_between: unbounded base table accounts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:mv_parent_between: unbounded base table accounts; in the SELECT that reads accounts in mv_parent_between, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:mv_parent_between"
@@ -235,7 +235,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:mv_parent_eq: unbounded base table accounts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:mv_parent_eq: unbounded base table accounts; in the SELECT that reads accounts in mv_parent_eq, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:mv_parent_eq"
@@ -243,7 +243,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:mv_parent_join_lookup: unbounded base table accounts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:mv_parent_join_lookup: unbounded base table accounts; in the SELECT that reads accounts in mv_parent_join_lookup, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:mv_parent_join_lookup"
@@ -251,7 +251,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:mv_parent_window_range: unbounded base table accounts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:mv_parent_window_range: unbounded base table accounts; in the SELECT that reads accounts in mv_parent_window_range, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:mv_parent_window_range"

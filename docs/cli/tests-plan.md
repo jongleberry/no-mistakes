@@ -79,12 +79,23 @@ If the planner cannot resolve a package's typecheck settings, it reports
 fail the plan even for an unrelated change. This applies to inferred and
 explicitly listed package configs.
 
+Vitest aliases connect tests to the files the runner actually loads. When
+part of an alias table is unreadable, the plan warns and widens selection
+for changes it cannot otherwise trace. Readable entries still select their
+own tests, so an unrelated project need not run.
+
 A Vitest project that calls Storybook’s `storybookTest` plugin runs the
 stories listed by its Storybook main file within the configured `test.dir`.
 Literal exclusions still apply when another entry is computed, and the plan
 warns about the unread entry. A component edit can select both
 its jsdom test and a browser story, each in its own project. Changing main or
-preview selects the stories for that configuration. When story patterns or
+preview selects the stories for that configuration. Static Vite `resolve.alias`
+entries configured by `.storybook/main`'s `viteFinal` (and array-form
+`resolve.alias` entries in Vitest configs) are followed per importing story, and
+setup traversal withdraws the config module's base `module-url` `resource` edge
+only for the exact replacement sites that were read and bound into a mapper.
+Unread alias forms, regexes with flags, and real file reads keep their
+`resource` edge and continue selecting all stories. When story patterns or
 test tags are uncertain, the plan warns and retains known candidates.
 A repository with `testPlan.unresolvedConfig: error` can now fail on an
 unreadable Storybook pattern or tag filter. Only tags on the default meta,

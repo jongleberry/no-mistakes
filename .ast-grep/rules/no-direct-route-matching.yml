@@ -1,0 +1,21 @@
+id: no-direct-route-matching
+language: rust
+severity: error
+message: >-
+  Use select_route_targets or matching_http_routes so route edges agree on
+  method fallback and sibling preference.
+files:
+  - "crates/no-mistakes/src/codebase/dependencies/graph/**"
+  - "crates/no-mistakes/src/playwright/graph/**"
+rule:
+  any:
+    - kind: identifier
+    - kind: field_identifier
+  regex: "^(prefer_plain_siblings|call_method_matches_route)$"
+  not:
+    inside:
+      kind: function_item
+      stopBy: end
+      has:
+        field: name
+        regex: "^select_route_targets$"

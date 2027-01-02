@@ -3,7 +3,7 @@ use crate::class_fields::ClassFields;
 use crate::class_worker::ClassImports;
 #[path = "extract_factory_index_imports.rs"]
 mod imports;
-use no_mistakes_ts_analysis::ts_queues::object_bindings::{self, ObjectBindings};
+use no_mistakes_ts_analysis::ts_queues::object_bindings;
 use no_mistakes_ts_facts::fx::FxHashMap;
 #[cfg(any(test, feature = "test-instrumentation"))]
 #[doc(hidden)]
@@ -20,16 +20,11 @@ use oxc_syntax::scope::{ScopeFlags, ScopeId};
 use std::cell::Cell;
 #[path = "extract_factory_index_model.rs"]
 mod model;
+#[path = "extract_factory_index_output.rs"]
+mod output;
 use crate::extract_visitor::ProcessorBindings;
 use model::{Binding, Index};
-
-pub(crate) struct QueueIndex<'a> {
-    pub queue_require: bool,
-    pub processor_consts: ProcessorBindings<'a>,
-    pub processor_spans: Vec<(u32, u32, u32)>,
-    pub object_bindings: ObjectBindings<'a>,
-    pub class_fields: ClassFields<'a>,
-}
+pub(crate) use output::QueueIndex;
 
 pub(crate) fn queue_index<'a>(
     program: &'a Program<'a>,
@@ -49,6 +44,7 @@ pub(crate) fn queue_index<'a>(
     let mut bindings = collector.processor_consts;
     QueueIndex {
         queue_require: collector.index.queue_require,
+        static_require: collector.index.static_require,
         processor_spans: collector.index.processor_spans(&mut bindings.local_bodies),
         processor_consts: bindings,
         object_bindings: collector.object_bindings.into_bindings(),
@@ -151,7 +147,14 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        self.index.note_require(call);
+        // Any static import can supply a wrapped publisher. Only queue packages
+        // are evidence for otherwise unrelated scheduler calls.
+        if !self.index.queue_require && call.callee.is_specific_id("require") {
+            if let Some(source) = no_mistakes_ts_facts::commonjs::static_source(call) {
+                self.index.static_require = true;
+                self.index.queue_require = crate::extract_helpers::is_queue_package(&source);
+            }
+        }
         self.index.worker(
             &call.callee,
             &call.arguments,

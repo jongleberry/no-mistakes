@@ -194,8 +194,9 @@ fn effects_project_canonical_calls_while_domain_walk_fuses_http_and_trpc() {
         "domain extractors must not walk the program again"
     );
     assert!(
-        walk.contains("record_call_site") && walk.contains("procedure_path_from_call"),
-        "the fused domain walk must record call sites and tRPC calls"
+        walk.matches("self.sites.record(").count() == 2
+            && walk.contains("procedure_path_from_call"),
+        "the fused domain walk must record calls, constructions and tRPC calls"
     );
     assert!(
         !walk.contains("record_effect") && collect.contains("collect_effect_calls"),

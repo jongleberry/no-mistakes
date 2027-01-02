@@ -1,0 +1,11 @@
+tests:
+  swift:
+    packages:
+      - Readers
+testPlan:
+  swift:
+    environments:
+      ci:
+        groups:
+          - type: direct
+          - type: dependencies

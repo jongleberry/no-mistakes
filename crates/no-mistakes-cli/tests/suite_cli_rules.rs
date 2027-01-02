@@ -322,6 +322,8 @@ mod cli_rrb_unresolved_policy;
 mod cli_snapshot_coverage_producer_computed_key;
 #[path = "cli_test_fixture_size_cap.rs"]
 mod cli_test_fixture_size_cap;
+#[path = "finite_property_cases.rs"]
+mod finite_property_cases;
 #[path = "common/git_tracked_rule.rs"]
 mod git_tracked_rule;
 #[path = "common/gitignore_fixture.rs"]

@@ -13,6 +13,8 @@ import type {
 export const coverage = {
   base: "HEAD",
   lcovFiles: ["coverage/lcov.info"],
+  lcovProviders: { "coverage/lcov.info": "bun" },
+  lcovProviderMode: "executable-lines",
   min: 95,
   unanalyzable: "report",
 } satisfies CoveragePatchRuleOptions;

@@ -13,11 +13,16 @@ use std::path::{Path, PathBuf};
 
 pub use no_mistakes_postgres_rules::table_shape::RULE_ID;
 
+pub(crate) fn source_mode(rule: &no_mistakes_core::config::v2::schema::RuleDef) -> bool {
+    rule.rule == RULE_ID
+        && rule.options.get("mode").and_then(|value| value.as_str()) == Some("source")
+}
+
 super::prepared_rule_entrypoints!(super::check_prepared_sql_rule, compile_applications);
 
 pub(crate) fn compile_options(options: &Options, message: Option<String>) -> Result<Compiled> {
     let compiled = compile(options, message)?;
-    if compiled.usage_active() {
+    if compiled.usage_active() || compiled.source_mode {
         compile_sql_include(compiled.sql_include())
             .context("postgres-table-shape option sqlInclude")?;
     }
@@ -37,6 +42,27 @@ pub(crate) fn check_with_files_sources_and_facts(
             .with_config_entries(super::config_diagnostic::config_entries(
                 root, config, sources, rule,
             ));
+        if compiled.source_mode {
+            let selected = super::selected_rule_files(root, config, rule, files)?;
+            let options = PostgresSchemaOptions {
+                sql_include: compiled.sql_include().to_vec(),
+            };
+            let paths = super::postgres::postgres_sql_paths(root, &selected, &options)?;
+            anyhow::ensure!(
+                !paths.is_empty(),
+                "{RULE_ID} option sqlInclude: no source SQL files matched"
+            );
+            for path in paths {
+                if let Some(file) = facts.postgres_readable_schema(&path)? {
+                    let rel =
+                        no_mistakes_core::codebase::ts_source::relative_slash_path(root, &path);
+                    findings.extend(no_mistakes_postgres_rules::table_shape::evaluate_source(
+                        &compiled, &rel, file,
+                    ));
+                }
+            }
+            continue;
+        }
         let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
         if !facts.catalog_matches_path(compiled.schema_catalog_path(), |path| filter.is_match(path))
         {

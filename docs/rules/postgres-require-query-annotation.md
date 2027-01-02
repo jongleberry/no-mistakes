@@ -10,6 +10,11 @@ local rename. Omitting the comment produces a finding. Duplicate fields and spre
 because they can replace the statement; reassignment, escapes, duplicate or default/rest
 destructuring, and optional appends stay unproven.
 
+A caller can also extract sibling fields or rename the statement, as in
+`const { stmt: page, size } = ledger(limit)`. A trusted append preserves a
+complete leading annotation. Reading the same field under two names leaves
+the result unproven because either alias could change the builder.
+
 At maximum effort, `trustedSqlTags: [{ module: pg, name: sql.unsafe }]`
 lets the rule check the leading comment on `tag.unsafe` when the file imports
 `{ sql as tag }` from `pg`. Listing `sql` alone leaves that member unresolved.

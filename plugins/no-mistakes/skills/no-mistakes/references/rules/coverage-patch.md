@@ -240,8 +240,9 @@ exceptions default to no allowances.
   excluded from the changed-line diff while source-dependent checks (file
   discovery, suppressions, V8 reconciliation, and missing-LCOV executable-line
   parsing) still read from the checked-out worktree, so run against the
-  matching checkout; when omitted, `HEAD` selects the merge base and the
-  current worktree supplies added and modified lines.
+  matching checkout (`lcovProviderMode: executable-lines` reads committed
+  source from `head` for Bun reports); when omitted, `HEAD` selects the merge
+  base and the current worktree supplies added and modified lines.
 - `ignoreWhitespaceEol` is an optional boolean (default `false`) that excludes
   changes consisting only of trailing whitespace at the end of a line, matching
   `git diff --ignore-space-at-eol`. Leading indentation edits still count.
@@ -310,7 +311,8 @@ lines against `min` and anchors a failure on the first remaining miss.
 
 Node callers can use async `check()` or the check report from
 `analyzeProject()` with the same YAML and LCOV files. The package exports
-`CoveragePatchRuleOptions`.
+`CoveragePatchRuleOptions`, `LcovProvider`, `LcovProviders`, and
+`LcovProviderMode`.
 
 ## Fix
 
@@ -337,6 +339,7 @@ lcovFiles: [coverage/v8.info, coverage/bun.info]
 lcovProviders:
   "coverage/v*.info": vitest-v8
   "coverage/bun.info": bun
+lcovProviderMode: executable-lines
 ```
 
 Use repository-relative globs matching selected reports. Correct unmatched
@@ -344,9 +347,27 @@ globs or add the missing report to `lcovFiles`. Give each report one provider.
 When the patch adds no lines and skips reading reports, unmatched patterns
 fail only if all report paths are literals. With a glob, the check defers
 matching until it resolves the reports.
-Omit the mapping to keep the original union. Only Bun zeroes on proven
-structural TS/JS lines are removed. Unmapped reports, default expressions
-and conditional calls inside templates keep counting. For an explicit `head`, the worktree cannot prove the committed source, so all lines remain.
+Omit the mapping to keep the original union. Under the default
+`lcovProviderMode: preserve-hits`, only Bun zeroes on proven structural TS/JS
+lines are removed and positive hits remain. Unmapped reports, default
+expressions and conditional calls inside templates keep counting. For an
+explicit `head`, the worktree cannot prove the committed source, so all lines
+remain under `preserve-hits`.
+
+Set `lcovProviderMode: executable-lines` to also exclude whole TS/JS lines
+that contain only specifier re-exports (`export { x } from`, `export * from`,
+`export * as ns from`, `export type` re-exports, and type-only export
+declarations or aliases) from both hits and misses in Bun reports. Any other
+value stops configuration loading with an error. Lines that also run code (such
+as `export { a } from './a'; start()`), local value exports
+(`export { local }` without `from`), empty `export {} from './side-effect'`,
+side-effect imports, comments, strings, and non-Bun reports keep their counts.
+When a changed set contains only excluded re-exports, no lines remain in the
+denominator and the check passes. With an explicit `head`, this mode reads
+and parses that Git revision's source instead of the worktree; if the source
+cannot be read, decoded as UTF-8, parsed, or contains bare CR or Unicode line
+separators, its counts stay as reported and the file is reported as
+`unanalyzable`.
 
 Header filtering covers plain, named-exported and default-exported function
 declarations. Class methods, arrow functions and function expressions keep

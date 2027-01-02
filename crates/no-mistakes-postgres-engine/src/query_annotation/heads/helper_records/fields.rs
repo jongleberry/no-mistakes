@@ -86,11 +86,16 @@ pub(super) fn proof(
         return None;
     }
     let head = *syntax.constants.get(&root)?;
+    // A trusted append preserves a complete leading comment, but an
+    // incomplete prefix cannot prove that the final annotation is missing.
     let proof = match head {
         super::super::syntax::Head::AppendPrefixTag => super::HeadProof::Literal,
-        head => head.proof(false),
+        _ => head.proof(false),
     };
-    if !head.tagged() || proof == super::HeadProof::Unproven {
+    if !head.tagged()
+        || proof == super::HeadProof::Unproven
+        || (head.appended() && proof != super::HeadProof::Literal)
+    {
         return None;
     }
     let tag = *syntax.append_tags.get(&root)?;

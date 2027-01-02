@@ -11,6 +11,41 @@ const fixture = (name) => ({
 const parts = (name) => name.parts.map(({ value, quoted }) => [value, quoted]);
 
 test(
+  "one check reports both original table shapes and unmatched reads",
+  { skip: !compiled },
+  async () => {
+    const api = require("../index.js");
+    const root = join(__dirname, "../../../fixtures/napi/postgres-source-policies");
+    const report = await api.check({ root });
+    assert.deepEqual(report.rules.map(({ rule, file, line }) => [rule, file, line]).sort(), [
+      ["postgres-required-predicates", "posts.sql", 4],
+      ["postgres-table-shape", "posts.sql", 1],
+    ]);
+
+    const inputs = [{ fileName: "posts.sql", sql: readFileSync(join(root, "posts.sql"), "utf8") }];
+    const {
+      requireMatches,
+    } = require("../../../fixtures/napi/postgres-require-matches/matches.json");
+    const [[inventory], [matches]] = await Promise.all([
+      api.postgresTableInventory(inputs),
+      api.postgresRequireMatches({ inputs, requireMatches }),
+    ]);
+    assert.deepEqual(
+      inventory.tables[0].columns.map((column) => column.name.identity),
+      ["id", "paused"],
+    );
+    assert.deepEqual(
+      [matches.status, matches.protectedReads, matches.matchedReads],
+      ["violation", 2, 1],
+    );
+    assert.deepEqual(
+      matches.violations.map(({ line }) => line),
+      [4],
+    );
+  },
+);
+
+test(
   "compiled CJS and ESM retain structured replay-safety syntax without interpreting values",
   { skip: !compiled },
   async () => {
@@ -167,5 +202,50 @@ test(
     assert.equal(opaque.complete, false);
     assert.ok(opaque.diagnostics.length > 0);
     assert.equal(opaque.statements.filter(({ kind }) => kind === "literalExecute").length, 0);
+  },
+);
+
+test(
+  "source table inventory preserves declarations and diagnostics before replay",
+  { skip: !compiled },
+  async () => {
+    const cjs = require("../index.js");
+    const esm = await import("../index.mjs");
+    const input = ["01.sql", "broken.sql"].map((fileName) => ({
+      fileName,
+      sql: readFileSync(
+        join(
+          __dirname,
+          "../../../test-cases/rules/postgres-table-shape/fixture/column-origin",
+          fileName === "01.sql" ? "migrations/01.sql" : fileName,
+        ),
+        "utf8",
+      ),
+    }));
+    const pending = cjs.postgresTableInventory(input);
+    assert.ok(pending instanceof Promise);
+    const files = await pending;
+    assert.deepEqual(await esm.postgresTableInventory(input), files);
+    const [source, broken] = files;
+    assert.equal(source.fileName, "01.sql");
+    assert.deepEqual(source.diagnostics, []);
+    const names = source.tables.map(({ table }) => table.parts.at(-1).identity);
+    assert.ok(names.includes("discarded"));
+    assert.ok(!names.includes("derived"));
+    const first = source.tables[0];
+    assert.equal(first.span.start.line, 1);
+    assert.equal(first.columns[0].span.start.line, 2);
+    assert.ok(first.columns[0].dataType);
+    assert.equal(
+      first.columns.find((c) => c.name.identity === "token").default.root.kind,
+      "functionCall",
+    );
+    assert.equal(
+      first.columns.find((c) => c.name.identity === "issued_on").generated.expression.root.kind,
+      "functionCall",
+    );
+    assert.equal(broken.fileName, "broken.sql");
+    assert.ok(broken.diagnostics.length > 0);
+    await assert.rejects(cjs.postgresTableInventory([{ fileName: "missing.sql" }]), /sql/);
   },
 );

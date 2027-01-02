@@ -9,7 +9,10 @@ mod matching;
 
 // Selecting the export check must not hide consumers under another configured
 // include. Preserve these inputs for the graph, never for file checks.
-fn include_rules(config: &NoMistakesConfig, graph: bool) -> impl Iterator<Item = &RuleDef> {
+pub(super) fn include_rules(
+    config: &NoMistakesConfig,
+    graph: bool,
+) -> impl Iterator<Item = &RuleDef> {
     let preserve = graph
         && config
             .rule_configured(no_mistakes::codebase::rules::PRODUCTION_EXPORTS_ONLY_USED_BY_TESTS);

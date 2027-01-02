@@ -1,0 +1,12 @@
+rules:
+  - scope: repository
+    include: ["backend/**/*.mts"]
+    rule: coverage-patch
+    options:
+      min: 95
+      base: HEAD^
+      head: HEAD
+      lcovFiles: ['covered.info']
+      lcovProviders:
+        'covered.info': bun
+      lcovProviderMode: executable-lines

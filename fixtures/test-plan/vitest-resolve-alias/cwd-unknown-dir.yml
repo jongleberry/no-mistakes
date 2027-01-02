@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: sub/vitest.cwd-unknown.config.ts

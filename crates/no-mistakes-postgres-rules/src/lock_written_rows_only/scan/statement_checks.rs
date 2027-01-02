@@ -66,9 +66,30 @@ pub(super) fn emit(
             }
             StatementLockCheck::Guard => (GUARD_EXISTS, None, GUARD_MESSAGE),
         };
+        // Keep the allow-entry identity independent of diagnostic detail.
+        let targets = if id == GUARD_EXISTS {
+            access
+                .locks
+                .iter()
+                .filter_map(|row| row.relation.as_deref())
+                .collect::<BTreeSet<_>>()
+        } else {
+            BTreeSet::new()
+        };
         if id != GUARD_EXISTS || !documented.contains(&(site.call.execution_range.0, variant_index))
         {
-            out.emit(site, id, relation, None, message);
+            if targets.is_empty() {
+                out.emit(site, id, relation, None, message);
+            } else {
+                let names = targets.into_iter().collect::<Vec<_>>().join(", ");
+                out.emit(
+                    site,
+                    id,
+                    relation,
+                    None,
+                    &format!("{message}. Locked relations in this statement: {names}."),
+                );
+            }
         }
     }
 }

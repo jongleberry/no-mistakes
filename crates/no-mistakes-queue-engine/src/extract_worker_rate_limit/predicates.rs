@@ -31,8 +31,9 @@ pub(crate) fn namespace_worker_constructor_source<'v>(
         return None;
     };
     let source = visitor.namespace_imports.get(ns.name.as_str())?;
-    (matches!(member.property.name.as_str(), "Worker" | "TestWorker") && is_queue_package(source))
-        .then_some(source.as_str())
+    (is_queue_package(source)
+        && crate::extract_helpers::is_worker_class(source, member.property.name.as_str()))
+    .then_some(source.as_str())
 }
 
 pub(super) fn is_worker_ctor_expr(visitor: &QueueVisitor<'_>, callee: &Expression<'_>) -> bool {

@@ -72,6 +72,7 @@ pub(crate) fn merge_explicit_projects(
         {
             project.vitest_concurrent |= existing.vitest_concurrent;
             project.runtime_aliases = existing.runtime_aliases.clone();
+            project.unread_vitest_aliases = existing.unread_vitest_aliases.clone();
             project.config.clone_from(&existing.config);
         }
         projects

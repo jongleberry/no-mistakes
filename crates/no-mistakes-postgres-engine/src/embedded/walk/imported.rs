@@ -89,8 +89,8 @@ pub(super) fn passes_builder(visitor: &ScopeVisitor<'_>, call: &CallExpression<'
     classify(visitor, call).is_some_and(|(_, builder)| builder.is_some())
 }
 
-/// `helper(builder, ..)` on an imported helper, when `builder` is a tracked
-/// local: the builder it mutates and the hole its appended fragments fill.
+/// Return the tracked builder and the hole for an imported helper's appends.
+/// Same-file helpers also qualify in straight-line code and fixed loops.
 pub(in crate::embedded::walk) fn builder_statement(
     visitor: &ScopeVisitor<'_>,
     call: &CallExpression<'_>,
@@ -105,8 +105,8 @@ pub(in crate::embedded::walk) fn builder_statement(
         }
     }
     let (receiver, args) = builder_args(visitor, call, name)?;
-    // A same-file helper keeps the established per-call effect analysis unless
-    // the call is straight-line in the builder's own function.
+    // The fixed-loop plan above already covers repeated same-file calls.
+    // Other same-file calls need per-call analysis outside straight-line code.
     let straight_line = visitor.control_depth == 0
         && visitor.loop_depth == 0
         && !visitor.append_crosses_function(&receiver);

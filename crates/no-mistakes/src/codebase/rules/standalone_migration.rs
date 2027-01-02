@@ -67,16 +67,24 @@ pub fn check(
             sources,
             request: Default::default(),
         })?;
-        match projection {
+        let (config, facts) = match &projection {
             Some(projection) => {
                 anyhow::ensure!(
                     projection.errors.is_empty(),
                     "{}",
                     projection.errors.join("\n")
                 );
-                evaluate(root, &projection.config, files, sources, &projection.facts)
+                (&projection.config, &projection.facts)
             }
-            None => evaluate(root, &config, files, sources, &facts),
+            None => (&config, &facts),
+        };
+        let mut findings = evaluate(root, config, files, sources, facts)?;
+        let diagnostics = super::rule_set::postgres().unanalyzable_schema_diagnostics_for_rule;
+        let gaps = diagnostics(root, config, files, facts, rule_id)?.findings;
+        if !gaps.is_empty() {
+            findings.extend(gaps);
+            super::sort_findings(&mut findings);
         }
+        Ok(findings)
     })())
 }

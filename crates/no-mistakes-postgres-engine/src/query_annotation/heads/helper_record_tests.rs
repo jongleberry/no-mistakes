@@ -68,3 +68,9 @@ fn destructured_builder_field_preserves_only_unambiguous_heads() {
         ]
     );
 }
+
+#[test]
+fn record_siblings_require_one_stable_builder_binding() {
+    let (source, _, heads) = fixture("record-siblings.mts");
+    assert_eq!(assert_markers(&source, &heads), 7);
+}

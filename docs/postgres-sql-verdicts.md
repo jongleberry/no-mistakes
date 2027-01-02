@@ -39,7 +39,10 @@ exempt without claiming the underlying SQL is complete. `residualReasons`
 names remaining uncertainty. `knownPrefix` and
 `helperLines` appear when prepared analysis has that source evidence. A finite
 `Possible` value with an implicit unknown alternative is not an exhaustive
-union. Overflow beyond the bounded alternative cap also abstains. Standalone
+union. Overflow beyond the bounded alternative cap abstains unless a subcheck
+can prove its result for the omitted alternatives. For duplicate keyed lookups,
+the union can cover all possible lookup pairs even when it does not enumerate
+every combination of filters. Standalone
 SQL-builder fragments are distinct from configured executor calls.
 
 An opaque tail leaves the unfinished statement uncertain. The verdict records

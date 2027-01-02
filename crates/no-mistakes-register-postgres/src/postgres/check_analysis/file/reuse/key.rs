@@ -137,20 +137,8 @@ pub(super) fn derive_non_tx(tx_facts: &EmbeddedSqlFileFacts) -> EmbeddedSqlFileF
     let mut facts = tx_facts.clone();
     facts.inventory_helpers = Default::default();
     facts.lock_helper_summaries = Default::default();
-    // With no transaction, option routing or lookup tracking, these are
-    // the only extra fields transaction::annotate writes on a named import.
-    // Keep its sequence, SQL and bindings pending until export resolution.
     for (_, call) in facts.pending_relative.typed.named_calls.values_mut() {
-        call.lock_scope_analysis = false;
-        call.track_share_lock_writes = false;
-        call.track_redundant_prelocks = false;
-        call.next_discarded_query = None;
-        call.stable_prelock_parameters.clear();
-        call.execution_awaited = false;
-        call.execution_scope = 0;
-        call.execution_range = (0, 0);
-        call.result_type_range = None;
-        call.execution_try = None;
+        call.reset_named_import_transaction_tracking();
     }
     facts
 }

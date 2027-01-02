@@ -27,7 +27,6 @@ pub(super) struct RuleInput {
     sql_include: Option<Vec<String>>,
     sql_include_locked: bool,
 }
-
 impl RuleInput {
     pub(super) fn write_migrations(&self) -> Vec<String> {
         crate::postgres::effective_sql_include(
@@ -105,6 +104,7 @@ impl RuleInput {
 pub(super) fn applications(config: &NoMistakesConfig) -> impl Iterator<Item = (usize, &RuleDef)> {
     config.rules.iter().enumerate().filter(|(_, rule)| {
         super::super::SCHEMA_CATALOG_RULE_IDS.contains(&rule.rule.as_str())
+            && !crate::postgres_table_shape::source_mode(rule)
             && rule.enabled
             && config.rule_has_effective_target(rule)
     })
@@ -191,9 +191,9 @@ fn escaped_roots(config: &NoMistakesConfig, rule: &RuleDef) -> Vec<String> {
 
 pub fn has_migration_scope(config: &NoMistakesConfig, rule: &RuleDef) -> bool {
     let input: RuleInput = rule.try_rule_options().unwrap_or_default();
-    !migration_scope(config, rule, &input).is_empty()
+    crate::postgres_table_shape::source_mode(rule)
+        || !migration_scope(config, rule, &input).is_empty()
 }
-
 pub(super) use projection::report_projected_storage;
 
 #[cfg(test)]

@@ -68,6 +68,7 @@ pub(in super::super) fn reads_outer_rows(
         .filter(|read| outer.contains(&read.key))
         .map(|read| SqlQualifiedRead {
             qualifier: read.sql,
+            outer_table: None,
             scopes: read.scopes,
         })
         .collect();

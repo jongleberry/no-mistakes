@@ -6,7 +6,12 @@ pub(super) fn configure(
 ) -> Result<()> {
     plan.postgres_catalog_usage |= catalog_usage_requested(config);
     plan.postgres_schema |= plan.postgres_catalog_usage;
-    if plan.postgres_catalog_usage {
+    let source_shapes = config
+        .rule_applications("postgres-table-shape")
+        .into_iter()
+        .any(crate::postgres_table_shape::source_mode);
+    plan.postgres_schema |= source_shapes;
+    if plan.postgres_catalog_usage || source_shapes {
         plan.postgres_sql_include
             .extend(sql_patterns(config, &["postgres-table-shape"])?);
     }

@@ -106,3 +106,16 @@ fn pushed_lists_and_counted_parameters_give_exact_text() {
         ]
     );
 }
+
+#[test]
+fn lookup_disjoint_empty_list_is_not_a_new_relation() {
+    let calls = extract_embedded_sql_from_source(
+        &fixture("local-lists.ts"),
+        &read_fixture("local-lists.ts"),
+        &EmbeddedSqlOptions::configured("@example/db", &[]),
+    )
+    .calls;
+    let empty = &calls[2];
+    assert!(empty.variants_truncated());
+    assert!(empty.variants.iter().all(|v| v.lookup_disjoint));
+}

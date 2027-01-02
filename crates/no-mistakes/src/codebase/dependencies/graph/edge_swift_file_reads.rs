@@ -118,7 +118,9 @@ fn select_swift_helpers(
     candidates
         .iter()
         .copied()
-        .filter(|&idx| resolved[idx].0 != caller && swift_helper_visible(scope, caller, resolved[idx].0))
+        .filter(|&idx| {
+            resolved[idx].0 != caller && swift_helper_visible(scope, caller, resolved[idx].0)
+        })
         .collect()
 }
 

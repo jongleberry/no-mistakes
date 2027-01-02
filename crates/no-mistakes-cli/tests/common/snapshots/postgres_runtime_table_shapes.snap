@@ -229,7 +229,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "placeholders.ts",
           "line": 8,
-          "message": "placeholders.ts:8: unresolved interpolated relation for SELECT * in SQL fragment; use a closed union of table-name literals or list explicit columns",
+          "message": "placeholders.ts:8: unresolved interpolated relation for SELECT * in SQL fragment. Replace the wildcard with the required columns or put the projection and its source in one literal SQL fragment.",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(`SELECT * FROM ${table} WHERE event_id > 0`);",
           "target": "select-star"

@@ -31,10 +31,39 @@ literal `href` preserves the literal, and `href={null}` clears a preceding
 through fragments and standard HTML elements. For example, a paragraph passes
 on its own, but a link inside the paragraph still counts.
 
-Only a nested button or linked anchor is a finding. Other native elements
+By default, only a nested button or linked anchor is a finding. Other native elements
 such as `input`, `label` and `span` pass on their own, including those with
 `role`, `tabIndex` or `contentEditable`. The check still follows their children,
 so `<button><label><a href="/">Home</a></label></button>` reports the link.
+
+With `options.checkInteractiveDescendants: true`, the check also reports other
+interactive, focusable, and editable descendants inside buttons and linked
+anchors, both directly and when returned by followed components:
+
+- Always-interactive elements: `select`, `textarea`, `details`, `summary`,
+  `label`, `embed`, `iframe`.
+- Conditionally interactive elements: `input` (unless static `type="hidden"`,
+  case-insensitive), `audio` and `video` with `controls`, `area` with `href`,
+  and `img` / `object` with a non-empty `useMap`.
+- Interactive attributes on standard HTML and SVG elements: interactive ARIA
+  `role` tokens (`button`, `checkbox`, `combobox`, `grid`, `gridcell`, `link`,
+  `listbox`, `menu`, `menubar`, `menuitem`, `menuitemcheckbox`, `menuitemradio`,
+  `option`, `radio`, `radiogroup`, `scrollbar`, `searchbox`, `slider`,
+  `spinbutton`, `switch`, `tab`, `tablist`, `textbox`, `tree`, `treegrid`,
+  `treeitem`), valid numeric `tabIndex`, and `contentEditable` (`""`, `"true"`,
+  `"plaintext-only"`, or boolean `true`).
+
+Last attribute wins when duplicated. A spread before a static attribute
+preserves the static value (`<span {...props} role="img">` passes,
+`<span {...props} role="button">` reports). A dynamic value or trailing spread
+that can override one of those attributes (such as `<input type={mode} />`,
+`<audio controls {...props} />`, or `<span role="img" {...props} />`) is
+routed through `unanalyzable`. Non-interactive values such as
+`<input type="hidden" />`, `<audio controls={false} />`, `<span role="img">`,
+`<div tabIndex={null} />`, and `<div contentEditable="false" />` pass.
+A spread on an element that writes none of those attributes, such as
+`<span {...props}>text</span>`, is not checked. Write the attribute after the
+spread to have it checked.
 
 The check follows simple function components through stable bindings,
 imports and explicit re-exports. It looks at the returned markup, including
@@ -82,13 +111,32 @@ when the check cannot establish what renders. This includes the following cases.
 ## Options and defaults
 
 This rule is off by default. Use the common `projects` or `scope` and
-`include` / `exclude` filters, plus `options.unanalyzable` (`advise` | `report`
-| `ignore`).
+`include` / `exclude` filters, plus:
 
-`options.unanalyzable` inherits top-level `unanalyzable` when configured and
-otherwise defaults to `advise`. Ordinary React buttons and links frequently
+- `options.checkInteractiveDescendants` (boolean, default `false`): when `true`,
+  also reports other interactive, focusable, and editable descendants inside
+  native buttons and linked anchors. With this option off, only native buttons
+  and statically linked anchors are reported, keeping every existing finding and
+  message unchanged.
+- `options.unanalyzable` (`advise` | `report` | `ignore`): inherits top-level
+  `unanalyzable` when configured and otherwise defaults to `advise`.
+
+```yaml
+version: 2
+projects:
+  web:
+    root: web
+rules:
+  - rule: react-no-nested-buttons-and-links
+    projects: [web]
+    options:
+      checkInteractiveDescendants: true
+      unanalyzable: report
+```
+
+Ordinary React buttons and links frequently
 render dynamic label expressions (`{label}`, `{t("save")}`) or unresolved icon
-components; defaulting to
+components; defaulting `unanalyzable` to
 `advise` surfaces those uncertain shapes as non-failing advisories so adoption
 fails only on definite nested controls unless a repository opts into
 `options.unanalyzable: report` (or `ignore`).
@@ -237,8 +285,10 @@ that take only a file list follow components of the same file and keep the
 advisory on an exported component.
 
 Static SVG icons can use sprites (`<use>`), text, gradients and masks.
-The check still inspects their JSX children for controls. Unsupported
-namespaces and dynamic render paths inside controls remain unproven.
+The check still inspects their JSX children for controls. With
+`options.checkInteractiveDescendants: true`, interactive ARIA roles,
+`tabIndex`, and `contentEditable` on `<svg>` elements are reported as well.
+Unsupported namespaces and dynamic render paths inside controls remain unproven.
 
 ## Analysis
 

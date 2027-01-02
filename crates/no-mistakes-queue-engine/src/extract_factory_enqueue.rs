@@ -1,9 +1,10 @@
 use super::super::identifier_arg;
-use crate::extract_helpers::literal_or_import;
-use crate::extract_model::{EnqueuePriority, ProducerBinding, ProducerSite, WorkerSite};
+use crate::extract_model::{
+    EnqueuePriority, ProducerBinding, ProducerSite, WorkerFactory, WorkerSite,
+};
 use crate::extract_visitor::QueueVisitor;
 use crate::source::line_number;
-use oxc_ast::ast::{Argument, CallExpression};
+use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_span::GetSpan;
 
 pub(super) fn note_enqueue<'a>(
@@ -27,7 +28,7 @@ pub(super) fn note_enqueue<'a>(
     let job_arg = call.arguments.get(job_index);
     let (job, job_import) = job_arg
         .and_then(Argument::as_expression)
-        .map(|expr| literal_or_import(expr, &visitor.const_strings, &visitor.facts.string_imports))
+        .map(|expr| visitor.string_name(expr))
         .unwrap_or((None, None));
     let raw_job = job_arg
         .map(|arg| no_mistakes_ts_facts::ast::span_text(visitor.source, arg.span()).to_string());
@@ -58,6 +59,7 @@ pub(super) fn note_enqueue<'a>(
         dedup_case: None,
         self_dedup: false,
         glide_only: false,
+        broadcast_publish: false,
         priority,
     });
     visitor.workers.own_producers(recorded..recorded + 1);
@@ -114,12 +116,23 @@ pub(super) fn note_worker<'a>(
         .get(processor_index)
         .map(|arg| visitor.processor_module(arg, call.span.start))
         .unwrap_or((None, false));
+    let filter = visitor.broadcast_subject_filter(&call.arguments);
+    if call.arguments.get(2).is_none_or(|arg| matches!(arg.as_expression().map(Expression::get_inner_expression),Some(Expression::Identifier(id)) if id.name=="undefined")) {
+        visitor.facts.publishers.omitted_options.push(visitor.facts.workers.len());
+    }
     visitor.facts.workers.push(WorkerSite {
         file: visitor.path.to_path_buf(),
         library: None,
         line: line_number(visitor.source, call.span.start),
         queue_name,
         queue_name_import,
+        broadcast: false,
+        broadcast_uncertain: false,
+        worker_factory: worker_factory(call),
+        broadcast_options_parameter: None,
+        subjects: filter.subjects,
+        subject_imports: filter.imports,
+        subjects_unreadable: filter.unreadable,
         jobs: Vec::new(),
         job_imports: Vec::new(),
         dynamic_dispatch: false,
@@ -144,6 +157,25 @@ pub(super) fn note_worker<'a>(
         visitor
             .processor_spans
             .push((span.start, span.end, call.span.start));
+    }
+}
+
+fn worker_factory(call: &CallExpression<'_>) -> Option<WorkerFactory> {
+    match call.callee.get_inner_expression() {
+        Expression::Identifier(id) => Some(WorkerFactory {
+            namespace: None,
+            callee: id.name.as_str().to_string(),
+        }),
+        Expression::StaticMemberExpression(member) => {
+            let Expression::Identifier(namespace) = member.object.get_inner_expression() else {
+                return None;
+            };
+            Some(WorkerFactory {
+                namespace: Some(namespace.name.as_str().to_string()),
+                callee: member.property.name.as_str().to_string(),
+            })
+        }
+        _ => None,
     }
 }
 

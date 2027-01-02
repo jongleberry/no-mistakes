@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: vitest.cwd-root.config.ts

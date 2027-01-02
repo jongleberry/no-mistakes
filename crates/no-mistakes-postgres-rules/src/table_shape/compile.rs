@@ -15,7 +15,11 @@ pub use types::Compiled;
 pub(super) use types::{Banned, ColumnTarget, GeneratedFrom, RequiredColumn, Shape, TriggerNeed};
 
 pub fn compile(opts: &Options, message: Option<String>) -> Result<Compiled> {
-    require_catalog_path(RULE_ID, &opts.schema_catalog_path)?;
+    let source_mode = opts.mode == super::Mode::Source;
+    super::source::validate(opts, source_mode)?;
+    if !source_mode {
+        require_catalog_path(RULE_ID, &opts.schema_catalog_path)?;
+    }
     let mut names = Vec::new();
     let mut shapes = Vec::new();
     for shape in &opts.shapes {
@@ -42,6 +46,7 @@ pub fn compile(opts: &Options, message: Option<String>) -> Result<Compiled> {
         );
     }
     Ok(Compiled {
+        source_mode,
         schema_catalog_path: opts.schema_catalog_path.clone(),
         shapes,
         sql_include: opts.sql_include.clone(),
@@ -101,6 +106,9 @@ fn compile_shape(shape: &ShapeOptions, name: &str) -> Result<Shape> {
             .collect::<Result<Vec<_>>>()?,
         match_column_pattern,
         match_primary_key_default_function,
+        match_primary_key_column: shape.match_primary_key_column.clone(),
+        allowed_types: super::source::types(&shape.allowed_types),
+        forbidden_types: super::source::types(&shape.forbidden_types),
         stored_columns_only: shape.stored_columns_only,
         comment_reason_tokens: shape.comment_reason_tokens.clone(),
         match_default_only_range_partition: shape.match_default_only_range_partition,

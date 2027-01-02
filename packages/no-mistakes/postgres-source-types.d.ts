@@ -191,6 +191,16 @@ export type PostgresSqlStatement = PostgresSqlStatementKind & {
    * mapped to decoded coordinates. */
   decodedBody?: PostgresSqlDecodedBodySlice;
 };
+/** Explicit top-level CREATE TABLE declarations, in source order, before replay. */
+export type PostgresTableDeclaration = Extract<PostgresSqlStatement, { kind: "createTable" }>;
+export interface PostgresTableInventory {
+  fileName: string | null;
+  tables: PostgresTableDeclaration[];
+  diagnostics: PostgresSqlDiagnostic[];
+}
+export function postgresTableInventory(
+  sources: PostgresSqlSource[],
+): Promise<PostgresTableInventory[]>;
 /** Versioned facts retain valid neighbors when a statement cannot be parsed. */
 export interface PostgresSqlFacts {
   schemaVersion: 1;

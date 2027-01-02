@@ -142,7 +142,7 @@ fn select<'a>(
         if step == "[]" {
             ty = element(ty, bindings)?;
         } else {
-            // Before import proofs, lookup stopped at the first imported member.
+            // Report any later failure at the first lookup that deferred an import proof.
             if exclusions.is_empty() {
                 offsets.exclusion = offsets.field;
             }

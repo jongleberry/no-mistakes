@@ -1,4 +1,4 @@
-use super::RustTestFacts;
+use super::*;
 use crate::codebase::dependencies::graph::rust_test_facts::{
     collect as collect_rust_facts, materialize_rust_fixture_edges, RustFixtureSeeds,
 };

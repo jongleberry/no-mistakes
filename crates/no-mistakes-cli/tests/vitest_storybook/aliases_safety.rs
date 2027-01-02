@@ -172,11 +172,15 @@ fn local_shadowing_keeps_resource_edge_instead_of_reading_outer_bindings() {
         "mocks/local-fn-stub.js",
         "mocks/param-stub.js",
         "mocks/merge-param-stub.js",
-        "mocks/helper-param-stub.js",
         "mocks/import-shadow-stub.js",
     ] {
         assert_stories("vitest-storybook-alias-local-shadow", stub, expected);
     }
+    assert_stories(
+        "vitest-storybook-alias-local-shadow",
+        "mocks/helper-param-stub.js",
+        &["src/Other.stories.tsx"],
+    );
     let shadowed_url = report(
         "vitest-storybook-alias-local-shadow",
         "mocks/target-shadow-stub.js",
@@ -197,6 +201,57 @@ fn map_callback_parameter_does_not_leak_into_outer_helpers() {
             "vitest-storybook-alias-map-helper-leak",
             stub,
             &["src/Other.stories.tsx"],
+        );
+    }
+}
+
+#[test]
+fn top_scope_imports_and_lists_are_not_hidden_by_vite_final_locals() {
+    let expected = &["src/Direct.stories.tsx", "src/Indirect.stories.tsx"];
+    for stub in [
+        "mocks/alias-stub.js",
+        "mocks/spread-stub.js",
+        "mocks/merge-stub.js",
+        "mocks/map-list-stub.js",
+    ] {
+        assert_stories("vitest-storybook-alias-top-scope-import", stub, expected);
+    }
+}
+
+#[test]
+fn closure_helpers_resolve_captured_aliases_in_defining_scope() {
+    for stub in [
+        "mocks/array-stub.js",
+        "mocks/nested-fn-stub.js",
+        "mocks/const-chain-stub.js",
+    ] {
+        assert_stories(
+            "vitest-storybook-alias-closure-scope",
+            stub,
+            &["src/Direct.stories.tsx"],
+        );
+    }
+}
+
+#[test]
+fn parameterized_and_unreadable_aliases_preserve_shared_stub_coverage() {
+    for stub in ["mocks/literal-arg-stub.js", "mocks/imported-arg-stub.js"] {
+        assert_stories(
+            "vitest-storybook-alias-param-shared-stub",
+            stub,
+            &["src/Direct.stories.tsx", "src/Indirect.stories.tsx"],
+        );
+    }
+    for stub in [
+        "mocks/dynamic-arg-stub.js",
+        "mocks/regex-flags-stub.js",
+        "mocks/computed-key-stub.js",
+        "mocks/partial-map-stub.js",
+    ] {
+        assert_stories(
+            "vitest-storybook-alias-param-shared-stub",
+            stub,
+            SHARED_STORIES,
         );
     }
 }

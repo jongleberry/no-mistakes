@@ -90,11 +90,15 @@ importing story, and setup traversal withdraws the config module's base
 `module-url` `resource` edge only when every affected project matches each URL
 call on that target to an inline replacement and emits a mapped import for every
 alias targeting the same resolved file (resolved with the mapper's extension and
-directory-index rules). Package aliases (which installed dependencies may import
-outside the project walk), relative replacements, aliases with no emitted mapped
-import, shared replacement constants, shadowed local bindings, unread alias
-forms, regexes with flags, and real file reads keep their `resource` edge and
-continue selecting all stories. When story patterns or
+directory-index rules). Names inside `viteFinal` and helpers resolve in the
+lexical scope where each expression was written, and literal arguments passed to
+alias helper functions are bound to their parameters. Package aliases (which
+installed dependencies may import outside the project walk), relative
+replacements, aliases with no emitted mapped import, shared replacement
+constants, shadowed local bindings, entries whose `find` pattern cannot be read
+(including partial `.map()` lists and computed object keys), unread alias forms,
+regexes with flags, and real file reads keep their `resource` edge and continue
+selecting all stories. When story patterns or
 test tags are uncertain, the plan warns and retains known candidates.
 A repository with `testPlan.unresolvedConfig: error` can now fail on an
 unreadable Storybook pattern or tag filter. Only tags on the default meta,

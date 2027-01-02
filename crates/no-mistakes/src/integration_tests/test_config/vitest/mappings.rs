@@ -87,6 +87,22 @@ pub(super) fn entry_mapping(
     }
 }
 
+/// Record a known alias target whose `find` pattern could not be read so it
+/// holds any shared stub's resource edge without matching any import specifier.
+pub(super) fn uncovered_mapping(raw_path: String) -> ModuleNameMapping {
+    use no_mistakes_testing_engine::vitest_project_merge::AliasReplacement;
+    ModuleNameMapping {
+        pattern: "(?!)".to_owned(),
+        replacements: Vec::new(),
+        require_from: None,
+        alias: Some(AliasReplacement {
+            target: normalize_path(Path::new(&raw_path)),
+            site: None,
+            package_like: true,
+        }),
+    }
+}
+
 pub(super) fn parse_find_literal(expr: &Expression<'_>) -> Option<AliasFind> {
     match expr {
         Expression::StringLiteral(key) => {

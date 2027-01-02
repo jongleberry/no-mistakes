@@ -13,13 +13,13 @@ pub(super) fn hoisted_vars(body: &FunctionBody<'_>) -> BTreeSet<String> {
     hoisted
 }
 
-pub(super) fn uses_shadowed(expr: &Expression<'_>, shadowed: &BTreeSet<String>) -> bool {
-    if shadowed.is_empty() {
-        return false;
-    }
-    let mut visitor = UsesShadowed(shadowed, false);
+pub(super) fn uses_shadowed(expr: &Expression<'_>, is_shadowed: impl Fn(&str) -> bool) -> bool {
+    let mut visitor = UsesShadowed {
+        is_shadowed,
+        found: false,
+    };
     visitor.visit_expression(expr);
-    visitor.1
+    visitor.found
 }
 
 struct HoistedVars<'s>(&'s mut BTreeSet<String>);
@@ -37,11 +37,15 @@ impl<'a> Visit<'a> for HoistedVars<'_> {
     fn visit_arrow_function_expression(&mut self, _: &ArrowFunctionExpression<'a>) {}
 }
 
-struct UsesShadowed<'s>(&'s BTreeSet<String>, bool);
-impl<'a> Visit<'a> for UsesShadowed<'_> {
+struct UsesShadowed<F> {
+    is_shadowed: F,
+    found: bool,
+}
+
+impl<'a, F: Fn(&str) -> bool> Visit<'a> for UsesShadowed<F> {
     fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
-        if self.0.contains(id.name.as_str()) {
-            self.1 = true;
+        if (self.is_shadowed)(id.name.as_str()) {
+            self.found = true;
         }
     }
 }

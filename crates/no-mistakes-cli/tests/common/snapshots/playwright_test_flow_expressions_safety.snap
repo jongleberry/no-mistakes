@@ -1,0 +1,109 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "safety": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/safety.spec.mts",
+          "message": "test on line 100: could not resolve a computed member expression at the statement on line 101"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/safety.spec.mts",
+          "message": "test on line 106: could not resolve a computed member expression at the statement on line 107"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/safety.spec.mts",
+          "message": "test on line 112: could not resolve a computed member expression at the statement on line 113"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/safety.spec.mts",
+          "message": "test on line 118: could not resolve a computed member expression at the statement on line 119"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/safety.spec.mts",
+          "message": "test on line 124: the helper has a parameter default the check cannot follow at the statement on line 125, in the call to `helperOpaqueProp`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/safety.spec.mts",
+          "message": "test on line 129: the helper has a parameter default the check cannot follow at the statement on line 130, in the call to `helperOpaqueProp`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/safety.spec.mts",
+          "message": "test on line 134: could not resolve a computed member expression at the statement on line 138"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/safety.spec.mts",
+          "message": "test on line 143: could not resolve a computed member expression at the statement on line 147"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/safety.spec.mts",
+          "message": "test on line 152: could not read the Playwright navigation target at the statement on line 155"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/safety.spec.mts",
+          "message": "test on line 45: could not resolve a computed member expression at the statement on line 46"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/safety.spec.mts",
+          "message": "test on line 51: could not resolve a computed member expression at the statement on line 52"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/safety.spec.mts",
+          "message": "test on line 57: could not resolve a computed member expression at the statement on line 58"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/safety.spec.mts",
+          "message": "test on line 63: could not resolve a computed member expression at the statement on line 64"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/safety.spec.mts",
+          "message": "test on line 69: could not resolve a computed member expression at the statement on line 70"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/safety.spec.mts",
+          "message": "test on line 75: could not resolve a computed member expression at the statement on line 77"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/safety.spec.mts",
+          "message": "test on line 82: could not resolve a computed member expression at the statement on line 83"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/safety.spec.mts",
+          "message": "test on line 88: could not resolve a computed member expression at the statement on line 89"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/safety.spec.mts",
+          "message": "test on line 94: could not resolve a computed member expression at the statement on line 95"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

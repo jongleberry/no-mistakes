@@ -1,0 +1,42 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "fragment-conditional": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "run.mts",
+          "line": 17,
+          "message": "run.mts:17: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "b.append(page ? ' OFFSET 2' : '')",
+          "target": "offset#2"
+        },
+        {
+          "file": "run.mts",
+          "line": 8,
+          "message": "run.mts:8: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "if (page) b.append(' OFFSET 1')",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

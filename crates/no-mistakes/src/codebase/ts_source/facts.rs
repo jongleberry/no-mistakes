@@ -66,6 +66,7 @@ pub struct TsFileFacts {
     pub builtin_callback_calls: FxHashMap<(u32, u32), Option<&'static [usize]>>,
     pub known_nonbuiltin_receiver_calls: FxHashSet<(u32, u32)>,
     pub module_bindings: Option<Arc<super::module_facts::TypeScriptModuleFacts>>,
+    pub vitest_mock_plan: Option<no_mistakes_ts_facts::vitest_mock_plan::VitestMockPlanFacts>,
     pub module_reads: Vec<super::module_facts::ModuleRead>,
     /// A source read or collector failure. Consumers that need a complete answer
     /// must surface this instead of treating the empty facts as a successful result.
@@ -178,6 +179,7 @@ pub struct TsFileFacts {
         no_mistakes_playwright::next_metadata_exports::MetadataGeneratedExports,
     pub next_mappings:
         Option<Box<no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings>>,
+    pub(crate) sveltekit_config: Option<Box<no_mistakes_playwright::sveltekit::SvelteKitConfig>>,
 }
 include!("facts/slots.rs");
 include!("facts/map_type.rs");

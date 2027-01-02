@@ -81,6 +81,7 @@ pub enum AppMount {
 pub struct RouteIndex {
     pub next_mount: AppMount,
     pub next_config: Option<PathBuf>,
+    pub sveltekit_base_unreadable: bool,
     pub config_warning: Option<String>,
     pub aliases: crate::nextjs_redirect_destinations::mappings::Mappings,
     pub public_files: std::collections::BTreeSet<String>,

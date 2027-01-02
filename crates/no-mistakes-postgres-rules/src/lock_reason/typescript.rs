@@ -11,6 +11,7 @@ use std::path::Path;
 
 pub struct TypeScriptFile<'a> {
     pub path: &'a Path,
+    pub fragments: &'a super::FragmentReasons,
     pub sources: &'a dyn RuleSources,
     pub syntax: Option<&'a LockReasonSyntax>,
     pub spans: &'a [(u32, u32)],
@@ -29,6 +30,7 @@ impl TypeScriptFile<'_> {
         let mut out = FileOutcome::default();
         let mut comments = TsComments {
             path: self.path,
+            fragments: self.fragments,
             sources: self.sources,
             syntax: self.syntax,
             marker: options.marker,
@@ -83,6 +85,7 @@ impl TypeScriptFile<'_> {
         let mut out = FileOutcome::default();
         let mut comments = TsComments {
             path: self.path,
+            fragments: self.fragments,
             sources: self.sources,
             syntax: self.syntax,
             marker: options.marker,

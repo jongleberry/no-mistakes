@@ -9,7 +9,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 10,
-          "message": "tests/mutation.test.ts:10: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/mutation.test.ts:10: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `db.query({ text: 'DROP TABLE app.awaited_member' })` (bytes 463..514)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "await db.query({ text: 'DROP TABLE app.awaited_member' }); // awaited object member advisory",
           "target": "test-state-mutation"
@@ -17,7 +17,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 16,
-          "message": "tests/mutation.test.ts:16: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/mutation.test.ts:16: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `query(opaqueSql())` (bytes 721..739)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(opaqueSql()); // residual helper",
           "target": "test-state-mutation"
@@ -25,7 +25,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 18,
-          "message": "tests/mutation.test.ts:18: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/mutation.test.ts:18: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `run('DROP TABLE app.aliased')` (bytes 779..808)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "run('DROP TABLE app.aliased'); // residual executor alias",
           "target": "test-state-mutation"
@@ -33,7 +33,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 19,
-          "message": "tests/mutation.test.ts:19: executed test SQL could not be parsed, so database state mutation cannot be ruled out. Split the query into individual statements and simplify unsupported syntax. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/mutation.test.ts:19: executed test SQL could not be parsed, so database state mutation cannot be ruled out. Split the query into individual statements and simplify unsupported syntax. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `query('CREATE TABLE broken (')` (bytes 837..867)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query('CREATE TABLE broken ('); // residual invalid SQL",
           "target": "test-state-mutation"
@@ -41,7 +41,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 22,
-          "message": "tests/mutation.test.ts:22: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; known SQL prefix \"CREATE TABLE app.prefix (id integer);\"",
+          "message": "tests/mutation.test.ts:22: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; known SQL prefix \"CREATE TABLE app.prefix (id integer);\"; unproven SQL at `query(`CREATE TABLE app.prefix (id integer); ${opaque}`)` (bytes 1006..1062)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`CREATE TABLE app.prefix (id integer); ${opaque}`); // prefix CREATE",
           "target": "test-state-mutation"
@@ -49,7 +49,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 23,
-          "message": "tests/mutation.test.ts:23: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; known SQL prefix \"SET session_replication_role = replica;\"",
+          "message": "tests/mutation.test.ts:23: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; known SQL prefix \"SET session_replication_role = replica;\"; unproven SQL at `query(`SET session_replication_role = replica; ${opaque}`)` (bytes 1081..1139)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`SET session_replication_role = replica; ${opaque}`); // prefix SET",
           "target": "test-state-mutation"
@@ -57,7 +57,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 24,
-          "message": "tests/mutation.test.ts:24: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; known SQL prefix \"SELECT pg_sleep(1);\"",
+          "message": "tests/mutation.test.ts:24: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; known SQL prefix \"SELECT pg_sleep(1);\"; unproven SQL at `query(`SELECT pg_sleep(1); ${opaque}`)` (bytes 1155..1193)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`SELECT pg_sleep(1); ${opaque}`); // prefix sleep",
           "target": "test-state-mutation"
@@ -65,7 +65,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 25,
-          "message": "tests/mutation.test.ts:25: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; known SQL prefix \"SELECT 1;\"",
+          "message": "tests/mutation.test.ts:25: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; known SQL prefix \"SELECT 1;\"; unproven SQL at `query(`SELECT 1; ${opaque}`)` (bytes 1211..1239)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`SELECT 1; ${opaque}`); // safe prefix, residual tail",
           "target": "test-state-mutation"
@@ -73,7 +73,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 27,
-          "message": "tests/mutation.test.ts:27: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; known SQL prefix \"DROP TABLE app.const_prefix;\"",
+          "message": "tests/mutation.test.ts:27: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; known SQL prefix \"DROP TABLE app.const_prefix;\"; unproven SQL at `query(constPrefix)` (bytes 1354..1372)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(constPrefix); // const prefix call",
           "target": "test-state-mutation"
@@ -81,7 +81,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 28,
-          "message": "tests/mutation.test.ts:28: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; known SQL prefix \"SELECT 'DROP TABLE hidden;';\"",
+          "message": "tests/mutation.test.ts:28: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; known SQL prefix \"SELECT 'DROP TABLE hidden;';\"; unproven SQL at `query(`SELECT 'DROP TABLE hidden;'; ${opaque}`)` (bytes 1395..1442)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`SELECT 'DROP TABLE hidden;'; ${opaque}`); // quoted semicolon stays safe",
           "target": "test-state-mutation"
@@ -89,7 +89,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 29,
-          "message": "tests/mutation.test.ts:29: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; known SQL prefix \"SELECT 1 /* DROP TABLE hidden; */;\"",
+          "message": "tests/mutation.test.ts:29: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; known SQL prefix \"SELECT 1 /* DROP TABLE hidden; */;\"; unproven SQL at `query(`SELECT 1 /* DROP TABLE hidden; */; ${opaque}`)` (bytes 1475..1528)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`SELECT 1 /* DROP TABLE hidden; */; ${opaque}`); // commented semicolon stays safe",
           "target": "test-state-mutation"
@@ -97,7 +97,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 30,
-          "message": "tests/mutation.test.ts:30: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/mutation.test.ts:30: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `query(`CREATE TABLE unfinished (id integer; ${opaque}`)` (bytes 1564..1619)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`CREATE TABLE unfinished (id integer; ${opaque}`); // invalid prefix template",
           "target": "test-state-mutation"
@@ -105,7 +105,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 33,
-          "message": "tests/mutation.test.ts:33: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/mutation.test.ts:33: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `query(`DROP/x20TABLE app.escaped; ${opaque}`)` (bytes 1789..1834)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`DROP\\x20TABLE app.escaped; ${opaque}`); // escaped prefix stays unproved",
           "target": "test-state-mutation"
@@ -113,7 +113,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 34,
-          "message": "tests/mutation.test.ts:34: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; known SQL prefix \"SELECT 1;/nDROP TABLE app.multiline;\"",
+          "message": "tests/mutation.test.ts:34: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; known SQL prefix \"SELECT 1;/nDROP TABLE app.multiline;\"; unproven SQL at `query(`SELECT 1; DROP TABLE app.multiline; ${opaque}`)` (bytes 1869..1923)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`SELECT 1;",
           "target": "test-state-mutation"
@@ -121,7 +121,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 37,
-          "message": "tests/mutation.test.ts:37: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/mutation.test.ts:37: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `query(`SELECT ${opaque}`)` (bytes 1952..1977)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`SELECT ${opaque}`); // no-semicolon interpolation stays unproved",
           "target": "test-state-mutation"
@@ -129,7 +129,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 40,
-          "message": "tests/mutation.test.ts:40: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/mutation.test.ts:40: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `query(mutableSql)` (bytes 2090..2107)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(mutableSql); // mutable assignment stays unproved",
           "target": "test-state-mutation"
@@ -137,7 +137,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 43,
-          "message": "tests/mutation.test.ts:43: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/mutation.test.ts:43: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `query(destructuredSql)` (bytes 2249..2271)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(destructuredSql); // destructuring assignment stays unproved",
           "target": "test-state-mutation"
@@ -145,7 +145,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 44,
-          "message": "tests/mutation.test.ts:44: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/mutation.test.ts:44: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `query('DROP/x20TABLE app.escaped_string;')` (bytes 2316..2358)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query('DROP\\x20TABLE app.escaped_string;'); // escaped string stays unproved",
           "target": "test-state-mutation"
@@ -153,7 +153,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 7,
-          "message": "tests/mutation.test.ts:7: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/mutation.test.ts:7: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `p.query('DROP TABLE app.imported_member')` (bytes 205..246)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query('DROP TABLE app.imported_member'); // imported member receiver advisory",
           "target": "test-state-mutation"
@@ -161,7 +161,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 9,
-          "message": "tests/mutation.test.ts:9: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/mutation.test.ts:9: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `ns.query('DROP TABLE app.namespace_member')` (bytes 374..417)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "ns.query('DROP TABLE app.namespace_member'); // namespace member receiver advisory",
           "target": "test-state-mutation"
@@ -247,7 +247,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 10,
-          "message": "tests/mutation.test.ts:10: receiver `db` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked",
+          "message": "tests/mutation.test.ts:10: receiver `db` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked; unproven SQL at `db.query({ text: 'DROP TABLE app.awaited_member' })` (bytes 463..514)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "await db.query({ text: 'DROP TABLE app.awaited_member' }); // awaited object member advisory",
           "target": "undeclared-executor-type"
@@ -255,7 +255,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 16,
-          "message": "tests/mutation.test.ts:16: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore",
+          "message": "tests/mutation.test.ts:16: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; unproven SQL at `query(opaqueSql())` (bytes 721..739)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(opaqueSql()); // residual helper",
           "target": "test-state-mutation"
@@ -263,7 +263,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 19,
-          "message": "tests/mutation.test.ts:19: executed test SQL could not be parsed, so database state mutation cannot be ruled out. Split the query into individual statements and simplify unsupported syntax. To ignore unproven SQL, set unanalyzable: ignore",
+          "message": "tests/mutation.test.ts:19: executed test SQL could not be parsed, so database state mutation cannot be ruled out. Split the query into individual statements and simplify unsupported syntax. To ignore unproven SQL, set unanalyzable: ignore; unproven SQL at `query('CREATE TABLE broken (')` (bytes 837..867)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query('CREATE TABLE broken ('); // residual invalid SQL",
           "target": "test-state-mutation"
@@ -271,7 +271,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 22,
-          "message": "tests/mutation.test.ts:22: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"CREATE TABLE app.prefix (id integer); ${…}\"",
+          "message": "tests/mutation.test.ts:22: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"CREATE TABLE app.prefix (id integer); ${…}\"; unproven SQL at `query(`CREATE TABLE app.prefix (id integer); ${opaque}`)` (bytes 1006..1062)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`CREATE TABLE app.prefix (id integer); ${opaque}`); // prefix CREATE",
           "target": "test-state-mutation"
@@ -279,7 +279,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 23,
-          "message": "tests/mutation.test.ts:23: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SET session_replication_role = replica; ${…}\"",
+          "message": "tests/mutation.test.ts:23: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SET session_replication_role = replica; ${…}\"; unproven SQL at `query(`SET session_replication_role = replica; ${opaque}`)` (bytes 1081..1139)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`SET session_replication_role = replica; ${opaque}`); // prefix SET",
           "target": "test-state-mutation"
@@ -287,7 +287,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 24,
-          "message": "tests/mutation.test.ts:24: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT pg_sleep(1); ${…}\"",
+          "message": "tests/mutation.test.ts:24: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT pg_sleep(1); ${…}\"; unproven SQL at `query(`SELECT pg_sleep(1); ${opaque}`)` (bytes 1155..1193)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`SELECT pg_sleep(1); ${opaque}`); // prefix sleep",
           "target": "test-state-mutation"
@@ -295,7 +295,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 25,
-          "message": "tests/mutation.test.ts:25: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT 1; ${…}\"",
+          "message": "tests/mutation.test.ts:25: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT 1; ${…}\"; unproven SQL at `query(`SELECT 1; ${opaque}`)` (bytes 1211..1239)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`SELECT 1; ${opaque}`); // safe prefix, residual tail",
           "target": "test-state-mutation"
@@ -303,7 +303,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 27,
-          "message": "tests/mutation.test.ts:27: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"DROP TABLE app.const_prefix; ${…}\"",
+          "message": "tests/mutation.test.ts:27: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"DROP TABLE app.const_prefix; ${…}\"; unproven SQL at `query(constPrefix)` (bytes 1354..1372)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(constPrefix); // const prefix call",
           "target": "test-state-mutation"
@@ -311,7 +311,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 28,
-          "message": "tests/mutation.test.ts:28: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT 'DROP TABLE hidden;'; ${…}\"",
+          "message": "tests/mutation.test.ts:28: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT 'DROP TABLE hidden;'; ${…}\"; unproven SQL at `query(`SELECT 'DROP TABLE hidden;'; ${opaque}`)` (bytes 1395..1442)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`SELECT 'DROP TABLE hidden;'; ${opaque}`); // quoted semicolon stays safe",
           "target": "test-state-mutation"
@@ -319,7 +319,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 29,
-          "message": "tests/mutation.test.ts:29: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT 1 /* DROP TABLE hidden; */; ${…}\"",
+          "message": "tests/mutation.test.ts:29: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT 1 /* DROP TABLE hidden; */; ${…}\"; unproven SQL at `query(`SELECT 1 /* DROP TABLE hidden; */; ${opaque}`)` (bytes 1475..1528)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`SELECT 1 /* DROP TABLE hidden; */; ${opaque}`); // commented semicolon stays safe",
           "target": "test-state-mutation"
@@ -327,7 +327,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 30,
-          "message": "tests/mutation.test.ts:30: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"CREATE TABLE unfinished (id integer; ${…}\"",
+          "message": "tests/mutation.test.ts:30: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"CREATE TABLE unfinished (id integer; ${…}\"; unproven SQL at `query(`CREATE TABLE unfinished (id integer; ${opaque}`)` (bytes 1564..1619)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`CREATE TABLE unfinished (id integer; ${opaque}`); // invalid prefix template",
           "target": "test-state-mutation"
@@ -335,7 +335,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 33,
-          "message": "tests/mutation.test.ts:33: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"DROP TABLE app.escaped; ${…}\"",
+          "message": "tests/mutation.test.ts:33: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"DROP TABLE app.escaped; ${…}\"; unproven SQL at `query(`DROP/x20TABLE app.escaped; ${opaque}`)` (bytes 1789..1834)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`DROP\\x20TABLE app.escaped; ${opaque}`); // escaped prefix stays unproved",
           "target": "test-state-mutation"
@@ -343,7 +343,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 34,
-          "message": "tests/mutation.test.ts:34: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT 1;/nDROP TABLE app.multiline;/n${…}\"",
+          "message": "tests/mutation.test.ts:34: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT 1;/nDROP TABLE app.multiline;/n${…}\"; unproven SQL at `query(`SELECT 1; DROP TABLE app.multiline; ${opaque}`)` (bytes 1869..1923)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`SELECT 1;",
           "target": "test-state-mutation"
@@ -351,7 +351,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 37,
-          "message": "tests/mutation.test.ts:37: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT ${…}\"",
+          "message": "tests/mutation.test.ts:37: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT ${…}\"; unproven SQL at `query(`SELECT ${opaque}`)` (bytes 1952..1977)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(`SELECT ${opaque}`); // no-semicolon interpolation stays unproved",
           "target": "test-state-mutation"
@@ -359,7 +359,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 40,
-          "message": "tests/mutation.test.ts:40: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore",
+          "message": "tests/mutation.test.ts:40: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; unproven SQL at `query(mutableSql)` (bytes 2090..2107)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(mutableSql); // mutable assignment stays unproved",
           "target": "test-state-mutation"
@@ -367,7 +367,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 43,
-          "message": "tests/mutation.test.ts:43: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore",
+          "message": "tests/mutation.test.ts:43: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; unproven SQL at `query(destructuredSql)` (bytes 2249..2271)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "query(destructuredSql); // destructuring assignment stays unproved",
           "target": "test-state-mutation"
@@ -375,7 +375,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mutation.test.ts",
           "line": 7,
-          "message": "tests/mutation.test.ts:7: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked",
+          "message": "tests/mutation.test.ts:7: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked; unproven SQL at `p.query('DROP TABLE app.imported_member')` (bytes 205..246)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query('DROP TABLE app.imported_member'); // imported member receiver advisory",
           "target": "undeclared-executor-type"
@@ -510,7 +510,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 10,
-          "message": "tests/member.test.ts:10: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/member.test.ts:10: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `p.query({ 0: 'DROP TABLE app.numeric_key' })` (bytes 426..470)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query({ 0: 'DROP TABLE app.numeric_key' }); // ADVISE: unknown object shape",
           "target": "test-state-mutation"
@@ -518,7 +518,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 13,
-          "message": "tests/member.test.ts:13: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/member.test.ts:13: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `p.query(t)` (bytes 543..553)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query(t); // ADVISE: local const SQL",
           "target": "test-state-mutation"
@@ -526,7 +526,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 14,
-          "message": "tests/member.test.ts:14: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/member.test.ts:14: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `p.query({ text: t })` (bytes 582..602)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query({ text: t }); // ADVISE: local const text field",
           "target": "test-state-mutation"
@@ -534,7 +534,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 15,
-          "message": "tests/member.test.ts:15: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/member.test.ts:15: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `p.query('DROP TABLE app.concat_' + 'sql')` (bytes 638..679)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query('DROP TABLE app.concat_' + 'sql'); // ADVISE: concatenation",
           "target": "test-state-mutation"
@@ -542,7 +542,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 16,
-          "message": "tests/member.test.ts:16: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/member.test.ts:16: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `p.query(String.raw`DROP TABLE app.raw_sql`)` (bytes 706..749)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query(String.raw`DROP TABLE app.raw_sql`); // ADVISE: String.raw",
           "target": "test-state-mutation"
@@ -550,7 +550,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 17,
-          "message": "tests/member.test.ts:17: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/member.test.ts:17: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `p.query(['DROP TABLE app.joined_sql'].join(''))` (bytes 773..820)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query(['DROP TABLE app.joined_sql'].join('')); // ADVISE: joined SQL",
           "target": "test-state-mutation"
@@ -558,7 +558,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 18,
-          "message": "tests/member.test.ts:18: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/member.test.ts:18: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `p.query(...['DROP TABLE app.spread_sql'])` (bytes 844..885)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query(...['DROP TABLE app.spread_sql']); // ADVISE: spread argument",
           "target": "test-state-mutation"
@@ -566,7 +566,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 19,
-          "message": "tests/member.test.ts:19: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/member.test.ts:19: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `p.query({ ['text']: 'DROP TABLE app.computed_key' })` (bytes 914..966)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query({ ['text']: 'DROP TABLE app.computed_key' }); // ADVISE: computed text key",
           "target": "test-state-mutation"
@@ -574,7 +574,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 23,
-          "message": "tests/member.test.ts:23: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/member.test.ts:23: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `p2.query(t)` (bytes 1027..1038)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p2.query(t); // ADVISE: local receiver alias",
           "target": "test-state-mutation"
@@ -582,7 +582,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 24,
-          "message": "tests/member.test.ts:24: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/member.test.ts:24: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `p3.query({ text: t })` (bytes 1072..1093)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p3.query({ text: t }); // ADVISE: two-hop receiver alias",
           "target": "test-state-mutation"
@@ -590,7 +590,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 27,
-          "message": "tests/member.test.ts:27: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/member.test.ts:27: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `letAlias.query(t)` (bytes 1211..1228)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "letAlias.query(t); // ADVISE: let receiver alias",
           "target": "test-state-mutation"
@@ -598,7 +598,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 29,
-          "message": "tests/member.test.ts:29: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/member.test.ts:29: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `varAlias.query(t)` (bytes 1278..1295)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "varAlias.query(t); // ADVISE: var receiver alias",
           "target": "test-state-mutation"
@@ -606,7 +606,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 31,
-          "message": "tests/member.test.ts:31: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/member.test.ts:31: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `db2.query(t)` (bytes 1343..1355)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "db2.query(t); // ADVISE: default receiver alias",
           "target": "test-state-mutation"
@@ -614,7 +614,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 33,
-          "message": "tests/member.test.ts:33: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/member.test.ts:33: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `ns2.query(t)` (bytes 1407..1419)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "ns2.query(t); // ADVISE: namespace receiver alias",
           "target": "test-state-mutation"
@@ -622,7 +622,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 8,
-          "message": "tests/member.test.ts:8: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/member.test.ts:8: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `p.query({ ...{ text: 'DROP TABLE app.spread' } })` (bytes 273..322)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query({ ...{ text: 'DROP TABLE app.spread' } }); // ADVISE: spread object",
           "target": "test-state-mutation"
@@ -630,7 +630,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 9,
-          "message": "tests/member.test.ts:9: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
+          "message": "tests/member.test.ts:9: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL; unproven SQL at `p.query({ 'text': 'DROP TABLE app.quoted_key' })` (bytes 349..397)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query({ 'text': 'DROP TABLE app.quoted_key' }); // ADVISE: quoted text key",
           "target": "test-state-mutation"
@@ -659,7 +659,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 10,
-          "message": "tests/member.test.ts:10: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked",
+          "message": "tests/member.test.ts:10: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked; unproven SQL at `p.query({ 0: 'DROP TABLE app.numeric_key' })` (bytes 426..470)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query({ 0: 'DROP TABLE app.numeric_key' }); // ADVISE: unknown object shape",
           "target": "undeclared-executor-type"
@@ -667,7 +667,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 13,
-          "message": "tests/member.test.ts:13: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked",
+          "message": "tests/member.test.ts:13: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked; unproven SQL at `p.query(t)` (bytes 543..553)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query(t); // ADVISE: local const SQL",
           "target": "undeclared-executor-type"
@@ -675,7 +675,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 14,
-          "message": "tests/member.test.ts:14: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked",
+          "message": "tests/member.test.ts:14: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked; unproven SQL at `p.query({ text: t })` (bytes 582..602)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query({ text: t }); // ADVISE: local const text field",
           "target": "undeclared-executor-type"
@@ -683,7 +683,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 15,
-          "message": "tests/member.test.ts:15: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked",
+          "message": "tests/member.test.ts:15: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked; unproven SQL at `p.query('DROP TABLE app.concat_' + 'sql')` (bytes 638..679)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query('DROP TABLE app.concat_' + 'sql'); // ADVISE: concatenation",
           "target": "undeclared-executor-type"
@@ -691,7 +691,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 16,
-          "message": "tests/member.test.ts:16: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked",
+          "message": "tests/member.test.ts:16: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked; unproven SQL at `p.query(String.raw`DROP TABLE app.raw_sql`)` (bytes 706..749)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query(String.raw`DROP TABLE app.raw_sql`); // ADVISE: String.raw",
           "target": "undeclared-executor-type"
@@ -699,7 +699,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 17,
-          "message": "tests/member.test.ts:17: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked",
+          "message": "tests/member.test.ts:17: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked; unproven SQL at `p.query(['DROP TABLE app.joined_sql'].join(''))` (bytes 773..820)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query(['DROP TABLE app.joined_sql'].join('')); // ADVISE: joined SQL",
           "target": "undeclared-executor-type"
@@ -707,7 +707,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 18,
-          "message": "tests/member.test.ts:18: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked",
+          "message": "tests/member.test.ts:18: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked; unproven SQL at `p.query(...['DROP TABLE app.spread_sql'])` (bytes 844..885)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query(...['DROP TABLE app.spread_sql']); // ADVISE: spread argument",
           "target": "undeclared-executor-type"
@@ -715,7 +715,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 19,
-          "message": "tests/member.test.ts:19: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked",
+          "message": "tests/member.test.ts:19: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked; unproven SQL at `p.query({ ['text']: 'DROP TABLE app.computed_key' })` (bytes 914..966)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query({ ['text']: 'DROP TABLE app.computed_key' }); // ADVISE: computed text key",
           "target": "undeclared-executor-type"
@@ -723,7 +723,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 23,
-          "message": "tests/member.test.ts:23: receiver `p2` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked",
+          "message": "tests/member.test.ts:23: receiver `p2` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked; unproven SQL at `p2.query(t)` (bytes 1027..1038)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p2.query(t); // ADVISE: local receiver alias",
           "target": "undeclared-executor-type"
@@ -731,7 +731,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 24,
-          "message": "tests/member.test.ts:24: receiver `p3` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked",
+          "message": "tests/member.test.ts:24: receiver `p3` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked; unproven SQL at `p3.query({ text: t })` (bytes 1072..1093)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p3.query({ text: t }); // ADVISE: two-hop receiver alias",
           "target": "undeclared-executor-type"
@@ -739,7 +739,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 25,
-          "message": "tests/member.test.ts:25: receiver `p3` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked",
+          "message": "tests/member.test.ts:25: receiver `p3` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked; unproven SQL at `p3.query()` (bytes 1129..1139)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p3.query(); // OUTSIDE: low alias fallback requires an argument",
           "target": "undeclared-executor-type"
@@ -747,7 +747,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 27,
-          "message": "tests/member.test.ts:27: receiver `letAlias` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked",
+          "message": "tests/member.test.ts:27: receiver `letAlias` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked; unproven SQL at `letAlias.query(t)` (bytes 1211..1228)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "letAlias.query(t); // ADVISE: let receiver alias",
           "target": "undeclared-executor-type"
@@ -755,7 +755,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 29,
-          "message": "tests/member.test.ts:29: receiver `varAlias` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked",
+          "message": "tests/member.test.ts:29: receiver `varAlias` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked; unproven SQL at `varAlias.query(t)` (bytes 1278..1295)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "varAlias.query(t); // ADVISE: var receiver alias",
           "target": "undeclared-executor-type"
@@ -763,7 +763,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 7,
-          "message": "tests/member.test.ts:7: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked",
+          "message": "tests/member.test.ts:7: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked; unproven SQL at `p.query()` (bytes 209..218)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query(); // OUTSIDE: low member fallback requires an argument",
           "target": "undeclared-executor-type"
@@ -771,7 +771,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 8,
-          "message": "tests/member.test.ts:8: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked",
+          "message": "tests/member.test.ts:8: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked; unproven SQL at `p.query({ ...{ text: 'DROP TABLE app.spread' } })` (bytes 273..322)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query({ ...{ text: 'DROP TABLE app.spread' } }); // ADVISE: spread object",
           "target": "undeclared-executor-type"
@@ -779,7 +779,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/member.test.ts",
           "line": 9,
-          "message": "tests/member.test.ts:9: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked",
+          "message": "tests/member.test.ts:9: receiver `p` has no declared executor type available to this check; pass it to a helper with a parameter explicitly typed using its actual configured executor type, and add that type to executorTypeNames so the helper's SQL can be checked; unproven SQL at `p.query({ 'text': 'DROP TABLE app.quoted_key' })` (bytes 349..397)",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "p.query({ 'text': 'DROP TABLE app.quoted_key' }); // ADVISE: quoted text key",
           "target": "undeclared-executor-type"

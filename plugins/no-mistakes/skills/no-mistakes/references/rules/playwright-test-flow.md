@@ -118,8 +118,24 @@ inline callbacks that do not capture a tracked or custom test fixture (and do
 not navigate on their own parameter, pass it to an async helper, derive a new
 page from it, or listen for page `popup` / context `page` events, such as
 `page.route` handlers), simple `const` array and object destructuring
-(without nested or rest patterns), `for…of` loops over non-empty literal
-arrays, and `try`/`finally` without `catch`. Tests with `if`, `switch`,
+(without nested or rest patterns, while preserving bounded nested plain object
+and array values), `for…of` loops over non-empty literal arrays, and
+`try`/`finally` without `catch`. Pure expressions are also evaluated: `!` and
+`typeof`, strict equality (`===`, `!==`), binary operations whose operands are
+provably primitive, side-effect-free conditional (`? :`) and logical (`&&`,
+`||`, `??`) expressions, computed reads on unescaped plain maps
+(including non-exported, read-only top-level `const` flat maps of primitives) with provably
+primitive keys, and optional property reads (`?.prop`, `?.[key]`) on plain values. Missing
+non-prototype properties on unescaped plain records evaluate as absent (so `??` takes its fallback,
+which can change which findings appear when a target becomes known), and `?.[key]` reads that
+previously stopped as `incomplete` can now evaluate and report findings. Non-optional member reads
+on an absent value that are certain to run — including standalone reads such as `options.label` with
+`options` omitted, reads before `?.`, reads after a parenthesized chain such as `(a?.b).c`, and
+reads after an optional hop on a defined object — report `incomplete`. Reads that only may run
+(inside `if`/`switch` branches, loop bodies, `try`/`catch`, ternary arms, the right side of
+`&&`/`||`/`??`, or after a conditional early `return`/`throw`) keep the earlier unknown result.
+Unprovable keys, conversion hooks, escaped containers, optional calls outside
+`reply?.status()`, and fixture-bearing branches stay `incomplete`. Tests with `if`, `switch`,
 `try`/`catch`, and other loops are also lowered and evaluated: proved findings
 before an uncertain control-flow block (and non-navigating branches/loops or
 `try`/`finally` without `catch`) report, while navigations pending before an
@@ -340,7 +356,9 @@ specifier, unreadable module or missing export leaves the flow incomplete.
 The check also follows a function declaration inside a suite when it can
 evaluate the body without capturing suite-local state.
 
-- A parameter takes the value the call passes, or its literal default. An
+- A parameter takes the value the call passes, or its literal or `{}` default.
+  A non-literal default is accepted when the caller supplies a provably defined
+  argument; omitting it or passing an unknown value stays `incomplete`. An
   object literal of names, literals, and templates passes its properties. An
   identifier rest parameter (`...args`) forwards its remaining arguments as a
   sequence to nested calls. Read a known slot with a numeric literal such as
@@ -349,9 +367,13 @@ evaluate the body without capturing suite-local state.
 - `maxNavigationsPerTest` and `disallowedNavigationTargetPatterns` follow
   branches, loops, `switch`, and `try` inside a helper. A target that is still
   unknown behaves like `page.goto(unknown)`.
-- After a simple `if` whose branches fall through, the check follows the
-  helper's remaining statements through a final `return`. An action inside
-  just one branch cannot establish an unconditional interaction.
+- The assertion and action checks report `incomplete` when a helper navigates,
+  or confirms a destination, inside or after a branch, loop, `switch`, or
+  `try`, and a user action there does not count. The exception is a leading
+  `if` whose branches fall through with no early exit, in a helper that ends
+  with `return <value>` (not a bare `return`): the check follows the helper's
+  remaining linear statements through that `return` (an action inside just one
+  branch still does not establish an unconditional interaction).
 - For a query check, use
   `await expect(page).toHaveURL(url => url.searchParams.get('view') === 'grid')`.
   Keep the key literal and compare directly with a string, `null`, or a
@@ -371,7 +393,7 @@ These stay `incomplete`: a namespace or object member (`nav.open(page)`), a
 wrapped function (`retry(async (page) => {})`), a nested function that captures
 suite-local state or is reassigned, a generator, a destructured rest parameter or an
 unresolved spread argument, a reassigned parameter, a
-parameter default that is not a literal, a body with `let`, destructuring with
+parameter default that is not a literal or `{}` when omitted or unknown, a body with `let`, destructuring with
 rest or nesting, or a
 function declaration inside a followed helper, a `for` loop over anything holding a fixture, a
 method call on an options object that holds a page, a route to a page or locator that

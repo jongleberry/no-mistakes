@@ -96,3 +96,23 @@ pub(super) fn with_loader_reads(
     }
     reads.entries
 }
+
+pub(super) fn vitest_mock_plan(
+    plan: TsFactPlan,
+    program: &oxc_ast::ast::Program<'_>,
+    semantic: Option<&oxc_semantic::SemanticBuilderReturn<'_>>,
+    parsed: bool,
+) -> Option<no_mistakes_ts_facts::vitest_mock_plan::VitestMockPlanFacts> {
+    if !plan.vitest_mock_boundaries {
+        return None;
+    }
+    if !parsed {
+        return Some(
+            no_mistakes_ts_facts::vitest_mock_plan::VitestMockPlanFacts {
+                has_global_bypass: true,
+                ..Default::default()
+            },
+        );
+    }
+    no_mistakes_ts_facts::vitest_mock_plan::collect(program, semantic.map(|s| &s.semantic))
+}

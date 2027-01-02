@@ -1,7 +1,7 @@
 //! Resolve only the component details. Callsites and props still describe the
 //! public file and name the caller selected.
 use super::link::SymbolSource;
-use crate::codebase::import_lookup::ImportLookup;
+use crate::codebase::import_lookup::{ImportLookup, SOURCE_EXTENSIONS};
 use crate::codebase::ts_symbols::{
     find_runtime_export, runtime_export_origin, runtime_star_sources, ExportOrigin,
 };
@@ -60,7 +60,11 @@ pub(super) fn resolve(
                     }
                     declaration = Some((path, export_name));
                 }
-                _ => {}
+                Some(ExportOrigin::Namespace { source }) => {
+                    unresolved |= declaration_path(lookup, source, &path).is_none();
+                    selected.missing |= unresolved;
+                }
+                Some(ExportOrigin::Star { .. }) => {}
             }
         } else {
             selected.missing = true;
@@ -90,10 +94,9 @@ fn declaration_path(lookup: &ImportLookup<'_>, source: &str, from: &Path) -> Opt
     lookup.module(source, from).or_else(|| {
         crate::codebase::ts_resolver::relative_target_from_inventory(from, source, Path::is_file)
             .filter(|path| {
-                matches!(
-                    path.extension().and_then(|ext| ext.to_str()),
-                    Some("ts" | "tsx" | "js" | "jsx" | "mts" | "cts" | "mjs" | "cjs")
-                )
+                path.extension()
+                    .and_then(|ext| ext.to_str())
+                    .is_some_and(|ext| SOURCE_EXTENSIONS.contains(&ext))
             })
     })
 }

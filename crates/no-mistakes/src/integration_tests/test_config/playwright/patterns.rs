@@ -171,3 +171,22 @@ pub(super) fn record_selection(
         },
     });
 }
+
+impl super::ParsedPlaywrightConfig {
+    pub(super) fn set_declared_names(
+        &mut self,
+        uncertain: bool,
+        has_unresolved: bool,
+        unknown_dir: bool,
+    ) {
+        self.declared_project_names = self
+            .projects
+            .iter()
+            .filter_map(|p| p.runner_project_arg.clone())
+            .collect();
+        self.declared_names_complete = !uncertain
+            && !has_unresolved
+            && !unknown_dir
+            && self.projects.iter().all(|p| !p.name_unresolved);
+    }
+}

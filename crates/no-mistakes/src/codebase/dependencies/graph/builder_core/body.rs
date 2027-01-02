@@ -96,14 +96,19 @@
         let edge_sources = graph_edge_sources(&session, &edge_inputs);
         let needs_workspace = plan.imports || plan.resources || plan.workspace || plan.package
             || plan.assets || plan.symbols || plan.symbol_import_selectors
-            || plan.barrel_reexport_selectors || plan.calls || plan.extends;
+            || plan.barrel_reexport_selectors || plan.calls || plan.extends
+            || (plan.generated_sources && config_options.is_some_and(|o| !o.generated_sources.is_empty()));
         let owned_workspace = (needs_workspace && edge_inputs.workspace.is_none()).then(|| {
             load_indexed_from_files(root, graph_files.all()).unwrap_or_default()
         });
         let empty_workspace = crate::codebase::workspace_resolution::IndexedWorkspaceMap::default();
         let workspace = edge_inputs.workspace.or(owned_workspace.as_ref()).unwrap_or(&empty_workspace);
+        let owned_playwright_snapshot = (edge_inputs.visible_paths.is_none() && (plan.playwright_routes || plan.playwright_integration_routes || plan.playwright_selectors))
+            .then(|| crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, graph_files.all()));
+        let playwright_snapshot = edge_inputs.visible_paths.or(owned_playwright_snapshot.as_ref());
         let (extra_components, component_gaps) = builder_core_components::expand_missing_components(
             graph_files, facts, &resolver, workspace, &session, (fact_plan, &fact_context(), &edge_sources),
+            playwright_snapshot.filter(|_| plan.playwright_routes || plan.playwright_integration_routes).map(|s| (root, s)),
         );
         let component_lookup = facts.zip(extra_components.as_ref()).map(|(primary, extra)| {
             FallbackTsFactLookup::new(primary, extra, true, graph_files.all(), graph_files)
@@ -124,7 +129,7 @@
         for file in files {
             edge_state.forward.entry(NodeId::file_in(&edge_inputs.interner, file)).or_default();
         }
-        let parsed_imports = parsed_imports_for_plan(plan, files, facts)?;
+        let parsed_imports = parsed_imports_for_plan(plan, config_options, files, facts)?;
         crate::invocation::check_timeout()?;
         let mut fact_diagnostics = graph_fact_diagnostics(fact_plan, files, facts, root, graph_files, &resolver);
         for (path, gap) in component_gaps {
@@ -137,9 +142,6 @@
         );
         record_language_symbols(&edge_inputs, &session, &mut fact_diagnostics);
         record_rust_name_gaps(&edge_inputs, &session, &mut fact_diagnostics);
-        let owned_playwright_snapshot = (edge_inputs.visible_paths.is_none() && (plan.playwright_routes || plan.playwright_integration_routes || plan.playwright_selectors))
-            .then(|| crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, graph_files.all()));
-        let playwright_snapshot = edge_inputs.visible_paths.or(owned_playwright_snapshot.as_ref());
         let (owned_dotnet, owned_swift) = prepare_native_graph_facts(&session, &edge_inputs, &edge_sources);
         let edge_inputs = GraphEdgeBuildInputs {
             route_projection: edge_inputs.route_projection.clone(),

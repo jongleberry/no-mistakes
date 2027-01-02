@@ -26,11 +26,12 @@ impl Collector<'_, '_> {
                     },
                     JSXAttributeItem::SpreadAttribute(spread) => Some(Attribute::Spread {
                         offset: spread.span.start,
-                        value: spread
-                            .argument
-                            .span()
-                            .source_text(self.semantic.source_text())
-                            .to_owned(),
+                        value: no_mistakes_rule_kernel::text::source_excerpt(
+                            spread
+                                .argument
+                                .span()
+                                .source_text(self.semantic.source_text()),
+                        ),
                         shape: self.jsx_spread(&spread.argument),
                     }),
                 })

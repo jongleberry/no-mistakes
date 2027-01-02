@@ -65,7 +65,10 @@ fn standalone_mapping_paths(
         .filter(|path| {
             path.file_name()
                 .and_then(|name| name.to_str())
-                .is_some_and(|name| crate::codebase::config::NEXT_CONFIG_NAMES.contains(&name))
+                .is_some_and(|name| {
+                    crate::codebase::config::NEXT_CONFIG_NAMES.contains(&name)
+                        || no_mistakes_playwright::sveltekit::SVELTE_CONFIG_NAMES.contains(&name)
+                })
         })
         .cloned()
         .collect()
@@ -103,7 +106,8 @@ fn effective_ts_fact_plan(
     let trpc_configured = options.is_some_and(trpc_facts_configured);
     fact_plan.trpc_router &= trpc_configured;
     fact_plan.trpc_calls &= trpc_configured;
-    fact_plan.imports |= fact_plan.trpc_router;
+    fact_plan.imports |= fact_plan.trpc_router
+        || (plan.generated_sources && options.is_some_and(|o| !o.generated_sources.is_empty()));
     fact_plan.next_mappings |= options.is_some_and(|o| {
         o.next_metadata_active || (plan.routes && !o.next_metadata_apps.is_empty() && o.project_route_globset.is_some())
     });

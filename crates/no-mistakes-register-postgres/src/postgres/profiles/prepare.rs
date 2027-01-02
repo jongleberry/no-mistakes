@@ -99,6 +99,7 @@ pub fn prepare_rule_sql_facts(
         postgres_lock_inventory: rule_ids.contains(&"postgres-lock-inventory")
             || rule_ids.contains(&"postgres-lock-reason")
             || super::plan::guard_locks_requested(config),
+        postgres_lock_reason: rule_ids.contains(&"postgres-lock-reason"),
         postgres_json_writes: json_relation_id_key_requested(config, rule_ids),
         postgres_duplicate_keyed_lookups: rule_ids.contains(&"postgres-no-duplicate-keyed-lookups"),
         postgres_view_uses: rule_ids.contains(&"postgres-no-duplicate-keyed-lookups")

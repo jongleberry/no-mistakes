@@ -29,8 +29,21 @@ impl Syntax<'_, '_> {
         self.log_operand(expr, true)
     }
 
-    fn evaluated_operand(&self, expr: &Expression<'_>) -> Result<Value, LowerError> {
+    pub(super) fn evaluated_operand(&self, expr: &Expression<'_>) -> Result<Value, LowerError> {
         self.log_operand(expr, false)
+    }
+
+    fn logged_fallback(&self, expr: &Expression<'_>) -> Result<Value, LowerError> {
+        // The result is discarded. Keep operation checks and inspect calls
+        // whose callbacks can use their own parameters without capturing a page.
+        let mut facts = crate::test_flow::containers::collect(self, expr, Trial::Absent);
+        let mut calls = LoggedCalls {
+            syntax: self,
+            values: Vec::new(),
+        };
+        calls.visit_expression(expr);
+        facts.elements = Some(calls.values.into_iter().collect::<Result<_, _>>()?);
+        Ok(Value::Container(Box::new(facts)))
     }
 
     fn log_operand(&self, expr: &Expression<'_>, discarded: bool) -> Result<Value, LowerError> {
@@ -43,6 +56,17 @@ impl Syntax<'_, '_> {
             {
                 return Ok(Value::Other)
             }
+            Expression::NewExpression(new) => {
+                let callee = self.evaluated_operand(&new.callee)?;
+                let args = self.lower_arguments(&new.arguments, Self::evaluated_operand)?;
+                return Ok(Value::New(Box::new(callee), args));
+            }
+            Expression::BinaryExpression(_)
+            | Expression::LogicalExpression(_)
+            | Expression::ConditionalExpression(_)
+            | Expression::UnaryExpression(_)
+            | Expression::ComputedMemberExpression(_)
+            | Expression::ChainExpression(_) => return self.logged_fallback(expr),
             Expression::ArrayExpression(array) => {
                 // Array spreads iterate their input before the logger sees it.
                 facts = crate::test_flow::containers::collect(self, expr, Trial::Absent);
@@ -75,19 +99,7 @@ impl Syntax<'_, '_> {
                 }
             }
             _ => {
-                return self.value(expr).or_else(|_| {
-                    // The result is discarded. Keep operation checks and inspect calls
-                    // whose callbacks can use their own parameters without capturing a page.
-                    let mut facts =
-                        crate::test_flow::containers::collect(self, expr, Trial::Absent);
-                    let mut calls = LoggedCalls {
-                        syntax: self,
-                        values: Vec::new(),
-                    };
-                    calls.visit_expression(expr);
-                    facts.elements = Some(calls.values.into_iter().collect::<Result<_, _>>()?);
-                    Ok(Value::Container(Box::new(facts)))
-                });
+                return self.value(expr).or_else(|_| self.logged_fallback(expr));
             }
         }
         facts.elements = Some(elements);

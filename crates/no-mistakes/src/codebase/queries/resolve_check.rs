@@ -15,12 +15,15 @@ mod module_urls;
 mod report;
 mod roles;
 
-use batch::{batch_report, compute_many};
+use batch::{batch_report, compute_many, compute_many_with_config};
 pub use batch::{
     batch_report_from_prepared_facts, BatchResolveCheckReport, PreparedResolveCheckResolution,
 };
 use classification::{import_rows, Importer};
-pub use compact::{run_compact_json, run_compact_json_batch};
+pub use compact::{
+    run_compact_json, run_compact_json_batch, run_compact_json_batch_with_config,
+    run_compact_json_with_config,
+};
 use module_urls::{module_url_rows, unresolved_glob_alias_rows};
 use report::{ImportRow, Status};
 pub use report::{ResolveCheckReport, ResolveCheckWarning};
@@ -47,7 +50,14 @@ pub struct ResolveCheckArgs {
 }
 
 fn compute(args: &ResolveCheckArgs) -> Result<ResolveCheckReport> {
-    let mut reports = compute_many(args)?;
+    compute_with_config(args, None)
+}
+
+fn compute_with_config(
+    args: &ResolveCheckArgs,
+    config: Option<&std::path::Path>,
+) -> Result<ResolveCheckReport> {
+    let mut reports = compute_many_with_config(args, config)?;
     anyhow::ensure!(
         reports.len() == 1,
         "single-file report requested for multiple files"
@@ -71,16 +81,30 @@ pub fn run(args: ResolveCheckArgs) -> Result<ExitCode> {
 }
 
 pub fn run_json(args: ResolveCheckArgs) -> Result<String> {
+    run_json_with_config(args, None)
+}
+
+pub fn run_json_with_config(
+    args: ResolveCheckArgs,
+    config: Option<&std::path::Path>,
+) -> Result<String> {
     if args.files.len() == 1 {
-        to_json(&compute(&args)?)
+        to_json(&compute_with_config(&args, config)?)
     } else {
-        to_json(&batch_report(compute_many(&args)?))
+        to_json(&batch_report(compute_many_with_config(&args, config)?))
     }
 }
 
 /// N-API `files` always returns the batch schema, even for one file.
 pub fn run_json_batch(args: ResolveCheckArgs) -> Result<String> {
-    to_json(&batch_report(compute_many(&args)?))
+    run_json_batch_with_config(args, None)
+}
+
+pub fn run_json_batch_with_config(
+    args: ResolveCheckArgs,
+    config: Option<&std::path::Path>,
+) -> Result<String> {
+    to_json(&batch_report(compute_many_with_config(&args, config)?))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

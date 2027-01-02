@@ -131,7 +131,11 @@ rules:
   The default is advisory. Set `options.unanalyzable: error` to block on gaps.
   On `LIKE` and `INHERITS` tables, a `requiredColumns` type or `generatedFrom`
   mismatch is conclusive only when every candidate in `name` or `names` is
-  explicit after capture expansion. A `namePattern` may still match another
+  explicit after capture expansion. With `INHERITS`, a type-compatible column
+  without an expression, default, identity or serial declaration can still
+  inherit a generation expression, so `generatedFrom`
+  stays undecided. `LIKE` does not merge repeated columns.
+  A `namePattern` may still match another
   column. Declare columns explicitly to check the full list in source mode.
   `PARTITION OF` leaves the checks on the parent.
 - Correct the original definition or place

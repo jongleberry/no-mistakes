@@ -76,6 +76,7 @@ pub(super) fn check_variant<'c>(
     let sql_comments = CommentIndex::for_sql(variant_sql_text(call, variant_index))
         .with_marker(ctx.options.marker);
     let syntax = ctx.ts_comments.syntax;
+    let fragments = ctx.ts_comments.fragments;
     let ts_index = ctx.ts_comments.get();
     let call_status = ts_index.map_or(ReasonStatus::Absent, |comments| {
         let mut status = comments.status_for_ts_offset(call.line as usize, call.execution_range.0);
@@ -99,7 +100,7 @@ pub(super) fn check_variant<'c>(
         isolation: inherited,
     };
     let reading = ctx.out.unmarked.len();
-    locks::check_embedded_locks(&check, statement, positions, ctx.out);
+    locks::check_embedded_locks(&check, statement, positions, fragments, ctx.out);
     helper::check_embedded_helpers(ctx.options, &check, statement, positions, ctx.out);
     SiteIdentity::mark_neighbours(&mut ctx.out.unmarked[reading..]);
 }

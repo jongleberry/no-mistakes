@@ -6,6 +6,7 @@ use no_mistakes_core::codebase::check_facts::{
     CheckFactPlan, CheckFileFacts, SqlSourcePrerequisites,
 };
 use no_mistakes_core::codebase::postgres_analysis::FilePayload;
+use no_mistakes_postgres_engine::lock_reason::LockReasonSyntax;
 use query_annotation::QueryAnnotationFileFacts;
 use std::{
     path::Path,
@@ -13,7 +14,6 @@ use std::{
 };
 mod collect;
 pub(crate) use collect::{collect_program, failed_source, recover_program};
-use no_mistakes_postgres_engine::lock_reason::LockReasonSyntax;
 #[path = "file/program_annotation.rs"]
 mod annotation;
 #[path = "file/program_embedded.rs"]
@@ -22,6 +22,7 @@ pub(crate) mod embedded;
 mod heads;
 #[path = "file/importer_evidence.rs"]
 pub(super) mod importer_evidence;
+mod lock_syntax;
 mod sql_identifier;
 pub(crate) use sql_identifier::policy_selected;
 #[derive(Default)]
@@ -177,25 +178,6 @@ pub(crate) fn literal_import_specifiers(
     specifiers
 }
 
-fn lock_syntax(
-    embedded: &[(EmbeddedSqlOptions, EmbeddedSqlFileFacts)],
-    source: &str,
-    program: &oxc_ast::ast::Program<'_>,
-) -> Option<LockReasonSyntax> {
-    embedded
-        .iter()
-        .flat_map(|(_, file)| &file.postgres_rule_ids)
-        .any(|id| {
-            matches!(
-                id.as_str(),
-                "postgres-lock-reason"
-                    | "postgres-lock-ordering"
-                    | "postgres-conflict-ordering"
-                    | "postgres-lock-written-rows-only"
-            )
-        })
-        .then(|| LockReasonSyntax::collect(source, program))
-}
 #[cfg(test)]
 mod extracted_facts_tests;
 #[cfg(any(test, feature = "test-support"))]

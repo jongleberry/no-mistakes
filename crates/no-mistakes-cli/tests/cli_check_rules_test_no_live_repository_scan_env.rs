@@ -252,6 +252,10 @@ fn env_provenance_preserves_unknown_roots_and_actionable_hints() {
                 assert!(stub < suppression, "{name}: {message}");
                 continue;
             }
+            assert!(
+                !message.contains("enumerates a directory, but"),
+                "{name}: {message}"
+            );
             let local = message.find("inside the enumerating function").unwrap();
             let callers = message
                 .find("every statically resolved test caller")

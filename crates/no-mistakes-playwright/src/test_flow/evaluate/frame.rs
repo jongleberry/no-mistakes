@@ -1,12 +1,19 @@
 use super::{Effects, Frame, Modules, Object, Runtime};
-use crate::test_flow::evaluate::helpers::HelperValue;
 use crate::test_flow::{ContainerFacts, Statement, Value};
+mod access;
 mod args;
 mod control_flow;
 mod member;
+mod ops;
 mod refs;
 
 impl<'a> Frame<'a> {
+    pub(super) fn may_not_run(&self) -> Self {
+        let mut child = self.clone();
+        child.execution = super::expr_ops::Execution::MayNotRun;
+        child
+    }
+
     pub(super) fn run(
         &mut self,
         statements: &[Statement],
@@ -15,7 +22,7 @@ impl<'a> Frame<'a> {
     ) -> Result<Runtime<'a>, (u32, &'static str)> {
         match self.run_flow(statements, modules, effects)? {
             control_flow::RunFlow::Return(value) => Ok(value),
-            control_flow::RunFlow::Continue
+            control_flow::RunFlow::Continue(_)
             | control_flow::RunFlow::MayReturn(_)
             | control_flow::RunFlow::Throw => Ok(Runtime::Other),
         }
@@ -112,7 +119,7 @@ impl<'a> Frame<'a> {
             Value::Await(inner) => self.eval_await(inner, line, modules, effects)?,
             Value::New(callee, args) => self.construct(callee, args, line, modules, effects)?,
             Value::Template(operations, _) => return self.template_value(operations),
-            _ => Runtime::literal(value),
+            _ => return self.eval_extended(value, line, modules, effects),
         })
     }
 

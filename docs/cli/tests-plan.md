@@ -30,6 +30,11 @@ such as `fixtures/` and build output, even with `filesystem.followBuildOutput`
 enabled. Directory membership alone cannot establish which omitted files the
 import graph would reach.
 
+In a partial Git clone, `--base` and `--from-git-diff` still let Git fetch
+missing objects so the unified diff stays complete, and print one short note
+on stderr saying that Git may download missing objects. The note is omitted
+from JSON `warnings` and from full clones.
+
 Vitest commands run in a subshell when a config declares a working directory.
 The JSON target records that root-relative directory in `cwd`. Its config and
 test arguments are relative to that directory. Test identities stay relative
@@ -57,6 +62,18 @@ links from configured clients so their tests remain eligible. The
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+SvelteKit route modules (`+page.svelte`, `+page.ts`, `+page.server.ts`,
+`+layout.*`, `+server.*`, `+error.svelte`), route groups, `[param]`,
+`[[optional]]`, `[...rest]`, matchers (`[id=int]`), `[x+2e]` escapes,
+`+page@layout` resets, hooks, and imports from `.svelte` route components
+connect to Playwright specs through page visits (`page.goto`, link clicks,
+URL assertions, and configured `navigationHelpers`), including `+server.*`
+endpoints reached via a page visit. `request.get(...)` and other
+`APIRequestContext` calls are not linked. Custom `kit.files.routes`,
+`kit.files.hooks`, and `kit.paths.base` values are read from `svelte.config.*`;
+unreadable values emit `playwright-sveltekit-config-unreadable` and widen the
+plan rather than dropping pages.
+
 A Vitest consumer can run a different workspace entry from the one Node or
 TypeScript selects. Test plans and impacted checks keep the consumer when
 any project that runs it reaches the changed file through package exports
@@ -79,23 +96,47 @@ If the planner cannot resolve a package's typecheck settings, it reports
 fail the plan even for an unrelated change. This applies to inferred and
 explicitly listed package configs.
 
+Vitest plans exclude a test only when every module path from that test (and its
+guaranteed `setupFiles`) to a changed file is blocked by a proven top-level
+hoisted `vi.mock` replacement with an isolated factory, or comes solely from a
+compile-time-erased `vi.mock(import(...), factory)` reference. Tests remain
+selected when a path uses `vi.unmock`, `vi.doMock`, `vi.importActual`,
+`vi.resetModules`, `require()`, a partial mock factory, a shadowed or
+non-`vitest` `vi` binding, a renamed or computed mock call, a detached or
+computed `vi` reference, a conditional or nested mock call, a `globalSetup` or
+`ProcessSpawn` dependency, a resource read, a deleted file, a typecheck test,
+or an unmocked project sharing the same test file. Test-file mocks never block
+earlier `setupFiles` dependencies. When an alternate unmocked path exists,
+the plan keeps the test and reports that unmocked path.
+
 Vitest aliases connect tests to the files the runner actually loads. When
 part of an alias table is unreadable, the plan warns and widens selection
-for changes it cannot otherwise trace. Readable entries still select their
-own tests, so an unrelated project need not run.
+for source and Vite-importable asset changes it cannot otherwise trace.
+Other formats, such as Markdown or YAML, do not widen the plan through this
+fallback, even when imported with `?raw`, `?url` or a plugin.
+Readable entries still select their own tests, so an unrelated project need
+not run.
 
 A Vitest project that calls Storybook’s `storybookTest` plugin runs the
 stories listed by its Storybook main file within the configured `test.dir`.
 Literal exclusions still apply when another entry is computed, and the plan
 warns about the unread entry. A component edit can select both
 its jsdom test and a browser story, each in its own project. Changing main or
-preview selects the stories for that configuration. Static Vite `resolve.alias`
-entries configured by `.storybook/main`'s `viteFinal` (and array-form
-`resolve.alias` entries in Vitest configs) are followed per importing story, and
-setup traversal withdraws the config module's base `module-url` `resource` edge
-only for the exact replacement sites that were read and bound into a mapper.
-Unread alias forms, regexes with flags, and real file reads keep their
-`resource` edge and continue selecting all stories. When story patterns or
+preview selects the stories for that configuration. Static Vite `resolve.alias` entries configured by `.storybook/main`'s `viteFinal`
+(and array-form `resolve.alias` entries in Vitest configs) are followed per
+importing story, and setup traversal withdraws the config module's base
+`module-url` `resource` edge only when every affected project matches each URL
+call on that target to an inline replacement and emits a mapped import for every
+alias targeting the same resolved file (resolved with the mapper's extension and
+directory-index rules). Names inside `viteFinal` and helpers resolve in the
+lexical scope where each expression was written, and literal arguments passed to
+alias helper functions are bound to their parameters. Package aliases (which
+installed dependencies may import outside the project walk), relative
+replacements, aliases with no emitted mapped import, shared replacement
+constants, shadowed local bindings, entries whose `find` pattern cannot be read
+(including partial `.map()` lists and computed object keys), unread alias forms,
+regexes with flags, and real file reads keep their `resource` edge and continue
+selecting all stories. When story patterns or
 test tags are uncertain, the plan warns and retains known candidates.
 A repository with `testPlan.unresolvedConfig: error` can now fail on an
 unreadable Storybook pattern or tag filter. Only tags on the default meta,
@@ -146,6 +187,20 @@ Bun uses an explicit path for collisions across projects sharing a config.
 Playwright matches absolute paths, so even a filter anchored to `/auth.test.js`
 at the end of a path can match `admin/auth.test.js`. The
 `playwright-suffix-filter` warning names that extra match.
+
+When an explicit `tests.playwright.projects.<name>` policy produces a
+`--project <name>` target, the plan checks the target's own loaded Playwright
+runner config — or every loaded Playwright runner config when the target names
+none. If `<name>` is provably absent from the checked config(s) (including a
+fully read config with no `projects` key), the plan emits one advisory
+`playwright-project-missing` warning per missing project while keeping the
+command unchanged. Partial or dynamic project lists (spreads, function calls,
+environment conditions, or opaque names) and unread configs among the checked
+config(s) emit no warning. The warning names the project, the runner config
+file(s), and the fix (declare the project in the runner config, or remove or
+rename the mapping). It never triggers full-suite fallback, never marks
+dependency coverage incomplete, and never changes the exit code or fails
+`--unresolved-config error`.
 
 A Jest or Vitest configuration change can break tests without changing any
 import, for example when the runner stops providing globals. The plan selects
@@ -856,6 +911,10 @@ makes the template a build input. These files keep their usual selection and
 fallback behavior, including when a reference survives deletion. Configurations
 that run all targets and workspaces with an unreadable manifest also keep
 their existing behavior.
+
+When a test, test helper, library or binary cannot be parsed, nobody can tell
+whether it reads the benchmark. Benchmark files then stay in scope until that
+file parses again.
 
 A workspace can list only some of its packages in `tests.rust.packages`. A file
 that Cargo cannot judge in an unlisted package, changed or not, counts for the

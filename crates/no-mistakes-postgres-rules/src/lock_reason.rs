@@ -7,6 +7,8 @@ mod comments_index;
 pub use comments_index::ordering::{source_waivers, SourceWaiver};
 mod embedded;
 pub mod findings;
+mod fragments;
+pub use fragments::FragmentReasons;
 mod gaps;
 pub mod ratchet;
 mod scan;

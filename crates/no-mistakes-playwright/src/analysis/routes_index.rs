@@ -90,10 +90,60 @@ impl RouteIndex {
             .collect()
     }
 
-    pub fn best_filesystem_match(&self, url: &str) -> Option<Vec<u8>> {
-        self.filesystem_matches(url)
+    pub fn best_filesystem_matches(&self, url: &str) -> Vec<&RouteTarget> {
+        let segments = matcher::reference_segments(url);
+        let matches: Vec<_> = self
+            .candidates(&segments)
+            .into_iter()
+            .filter_map(|route| {
+                matcher::match_specificity(&segments, &route.segments).map(|spec| (route, spec))
+            })
+            .collect();
+        let Some(best) = matches.iter().map(|(_, spec)| spec).max() else {
+            return Vec::new();
+        };
+        matches
             .iter()
-            .map(|route| route_specificity(&route.segments))
+            .filter(|(_, spec)| spec == best)
+            .map(|(route, _)| *route)
+            .collect()
+    }
+
+    pub fn best_visit_matches(&self, url: &str, uncertain: &mut bool) -> Vec<&RouteTarget> {
+        let (target, _, unresolved) = self.resolve_visit(url);
+        *uncertain |= unresolved;
+        let Some(url) = target else {
+            return Vec::new();
+        };
+        if !self.sveltekit_base_unreadable {
+            return self.best_filesystem_matches(&url);
+        }
+        *uncertain = true;
+        let mut matched = self.best_filesystem_matches(&url);
+        let path = matcher::reference_path(&url);
+        let suffixes = path
+            .char_indices()
+            .filter(|&(i, c)| c == '/' && i > 0)
+            .map(|(i, _)| &path[i..])
+            .chain((path != "/").then_some("/"));
+        for suffix in suffixes {
+            for route in self.best_filesystem_matches(suffix) {
+                if !matched
+                    .iter()
+                    .any(|existing| std::ptr::eq(*existing, route))
+                {
+                    matched.push(route);
+                }
+            }
+        }
+        matched
+    }
+
+    pub fn best_filesystem_match(&self, url: &str) -> Option<matcher::MatchSpecificity> {
+        let segments = matcher::reference_segments(url);
+        self.candidates(&segments)
+            .into_iter()
+            .filter_map(|route| matcher::match_specificity(&segments, &route.segments))
             .max()
     }
 

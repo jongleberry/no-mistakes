@@ -9,7 +9,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/run.ts",
           "line": 12,
-          "message": "src/run.ts:12: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely",
+          "message": "src/run.ts:12: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; cannot determine SQL from `statement`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-catalog-counts",
           "sourceLine": "query(statement);",
           "target": "sql-counts"

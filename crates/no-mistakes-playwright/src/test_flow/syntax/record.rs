@@ -5,9 +5,10 @@ use oxc_ast::ast::{
     ObjectPropertyKind, PropertyKey, TemplateLiteral, UnaryOperator,
 };
 
+const MAX_NESTED_DEPTH: usize = 4;
+
 impl Syntax<'_, '_> {
-    /// The properties of an object literal, if each value is plain enough to
-    /// hand to a helper or destructure.
+    /// Object literal properties when each value is plain enough to follow.
     pub(super) fn record(
         &self,
         object: &ObjectExpression<'_>,
@@ -19,18 +20,20 @@ impl Syntax<'_, '_> {
                 let ObjectPropertyKind::ObjectProperty(property) = property else {
                     return None;
                 };
-                let value = property.value.get_inner_expression();
-                if !is_plain(value) {
+                if property.key.is_computed() || property.key.is_specific_static_name("__proto__") {
                     return None;
                 }
-                let key = property.key.static_name()?;
-                Some((key.as_str()?.into(), self.value(value).ok()?))
+                let value = property.value.get_inner_expression();
+                if !is_plain_nested(value, 0) {
+                    return None;
+                }
+                let key = property.key.static_name()?.as_str()?.into();
+                Some((key, self.value(value).ok()?))
             })
             .collect()
     }
 
-    /// The elements of an array literal, if each item is plain enough to
-    /// destructure or pass through.
+    /// Array literal elements when each item is plain enough to follow.
     pub(super) fn array_elements(&self, array: &ArrayExpression<'_>) -> Option<Vec<Value>> {
         array
             .elements
@@ -40,10 +43,9 @@ impl Syntax<'_, '_> {
                 ArrayExpressionElement::SpreadElement(_) => None,
                 _ => {
                     let value = element.as_expression()?.get_inner_expression();
-                    if !is_plain(value) {
-                        return None;
-                    }
-                    self.value(value).ok()
+                    is_plain_nested(value, 0)
+                        .then(|| self.value(value).ok())
+                        .flatten()
                 }
             })
             .collect()
@@ -167,9 +169,31 @@ pub(super) fn is_plain_literal_array(expression: &Expression<'_>) -> bool {
     })
 }
 
-fn is_plain(value: &Expression<'_>) -> bool {
-    matches!(
+fn is_plain_nested(value: &Expression<'_>, depth: usize) -> bool {
+    let value = value.get_inner_expression();
+    if matches!(
         value,
         Expression::Identifier(_) | Expression::TemplateLiteral(_)
     ) || value.is_literal()
+    {
+        return true;
+    }
+    if depth >= MAX_NESTED_DEPTH {
+        return false;
+    }
+    match value {
+        Expression::ObjectExpression(object) => object.properties.iter().all(|prop| {
+            matches!(prop, ObjectPropertyKind::ObjectProperty(p)
+                if !p.key.is_computed()
+                    && !p.key.is_specific_static_name("__proto__")
+                    && is_plain_nested(&p.value, depth + 1))
+        }),
+        Expression::ArrayExpression(array) => array.elements.iter().all(|el| {
+            let Some(e) = el.as_expression() else {
+                return matches!(el, ArrayExpressionElement::Elision(_));
+            };
+            is_plain_nested(e, depth + 1)
+        }),
+        _ => false,
+    }
 }

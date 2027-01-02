@@ -44,6 +44,18 @@ then include every test that depends on the page. Fix the page (restore it, make
 readable, or save it as UTF-8) to narrow the list again. `--format paths` prints
 the warning on `stderr`.
 
+For `playwright-project-missing` in `warnings`, a selected command targets an
+explicit `tests.playwright.projects.<name>` mapping that is provably absent
+from the target's own statically read Playwright runner config — or from every
+statically read Playwright runner config when the target names none (including
+a fully read config with no `projects` key). The command is kept unchanged.
+Declare the project in the runner config, or remove or rename the mapping.
+Partial or dynamic project lists (spreads, function calls, environment
+conditions, or opaque names) and unread configs among the checked config(s)
+emit no warning. The warning is advisory (printed on `stderr` for `--format
+paths`), never triggers full-suite fallback, never marks coverage incomplete,
+and never changes the exit code.
+
 Generic checks are explicit: the command does not infer lint or formatting
 commands from `package.json`, linter configuration, or CI workflows. A selected
 test command does not imply that lint has been covered. Configure each local
@@ -139,7 +151,9 @@ Changed files may also be passed as positional arguments.
   example `--all-targets` lint or build checks) still run. A test, library, binary, example or build script
   that reads or compiles the file keeps it in scope, even if the file was
   deleted. Benchmarks with `test = true` and workspaces with an unreadable
-  manifest keep their existing behavior.
+  manifest keep their existing behavior. A test, test helper, library or binary
+  that cannot be parsed might read the benchmark, so it also keeps benchmark
+  files in scope.
 - Identical command arguments in the same working directory produce one check
   with the union of their files. An omitted `cwd` and `cwd: "."` both mean the repository root.
   The first configured entry that covers another selected check supplies the
@@ -300,6 +314,9 @@ Node API: `impactedChecks(options)`. Pass `diffFile` for the CLI's `--diff` file
 input or `diff` for inline unified diff content. Resolve a relative `diffFile`
 from the Node process's current working directory. Choose at most one patch
 source among `diff`, `diffFile`, `diffStdin: true`, and `diffCommand`. A `head`
-revision requires `base`. Pass `timings: true` to receive ordered
+revision requires `base`. In a partial Git clone, `--base` prints
+`note: partial Git clone; Git may download missing objects from the remote` on
+stderr without adding it to JSON `warnings`. Full clones and queries without
+`--base` stay silent. Pass `timings: true` to receive ordered
 `{ phase, duration_ms }` entries in the returned report; Node timing collection
 does not write progress to stderr.

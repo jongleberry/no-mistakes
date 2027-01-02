@@ -1,0 +1,5 @@
+{
+  "name": "generated-sources-gitignored",
+  "private": true,
+  "workspaces": ["packages/*"]
+}

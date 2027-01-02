@@ -1,6 +1,7 @@
 use super::{builders_accepted, classify, site_hole, RecoveredSql, ScopeVisitor};
 use crate::embedded::helpers::split::compose;
-use oxc_ast::ast::CallExpression;
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::{CallExpression, Expression};
 
 /// The SQL a call to imported helper `name` contributes: a hole, preceded by
 /// the builder's own text when the helper receives one.
@@ -30,6 +31,14 @@ pub(in crate::embedded::walk) fn run_call(
         Some((super::args::fixed::binds(visitor, call)?, None))
     })?;
     builders_accepted(visitor, name, &args)?;
+    // The projection replaces the literal base when a helper copies it.
+    // Reuse the exact text and positions already recovered for this argument.
+    if let (Some(Expression::CallExpression(_)), [super::SiteArg::Fragment(fragment)]) =
+        (builder.map(unwrap_ts_wrappers), args.as_slice())
+    {
+        let base = *fragment.0.clone();
+        return compose([base, site_hole(visitor, call, name, args, true)]);
+    }
     let hole = site_hole(visitor, call, name, args, true);
     let Some(argument) = builder else {
         return Some(hole);

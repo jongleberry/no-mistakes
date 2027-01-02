@@ -1,12 +1,14 @@
+mod segments;
+pub use segments::{has_inline_param, MatchSpecificity};
+
 /// Returns true if `reference` matches `defined_pattern`.
 ///
 /// Reference preprocessing:
 /// - strip query and fragment,
 /// - strip trailing slash unless the reference is `/`.
 ///
-/// Pattern segments beginning with `:` match one segment. A final `*` segment
-/// matches one or more segments. A final `**` segment matches zero or more
-/// segments.
+/// Pattern segments beginning with `:` match one segment (`:name?` matches zero
+/// or one). `*` matches one or more segments; `**` matches zero or more.
 pub fn matches(reference: &str, defined_pattern: &str) -> bool {
     let ref_segs = reference_segments(reference);
     let def_segs = pattern_segments(defined_pattern);
@@ -37,31 +39,64 @@ pub fn pattern_segments(pattern: &str) -> Vec<&str> {
     segments(pattern)
 }
 
-pub fn matches_segments<S: AsRef<str>>(reference: &[&str], defined_pattern: &[S]) -> bool {
+pub fn match_specificity<S: AsRef<str>>(
+    reference: &[&str],
+    defined_pattern: &[S],
+) -> Option<MatchSpecificity> {
+    if segments::needs_general_match(defined_pattern) {
+        return segments::match_specificity_general(reference, defined_pattern);
+    }
+    let mut scores = Vec::with_capacity(reference.len() + 1);
+    let mut non_skipped_rank = 1000u16;
     for (index, def_seg) in defined_pattern.iter().enumerate() {
         let def_seg = def_seg.as_ref();
         let is_last = index + 1 == defined_pattern.len();
-        // Catch-all (`**`) and trailing wildcard (`*`) accept any non-empty reference
-        // segments, including unresolved interpolations like `${slug}` — each interpolation
-        // counts as one concrete segment occupying the wildcard tail.
         if def_seg == "**" && is_last {
-            return reference[index..].iter().all(|segment| !segment.is_empty());
+            if !reference[index..].iter().all(|segment| !segment.is_empty()) {
+                return None;
+            }
+            if reference.len() == index {
+                non_skipped_rank = non_skipped_rank.saturating_sub(2);
+            } else {
+                scores.resize(reference.len(), 0);
+            }
+            scores.push(5);
+            return Some(MatchSpecificity {
+                scores,
+                non_skipped_rank,
+            });
         }
-
         if def_seg == "*" && is_last {
-            return reference.len() > index
-                && reference[index..].iter().all(|segment| !segment.is_empty());
+            if reference.len() <= index
+                || !reference[index..].iter().all(|segment| !segment.is_empty())
+            {
+                return None;
+            }
+            scores.resize(reference.len(), 1);
+            scores.push(5);
+            return Some(MatchSpecificity {
+                scores,
+                non_skipped_rank,
+            });
         }
-
-        let Some(ref_seg) = reference.get(index) else {
-            return false;
-        };
+        let ref_seg = reference.get(index)?;
         if !segment_matches(ref_seg, def_seg) {
-            return false;
+            return None;
         }
+        scores.push(if def_seg.starts_with(':') { 2 } else { 4 });
     }
+    if reference.len() != defined_pattern.len() {
+        return None;
+    }
+    scores.push(5);
+    Some(MatchSpecificity {
+        scores,
+        non_skipped_rank,
+    })
+}
 
-    reference.len() == defined_pattern.len()
+pub fn matches_segments<S: AsRef<str>>(reference: &[&str], defined_pattern: &[S]) -> bool {
+    match_specificity(reference, defined_pattern).is_some()
 }
 
 /// Whether a reference with unknown parts can also open a route that
@@ -69,6 +104,9 @@ pub fn matches_segments<S: AsRef<str>>(reference: &[&str], defined_pattern: &[S]
 /// `/settings/${tab}`. An unknown segment stands for one segment. An unknown part
 /// next to other text (`/en${path}`) can hold a slash, so anything can follow it.
 pub fn can_match_segments<S: AsRef<str>>(reference: &[&str], defined_pattern: &[S]) -> bool {
+    if segments::needs_general_match(defined_pattern) {
+        return segments::can_match_general(reference, defined_pattern, 0, 0);
+    }
     for (index, ref_seg) in reference.iter().enumerate() {
         let def_seg = defined_pattern.get(index).map(AsRef::as_ref);
         if matches!(def_seg, Some("*" | "**")) {

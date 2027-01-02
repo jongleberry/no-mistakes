@@ -14,7 +14,7 @@ mod imported_resolve;
 mod known;
 mod mount;
 use mount::Selection;
-pub use mount::{exclude_config_writes, MountWrites};
+pub use mount::{exclude_config_writes, exclude_config_writes_for_keys, MountWrites};
 mod primitive;
 mod returns;
 mod roots;

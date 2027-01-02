@@ -16,6 +16,11 @@ while a required callback selects a void return. SQL on the awaited client
 then reaches every configured SQL rule. If the callback is optional, both
 returns can apply and the receiver stays unproven.
 
+Inheriting or intersecting TypeScript's built-in `Disposable` or
+`AsyncDisposable` leaves a proven method intact because those interfaces
+declare only symbol methods. An unreadable or locally shadowed parent that
+could declare the method still leaves the receiver unproven.
+
 Statement kinds come from SQL statements, not comment banners or identifiers
 containing words such as `table`. Findings point to their own statement.
 Column storage, compression, statistics and option changes count as `ALTER TABLE`

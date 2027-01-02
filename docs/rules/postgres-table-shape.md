@@ -60,6 +60,13 @@ the check reports the violation. A name pattern always leaves room for
 another copied or inherited match. A `PARTITION OF` child
 introduces no independent columns, so the parent declaration covers it.
 
+If a parent generates `fee_total` as `abs(delta)`, a child that repeats
+`fee_total integer` in an `INHERITS` declaration keeps that expression.
+Source mode leaves `generatedFrom` undecided for a matching type without a
+local expression, default, identity or serial declaration. A type mismatch
+still counts. With `LIKE`, a repeated
+column would be an error, so a plain declaration cannot inherit generation.
+
 With `reportWriteOnlyColumns` enabled, an unavailable migration view definition
 produces a finding at the catalog path naming the view, including views outside
 the rule's file scope. Write-only analysis needs those definitions to rule out

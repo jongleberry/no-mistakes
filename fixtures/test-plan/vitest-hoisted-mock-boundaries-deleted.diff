@@ -1,0 +1,11 @@
+diff --git a/src/client.ts b/src/client.ts
+deleted file mode 100644
+index 1111111..0000000
+--- a/src/client.ts
++++ /dev/null
+@@ -1,5 +0,0 @@
+-import { sendRequest } from './transport.ts'
+-
+-export async function fetchItem(id: string): Promise<string> {
+-  return sendRequest(id)
+-}

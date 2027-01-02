@@ -72,7 +72,7 @@ pub(crate) struct QueryGap {
     pub span: (u32, u32),
     pub reason: SqlResidualReason,
     pub application: QueryApplication,
-    pub context: String,
+    pub context: [String; 3],
 }
 
 impl CheckFactMap {
@@ -84,6 +84,25 @@ impl CheckFactMap {
         reason: SqlResidualReason,
         application: &QueryApplication,
         context: String,
+    ) {
+        self.record_query_context(
+            finding,
+            span,
+            reason,
+            application,
+            [context, String::new(), String::new()],
+        );
+    }
+
+    /// Group the blocker independently from the SQL prefix and test input.
+    /// Some rules report a subset while others share the call site.
+    pub(crate) fn record_query_context(
+        &self,
+        finding: &RuleFinding,
+        span: (u32, u32),
+        reason: SqlResidualReason,
+        application: &QueryApplication,
+        context: [String; 3],
     ) {
         if span.0 >= span.1 {
             return;

@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      importSpecifier: '@example/db'
+      sqlInclude: [alternatives.sql]
+      unanalyzableSql: fail
+      relations:
+        - table: books
+          require: ["withdrawn IS NULL", "replaced_by IS NULL"]

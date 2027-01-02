@@ -5,6 +5,7 @@ mod verdicts;
 
 use super::{CompiledOptions, RULE_ID};
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, written_disable_directive};
+use no_mistakes_postgres_engine::SqlResidualReason;
 use std::path::{Path, PathBuf};
 
 pub(super) fn scan(
@@ -112,15 +113,9 @@ pub(super) fn scan(
                         .is_some()
             })
         };
-        for (
-            site,
-            evaluator::Finding {
-                mut finding,
-                uncertain_subcheck,
-            },
-        ) in evaluator::statement_findings(&rel, file, opts, catalog, disabled)
-        {
-            if uncertain_subcheck.as_deref().is_some_and(|subcheck| {
+        for (site, result) in evaluator::statement_findings(&rel, file, opts, catalog, disabled) {
+            let mut finding = result.finding;
+            if result.uncertain_subcheck.as_ref().is_some_and(|subcheck| {
                 !apply_uncertainty(
                     context,
                     opts,
@@ -169,7 +164,7 @@ fn apply_uncertainty(
     file: &str,
     source: &str,
     advice: Option<&std::cell::OnceCell<crate::native_sql_advice::NativeSqlAdvice>>,
-    subcheck: &str,
+    (subcheck, reason): &(String, SqlResidualReason),
     finding: &mut no_mistakes_rule_kernel::finding::RuleFinding,
 ) -> bool {
     if let Some(advice) = advice {
@@ -181,19 +176,22 @@ fn apply_uncertainty(
                 &opts.embedded,
                 file,
                 finding.line,
-                (
-                    subcheck,
-                    no_mistakes_postgres_engine::SqlResidualReason::UnknownRelationOwner.code(),
-                ),
+                (subcheck, reason.code()),
             );
     }
     if !opts.fail_unanalyzable {
         return false;
     }
-    finding.message = format!(
-        "{file}:{}: could not prove which relation the predicate constrains for {subcheck} (unknown-relation-owner)",
-        finding.line,
-    );
+    let line = finding.line;
+    finding.message = if *reason == SqlResidualReason::MissingRelationCatalog {
+        format!(
+            "{file}:{line}: cannot verify the joined row for {subcheck} ({}): {}",
+            reason.code(),
+            reason.explanation()
+        )
+    } else {
+        format!("{file}:{line}: could not prove which relation the predicate constrains for {subcheck} (unknown-relation-owner)")
+    };
     finding.target = Some("unanalyzable".into());
     true
 }

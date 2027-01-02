@@ -51,7 +51,7 @@ impl SourceStore {
             let Some(base) = target_project_root(root, project, &mut inferred) else {
                 for file in &project.auto_import_declarations {
                     warnings.insert(
-                        &root.join(file),
+                        &no_mistakes_invocation::RepoPath::resolve_os_path(root, file),
                         format!(
                             "Cannot infer root for project `{name}` to locate autoImportDeclarations `{file}`. Set `projects.{name}.root`. Results may be incomplete."
                         ),

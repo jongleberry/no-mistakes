@@ -7,8 +7,8 @@ use crate::integration_tests::runner_config::{read_request_source, with_program}
 use crate::integration_tests::test_config::shared_project_arrays::Context as Ctx;
 use crate::integration_tests::types::ModuleNameMapping;
 use oxc_ast::ast::{
-    ArrowFunctionBody, ArrowFunctionExpression, BindingPattern, Declaration, Expression,
-    FormalParameters, FunctionBody, ObjectExpression, ObjectPropertyKind, Program, Statement,
+    ArrowFunctionBody, ArrowFunctionExpression, BindingPattern, Expression, FormalParameters,
+    FunctionBody, ObjectExpression, ObjectPropertyKind, Program, Statement,
 };
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -37,12 +37,12 @@ pub(super) fn extract(
         let Some(config) = shared::default_export_object(program, &ctx.bindings) else {
             return Ok(());
         };
-        let Some(hook) = find_vite_final(program, config, ctx) else {
+        let Some(hook) = find_vite_final(config, ctx) else {
             return Ok(());
         };
         match hook {
-            ViteFinal::Body(body, param) => {
-                visit_vite_final_body(body, param, ctx, &mut visited, &mut out);
+            ViteFinal::Body(body, params, fn_name) => {
+                visit_vite_final_body(body, params, fn_name, ctx, &mut visited, &mut out);
             }
             ViteFinal::Arrow(arrow) => visit_vite_final_arrow(arrow, ctx, &mut visited, &mut out),
         }
@@ -52,7 +52,11 @@ pub(super) fn extract(
 }
 
 enum ViteFinal<'a> {
-    Body(&'a FunctionBody<'a>, Option<&'a str>),
+    Body(
+        &'a FunctionBody<'a>,
+        &'a FormalParameters<'a>,
+        Option<&'a str>,
+    ),
     Arrow(&'a ArrowFunctionExpression<'a>),
 }
 
@@ -63,30 +67,7 @@ fn first_param<'a>(params: &'a FormalParameters<'a>) -> Option<&'a str> {
     }
 }
 
-fn declared_function<'a>(
-    program: &'a Program<'a>,
-    name: &str,
-) -> Option<(&'a FunctionBody<'a>, Option<&'a str>)> {
-    for stmt in &program.body {
-        let decl = match stmt {
-            Statement::FunctionDeclaration(func) => func,
-            Statement::ExportDeclaration(export) => {
-                let Declaration::FunctionDeclaration(func) = &export.declaration else {
-                    continue;
-                };
-                func
-            }
-            _ => continue,
-        };
-        if decl.id.as_ref().is_some_and(|id| id.name == name) {
-            return Some((decl.body.as_deref()?, first_param(&decl.params)));
-        }
-    }
-    None
-}
-
 fn find_vite_final<'a>(
-    program: &'a Program<'a>,
     object: &'a ObjectExpression<'a>,
     ctx: &Ctx<'a, '_>,
 ) -> Option<ViteFinal<'a>> {
@@ -99,7 +80,7 @@ fn find_vite_final<'a>(
                     == Some("viteFinal") =>
             {
                 let body = method.value.body.as_deref()?;
-                Some(ViteFinal::Body(body, first_param(&method.value.params)))
+                Some(ViteFinal::Body(body, &method.value.params, None))
             }
             ObjectPropertyKind::ObjectProperty(prop)
                 if no_mistakes_ts_facts::ast::property_key_name(&prop.key).as_deref()
@@ -109,10 +90,15 @@ fn find_vite_final<'a>(
                     Expression::ArrowFunctionExpression(arrow) => Some(ViteFinal::Arrow(arrow)),
                     Expression::FunctionExpression(func) => {
                         let body = func.body.as_deref()?;
-                        Some(ViteFinal::Body(body, first_param(&func.params)))
+                        let name = func.id.as_ref().map(|id| id.name.as_str());
+                        Some(ViteFinal::Body(body, &func.params, name))
                     }
-                    Expression::Identifier(id) => declared_function(program, id.name.as_str())
-                        .map(|(body, param)| ViteFinal::Body(body, param)),
+                    Expression::Identifier(id) => ctx
+                        .functions
+                        .body_and_params(id.name.as_str())
+                        .map(|(body, params)| {
+                            ViteFinal::Body(body, params, Some(id.name.as_str()))
+                        }),
                     _ => None,
                 }
             }
@@ -122,12 +108,13 @@ fn find_vite_final<'a>(
 
 fn visit_vite_final_body<'a>(
     body: &'a FunctionBody<'a>,
-    config_param: Option<&'a str>,
+    params: &'a FormalParameters<'a>,
+    fn_name: Option<&'a str>,
     ctx: &Ctx<'a, '_>,
     visited: &mut BTreeSet<(PathBuf, String)>,
     out: &mut Vec<ModuleNameMapping>,
 ) {
-    let scope = Scope::from_body(ctx, body, config_param);
+    let scope = Scope::from_body(ctx, body, params, fn_name, first_param(params));
     for stmt in &body.statements {
         match stmt {
             Statement::ReturnStatement(ret) => {
@@ -149,14 +136,14 @@ fn visit_vite_final_arrow<'a>(
     visited: &mut BTreeSet<(PathBuf, String)>,
     out: &mut Vec<ModuleNameMapping>,
 ) {
-    let param = first_param(&arrow.params);
     match &arrow.body {
         ArrowFunctionBody::FunctionBody(body) => {
-            visit_vite_final_body(body, param, ctx, visited, out);
+            visit_vite_final_body(body, &arrow.params, None, ctx, visited, out);
         }
         body => {
             if let Some(expr) = body.as_expression() {
-                visit_returned_config(expr, &Scope::top_with_param(ctx, param), 0, visited, out);
+                let scope = Scope::from_params(ctx, &arrow.params, first_param(&arrow.params));
+                visit_returned_config(expr, &scope, 0, visited, out);
             }
         }
     }

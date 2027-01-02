@@ -76,6 +76,10 @@ whole file pair. A separate value import, re-export, `require()` or dynamic
 `import()` of the same module can add `runtime` even when the queried symbol
 is a type.
 
+File entries in JSON and YAML also carry `uncertain: true` when every shortest
+path to that file crosses an uncertain TypeScript client route or HTTP match
+(omitted when false; non-TypeScript clients are not marked uncertain).
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/dependents.md)
 
 A query for one symbol answers a narrower question: who may use this export?

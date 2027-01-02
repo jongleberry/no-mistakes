@@ -20,6 +20,10 @@ reached the file without changing `via`.
 An import used only as a type keeps the compiler role. It also has a runtime
 role if the emit settings preserve the import.
 
+File entries in JSON and YAML also carry `uncertain: true` when every shortest
+path to that file crosses an uncertain TypeScript client route or HTTP match
+(omitted when false; non-TypeScript clients are not marked uncertain).
+
 When TypeScript selects a sibling `.d.ts` for a local `.js` import, the
 declaration gets its own compiler edge. The JavaScript edge has only the
 runtime role, or no role if TypeScript erases the import. JSON imports get

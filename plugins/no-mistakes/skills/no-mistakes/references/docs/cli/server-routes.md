@@ -61,7 +61,9 @@ select a spec.
 client calls and server registrations in tests.
 Fixture verification follows namespace calls such as `fixtures.test(...)` and
 re-exports until it finds the binding or exhausts the graph. An unreadable
-fixture import warns at the request. A URL built from an explicit context
+fixture import warns at the request for standard Playwright fixtures, whereas
+a custom fixture from a `test` module that cannot be resolved or parsed
+(such as `adminPage.request.get(url)`) adds no link and no warning. A URL built from an explicit context
 warns when the project has no origin to compare. A `baseURL` template warns
 when the project URL is unreadable because its path prefix is unknown.
 
@@ -182,6 +184,10 @@ whose dynamic interpolation or unknown caller HTTP method cannot prove a
 route's fixed affix, converter, or verb (wildcard/unknown route methods and
 non-TypeScript clients such as Python, Ruby, Elixir, Go, Rust, PHP, Java,
 Kotlin, C#, Dart, and Swift are not marked uncertain).
+`HEAD` requests fall back to `GET` routes unless an explicit `HEAD` route
+matches with the same route shape: with `GET /posts/:id` and
+`HEAD /posts/:id.csv`, `HEAD /posts/${value}` still keeps `GET /posts/:id`,
+while `HEAD /posts/:id` hides it.
 
 For Fastify, follow the `@fastify/autoload` registration to check a plugin's
 public path. With `dir: path.join(import.meta.dirname, 'routes')`, a GET on

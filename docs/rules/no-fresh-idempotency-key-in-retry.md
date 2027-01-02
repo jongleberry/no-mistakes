@@ -65,6 +65,15 @@ A lazy guard must test the binding or property it assigns. For example,
 callback. Moving `let key` inside the callback resets it on every attempt,
 so the rule reports the write when the key reaches a configured field.
 The same distinction applies to `??=` and `||=` on a new empty draft.
+A nested function can close over a new draft or scalar on each attempt.
+An early return such as `if (draft.idempotencyKey) return` reuses a key
+only when the draft survives the retry. Other guards that can skip a write,
+including a conditional throw, make the result uncertain.
+
+Defaults on nested object and array patterns apply when that part of the
+input is missing. A computed property or unknown input that might select
+a fresh default goes through `unanalyzable`. So do calls through opaque
+producer factories and wrappers around a configured retry helper.
 
 Passing a captured draft to a helper preserves its storage. Passing a new
 empty object resets the storage on every attempt. When a destructured draft
@@ -74,7 +83,8 @@ Header methods require evidence about the receiver. The rule follows
 `new Headers()`, global `Headers` annotations, `Request.headers`, and their
 local aliases for `.set` and `.append`. It recognizes `.setHeader` on a
 `ClientRequest` imported from `node:http` or `http`. Dynamic names on these
-receivers, guarded header mutations and opaque `Headers` initializers go
+receivers, guarded header mutations, spread setter arguments and opaque
+`Headers` initializers go
 through `unanalyzable`. A `Map` or an unknown receiver stays quiet.
 
 The following patterns stay quiet:
@@ -130,7 +140,8 @@ up to depth 4. It does not execute arbitrary runtime dispatch or infer retry
 semantics from unconfigured function names. Parse failures in selected files
 report an incomplete check unless suppressed for the file. Other files still
 contribute findings. A barrel can forward a configured external export with
-`export *`. Conflicting or unresolved star exports leave its identity uncertain.
+`export *`. The rule follows circular star re-exports from either entry point.
+Conflicting or unresolved star exports leave the identity uncertain.
 
 Configuration, options, fix steps, suppression syntax, and effort behavior live
 in the [skill reference](../../plugins/no-mistakes/skills/no-mistakes/references/rules/no-fresh-idempotency-key-in-retry.md).

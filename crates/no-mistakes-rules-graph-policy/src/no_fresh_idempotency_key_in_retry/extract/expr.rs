@@ -93,7 +93,6 @@ impl ExtractCtx<'_, '_> {
             .map_or(ExprFact::Unknown, |sym| ExprFact::Binding {
                 symbol: sym.index() as SymId,
                 prop: Some(prop.to_owned()),
-                captured: self.is_captured(sym),
                 offset: obj.span.start,
             })
     }
@@ -125,7 +124,6 @@ impl ExtractCtx<'_, '_> {
         ExprFact::Binding {
             symbol: sym_id,
             prop: None,
-            captured: self.is_captured(sym),
             offset: id.span.start,
         }
     }

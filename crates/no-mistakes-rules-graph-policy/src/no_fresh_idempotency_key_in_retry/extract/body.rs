@@ -13,20 +13,27 @@ use oxc_ast::{
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::Scoping;
-use oxc_syntax::{scope::ScopeFlags, scope::ScopeId};
+use oxc_syntax::scope::ScopeFlags;
 
 #[derive(Default)]
 pub(super) struct Frame {
     pub(super) id: FnId,
-    pub(super) scope: Option<ScopeId>,
+    pub(super) exits: usize,
     pub(super) conditional: usize,
     pub(super) guard: Option<Place>,
     pub(super) sink: Option<String>,
 }
 
+impl Frame {
+    pub(super) fn is_conditional(&self) -> bool {
+        self.conditional > 0
+    }
+}
+
 pub(super) struct ExtractCtx<'a, 'b> {
     pub(super) receivers: FxHashMap<SymId, super::headers::Receiver>,
     pub(super) functions: FxHashMap<u32, FnId>,
+    pub(super) binding_objects: FxHashSet<u32>,
     pub(super) header_objects: FxHashSet<u32>,
     pub(super) frame: Frame,
     pub(super) facts: &'a mut FileFacts,
@@ -37,7 +44,8 @@ pub(super) struct ExtractCtx<'a, 'b> {
 fn conditional(node: AstKind<'_>) -> bool {
     matches!(
         node,
-        AstKind::SwitchCase(_)
+        AstKind::ChainExpression(_)
+            | AstKind::SwitchCase(_)
             | AstKind::CatchClause(_)
             | AstKind::ForStatement(_)
             | AstKind::ForOfStatement(_)
@@ -50,6 +58,10 @@ fn conditional(node: AstKind<'_>) -> bool {
 impl<'a> Visit<'a> for ExtractCtx<'_, '_> {
     fn enter_node(&mut self, kind: AstKind<'a>) {
         self.frame.conditional += usize::from(conditional(kind));
+        self.frame.exits += usize::from(matches!(
+            kind,
+            AstKind::ReturnStatement(_) | AstKind::ThrowStatement(_)
+        ));
     }
     fn leave_node(&mut self, kind: AstKind<'a>) {
         self.frame.conditional -= usize::from(conditional(kind));
@@ -64,14 +76,14 @@ impl<'a> Visit<'a> for ExtractCtx<'_, '_> {
         if func.r#type == FunctionType::FunctionDeclaration {
             self.register_decl(parent, child, func);
         }
-        let outer = self.enter_function(child, func.scope_id(), &func.params);
+        let outer = self.enter_function(child, &func.params);
         walk::walk_function(self, func, flags);
         self.frame = outer;
     }
 
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
         let child = self.extract_arrow(self.frame.id, arrow, None);
-        let outer = self.enter_function(child, arrow.scope_id(), &arrow.params);
+        let outer = self.enter_function(child, &arrow.params);
         if let Some(expr) = arrow.body.as_expression() {
             self.record_return(Some(expr));
         }
@@ -120,15 +132,7 @@ impl<'a> Visit<'a> for ExtractCtx<'_, '_> {
 
     fn visit_if_statement(&mut self, branch: &IfStatement<'a>) {
         self.visit_expression(&branch.test);
-        let guard = self.guard(&branch.test);
-        let previous = std::mem::replace(&mut self.frame.guard, guard);
-        self.frame.conditional += 1;
-        self.visit_statement(&branch.consequent);
-        self.frame.guard = previous;
-        if let Some(alt) = &branch.alternate {
-            self.visit_statement(alt);
-        }
-        self.frame.conditional -= 1;
+        self.visit_branches(branch);
     }
 
     fn visit_logical_expression(&mut self, expr: &LogicalExpression<'a>) {
@@ -171,7 +175,10 @@ impl<'a> Visit<'a> for ExtractCtx<'_, '_> {
 
     fn visit_object_expression(&mut self, obj: &ObjectExpression<'a>) {
         let headers = self.header_objects.remove(&obj.span.start);
-        self.scan_object_keys(self.frame.id, obj, headers);
+        // A destructuring default is a source, selected at binding time.
+        if !self.binding_objects.remove(&obj.span.start) {
+            self.scan_object_keys(self.frame.id, obj, headers);
+        }
         walk::walk_object_expression(self, obj);
     }
 }

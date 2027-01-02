@@ -105,7 +105,7 @@ fn format_issue(root: &Path, report_file: &Path, kind: IssueKind) -> (bool, Stri
                 "Fresh value from a configured producer flows into a dynamic {sink_kind} key inside a retry callback. Use a static key name or generate the value before the retry."
             ),
         ),
-        IssueKind::UnanalyzableExport(name) => (true,format!("Cannot verify the retry export `{name}` through unresolved or conflicting star exports. Re-export the configured helper explicitly.")),
+        IssueKind::UnanalyzableExport(name) => (true,format!("Cannot verify the retry export `{name}` through a wrapper or ambiguous re-export. Re-export the configured helper explicitly.")),
         IssueKind::UnanalyzableSpread => (
             true,
             "Cannot verify whether an object spread receiving a fresh value inside a retry callback sets a configured idempotency key. Build the payload key outside the retry callback.".into(),

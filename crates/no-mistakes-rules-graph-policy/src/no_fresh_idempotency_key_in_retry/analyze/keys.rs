@@ -21,8 +21,10 @@ pub(super) fn check_key_writes(
     let mut active = FxHashSet::default();
     let report_file = ctx.retry_file.to_path_buf();
     for write in &func.key_writes {
-        let lazy = match (&write.kind, write.lazy) {
-            (KeyWriteKind::Field(name), Some(sym)) => env.lazy_field(sym, name),
+        let lazy = match (&write.kind, write.member, write.lazy) {
+            (KeyWriteKind::Field(name), Some((sym, end)), true) => {
+                env.lazy_kind(sym, Some(name), end - 1)
+            }
             _ => WriteKind::Unconditional,
         };
         if lazy == WriteKind::GuardedLazy {
@@ -30,7 +32,7 @@ pub(super) fn check_key_writes(
         }
         let mut value = || {
             let result = eval_expr(link, file, &write.value, env, depth, &mut active);
-            if write.uncertain || lazy == WriteKind::Conditional {
+            if ctx.conditional || write.uncertain || lazy == WriteKind::Conditional {
                 result.uncertain("conditional write may retain an existing key")
             } else {
                 result

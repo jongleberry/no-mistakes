@@ -26,7 +26,7 @@ impl ExtractCtx<'_, '_> {
                         .key
                         .static_name()
                         .and_then(|name| name.as_str().map(str::to_owned));
-                    let uncertain = unknown_override;
+                    let uncertain = unknown_override || self.frame.is_conditional();
                     let overwritten = match &key_name {
                         Some(name) => !replaced.insert(name.clone()),
                         None => {
@@ -49,7 +49,8 @@ impl ExtractCtx<'_, '_> {
                             value,
                             line,
                             sink: self.frame.sink.clone(),
-                            lazy: None,
+                            member: None,
+                            lazy: false,
                             uncertain,
                         });
                     }
@@ -67,8 +68,9 @@ impl ExtractCtx<'_, '_> {
                         value: ExprFact::Unknown,
                         line: spread.span.start as usize,
                         sink: self.frame.sink.clone(),
-                        lazy: None,
-                        uncertain: false,
+                        member: None,
+                        lazy: false,
+                        uncertain: self.frame.is_conditional(),
                     });
                 }
                 ObjectPropertyKind::MethodProperty(_) => {}
@@ -112,8 +114,9 @@ impl ExtractCtx<'_, '_> {
                         value,
                         line,
                         sink: Some("Headers".into()),
-                        lazy: None,
-                        uncertain: false,
+                        member: None,
+                        lazy: false,
+                        uncertain: self.frame.is_conditional(),
                     });
                 }
             }
@@ -121,13 +124,14 @@ impl ExtractCtx<'_, '_> {
         }
     }
 
-    fn opaque_headers(&mut self, fn_id: FnId, line: usize) {
+    pub(super) fn opaque_headers(&mut self, fn_id: FnId, line: usize) {
         self.facts.functions[fn_id].key_writes.push(KeyWrite {
             kind: KeyWriteKind::OpaqueHeaders,
             value: ExprFact::Unknown,
             line,
             sink: None,
-            lazy: None,
+            member: None,
+            lazy: false,
             uncertain: true,
         });
     }

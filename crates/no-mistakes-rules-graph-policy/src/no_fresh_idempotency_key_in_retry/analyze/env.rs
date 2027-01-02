@@ -1,18 +1,16 @@
-//! Retain source order so a later assignment cannot supply an earlier key.
-use super::eval::eval_expr;
+//! Track storage and value together at each write, relative to retry entry.
 use super::flow::Freshness;
-use crate::no_fresh_idempotency_key_in_retry::facts::{
-    ExprFact, FnFacts, FnId, LocalBinding, SymId, WriteKind,
-};
-use crate::no_fresh_idempotency_key_in_retry::link::Link;
-use no_mistakes_core::fx::{FxHashMap, FxHashSet};
-use std::path::{Path, PathBuf};
+use crate::no_fresh_idempotency_key_in_retry::facts::{CallFact, ExprFact, SymId, WriteKind};
+use no_mistakes_core::fx::FxHashMap;
 
-#[derive(Default, Clone)]
-pub(super) struct Env(
-    FxHashMap<SymId, Vec<(u32, Freshness)>>,
-    FxHashMap<SymId, Storage>,
-);
+#[derive(Default)]
+pub(super) struct Env(FxHashMap<SymId, Vec<State>>);
+
+struct State {
+    offset: u32,
+    value: Freshness,
+    storage: Storage,
+}
 
 #[derive(Clone)]
 pub(super) enum Storage {
@@ -26,11 +24,10 @@ pub(super) enum Storage {
 
 impl Env {
     pub(super) fn bound(&self, symbol: SymId) -> bool {
-        self.1.contains_key(&symbol)
+        self.0.contains_key(&symbol)
     }
     pub(super) fn bind(&mut self, symbol: SymId, result: Freshness, storage: Storage) {
-        self.set(symbol, 0, result);
-        self.1.insert(symbol, storage);
+        self.assign(symbol, 0, result, storage, false);
     }
 
     pub(super) fn storage(&self, expr: &ExprFact) -> Storage {
@@ -44,90 +41,104 @@ impl Env {
             ExprFact::Binding {
                 symbol,
                 prop: None,
-                captured,
-                ..
-            } => self.1.get(symbol).cloned().unwrap_or(if *captured {
-                Storage::Captured
-            } else {
-                Storage::Unknown
-            }),
+                offset,
+            } => self
+                .at(*symbol, *offset)
+                .map_or(Storage::Captured, |state| state.storage.clone()),
             _ => Storage::Unknown,
         }
     }
 
-    pub(super) fn lazy_field(&self, symbol: SymId, name: &str) -> WriteKind {
-        match self.1.get(&symbol) {
-            Some(Storage::Captured) => WriteKind::GuardedLazy,
-            Some(Storage::Object(keys)) if !keys.iter().any(|key| key == name) => {
+    // The environment starts empty at retry entry. Only bindings allocated
+    // during this attempt (including a caller's locals) can prove a reset.
+    pub(super) fn lazy_kind(&self, symbol: SymId, field: Option<&str>, offset: u32) -> WriteKind {
+        let Some(state) = self.at(symbol, offset) else {
+            return WriteKind::GuardedLazy;
+        };
+        match (&state.storage, field) {
+            (Storage::Captured, Some(_)) | (Storage::Defined | Storage::Object(_), None) => {
+                WriteKind::GuardedLazy
+            }
+            (Storage::Undefined | Storage::Null, None) => WriteKind::Unconditional,
+            (Storage::Object(keys), Some(name)) if !keys.iter().any(|key| key == name) => {
                 WriteKind::Unconditional
             }
             _ => WriteKind::Conditional,
         }
     }
 
-    pub(super) fn get(&self, symbol: SymId, offset: u32) -> Freshness {
-        self.0
-            .get(&symbol)
-            .and_then(|writes| writes.iter().rev().find(|(at, _)| *at <= offset))
-            .map_or(Freshness::Stable, |(_, value)| value.clone())
-    }
-
-    pub(super) fn set(&mut self, symbol: SymId, offset: u32, value: Freshness) {
-        self.0.entry(symbol).or_default().push((offset, value));
-    }
-}
-
-pub(super) fn populate_env(
-    link: &Link<'_>,
-    file: &Path,
-    func: &FnFacts,
-    depth: usize,
-    active: &mut FxHashSet<(PathBuf, FnId)>,
-    env: &mut Env,
-) {
-    for (&symbol, binding) in &func.locals {
-        if matches!(binding, LocalBinding::Uninitialized) {
-            env.1.insert(symbol, Storage::Undefined);
-        }
-    }
-    let locals = func.locals.iter().filter_map(|(&symbol, binding)| {
-        let LocalBinding::Expr { expr, offset, .. } = binding else {
-            return None;
+    pub(super) fn note_field(&mut self, symbol: SymId, offset: u32, name: &str) {
+        let Some(state) = self.at(symbol, offset) else {
+            return;
         };
-        Some((*offset, symbol, expr, WriteKind::Unconditional))
-    });
-    let writes = func
-        .outer_writes
-        .iter()
-        .map(|write| (write.offset, write.symbol, &write.value, write.kind));
-    let mut updates: Vec<_> = locals.chain(writes).collect();
-    updates.sort_by_key(|(offset, ..)| *offset);
-    for (offset, symbol, expr, kind) in updates {
-        let kind = if let WriteKind::Lazy(sym) = kind {
-            match env.1.get(&sym) {
-                Some(Storage::Undefined | Storage::Null) => WriteKind::Unconditional,
-                Some(Storage::Defined | Storage::Object(_)) => continue,
-                _ => WriteKind::Conditional,
+        let Storage::Object(mut keys) = state.storage.clone() else {
+            return;
+        };
+        keys.push(name.to_owned());
+        self.assign(
+            symbol,
+            offset,
+            state.value.clone(),
+            Storage::Object(keys),
+            false,
+        );
+    }
+
+    // Offsets inside a closure describe its definition, not when it runs.
+    pub(super) fn for_call(&self) -> Self {
+        let mut child = Self::default();
+        for (&sym, writes) in &self.0 {
+            if let Some(state) = writes.last() {
+                child.bind(sym, state.value.clone(), state.storage.clone());
             }
-        } else {
-            kind
-        };
-        if kind == WriteKind::GuardedLazy {
-            continue;
         }
-        let mut value = eval_expr(link, file, expr, env, depth, active);
-        if kind == WriteKind::Conditional {
+        child
+    }
+
+    pub(super) fn apply_call(&mut self, child: Self, call: &CallFact, conditional: bool) {
+        for (symbol, mut writes) in child.0 {
+            let Some(state) = writes.pop() else {
+                continue;
+            };
+            if state.offset == 0 || !self.bound(symbol) {
+                continue;
+            }
+            self.assign(symbol, call.offset, state.value, state.storage, conditional);
+        }
+    }
+
+    pub(super) fn assign(
+        &mut self,
+        symbol: SymId,
+        offset: u32,
+        mut value: Freshness,
+        mut storage: Storage,
+        conditional: bool,
+    ) {
+        if conditional {
             if matches!(value, Freshness::Stable) {
-                value = env.get(symbol, offset);
+                value = self.get(symbol, offset);
             }
             value = value.uncertain("conditional assignment may retain an existing key");
+            storage = Storage::Unknown;
         }
-        let storage = if kind == WriteKind::Conditional {
-            Storage::Unknown
-        } else {
-            env.storage(expr)
-        };
-        env.1.insert(symbol, storage);
-        env.set(symbol, offset, value);
+        self.0.entry(symbol).or_default().push(State {
+            offset,
+            value,
+            storage,
+        });
+    }
+
+    fn at(&self, symbol: SymId, offset: u32) -> Option<&State> {
+        self.0
+            .get(&symbol)?
+            .iter()
+            .rev()
+            .find(|state| state.offset <= offset)
+    }
+
+    pub(super) fn get(&self, symbol: SymId, offset: u32) -> Freshness {
+        self.at(symbol, offset)
+            .map_or(Freshness::Stable, |state| state.value.clone())
     }
 }

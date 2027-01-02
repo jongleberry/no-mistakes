@@ -1,6 +1,8 @@
 //! Call expression and header sink recording.
 
-use super::super::facts::{ArgFact, CallFact, EscapeFact, FnId, KeyWrite, KeyWriteKind, Target};
+use super::super::facts::{
+    ArgFact, CallFact, EscapeFact, ExprFact, FnId, KeyWrite, KeyWriteKind, Target,
+};
 use super::body::ExtractCtx;
 use super::callee::{resolve_target, static_member_name, unwrap_expr};
 use oxc_ast::ast::{CallExpression, Expression};
@@ -40,9 +42,17 @@ impl ExtractCtx<'_, '_> {
             let fact = self.arg_fact(fn_id, arg);
             if is_immediate {
                 match &fact {
-                    ArgFact::Callback(cb) => immediate_callbacks.push(*cb),
+                    ArgFact::Callback(cb) => immediate_callbacks.push(Target::Immediate(*cb)),
+                    ArgFact::Expr(ExprFact::Binding {
+                        symbol, prop: None, ..
+                    }) => {
+                        immediate_callbacks.push(Target::Local(*symbol));
+                    }
+                    ArgFact::Expr(ExprFact::TargetRef(target)) => {
+                        immediate_callbacks.push(target.clone());
+                    }
                     ArgFact::ConditionalCallbacks(cbs) => {
-                        immediate_callbacks.extend(cbs.iter().copied());
+                        immediate_callbacks.extend(cbs.iter().copied().map(Target::Immediate));
                     }
                     _ => {}
                 }
@@ -66,18 +76,16 @@ impl ExtractCtx<'_, '_> {
             }
             args.push(fact);
         }
-        if let Some(target) = target {
+        let target = target.or_else(|| {
+            (!immediate_callbacks.is_empty()).then(|| Target::Global("<method>".into()))
+        });
+        if let Some(callee) = target {
             self.facts.functions[fn_id].calls.push(CallFact {
-                callee: target,
+                callee,
                 args,
                 line: call.span.start as usize,
-                immediate_callbacks,
-            });
-        } else if !immediate_callbacks.is_empty() {
-            self.facts.functions[fn_id].calls.push(CallFact {
-                callee: Target::Global("<method>".into()),
-                args,
-                line: call.span.start as usize,
+                conditional: self.frame.is_conditional(),
+                offset: call.span.end,
                 immediate_callbacks,
             });
         }
@@ -96,7 +104,19 @@ impl ExtractCtx<'_, '_> {
         let Some(method) = static_member_name(member) else {
             return;
         };
-        if self.header_method(member.object(), &method) && call.arguments.len() >= 2 {
+        if !self.header_method(member.object(), &method) {
+            return;
+        }
+        if call
+            .arguments
+            .iter()
+            .take(2)
+            .any(|arg| arg.as_expression().is_none())
+        {
+            self.opaque_headers(fn_id, call.span.start as usize);
+            return;
+        }
+        if call.arguments.len() >= 2 {
             if let (Some(key_arg), Some(val_arg)) = (
                 call.arguments[0].as_expression(),
                 call.arguments[1].as_expression(),
@@ -113,8 +133,9 @@ impl ExtractCtx<'_, '_> {
                     value,
                     line: call.span.start as usize,
                     sink: Some(method),
-                    lazy: None,
-                    uncertain: self.frame.conditional > 0,
+                    member: None,
+                    lazy: false,
+                    uncertain: self.frame.is_conditional(),
                 });
             }
         }

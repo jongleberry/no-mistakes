@@ -165,11 +165,11 @@ fn retry_idempotency_extended_fixtures_cover_all_paths() {
     };
     assert_eq!(
         lines(findings),
-        [27, 55, 57, 62, 67, 68, 98, 103, 109, 115, 117, 128, 131, 136, 140, 143, 163]
+        [27, 55, 57, 62, 67, 68, 98, 103, 109, 115, 117, 128, 131, 136]
     );
     assert_eq!(
         lines(advisories),
-        [31, 59, 65, 66, 83, 98, 102, 113, 116, 146, 151]
+        [31, 59, 65, 66, 83, 98, 102, 113, 116, 140, 143, 146, 151, 163]
     );
     let advisory_msgs: Vec<&str> = advisories
         .iter()
@@ -197,15 +197,17 @@ fn retry_idempotency_extended_fixtures_cover_all_paths() {
 
 #[test]
 fn retry_idempotency_review_sites_and_storage() {
-    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-        .args(["check", "--lock-timeout", "0", "--root"])
-        .arg(rules_path(RULE, "visitor", "."))
-        .arg("--config")
-        .arg(rules_path(RULE, "configs", "visitor.yml"))
-        .args(["--format", "json"])
-        .output()
-        .unwrap();
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let reports = assert_saved_fixture_report(
+        "retry_idempotency_visitor",
+        &[(
+            "visitor",
+            rules_path(RULE, "visitor", "."),
+            rules_path(RULE, "configs", "visitor.yml"),
+        )],
+        &[],
+        &[],
+    );
+    let report = &reports["visitor"]["report"];
     let mut actual = std::collections::BTreeMap::new();
     for kind in ["rules", "advisories"] {
         for item in report[kind].as_array().unwrap() {
@@ -217,6 +219,9 @@ fn retry_idempotency_review_sites_and_storage() {
                 .push(item["line"].as_u64().unwrap());
         }
     }
+    for lines in actual.values_mut() {
+        lines.sort_unstable();
+    }
     assert_eq!(
         actual,
         std::collections::BTreeMap::from([
@@ -224,8 +229,22 @@ fn retry_idempotency_review_sites_and_storage() {
                 ("rules", "sites.tsx"),
                 vec![8, 13, 18, 22, 24, 25, 27, 29, 30, 31]
             ),
-            (("rules", "storage.ts"), vec![11, 15, 21, 25, 35, 43]),
-            (("advisories", "storage.ts"), vec![23, 31, 50, 54]),
+            (
+                ("rules", "storage.ts"),
+                vec![11, 15, 21, 25, 35, 43, 60, 67, 75, 81, 94, 104, 113, 121, 127, 136]
+            ),
+            (("advisories", "storage.ts"), vec![23, 31, 50, 54, 88, 132]),
+            (("rules", "guards.ts"), vec![18, 66]),
+            (
+                ("advisories", "guards.ts"),
+                vec![12, 22, 26, 27, 28, 33, 37, 42, 55, 56, 61]
+            ),
+            (("rules", "defaults.ts"), vec![7, 10, 18, 22, 33, 46, 51]),
+            (("advisories", "defaults.ts"), vec![26, 30, 41]),
+            (("rules", "cycle.ts"), vec![5, 6, 7]),
+            (("advisories", "cycle.ts"), vec![11, 12]),
+            (("rules", "reverse.ts"), vec![3]),
+            (("advisories", "wiring.ts"), vec![9, 14, 17, 18]),
             (("rules", "uncertain.ts"), vec![13, 27]),
             (
                 ("advisories", "uncertain.ts"),

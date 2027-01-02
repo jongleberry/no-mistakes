@@ -2,7 +2,6 @@
 use super::super::facts::{ExprFact, FnFacts, FnId, LocalBinding, SymId};
 use super::body::{ExtractCtx, Frame};
 use oxc_ast::ast::{ArrowFunctionExpression, Expression, FormalParameters, Function};
-use oxc_syntax::scope::ScopeId;
 
 impl ExtractCtx<'_, '_> {
     pub(super) fn record_return(&mut self, arg: Option<&Expression<'_>>) {
@@ -57,17 +56,11 @@ impl ExtractCtx<'_, '_> {
         })
     }
 
-    pub(super) fn enter_function(
-        &mut self,
-        id: FnId,
-        scope: ScopeId,
-        params: &FormalParameters<'_>,
-    ) -> Frame {
+    pub(super) fn enter_function(&mut self, id: FnId, params: &FormalParameters<'_>) -> Frame {
         let previous = std::mem::replace(
             &mut self.frame,
             Frame {
                 id,
-                scope: Some(scope),
                 ..Frame::default()
             },
         );

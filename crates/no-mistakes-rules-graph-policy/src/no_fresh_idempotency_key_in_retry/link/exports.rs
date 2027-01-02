@@ -6,6 +6,11 @@ use no_mistakes_core::codebase::dependencies::graph::ImportTarget;
 use no_mistakes_core::fx::FxHashSet;
 use std::path::{Path, PathBuf};
 
+pub(super) enum Resolution {
+    Visiting,
+    Complete(Option<CanonicalTarget>),
+}
+
 impl Link<'_> {
     pub(super) fn resolve_import_target(
         &self,
@@ -16,7 +21,6 @@ impl Link<'_> {
     ) -> Option<CanonicalTarget> {
         match self.resolve_module(file, specifier)? {
             ImportTarget::File(target_file) => {
-                let mut seen = FxHashSet::default();
                 let base = if imported == "*" {
                     CanonicalTarget::RepoExport {
                         file: target_file,
@@ -24,7 +28,7 @@ impl Link<'_> {
                         member_path: vec![],
                     }
                 } else {
-                    self.resolve_export(&target_file, imported, &mut seen)?
+                    self.resolve_export(&target_file, imported)?
                 };
                 self.with_members(base, member_path)
             }
@@ -78,35 +82,39 @@ impl Link<'_> {
             })
     }
 
-    pub(super) fn resolve_export(
-        &self,
-        file: &Path,
-        name: &str,
-        seen: &mut FxHashSet<(PathBuf, String)>,
-    ) -> Option<CanonicalTarget> {
+    pub(super) fn resolve_export(&self, file: &Path, name: &str) -> Option<CanonicalTarget> {
         let key = (file.to_path_buf(), name.to_owned());
-        if let Some(cached) = self.export_cache.borrow().get(&key) {
-            return cached.clone();
+        if let Some(entry) = self.export_cache.borrow().get(&key) {
+            return match entry {
+                Resolution::Complete(result) => result.clone(),
+                Resolution::Visiting => {
+                    self.cycle_cuts.set(self.cycle_cuts.get() + 1);
+                    None
+                }
+            };
         }
-        if !seen.insert(key.clone()) {
-            return None;
+        // A cut can hide both a candidate and a conflict. Every caller still
+        // on the stack at that point has a path-dependent answer, even a hit.
+        let before = self.cycle_cuts.get();
+        self.export_cache
+            .borrow_mut()
+            .insert(key.clone(), Resolution::Visiting);
+        let found = self.resolve_export_uncached(file, name);
+        let mut cache = self.export_cache.borrow_mut();
+        if before == self.cycle_cuts.get() {
+            cache.insert(key, Resolution::Complete(found.clone()));
+        } else {
+            cache.remove(&key);
         }
-        // Explicit re-exports and imported aliases can re-enter with a new local visit set.
-        self.export_cache.borrow_mut().insert(key.clone(), None);
-        let found = self.resolve_export_uncached(file, name, seen);
-        self.export_cache.borrow_mut().insert(key, found.clone());
         found
     }
 
-    fn resolve_export_uncached(
-        &self,
-        file: &Path,
-        name: &str,
-        seen: &mut FxHashSet<(PathBuf, String)>,
-    ) -> Option<CanonicalTarget> {
+    fn resolve_export_uncached(&self, file: &Path, name: &str) -> Option<CanonicalTarget> {
         let facts = self.file(file)?;
         match facts.exports.get(name) {
-            Some(Export::Local(local)) => self.resolve_local(file, local, &[], seen),
+            Some(Export::Local(local)) => {
+                self.resolve_local(file, local, &[], &mut FxHashSet::default())
+            }
             Some(Export::From(spec, imported)) => {
                 self.resolve_import_target(file, spec, imported, &[])
             }
@@ -119,7 +127,7 @@ impl Link<'_> {
                         .iter()
                         .filter_map(|spec| match self.resolve_module(file, spec) {
                             Some(ImportTarget::File(target_file)) => {
-                                self.resolve_export(&target_file, name, seen)
+                                self.resolve_export(&target_file, name)
                             }
                             Some(ImportTarget::External) => Some(CanonicalTarget::External {
                                 module: spec.clone(),

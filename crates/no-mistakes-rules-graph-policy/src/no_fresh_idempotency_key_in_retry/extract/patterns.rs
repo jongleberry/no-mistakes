@@ -8,7 +8,6 @@ use oxc_ast::ast::{
 
 impl ExtractCtx<'_, '_> {
     pub(super) fn record_parameter(&mut self, id: FnId, index: usize, param: &FormalParameter<'_>) {
-        let initial = param.initializer.as_ref().map(|e| self.expr_fact(id, e));
         if let BindingPattern::BindingIdentifier(ident) = &param.pattern {
             self.record_receiver(
                 ident.symbol_id().index() as SymId,
@@ -16,14 +15,8 @@ impl ExtractCtx<'_, '_> {
                 None,
             );
         }
-        for mut binding in self.pattern(id, index, &param.pattern) {
-            if binding.path.is_empty() {
-                binding.default = initial.clone();
-            } else {
-                binding.container_default = initial.clone();
-            }
-            self.facts.functions[id].params.push(binding);
-        }
+        let bindings = self.pattern(id, index, &param.pattern, param.initializer.as_deref());
+        self.facts.functions[id].params.extend(bindings);
     }
 
     pub(super) fn record_pattern(
@@ -33,18 +26,12 @@ impl ExtractCtx<'_, '_> {
         init: &Expression<'_>,
     ) {
         let value = self.expr_fact(id, init);
-        for binding in self.pattern(id, 0, &decl.id) {
-            let mut expr = value
-                .project(&binding.path)
-                .cloned()
-                .unwrap_or(ExprFact::Unknown);
-            if let Some(default) = binding.default {
-                expr = match expr {
-                    ExprFact::Undefined => default,
-                    ExprFact::Unknown => ExprFact::Conditional(vec![expr, default]),
-                    _ => expr,
-                };
-            }
+        for binding in self.pattern(id, 0, &decl.id, None) {
+            let sources = binding.project(&value);
+            let expr = match sources.as_slice() {
+                [(source, _)] => (*source).clone(),
+                _ => ExprFact::Conditional(sources.into_iter().map(|(v, _)| v.clone()).collect()),
+            };
             self.facts.functions[id].locals.insert(
                 binding.symbol,
                 LocalBinding::Expr {
@@ -55,20 +42,33 @@ impl ExtractCtx<'_, '_> {
         }
     }
 
-    fn pattern(&mut self, id: FnId, index: usize, pattern: &BindingPattern<'_>) -> Vec<Parameter> {
+    fn pattern(
+        &mut self,
+        id: FnId,
+        index: usize,
+        pattern: &BindingPattern<'_>,
+        initial: Option<&Expression<'_>>,
+    ) -> Vec<Parameter> {
         let mut bindings = Vec::new();
-        let mut work = vec![(pattern, Vec::new(), None)];
-        while let Some((pattern, path, default)) = work.pop() {
+        let mut work = vec![(pattern, Vec::new(), Vec::new(), initial)];
+        while let Some((pattern, path, mut defaults, initial)) = work.pop() {
+            if let Some(expr) = initial {
+                if matches!(pattern, BindingPattern::ObjectPattern(_)) {
+                    if let Expression::ObjectExpression(obj) = unwrap_expr(expr) {
+                        self.binding_objects.insert(obj.span.start);
+                    }
+                }
+                defaults.push((path.len(), self.expr_fact(id, expr)));
+            }
             match pattern {
                 BindingPattern::BindingIdentifier(ident) => bindings.push(Parameter {
                     index,
                     symbol: ident.symbol_id().index() as SymId,
                     path,
-                    default,
-                    container_default: None,
+                    defaults,
                 }),
                 BindingPattern::AssignmentPattern(pair) => {
-                    work.push((&pair.left, path, Some(self.expr_fact(id, &pair.right))));
+                    work.push((&pair.left, path, defaults, Some(&pair.right)));
                 }
                 BindingPattern::ObjectPattern(obj) => {
                     for prop in obj.properties.iter().rev() {
@@ -76,18 +76,17 @@ impl ExtractCtx<'_, '_> {
                         next.push(
                             prop.key
                                 .static_name()
-                                .and_then(|s| s.as_str().map(str::to_owned))
-                                .unwrap_or_default(),
+                                .and_then(|s| s.as_str().map(str::to_owned)),
                         );
-                        work.push((&prop.value, next, None));
+                        work.push((&prop.value, next, defaults.clone(), None));
                     }
                 }
                 BindingPattern::ArrayPattern(arr) => {
                     for (idx, elem) in arr.elements.iter().enumerate().rev() {
                         if let Some(inner) = elem.as_binding_pattern() {
                             let mut next = path.clone();
-                            next.push(idx.to_string());
-                            work.push((inner, next, None));
+                            next.push(Some(idx.to_string()));
+                            work.push((inner, next, defaults.clone(), None));
                         }
                     }
                 }
@@ -125,22 +124,5 @@ impl ExtractCtx<'_, '_> {
             _ => return ExprFact::Unknown,
         }
         ExprFact::Object(props)
-    }
-}
-
-impl ExprFact {
-    pub(in super::super) fn project(&self, path: &[String]) -> Option<&Self> {
-        let mut current = self;
-        for key in path {
-            let Self::Object(props) = current else {
-                return None;
-            };
-            current = props
-                .iter()
-                .rev()
-                .find(|(name, _)| name == key)
-                .map_or(&Self::Undefined, |(_, value)| value);
-        }
-        Some(current)
     }
 }

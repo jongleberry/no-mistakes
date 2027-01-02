@@ -10,6 +10,7 @@ pub(super) struct FileFacts {
     pub(super) client_requests: Vec<SymId>,
     pub(super) imports: FxHashMap<String, (String, String)>,
     pub(super) exports: FxHashMap<String, Export>,
+    pub(super) call_results: no_mistakes_core::fx::FxHashSet<SymId>,
     pub(super) wrapped: FxHashMap<String, Vec<Target>>,
     pub(super) stars: Vec<String>,
     pub(super) module_aliases: FxHashMap<String, Target>,
@@ -76,9 +77,8 @@ impl Default for FnFacts {
 pub(super) struct Parameter {
     pub(super) index: usize,
     pub(super) symbol: SymId,
-    pub(super) path: Vec<String>,
-    pub(super) default: Option<ExprFact>,
-    pub(super) container_default: Option<ExprFact>,
+    pub(super) path: Vec<Option<String>>,
+    pub(super) defaults: Vec<(usize, ExprFact)>,
 }
 
 #[derive(Clone, Debug)]
@@ -109,7 +109,9 @@ pub(super) struct CallFact {
     pub(super) callee: Target,
     pub(super) args: Vec<ArgFact>,
     pub(super) line: usize,
-    pub(super) immediate_callbacks: Vec<FnId>,
+    pub(super) conditional: bool,
+    pub(super) offset: u32,
+    pub(super) immediate_callbacks: Vec<Target>,
 }
 
 #[derive(Clone, Debug)]
@@ -129,7 +131,8 @@ pub(super) struct KeyWrite {
     pub(super) value: ExprFact,
     pub(super) line: usize,
     pub(super) sink: Option<String>,
-    pub(super) lazy: Option<SymId>,
+    pub(super) member: Option<(SymId, u32)>,
+    pub(super) lazy: bool,
     pub(super) uncertain: bool,
 }
 
@@ -160,7 +163,6 @@ pub(super) enum ExprFact {
     Binding {
         symbol: SymId,
         prop: Option<String>,
-        captured: bool,
         offset: u32,
     },
     TargetRef(Target),

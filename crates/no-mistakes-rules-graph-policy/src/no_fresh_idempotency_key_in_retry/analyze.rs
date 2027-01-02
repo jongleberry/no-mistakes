@@ -6,6 +6,8 @@ mod eval;
 mod flow;
 mod keys;
 mod params;
+mod projection;
+mod updates;
 
 use super::facts::{ArgFact, CallFact, ExprFact, FnId, SymId};
 use super::link::Link;
@@ -102,15 +104,16 @@ fn analyze_retry_call(
     for cb_file_fn in callbacks {
         let mut active = FxHashSet::default();
         let ctx = flow::RetryContext {
+            conditional: false,
             retry_file,
             retry_line: call.line,
             retry_label: &retry_label,
         };
         flow::analyze_fn(
             link,
-            &ctx,
+            Some(&ctx),
             (&cb_file_fn.0, cb_file_fn.1),
-            &Default::default(),
+            Default::default(),
             0,
             &mut active,
             issues,

@@ -52,7 +52,7 @@ impl Link<'_> {
             .local_files(caller, module)
             .is_some_and(|files| {
                 files.iter().any(|file| {
-                    self.resolve_export(file, name, &mut Default::default())
+                    self.resolve_export(file, name)
                         .and_then(|base| self.with_members(base, &path))
                         .as_ref()
                         == Some(actual)
@@ -68,7 +68,7 @@ impl Link<'_> {
         if let Some((name, rest)) = members.split_first() {
             match &base {
                 CanonicalTarget::RepoExport { file, export, .. } if export == "*" => {
-                    let target = self.resolve_export(file, name, &mut Default::default())?;
+                    let target = self.resolve_export(file, name)?;
                     return self.with_members(target, rest);
                 }
                 CanonicalTarget::External { module, export, .. } if export == "*" => {

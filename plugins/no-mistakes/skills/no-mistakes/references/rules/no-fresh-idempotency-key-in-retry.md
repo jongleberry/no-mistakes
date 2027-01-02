@@ -64,12 +64,22 @@ A lazy guard must test the binding or property it assigns. For example,
 callback. Moving `let key` inside the callback resets it on every attempt,
 so the rule reports the write when the key reaches a configured field.
 The same distinction applies to `??=` and `||=` on a new empty draft.
+A nested function can close over a new draft or scalar on each attempt.
+An early return such as `if (draft.idempotencyKey) return` reuses a key
+only when the draft survives the retry. Other guards that can skip a write,
+including a conditional throw, make the result uncertain.
+
+Defaults on nested object and array patterns apply when that part of the
+input is missing. A computed property or unknown input that might select
+a fresh default goes through `unanalyzable`. So do calls through opaque
+producer factories and wrappers around a configured retry helper.
 
 Header methods require evidence about the receiver. The rule follows
 `new Headers()`, global `Headers` annotations, `Request.headers`, and their
 local aliases for `.set` and `.append`. It recognizes `.setHeader` on a
 `ClientRequest` imported from `node:http` or `http`. Dynamic names on these
-receivers go through `unanalyzable`. A `Map` or an unknown receiver stays quiet.
+receivers, guarded writes and spread setter arguments go through
+`unanalyzable`. A `Map` or an unknown receiver stays quiet.
 
 ## Options and defaults
 

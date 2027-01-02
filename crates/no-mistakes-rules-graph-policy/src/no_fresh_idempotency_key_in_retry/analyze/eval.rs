@@ -1,6 +1,6 @@
 //! Expression freshness evaluation and producer escape checks.
 
-use super::env::{populate_env, Env};
+use super::env::Env;
 use super::flow::{Freshness, RetryContext, MAX_DEPTH};
 use super::{Issue, IssueKind};
 use crate::no_fresh_idempotency_key_in_retry::facts::{ExprFact, FnFacts, FnId};
@@ -70,12 +70,12 @@ fn evaluate(
                     reason: "helper depth exceeds the analysis limit (4)".into(),
                 };
             }
-            if !active.insert((path.clone(), id)) {
+            if active.contains(&(path.clone(), id)) {
                 return Freshness::Ambiguous {
                     reason: "recursive helper return".into(),
                 };
             }
-            let mut inner = super::params::bind(
+            let inner = super::params::bind(
                 link,
                 (file, env),
                 (&path, func),
@@ -83,7 +83,17 @@ fn evaluate(
                 depth,
                 active,
             );
-            populate_env(link, &path, func, depth + 1, active, &mut inner);
+            // Return values see the same closure effects as a direct sink.
+            let inner = super::flow::analyze_fn(
+                link,
+                None,
+                (&path, id),
+                inner,
+                depth + 1,
+                active,
+                &mut Vec::new(),
+            );
+            active.insert((path.clone(), id));
             let value = alternatives(
                 func.returns
                     .iter()
@@ -131,7 +141,7 @@ fn evaluate(
     }
 }
 
-fn alternatives(values: impl Iterator<Item = Freshness>) -> Freshness {
+pub(super) fn alternatives(values: impl Iterator<Item = Freshness>) -> Freshness {
     let mut fresh = None;
     let mut stable = false;
     for value in values {

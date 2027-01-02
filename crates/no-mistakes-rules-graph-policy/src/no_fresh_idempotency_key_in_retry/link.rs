@@ -12,7 +12,7 @@ use no_mistakes_core::codebase::dependencies::graph::{DepGraph, ImportTarget};
 use no_mistakes_core::codebase::rules::host::ResolvedModules;
 use no_mistakes_core::codebase::ts_resolver::normalize_path;
 use no_mistakes_core::fx::{FxHashMap, FxHashSet};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -36,7 +36,8 @@ pub(super) struct Link<'a> {
     graph: &'a DepGraph,
     resolved: &'a ResolvedModules,
     pub(super) options: &'a CompiledOptions,
-    export_cache: RefCell<FxHashMap<(PathBuf, String), Option<CanonicalTarget>>>,
+    export_cache: RefCell<FxHashMap<(PathBuf, String), exports::Resolution>>,
+    cycle_cuts: Cell<usize>,
 }
 
 impl<'a> Link<'a> {
@@ -52,6 +53,7 @@ impl<'a> Link<'a> {
             resolved,
             options,
             export_cache: RefCell::default(),
+            cycle_cuts: Cell::default(),
         }
     }
 

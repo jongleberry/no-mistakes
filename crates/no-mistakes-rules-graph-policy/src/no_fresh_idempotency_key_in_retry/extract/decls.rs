@@ -63,6 +63,9 @@ impl ExtractCtx<'_, '_> {
                 let sym_id = sym.index() as SymId;
                 let reassigned = is_reassigned(self.scoping, sym);
                 let Some(init) = &decl.init else {
+                    if !reassigned {
+                        self.record_receiver(sym_id, decl.type_annotation.as_deref(), None);
+                    }
                     self.facts.functions[fn_id]
                         .locals
                         .insert(sym_id, LocalBinding::Uninitialized);
@@ -70,10 +73,15 @@ impl ExtractCtx<'_, '_> {
                 };
 
                 if !reassigned {
+                    if matches!(unwrap_expr(init), Expression::CallExpression(_)) {
+                        self.facts.call_results.insert(sym_id);
+                    }
                     self.record_receiver(sym_id, decl.type_annotation.as_deref(), Some(init));
                 }
                 if is_const && !reassigned {
-                    if fn_id == 0 {
+                    if fn_id == 0
+                        && self.scoping.symbol_scope_id(sym) == self.scoping.root_scope_id()
+                    {
                         if let Expression::CallExpression(call) = unwrap_expr(init) {
                             let targets = call
                                 .arguments

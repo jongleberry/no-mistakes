@@ -17,7 +17,7 @@ pub(super) fn finish_lines(source: &str, facts: &mut FileFacts) {
 fn convert_fn(func: &mut FnFacts, line: &impl Fn(usize) -> usize) {
     func.line = line(func.line);
     for param in &mut func.params {
-        for expr in param.default.iter_mut().chain(&mut param.container_default) {
+        for (_, expr) in &mut param.defaults {
             convert_expr(expr, line);
         }
     }

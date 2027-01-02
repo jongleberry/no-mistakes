@@ -86,6 +86,7 @@ pub(super) fn recovered(call: &SqlCall, proof: &Recovered) -> EmbeddedSqlCall {
                 recovered_placeholder_positions: Vec::new(),
                 append_sites: Vec::new(),
                 first_append_offset: None,
+                lookup_disjoint: false,
                 variants_truncated: !proof.complete(),
                 poisoned_member: false,
                 poisoned_member_position: None,

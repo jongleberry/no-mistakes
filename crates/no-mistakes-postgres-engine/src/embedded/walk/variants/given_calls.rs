@@ -135,5 +135,6 @@ fn replace(value: &mut Recovered, changed: &str, position: u32) {
     value.origins.resize(after, position);
     value.invocations =
         std::mem::take(&mut value.invocations).remap(|at| if at == before { after } else { at });
+    value.lookup = Default::default();
     value.sql = changed.to_string();
 }

@@ -76,3 +76,70 @@ fn binary_join_ignores_only_the_joined_choice_and_enumeration_marker() {
     assert_eq!(variants[1].origins, distinct.origins);
     assert!(allocations <= 4, "{allocations} allocations");
 }
+
+#[test]
+fn lookup_disjoint_keys_need_complete_relation_and_column_proofs() {
+    use super::lookups::{disjoint, independent_suffix};
+    for (sql, expected) in [
+        ("SELECT id FROM ledger", true),
+        ("SELECT * FROM ledger l JOIN notes n ON n.id = l.id", true),
+        ("SELECT * FROM ledger l JOIN notes n ON n.id = l.id JOIN notes m ON m.ref = l.id WHERE true", true),
+        ("SELECT * FROM ledger l JOIN notes n ON n.id = l.id JOIN NOTES m ON m.ID = l.id WHERE true", false),
+        ("SELECT * FROM ledger l JOIN notes n ON n.id = l.id JOIN notes m ON l.id = m.id WHERE true", false),
+        ("SELECT * FROM ledger l JOIN notes n USING(id) JOIN notes m USING(id)", false),
+        ("SELECT * FROM ledger l JOIN public.ledger m ON m.id = l.id", false),
+        ("SELECT * FROM ledger l JOIN \"ledger\" m ON m.id = l.id", false),
+        ("SELECT (SELECT x FROM notes), (SELECT y FROM notes)", false),
+        ("SELECT * FROM ledger sql_placeholder_1", false),
+        ("SELECT * FROM ledger l JOIN", false),
+        ("SELECT * FROM ledger l JOIN notes n ON n.id = '", false),
+    ] {
+        assert_eq!(disjoint(sql, 0), expected, "{sql}");
+    }
+    assert!(independent_suffix(" AND active", 0));
+    assert!(!independent_suffix("IN notes", 0));
+    assert!(!independent_suffix(" JOIN notes", 0));
+    assert!(!independent_suffix(" sql_placeholder_1", 0));
+}
+
+#[test]
+fn lookup_disjoint_list_composition_keeps_unknown_pairs_open() {
+    fn part(sql: &str) -> Recovered {
+        let mut value = Recovered::empty(1);
+        value.sql = sql.to_owned();
+        value.origins = vec![1; sql.len()];
+        value
+    }
+    fn capped(last: &str) -> Recovered {
+        let values = (0..17)
+            .map(|index| {
+                let mut v = part(if index == 16 { last } else { "visible" });
+                v.append_sites.push(index);
+                v.line = index + 1;
+                v
+            })
+            .collect();
+        let mut variants = bounded(values).unwrap();
+        assert_eq!(variants.len(), 16);
+        variants.remove(0)
+    }
+    let list = capped("active AND visible");
+    let mut select = part("SELECT id FROM ledger WHERE ");
+    select.append_sql(&list);
+    assert!(select.variants_truncated && select.lookup.disjoint);
+    select.append_sql(&part(" ORDER BY id"));
+    assert!(select.lookup.disjoint);
+    select.append_sql(&part(" JOIN ledger USING(id)"));
+    assert!(!select.lookup.disjoint);
+    let mut split = part("SELECT id FROM ledger JO");
+    split.append_sql(&list);
+    assert!(!split.lookup.disjoint);
+    let mut prefix = part("SELECT id FROM ledger WHERE ");
+    prefix.append_sql(&capped("EXISTS (SELECT 1 FROM ledger)"));
+    assert!(!prefix.lookup.disjoint);
+    let pair = capped("SELECT (SELECT id FROM ledger), (SELECT id FROM ledger)");
+    assert!(!pair.lookup.disjoint);
+    let mut opaque = part("SELECT sql_placeholder_1 WHERE ");
+    opaque.append_sql(&list);
+    assert!(!opaque.lookup.disjoint);
+}

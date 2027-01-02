@@ -229,9 +229,8 @@ fn storybook_main_rejects_unknown_calls_and_mutated_cjs_while_unwrapping_define_
         assert_eq!(report["anyDead"], false, "{story}: {report}");
         for row in report["results"].as_array().unwrap() {
             assert_eq!(row["reason"], "storybook-story", "{story}: {report}");
-            assert_eq!(
-                row["uncertain"].as_bool().unwrap_or(false),
-                false,
+            assert!(
+                !row["uncertain"].as_bool().unwrap_or(false),
                 "{story}: {report}"
             );
         }

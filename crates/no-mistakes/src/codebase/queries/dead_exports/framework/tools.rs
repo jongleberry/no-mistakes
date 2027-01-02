@@ -95,23 +95,29 @@ fn selected(target: &Target, cwd: &Path, words: &[Word]) -> Option<&'static str>
     } else if tool == "playwright" {
         playwright(target, cwd)?
     } else if tool == "commitlint" {
-        let manifest = directory.join("package.json");
-        if target.visible_files().contains(&manifest)
-            && target
-                .sources
-                .parse_json_path(&manifest)
-                .is_ok_and(|package| !package["commitlint"].is_null())
-        {
-            return None;
-        }
-        COMMITLINT
-            .iter()
-            .map(|name| directory.join(name))
-            .find(|path| target.visible_files().contains(path))?
+        commitlint_discovered(target, &directory)?
     } else {
         return None;
     };
     (selected == target.abs_file).then_some(reason)
+}
+
+// Default discovery stops when the package manifest configures commitlint,
+// since the tool then ignores config files.
+fn commitlint_discovered(target: &Target, directory: &Path) -> Option<std::path::PathBuf> {
+    let manifest = directory.join("package.json");
+    if target.visible_files().contains(&manifest)
+        && target
+            .sources
+            .parse_json_path(&manifest)
+            .is_ok_and(|package| !package["commitlint"].is_null())
+    {
+        return None;
+    }
+    COMMITLINT
+        .iter()
+        .map(|name| directory.join(name))
+        .find(|path| target.visible_files().contains(path))
 }
 
 // Search only after a script invokes the tool, in its working directory and

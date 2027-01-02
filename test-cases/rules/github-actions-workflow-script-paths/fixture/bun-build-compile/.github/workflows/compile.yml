@@ -1,0 +1,11 @@
+on:
+  push:
+    paths: ["src/**"]
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - run: bun build --compile --compile-exec-argv "--smol" --asset assets/data.txt --outfile dist/cli scripts/first.ts scripts/second.ts
+      - run: bun build --compile scripts/first.ts --windows-title "Demo CLI" --tree-shaking=false scripts/third.ts
+      - run: bun build --compile --metafile-md=meta.md --disallow-code-generation-from-strings=strict scripts/fourth.ts
+      - run: bun build --compile --future scripts/missing.ts

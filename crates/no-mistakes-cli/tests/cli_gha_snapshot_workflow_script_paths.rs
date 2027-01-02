@@ -237,3 +237,56 @@ fn bun_build_options_respect_workspace_and_directory_scope() {
         &[("bun-build-options", root, config)],
     );
 }
+
+#[test]
+fn bun_build_compile_options_check_entrypoints_and_workflow_dependents() {
+    let root = rules_path(RULE, "fixture", "bun-build-compile");
+    let config = root.join(".no-mistakes.yml");
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "github_actions_workflow_script_paths_bun_build_compile",
+        &[("bun-build-compile", root.clone(), config)],
+        &[],
+        &[],
+    );
+    let targets: Vec<_> = report["bun-build-compile"]["report"]["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["target"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        targets,
+        [
+            "scripts/fourth.ts",
+            "scripts/first.ts",
+            "scripts/second.ts",
+            "scripts/first.ts",
+            "scripts/third.ts",
+        ]
+    );
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "--lock-timeout",
+            "0",
+            "dependents",
+            "scripts/second.ts",
+            "--root",
+            root.to_str().unwrap(),
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "stderr={}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let deps: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let files: Vec<_> = deps["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|file| file["path"].as_str())
+        .collect();
+    assert_eq!(files, [".github/workflows/compile.yml"]);
+}

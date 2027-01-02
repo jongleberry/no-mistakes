@@ -116,6 +116,20 @@ fn ranked_predicates_check_json_snapshot() {
 }
 
 #[test]
+fn appended_owner_predicates_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "appended-owner");
+    let result = assert_saved_fixture_report(
+        "postgres_required_predicates_appended_owner",
+        &[("guards", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rules = result["guards"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 2);
+    assert!(rules.iter().all(|finding| finding["line"] == 12));
+}
+
+#[test]
 fn joined_guards_check_json_snapshot() {
     let root = rules_path(RULE, "fixture", "joined-guards");
     let result = assert_saved_fixture_report(

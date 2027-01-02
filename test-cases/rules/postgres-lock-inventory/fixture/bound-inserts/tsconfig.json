@@ -1,0 +1,1 @@
+{"compilerOptions":{"baseUrl":".","paths":{"@example/db":["./db.d.mts"]}}}

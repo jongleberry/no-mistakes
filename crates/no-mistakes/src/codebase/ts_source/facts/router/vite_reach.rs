@@ -2,7 +2,7 @@ use super::vite::DefaultExport;
 use super::vite_bindings::RemixBindings;
 use super::vite_walk::{collect_binding_ids, MutationCollector, RefCollector};
 use crate::fx::{FxHashMap, FxHashSet};
-use oxc_ast::ast::{Expression, Program, Statement};
+use oxc_ast::ast::{Declaration, Expression, Function, Program, Statement, VariableDeclaration};
 use oxc_ast_visit::Visit;
 use oxc_semantic::{ScopeFlags, Scoping, SymbolId};
 
@@ -25,28 +25,13 @@ impl<'a> ReachGraph<'a> {
         };
         for stmt in &program.body {
             match stmt {
-                Statement::VariableDeclaration(d) => {
-                    for item in &d.declarations {
-                        let Some(init) = &item.init else {
-                            continue;
-                        };
-                        let ids = collect_binding_ids(&item.id);
-                        if ids.is_empty() {
-                            continue;
-                        }
-                        let (refs, hit) = graph.collect_expr(init);
-                        for id in ids {
-                            graph.add_edges(id, &refs, hit);
-                        }
-                    }
-                }
-                Statement::FunctionDeclaration(f) => {
-                    if let Some(id) = f.id.as_ref().and_then(|b| b.symbol_id.get()) {
-                        let mut c = RefCollector::new(scoping, &bindings.namespaces);
-                        c.visit_function(f, ScopeFlags::empty());
-                        graph.add_edges(id, &c.refs, c.hit_ns);
-                    }
-                }
+                Statement::VariableDeclaration(d) => graph.add_var_decl(d),
+                Statement::FunctionDeclaration(f) => graph.add_fn_decl(f),
+                Statement::ExportDeclaration(e) => match &e.declaration {
+                    Declaration::VariableDeclaration(d) => graph.add_var_decl(d),
+                    Declaration::FunctionDeclaration(f) => graph.add_fn_decl(f),
+                    _ => {}
+                },
                 Statement::ExportDefaultDeclaration(_) => {}
                 other => {
                     let mut m = MutationCollector { graph: &mut graph };
@@ -55,6 +40,30 @@ impl<'a> ReachGraph<'a> {
             }
         }
         graph
+    }
+
+    fn add_var_decl(&mut self, d: &VariableDeclaration<'a>) {
+        for item in &d.declarations {
+            let Some(init) = &item.init else {
+                continue;
+            };
+            let ids = collect_binding_ids(&item.id);
+            if ids.is_empty() {
+                continue;
+            }
+            let (refs, hit) = self.collect_expr(init);
+            for id in ids {
+                self.add_edges(id, &refs, hit);
+            }
+        }
+    }
+
+    fn add_fn_decl(&mut self, f: &Function<'a>) {
+        if let Some(id) = f.id.as_ref().and_then(|b| b.symbol_id.get()) {
+            let mut c = RefCollector::new(self.scoping, &self.bindings.namespaces);
+            c.visit_function(f, ScopeFlags::empty());
+            self.add_edges(id, &c.refs, c.hit_ns);
+        }
     }
 
     pub(super) fn expr_reaches_remix(&self, expr: &Expression<'_>) -> bool {

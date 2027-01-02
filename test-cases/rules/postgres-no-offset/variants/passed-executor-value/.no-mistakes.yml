@@ -1,5 +1,4 @@
-# `run(read, account)` does not connect the helper's statement to `read`.
-# With unanalyzableSql: fail the report is empty, never a judged offset.
+# The only caller of run passes the configured read executor.
 rules:
   - rule: postgres-no-offset
     scope: repository

@@ -8,8 +8,8 @@ fn direct_executor_reference_offset_is_fully_judged() {
     // `const alias = tx` for that same receiver, `(flag ? tx : u).query(sql)` when both
     // receivers have that type, and a scoped executor call. An untyped `client.query`
     // is not one of them.
-    // `run(read, account)` is intentionally absent. That form is not judged; see
-    // `passed-executor-value`. An empty report, or `unanalyzable`, means a named form is not judged.
+    // The separate `passed-executor-value` fixture covers a private function
+    // whose only caller passes the configured executor.
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/postgres-no-offset/variants/direct-executor-reference");
     let source = std::fs::read_to_string(root.join("src/query.ts")).unwrap();

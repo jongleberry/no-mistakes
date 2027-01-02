@@ -124,6 +124,8 @@ impl super::ScopeVisitor<'_> {
             return false;
         };
         recovered.declaration_line = None;
+        recovered.sql_source_positions =
+            crate::embedded::source_positions::pinned(text, recovered.line, None);
         recovered.sql_text = Some(text.clone());
         recovered.kind = crate::embedded::EmbeddedSqlKind::ImmutableLocal;
         true

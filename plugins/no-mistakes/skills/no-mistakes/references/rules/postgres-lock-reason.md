@@ -12,7 +12,10 @@ name in `executorNames`. If `export *` leaves the configured origin ambiguous,
 the call is unanalyzable. Re-export the name explicitly to disambiguate.
 
 For an untyped helper, keep the function declaration private to its module
-and call it directly with a configured executor at every call site. Pass an
+and call it directly with a named executor imported from the configured
+module at every call site. Import aliases work. A re-export through a barrel
+can leave a lock in the helper unchecked. Call the parameter directly, since
+its `.query` method can be replaced. Pass an
 inline arrow for a callback or a private `const` arrow used only there. Keep
 the executor in the first callback parameter. A missing helper body or an
 unknown caller keeps the handoff unresolved.

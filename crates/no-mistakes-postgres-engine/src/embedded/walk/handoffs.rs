@@ -34,6 +34,13 @@ enum Source {
 }
 
 impl Source {
+    // Transaction summaries keep the caller's bind values and inventory key.
+    // A second, body-local execution would duplicate or move the existing site.
+    fn proves_parameter(&self, visitor: &ScopeVisitor<'_>) -> bool {
+        !(visitor.executor_options.track_transaction_helpers && matches!(self, Self::Scoped(..)))
+            && self.proven(visitor)
+    }
+
     fn proven(&self, visitor: &ScopeVisitor<'_>) -> bool {
         match self {
             Self::Import(name) => {
@@ -65,14 +72,22 @@ impl<'a> ScopeVisitor<'a> {
     }
 
     fn install_inputs(&mut self, program: &Program<'_>, shared: Option<&super::SharedWalkInputs>) {
-        if self.head_calls_only || self.configured_module.is_empty() {
+        // A transaction-sensitive check needs each caller's options as well as
+        // the text. A body-local call would look like an autocommit execution.
+        if self.head_calls_only
+            || self.configured_module.is_empty()
+            || self.executor_options.follow_callable_transactions
+        {
             return;
         }
         let collect = || Arc::new(Inputs::collect(program));
         let inputs = shared.map_or_else(collect, |s| Arc::clone(s.inputs.get_or_init(collect)));
         for param in &inputs.parameters {
             if !self.forwarded.functions.contains_key(&param.helper)
-                && param.arguments.iter().all(|source| source.proven(self))
+                && param
+                    .arguments
+                    .iter()
+                    .all(|source| source.proves_parameter(self))
             {
                 self.method_parameters.insert(param.start);
             }
@@ -138,7 +153,7 @@ impl Inputs {
             let Some(id) = function.id.as_ref() else {
                 continue;
             };
-            let Some(calls) = calls(&sources, id) else {
+            let Some(sites) = calls(&sources, id) else {
                 continue;
             };
             let Some(body) = &function.body else { continue };
@@ -149,25 +164,29 @@ impl Inputs {
                 if param.initializer.is_some() || sources.stable(name).is_none() {
                     continue;
                 }
-                let Some(args) = calls
+                let Some(args) = sites
                     .iter()
                     .map(|call| call.arguments.get(index)?.as_expression())
                     .collect::<Option<Vec<_>>>()
                 else {
                     continue;
                 };
-                if let Some(arguments) = args.iter().map(|expr| sources.source(expr)).collect() {
-                    inputs.parameters.push(Parameter {
-                        helper: id.name.to_string(),
-                        start: name.span.start,
-                        arguments,
-                    });
+                // A callable identity says nothing about a mutable .query member.
+                if calls(&sources, name).is_some() {
+                    if let Some(arguments) = args.iter().map(|expr| sources.source(expr)).collect()
+                    {
+                        inputs.parameters.push(Parameter {
+                            helper: id.name.to_string(),
+                            start: name.span.start,
+                            arguments,
+                        });
+                    }
                 }
                 inputs.callback(&sources, name, &args);
                 inputs.query_parameter(semantic, name, &args);
             }
             if !function.r#async && !function.generator {
-                inputs.query_return(&body.statements, &calls);
+                inputs.query_return(&body.statements, &sites);
             }
         }
         inputs

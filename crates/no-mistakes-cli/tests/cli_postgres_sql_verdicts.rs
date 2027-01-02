@@ -482,13 +482,15 @@ fn postgres_local_handoffs_check_json_snapshot() {
         lines.sort_unstable();
         lines
     };
-    assert_eq!(controls["rules"].as_array().unwrap().len(), 3);
+    assert_eq!(controls["rules"].as_array().unwrap().len(), 4);
+    assert_eq!(lines_for("rules", "postgres-lock-reason"), [3]);
+    assert_eq!(controls["unprovenMemberQuerySites"][0]["line"], 10);
     assert_eq!(lines_for("rules", "postgres-no-offset"), [104, 137, 139]);
     assert_eq!(
         lines_for("advisories", "postgres-lock-reason"),
         [
-            40, 41, 42, 43, 44, 45, 46, 47, 49, 50, 53, 59, 62, 64, 67, 70, 73, 76, 81, 88, 93, 99,
-            108, 114, 124, 134
+            13, 40, 41, 42, 43, 44, 45, 46, 47, 49, 50, 53, 59, 62, 64, 67, 70, 73, 76, 81, 88, 93,
+            99, 108, 114, 124, 134
         ]
     );
 }

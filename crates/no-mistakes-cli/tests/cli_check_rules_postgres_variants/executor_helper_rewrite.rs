@@ -74,10 +74,14 @@ fn named_executor_helper_offset_is_fully_judged() {
 }
 
 #[test]
-fn passed_executor_value_is_not_a_judged_offset() {
-    // `run(read, account)` hides the statement. The report is empty under
-    // unanalyzableSql: fail, so there is no judged offset to autofix.
+fn passed_executor_value_is_judged_with_all_callers_proven() {
     let report = check("postgres-no-offset", "passed-executor-value");
     let findings = report["rules"].as_array().unwrap();
-    assert!(findings.is_empty(), "{report}");
+    assert_eq!(findings.len(), 1, "{report}");
+    assert_eq!(findings[0]["rule"], "postgres-no-offset");
+    assert_eq!(findings[0]["line"], 5);
+    assert!(findings[0]["target"]
+        .as_str()
+        .unwrap()
+        .starts_with("offset"));
 }

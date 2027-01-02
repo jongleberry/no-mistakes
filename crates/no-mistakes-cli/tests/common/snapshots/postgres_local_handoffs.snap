@@ -68,6 +68,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "anchors.mts",
+          "line": 13,
+          "message": "anchors.mts:13: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `tx`. Pass it directly to a helper with a visible SQL literal",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "tx.query = console.log",
+          "target": "unanalyzable"
+        },
+        {
           "file": "controls.mts",
           "line": 108,
           "message": "controls.mts:108: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `task`. Pass it directly to a helper with a visible SQL literal",
@@ -362,6 +370,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "anchors.mts",
+          "line": 3,
+          "message": "anchors.mts:3: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return query(text)",
+          "target": "for-update"
+        },
+        {
           "file": "controls.mts",
           "line": 104,
           "message": "controls.mts:104: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -395,6 +411,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ]
         }
       ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "anchors.mts",
+          "line": 10,
+          "receiver": "run",
+          "sourceLine": "run.query('SELECT id FROM books OFFSET 1')"
+        }
+      ],
+      "unprovenMemberQuerySql": 1,
       "warnings": []
     }
   }

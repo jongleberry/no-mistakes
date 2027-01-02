@@ -1,6 +1,7 @@
 version: 2
 rules:
   - rule: postgres-lock-reason
+    severity: error
     scope: repository
     options:
       importSpecifier: "@example/db"

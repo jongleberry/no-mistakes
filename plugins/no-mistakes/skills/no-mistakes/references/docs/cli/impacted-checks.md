@@ -136,10 +136,10 @@ Changed files may also be passed as positional arguments.
   Cargo-discovered `benches/` without `test = true`) emits `cargo-bench-skipped`
   in `warnings` and does not force the Cargo test suite, including when it
   contains macros or file reads that cannot be judged. Matching `checks.commands` (for
-  example `--all-targets` lint or build checks) still run. Modules also
-  included by a test, library, or binary target, `[[bench]]` targets with
-  `test = true`, and workspaces with an unreadable `Cargo.toml` keep their
-  existing behavior.
+  example `--all-targets` lint or build checks) still run. A test, library, binary, example or build script
+  that reads or compiles the file keeps it in scope, even if the file was
+  deleted. Benchmarks with `test = true` and workspaces with an unreadable
+  manifest keep their existing behavior.
 - Identical command arguments in the same working directory produce one check
   with the union of their files. An omitted `cwd` and `cwd: "."` both mean the repository root.
   The first configured entry that covers another selected check supplies the

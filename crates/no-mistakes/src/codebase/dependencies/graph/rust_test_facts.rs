@@ -51,6 +51,7 @@ pub struct RustTestFacts {
     files_with_tests: PathSet,
     test_only_files: PathSet,
     bench_only_files: PathSet,
+    non_bench_inputs: PathSet,
     /// Used file to the users linked only through a glob or conditional import.
     added_links: FxHashMap<PathBuf, PathSet>,
     inline: FxHashMap<PathBuf, Vec<InlineTest>>,

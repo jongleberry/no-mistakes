@@ -68,7 +68,9 @@ pub(super) fn populate(
             facts.test_only_files.insert(file.clone());
         }
     }
+    let start = edges.len();
     missing_includes::emit(facts, modules, inventory.files, edges, interner);
+    let resources = edges.len();
     facts.computed_fixture_readers = fixtures::emit_special_rust_edges(
         facts,
         modules,
@@ -77,8 +79,13 @@ pub(super) fn populate(
         interner,
         defer_fixtures,
     );
-    benches::prune_non_bench_readers(facts, edges);
     record_file_flags(facts, modules);
+    let missing = &edges[start..resources];
+    if let Some(deferred) = &mut facts.deferred_fixture_readers {
+        deferred.missing.extend_from_slice(missing);
+    } else {
+        benches::finish(facts, missing, &edges[resources..]);
+    }
 }
 
 fn collect_test_module_targets(
@@ -133,9 +140,6 @@ fn collect_test_module_targets(
 
 fn record_file_flags(facts: &mut RustTestFacts, modules: &Modules<'_>) {
     for (&file, (_, parsed)) in &modules.inventory {
-        if facts.bench_only_files.contains(file) {
-            continue;
-        }
         if parsed.has_macro_def {
             facts.macro_def_files.insert(file.to_path_buf());
         }

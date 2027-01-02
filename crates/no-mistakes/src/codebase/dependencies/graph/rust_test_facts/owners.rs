@@ -147,7 +147,7 @@ pub(super) fn owned_files<'a>(
         }
         let bench_only =
             dispatch::bench_only_set(failed_manifests_empty, bench_reached, &non_bench_reached);
-        dispatch::check(&parsed, owners, packages, graph, &bench_only, &mut shadowed);
+        owners.dispatch = dispatch::collect(&parsed, owners, packages, graph);
         owners.bench_only_shared = bench_only;
     }
     origins::unattached(&parsed, owners, &mut shadowed);

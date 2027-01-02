@@ -1,6 +1,6 @@
 //! Benchmark targets without `test = true` never run under `cargo test` or
 //! `cargo nextest`. Identify files reachable exclusively from those targets so
-//! they stop forcing fallback while preserving shared, tested, and unreadable
+//! they do not force fallback while preserving shared, tested, and unreadable
 //! manifest exceptions.
 use super::super::manifests::Package;
 use super::super::modules::Modules;
@@ -18,9 +18,8 @@ pub(super) fn collect(
         facts.bench_only_files.clear();
         return;
     }
-    let mut bench_files = facts.target_owners.bench_only_shared.clone();
-    let mut other_compiled = facts.target_owners.build_files();
-    other_compiled.extend(facts.test_module_targets.keys().cloned());
+    let mut bench_files = std::mem::take(&mut facts.target_owners.bench_only_shared);
+    let mut other_compiled: PathSet = facts.test_module_targets.keys().cloned().collect();
     other_compiled.extend(facts.doctests.inputs.keys().cloned());
     for (dir, pkg) in packages {
         for entry in &pkg.non_test_bench_entries {
@@ -54,40 +53,61 @@ pub(super) fn collect(
             _ => {}
         }
     }
-    bench_files.retain(|file| !other_compiled.contains(file));
+    bench_files.retain(|file| {
+        !other_compiled.contains(file)
+            && super::super::owners::find_owner(file, &facts.target_owners, packages)
+                .is_none_or(|dir| !facts.build_input(dir, file))
+    });
     facts.bench_only_files = bench_files;
 }
 
-pub(super) fn prune_non_bench_readers(facts: &mut RustTestFacts, edges: &[Edge]) {
-    if facts.bench_only_files.is_empty() {
-        return;
+/// Resolve exclusions once all readers are known. Missing includes use RustUse,
+/// while ordinary RustUse edges also point back from a fragment to its parent.
+pub(super) fn finish(facts: &mut RustTestFacts, missing: &[Edge], edges: &[Edge]) {
+    let mut candidates = std::mem::take(&mut facts.bench_only_files);
+    candidates.retain(|file| {
+        !facts.compiled.product_reads_contains(file) && facts.build_consumers(file).next().is_none()
+    });
+    // A reader can itself be a benchmark file consumed by a test. Follow
+    // chains to a fixed point without promoting cycles used only by benches.
+    let mut reads: Vec<_> = edges
+        .iter()
+        .filter(|(_, _, kind)| *kind == EdgeKind::Resource)
+        .filter_map(|(from, to, _)| Some((from.as_file()?, to.as_file()?)))
+        .filter(|(_, target)| candidates.contains(*target))
+        .collect();
+    loop {
+        let before = candidates.len();
+        reads.retain(|&(reader, target)| {
+            if candidates.contains(reader) {
+                return candidates.contains(target);
+            }
+            if let Some(input) = candidates.take(target) {
+                facts.non_bench_inputs.insert(input);
+            }
+            false
+        });
+        if before == candidates.len() {
+            break;
+        }
     }
-    let mut read_by_other = PathSet::default();
-    for (from, to, kind) in edges {
-        if *kind == EdgeKind::Resource {
-            if let (Some(reader), Some(target)) = (from.as_file(), to.as_file()) {
-                if !facts.bench_only_files.contains(reader) {
-                    read_by_other.insert(target.to_path_buf());
-                }
+    for (from, to, _) in missing {
+        if let (Some(reader), Some(target)) = (from.as_file(), to.as_file()) {
+            if !candidates.contains(reader) {
+                candidates.remove(target);
+                facts.non_bench_inputs.insert(target.into());
             }
         }
     }
-    let remove: Vec<PathBuf> = facts
-        .bench_only_files
-        .iter()
-        .filter(|file| {
-            read_by_other.contains(*file)
-                || facts.compiled.product_reads_contains(file)
-                || facts.build_consumers(file).next().is_some()
-                || facts
-                    .owner(file)
-                    .is_some_and(|dir| facts.build_input(dir, file))
-        })
-        .cloned()
-        .collect();
-    for file in remove {
-        facts.bench_only_files.remove(&file);
+    for file in &candidates {
+        facts.macro_def_files.remove(file);
+        facts.macro_export_files.remove(file);
+        facts.unjudgeable_include_files.remove(file);
+        facts.unresolved_fixture_readers.remove(file);
+        facts.unjudgeable_test_macro_files.remove(file);
     }
+    facts.bench_only_files = candidates;
+    facts.check_dispatch();
 }
 
 impl RustTestFacts {
@@ -95,13 +115,15 @@ impl RustTestFacts {
     /// (`[[bench]]` or Cargo-discovered `benches/` without `test = true`) and
     /// all workspace manifests parsed cleanly.
     pub fn is_bench_only(&self, path: &Path) -> bool {
-        if !self.failed_manifests.is_empty() {
+        if !self.failed_manifests.is_empty() || self.non_bench_inputs.contains(path) {
             return false;
         }
         if self.bench_only_files.contains(path) {
             return true;
         }
-        self.deleted_bench_only_entry(path)
+        // A target still present in the ownership walk was excluded for a
+        // reason, such as a module shared with an example. Only infer lost roots.
+        !self.target_owners.files.contains_key(path) && self.deleted_bench_only_entry(path)
     }
 
     fn deleted_bench_only_entry(&self, path: &Path) -> bool {

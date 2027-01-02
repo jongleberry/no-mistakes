@@ -43,11 +43,10 @@ pub fn cargo_deleted_files(
     out
 }
 
-/// Records fallback triggers for packages whose Rust files still reference a
-/// deleted file via `include_str!`, `include_bytes!`, `include!`, or
-/// manifest-relative fixture paths, querying canonical `DepGraph` edges and
-/// bounding unlisted readers by their configured transitive dependents and
-/// workspace binaries.
+/// Records fallback triggers for packages whose Rust files, excluding bench-only
+/// readers, still reference a deletion through an include macro or manifest-relative
+/// fixture path. Canonical graph edges identify the readers. Configured transitive
+/// dependents and workspace binaries bound the fallback for unlisted readers.
 pub fn classify_deleted_include(
     ctx: &CargoTriggerContext<'_>,
     path: &Path,

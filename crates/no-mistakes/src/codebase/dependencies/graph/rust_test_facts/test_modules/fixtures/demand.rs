@@ -20,6 +20,7 @@ pub struct RustFixtureSeeds {
 #[derive(Default)]
 pub(crate) struct DeferredFixtureReaders {
     resolution: Option<SharedResolution>,
+    pub(in super::super) missing: Vec<Edge>,
     pub(super) readers: Vec<(PathBuf, PathBuf, Vec<String>)>,
 }
 
@@ -30,14 +31,11 @@ impl DeferredFixtureReaders {
     ) -> Self {
         Self {
             resolution,
+            missing: Vec::new(),
             readers: readers
                 .map(|(file, owner, refs)| (file.to_path_buf(), owner.to_path_buf(), refs.to_vec()))
                 .collect(),
         }
-    }
-
-    pub(crate) fn is_empty(&self) -> bool {
-        self.readers.is_empty()
     }
 }
 
@@ -54,11 +52,16 @@ pub fn materialize_rust_fixture_edges(
         return;
     };
     let has_build_readers = graph.rust_test_facts.compiled.has_build_readers();
-    if deferred.is_empty() && !has_build_readers {
-        return;
-    }
 
     let mut frontier = demand.nodes.clone();
+    // Unchanged benchmarks can supply dispatch or opaque reader facts too.
+    frontier.extend(
+        graph
+            .rust_test_facts
+            .bench_only_files
+            .iter()
+            .map(|file| NodeId::file_in(interner, file)),
+    );
     // Unreadable Markdown pages warn when any dependent (including a Rust fixture reader) exists.
     for (page, _) in crate::codebase::dependencies::graph::unread_markdown_pages(
         all_files.iter().map(PathBuf::as_path),
@@ -142,6 +145,7 @@ pub fn materialize_rust_fixture_edges(
             });
     }
 
+    super::super::benches::finish(&mut graph.rust_test_facts, &deferred.missing, &new_edges);
     if !new_edges.is_empty() {
         graph.append_canonical_edges(new_edges);
     }

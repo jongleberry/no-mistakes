@@ -827,17 +827,18 @@ condition and, where one place is at fault, the line, so the cause of a wide
 selection can be found. A file that several packages compile counts for each of
 them.
 
-Benchmark targets do not run under `cargo test` or `cargo nextest`. A file
-that belongs only to a `[[bench]]` target without `test = true` or to a
-Cargo-discovered `benches/` entry (including modules and `include!` fragments
-reached only from it) does not force a fallback when it changes or when its
-macros or file reads cannot be judged. The plan still lists the changed file
-and emits `cargo-bench-skipped` explaining why it selects no test. Four cases
-keep the existing behavior: a module that a test, library, or binary target
-also includes (`mod`, `#[path]`, `include!`), a `[[bench]]` target with
-`test = true` in `Cargo.toml`, a configuration that runs all targets
-(`all: true` or a matching `fullSuiteTriggers` entry), and a workspace with a
-manifest that cannot be read.
+Cargo test and nextest skip benchmarks unless they opt into testing with
+`test = true`. A change confined to such a benchmark, including its private
+modules and `include!` fragments, stays in the plan with a `cargo-bench-skipped`
+warning. Even an opaque macro or file read in that benchmark does not widen
+the test selection.
+
+A test, library, binary, example or build script can also compile or read a
+benchmark file. For example, `include_str!("benches/template.rs")` in `build.rs`
+makes the template a build input. These files keep their usual selection and
+fallback behavior, including when a reference survives deletion. Configurations
+that run all targets and workspaces with an unreadable manifest also keep
+their existing behavior.
 
 A workspace can list only some of its packages in `tests.rust.packages`. A file
 that Cargo cannot judge in an unlisted package, changed or not, counts for the

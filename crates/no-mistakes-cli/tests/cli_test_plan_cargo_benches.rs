@@ -331,3 +331,87 @@ fn unreadable_manifest_keeps_full_suite_fallback_for_benches() {
         assert!(!has_bench_skipped(&report, file), "{file}: {report:#}");
     }
 }
+
+#[test]
+fn bench_reader_build_input_requires_rebuild() {
+    let root = bench_fixture("bench-readers");
+    let file = "app/benches/template.rs";
+    let plan = plan_cargo(&root, &["--changed-file", file]);
+    assert!(
+        selected_files(&plan).contains(&"app/tests/sibling.rs"),
+        "{plan}"
+    );
+    assert!(
+        plan["fallback_reason"]
+            .as_str()
+            .unwrap()
+            .contains("requires dependent crate rebuild"),
+        "{plan}"
+    );
+    assert!(!has_bench_skipped(&plan, file), "{plan}");
+    let report = impacted(&root, &["--changed-file", file]);
+    assert!(!has_bench_skipped(&report, file), "{report}");
+    assert_eq!(report["fallback_triggered"], true, "{report}");
+}
+
+#[test]
+fn bench_reader_keeps_independent_uncertain_tests() {
+    let root = bench_fixture("bench-readers");
+    for name in ["input", "nested", "product", "shared"] {
+        let file = format!("app/benches/{name}.rs");
+        let plan = plan_cargo(&root, &["--changed-file", &file]);
+        assert!(
+            selected_files(&plan).contains(&"other/tests/uncertain.rs"),
+            "{plan}"
+        );
+        assert!(!has_bench_skipped(&plan, &file), "{plan}");
+    }
+    let file = "app/benches/unused.rs";
+    let plan = plan_cargo(&root, &["--changed-file", file]);
+    assert!(has_bench_skipped(&plan, file), "{plan}");
+    assert!(selected_files(&plan).is_empty(), "{plan}");
+}
+
+#[test]
+fn bench_reader_retains_opaque_file_flags() {
+    let root = bench_fixture("bench-readers");
+    let file = "app/benches/opaque.rs";
+    let plan = plan_cargo(&root, &["--changed-file", file]);
+    assert!(
+        selected_files(&plan).contains(&"app/tests/sibling.rs"),
+        "{plan}"
+    );
+    assert!(
+        plan["fallback_reason"]
+            .as_str()
+            .unwrap()
+            .contains("opaque.rs"),
+        "{plan}"
+    );
+}
+
+#[test]
+fn bench_reader_dispatch_includes_build_modules_and_test_resources() {
+    let root = bench_fixture("bench-dispatch");
+    for file in ["tests/write.rs", "tests/print.rs"] {
+        let plan = plan_cargo(&root, &["--changed-file", file]);
+        assert!(
+            plan["fallback_reason"]
+                .as_str()
+                .is_some_and(|why| why.contains(file) && why.contains("macro invocation")),
+            "{plan}"
+        );
+    }
+}
+
+#[test]
+fn bench_reader_cross_package_build_script_keeps_its_tests() {
+    let root = bench_fixture("bench-readers");
+    let file = "app/benches/foreign.rs";
+    let plan = plan_cargo(&root, &["--changed-file", file]);
+    assert!(
+        selected_files(&plan).contains(&"consumer/tests/generated.rs"),
+        "{plan}"
+    );
+    assert!(!has_bench_skipped(&plan, file), "{plan}");
+}

@@ -43,10 +43,10 @@ A changed Cargo file that belongs only to a benchmark target (`[[bench]]` or
 Cargo-discovered `benches/` without `test = true`) emits `cargo-bench-skipped`
 without forcing the Cargo test suite, even when the benchmark contains
 macros or file reads that cannot be judged. Configured `checks.commands` (such as a
-command that runs `--all-targets`) still match and run. Shared modules also
-included by a test, library, or binary target, `[[bench]]` targets with
-`test = true`, and workspaces with an unreadable manifest keep their existing
-behavior.
+command that runs `--all-targets`) still run. A test, library, binary, example or build script
+that reads or compiles the file keeps it in scope, even if the file was
+deleted. Benchmarks with `test = true` and workspaces with an unreadable
+manifest keep their existing behavior.
 
 When what changed matches a topic a bundled rules skill covers, such as a
 workflow, a lockfile, or selected tests, the report names that skill, so an

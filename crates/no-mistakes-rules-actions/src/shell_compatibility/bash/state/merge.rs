@@ -94,6 +94,8 @@ impl State {
                 .any(|name| !self.may_locals.contains(name));
         (!self.active && next.active)
             || (!self.nocasematch && next.nocasematch)
+            || (!self.nameref_seen && next.nameref_seen)
+            || !next.static_blocked.is_subset(&self.static_blocked)
             || array
             || guard_lost
             || deriv_lost
@@ -120,6 +122,9 @@ impl State {
             .retain(|k, v| other.derived_from.get(k) == Some(v));
         self.static_elements
             .retain(|k, v| other.static_elements.get(k) == Some(v));
+        self.static_blocked
+            .extend(other.static_blocked.iter().cloned());
+        self.nameref_seen |= other.nameref_seen;
         let prev_arrays = self.arrays.clone();
         let prev_guarded = std::mem::take(&mut self.guarded_maybe);
         self.arrays.retain(

@@ -58,16 +58,18 @@ pub(super) fn remember_array<'a>(
         if maybe_empty {
             state.set_known(name, ArrayState::MaybeEmpty);
         }
-        if let Some(items) = word.array_items.as_deref().and_then(decode_static_items) {
-            if append {
-                if let Some(mut prev) = prev_static {
-                    if prev.len() + items.len() <= 256 {
-                        prev.extend(items);
-                        state.static_elements.insert(name.to_owned(), prev);
+        if !state.nameref_seen && !state.static_blocked.contains(name) {
+            if let Some(items) = word.array_items.as_deref().and_then(decode_static_items) {
+                if append {
+                    if let Some(mut prev) = prev_static {
+                        if prev.len() + items.len() <= 256 {
+                            prev.extend(items);
+                            state.static_elements.insert(name.to_owned(), prev);
+                        }
                     }
+                } else {
+                    state.static_elements.insert(name.to_owned(), items);
                 }
-            } else {
-                state.static_elements.insert(name.to_owned(), items);
             }
         }
     } else if declared || previous.is_some() {
@@ -158,7 +160,7 @@ fn decode_static_items(raw_items: &[&str]) -> Option<Vec<String>> {
     raw_items
         .iter()
         .map(|raw| {
-            (!has_expansion(raw) && !raw.contains("$'"))
+            (!has_expansion(raw) && !raw.contains("$'") && !raw.contains('\\'))
                 .then(|| single_word(raw))
                 .flatten()
         })

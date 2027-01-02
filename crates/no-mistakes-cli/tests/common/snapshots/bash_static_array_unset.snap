@@ -16,6 +16,46 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "scripts/near-miss.sh",
+          "line": 103,
+          "message": "Cannot prove bash array safety: array `ro_arr` safety could not be proved after dynamic `unset`; guard with ${ro_arr[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${ro_arr[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/near-miss.sh",
+          "line": 109,
+          "message": "Cannot prove bash array safety: array `bs_arr` safety could not be proved after dynamic `unset`; guard with ${bs_arr[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${bs_arr[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/near-miss.sh",
+          "line": 117,
+          "message": "Cannot prove bash array safety: array `cond_top` safety could not be proved after dynamic `unset`; guard with ${cond_top[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${cond_top[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/near-miss.sh",
+          "line": 121,
+          "message": "Cannot prove bash array safety: array `glob_mut` safety could not be proved after dynamic `unset`; guard with ${glob_mut[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "unset \"${glob_mut[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/near-miss.sh",
+          "line": 122,
+          "message": "Cannot prove bash array safety: array `glob_mut` safety could not be proved after dynamic `unset`; guard with ${glob_mut[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${glob_mut[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/near-miss.sh",
           "line": 17,
           "message": "Cannot prove bash array safety: array `reassigned` safety could not be proved after dynamic `unset`; guard with ${reassigned[@]+...}",
           "rule": "bash-empty-array-nounset",
@@ -84,6 +124,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Cannot prove bash array safety: array `lowered` safety could not be proved after dynamic `unset`; guard with ${lowered[@]+...}",
           "rule": "bash-empty-array-nounset",
           "sourceLine": "echo \"${lowered[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/near-miss.sh",
+          "line": 90,
+          "message": "Cannot prove bash array safety: array `late_lower` safety could not be proved after dynamic `unset`; guard with ${late_lower[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${late_lower[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/near-miss.sh",
+          "line": 96,
+          "message": "Cannot prove bash array safety: array `int_arr` safety could not be proved after dynamic `unset`; guard with ${int_arr[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${int_arr[@]}\"",
           "target": "unanalyzable"
         }
       ],

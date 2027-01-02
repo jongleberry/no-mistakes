@@ -22,6 +22,8 @@ impl State {
             conditions.retain(|cond| !cond.vars().any(|var| write_sets.touched_after(var, index)));
             !conditions.is_empty()
         });
+        self.static_elements
+            .retain(|name, _| !write_sets.touched_after(name, index));
         if write_sets.dynamic_unset_after(index) {
             self.record_dynamic_unset();
         }

@@ -103,8 +103,9 @@ fn computed_import_expr(
     }
     let text = source.get(span.start as usize..span.end as usize)?;
     let inner = text.split_once('(')?.1.rsplit_once(')')?.0;
-    let collapsed = inner.split_whitespace().collect::<Vec<_>>().join(" ");
-    (!collapsed.is_empty() && collapsed.chars().count() <= 120).then_some(collapsed)
+    let trimmed = inner.trim();
+    (!trimmed.is_empty() && !trimmed.contains(['\n', '\r']) && trimmed.chars().count() <= 120)
+        .then(|| trimmed.to_owned())
 }
 
 pub(super) fn module_gap_message(ts: &TsFileFacts, module: &str) -> (usize, String) {

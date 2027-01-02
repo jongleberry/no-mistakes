@@ -1,11 +1,13 @@
-use super::super::lex::{command_words, identifier, Word};
+use super::super::lex::{command_words, Word};
 use super::super::read_targets::{targets, Targets};
 use super::assign::{array_assignment, forget_unset, remember_array};
 use super::case_unset::CaseUnsetCtx;
 use super::condition;
 use super::guard::{flag, nounset};
 use super::state::{ArrayState, State};
-use std::iter::Peekable;
+use declare::{remember_declare, remember_export};
+
+mod declare;
 
 pub(super) fn remember_command(
     words: &[Word<'_>],
@@ -51,7 +53,9 @@ pub(super) fn remember_command(
             state.record_dynamic_unset();
             state.record_dynamic_scalar();
         }
-        "export" | "readonly" => remember_export(command, state, case_ctx),
+        "export" | "readonly" => {
+            remember_export(first.raw == "readonly", command, state, case_ctx);
+        }
         "declare" | "typeset" | "local" => {
             remember_declare(first.raw == "local", in_function, command, state, case_ctx);
         }
@@ -115,84 +119,6 @@ fn remember_shopt<'w, 'a: 'w>(words: impl Iterator<Item = &'w Word<'a>>, state: 
         state.conditional.clear();
         if has_nocasematch {
             state.nocasematch = enable && !disable;
-        }
-    }
-}
-
-fn remember_export<'w, 'a: 'w>(
-    mut command: Peekable<impl Iterator<Item = &'w Word<'a>>>,
-    state: &mut State,
-    case_ctx: &mut dyn CaseUnsetCtx,
-) {
-    let mut display = false;
-    command.next();
-    while let Some((enable, flags)) = command.peek().and_then(|word| flag(word.raw)) {
-        display |= enable && flags.contains(['p', 'f']);
-        command.next();
-    }
-    if display {
-        return;
-    }
-    command.next_if(|word| word.raw == "--");
-    for word in command {
-        if let Some(assignment) = array_assignment(word.raw) {
-            remember_array(state, word, assignment, false, false, case_ctx);
-        }
-    }
-}
-
-fn remember_declare<'w, 'a: 'w>(
-    local_kw: bool,
-    in_function: bool,
-    mut command: Peekable<impl Iterator<Item = &'w Word<'a>>>,
-    state: &mut State,
-    case_ctx: &mut dyn CaseUnsetCtx,
-) {
-    let (mut array, mut global, mut display, mut nameref, mut case_changing) =
-        (false, false, false, false, false);
-    command.next();
-    while let Some((enable, flags)) = command.peek().and_then(|word| flag(word.raw)) {
-        if flags.contains(['a', 'A']) {
-            array = enable;
-        }
-        if flags.contains('g') {
-            global = enable;
-        }
-        if flags.contains('n') {
-            nameref = enable;
-        }
-        if flags.contains(['l', 'u']) {
-            case_changing = enable;
-        }
-        display |= enable && flags.contains(['p', 'f', 'F']);
-        command.next();
-    }
-    if display {
-        return;
-    }
-    if nameref {
-        state.record_dynamic_unset();
-        state.record_dynamic_scalar();
-    }
-    let is_local = local_kw || (in_function && !global);
-    command.next_if(|word| word.raw == "--");
-    for word in command {
-        if identifier(word.raw) {
-            if is_local {
-                state.redeclare_local(word.raw, array);
-            } else if array && !state.arrays.contains_key(word.raw) {
-                state.write_array(word.raw, false, false, true);
-            }
-            if case_changing {
-                state.static_elements.remove(word.raw);
-            }
-            case_ctx.invalidate(word.raw);
-        }
-        if let Some(assignment) = array_assignment(word.raw) {
-            remember_array(state, word, assignment, array, is_local, case_ctx);
-            if case_changing {
-                state.static_elements.remove(assignment.0);
-            }
         }
     }
 }

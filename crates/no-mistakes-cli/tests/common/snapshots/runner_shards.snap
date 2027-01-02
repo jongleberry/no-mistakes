@@ -17,7 +17,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/verify.yml",
           "line": 18,
-          "message": ".github/workflows/verify.yml:18: job `pinned` has fixed runner label `fixed`, but cannot verify that any matrix row survives for `exactLabelJobs` (`strategy.matrix.shard` is `${{ fromJSON(inputs.parts) }}`, not a static sequence). Replace `strategy.matrix.shard` with a non-empty static YAML sequence (for example `[1, 2]`), or remove the job from `exactLabelJobs` if a zero-row matrix is intended.",
+          "message": ".github/workflows/verify.yml:18: job `pinned` has fixed runner label `fixed`, but cannot verify that any matrix row survives for `exactLabelJobs` (`strategy.matrix.shard` is `${{ fromJSON(inputs.parts) }}`, not a static sequence). Replace `strategy.matrix.shard` with a non-empty static YAML sequence (for example `[1, 2]`), or move the job to another allowed runner label and remove it from `exactLabelJobs` if a zero-row matrix is intended.",
           "rule": "github-actions-runner-policy",
           "sourceLine": "runs-on: fixed",
           "target": "pinned"

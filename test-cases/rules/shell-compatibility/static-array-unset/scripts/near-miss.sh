@@ -82,3 +82,44 @@ cond=false
   my_exit
   echo "${after_unset[@]}"
 )
+
+(
+  declare -la late_lower
+  late_lower=(OTHER)
+  unset "${late_lower[@]}"
+  echo "${late_lower[@]}"
+)
+
+(
+  declare -ia int_arr=(other)
+  unset "${int_arr[@]}"
+  echo "${int_arr[@]}"
+)
+
+(
+  readonly ro_arr=(safe)
+  ro_arr=(other)
+  unset "${ro_arr[@]}"
+  echo "${ro_arr[@]}"
+)
+
+(
+  bs_arr=("\other")
+  unset "${bs_arr[@]}"
+  echo "${bs_arr[@]}"
+)
+
+cond_top=(safe)
+if true; then
+  cond_top=(other)
+fi
+unset "${cond_top[@]}"
+echo "${cond_top[@]}"
+
+glob_mut=(other)
+mut_fn() {
+  unset "${glob_mut[@]}"
+  echo "${glob_mut[@]}"
+}
+glob_mut=("$dyn")
+mut_fn

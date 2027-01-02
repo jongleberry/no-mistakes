@@ -43,6 +43,8 @@ pub(super) struct State {
     pub conditional: FxHashMap<String, Vec<Condition>>,
     pub derived_from: FxHashMap<String, (String, bool)>,
     pub static_elements: FxHashMap<String, Vec<String>>,
+    pub static_blocked: FxHashSet<String>,
+    pub nameref_seen: bool,
     pub active: bool,
     pub nocasematch: bool,
     pub nounset_effect: Option<bool>,

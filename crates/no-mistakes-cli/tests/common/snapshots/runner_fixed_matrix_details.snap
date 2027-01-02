@@ -17,7 +17,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 21,
-          "message": ".github/workflows/ci.yml:21: job `exact-dynamic` has fixed runner label `fleet-arm`, but cannot verify that any matrix row survives for `exactLabelJobs` (`strategy.matrix.shard` is `${{ fromJSON(needs.prep.outputs.shards) }}`, not a static sequence). Replace `strategy.matrix.shard` with a non-empty static YAML sequence (for example `[1, 2]`), or remove the job from `exactLabelJobs` if a zero-row matrix is intended.",
+          "message": ".github/workflows/ci.yml:21: job `exact-dynamic` has fixed runner label `fleet-arm`, but cannot verify that any matrix row survives for `exactLabelJobs` (`strategy.matrix.shard` is `${{ fromJSON(needs.prep.outputs.shards) }}`, not a static sequence). Replace `strategy.matrix.shard` with a non-empty static YAML sequence (for example `[1, 2]`), or move the job to another allowed runner label and remove it from `exactLabelJobs` if a zero-row matrix is intended.",
           "rule": "github-actions-runner-policy",
           "sourceLine": "runs-on: fleet-arm",
           "target": "exact-dynamic"
@@ -25,7 +25,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 29,
-          "message": ".github/workflows/ci.yml:29: job `both-dynamic` has fixed runner label `fleet-arm`, but cannot verify that any matrix row survives for `requiredJobs` and `exactLabelJobs` (`strategy.matrix.shard` is `${{ fromJSON(needs.prep.outputs.shards) }}`, not a static sequence). Replace `strategy.matrix.shard` with a non-empty static YAML sequence (for example `[1, 2]`), or remove the job from `requiredJobs` and `exactLabelJobs` if a zero-row matrix is intended.",
+          "message": ".github/workflows/ci.yml:29: job `both-dynamic` has fixed runner label `fleet-arm`, but cannot verify that any matrix row survives for `requiredJobs` and `exactLabelJobs` (`strategy.matrix.shard` is `${{ fromJSON(needs.prep.outputs.shards) }}`, not a static sequence). Replace `strategy.matrix.shard` with a non-empty static YAML sequence (for example `[1, 2]`), or move the job to another allowed runner label and remove it from `requiredJobs` and `exactLabelJobs` if a zero-row matrix is intended.",
           "rule": "github-actions-runner-policy",
           "sourceLine": "runs-on: fleet-arm",
           "target": "both-dynamic"
@@ -33,7 +33,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 37,
-          "message": ".github/workflows/ci.yml:37: job `whole-dynamic` has fixed runner label `fleet-arm`, but cannot verify that any matrix row survives for `exactLabelJobs` (`strategy.matrix` is `${{ fromJSON(needs.prep.outputs.matrix) }}`, not a static mapping). Replace `strategy.matrix` with a static YAML mapping whose axes are non-empty sequences, or remove the job from `exactLabelJobs` if a zero-row matrix is intended.",
+          "message": ".github/workflows/ci.yml:37: job `whole-dynamic` has fixed runner label `fleet-arm`, but cannot verify that any matrix row survives for `exactLabelJobs` (`strategy.matrix` is `${{ fromJSON(needs.prep.outputs.matrix) }}`, not a static mapping). Replace `strategy.matrix` with a static YAML mapping whose axes are non-empty sequences, or move the job to another allowed runner label and remove it from `exactLabelJobs` if a zero-row matrix is intended.",
           "rule": "github-actions-runner-policy",
           "sourceLine": "runs-on: fleet-arm",
           "target": "whole-dynamic"

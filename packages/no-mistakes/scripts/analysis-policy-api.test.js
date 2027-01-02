@@ -298,7 +298,10 @@ test(
       assert.deepEqual((await check({ root, includeSqlVerdicts: true })).rules, rules);
       for (const { result } of batch.reports) assert.deepEqual(result.rules, rules);
       if (fixture === "scope") {
-        assert.match(rules[0].message, /Only query: postgres-no-offset/);
+        assert.match(
+          rules[0].message,
+          /Only query: application "query" \(#2\): postgres-no-offset/,
+        );
         assert.doesNotMatch(rules[0].message, /Other file/);
       } else {
         assert.deepEqual(

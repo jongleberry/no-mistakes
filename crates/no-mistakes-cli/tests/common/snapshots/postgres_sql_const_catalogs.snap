@@ -1284,7 +1284,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "violations-policy.mts",
           "line": 6,
-          "message": "violations-policy.mts:6 The SQL could not be parsed. Check the statement syntax. Affected rules: postgres-sql-statement-policy",
+          "message": "violations-policy.mts:6 The SQL could not be parsed. Check the statement syntax. Affected rules: application \"violations-policy\": postgres-sql-statement-policy",
           "queryCause": "invalid-sql",
           "querySpan": [
             159,

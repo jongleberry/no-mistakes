@@ -300,9 +300,13 @@ for (const [configName, includeSqlVerdicts] of [
         assert.deepEqual(report, JSON.parse(stdout));
         if (configName === "fail.yml") {
           assert.equal(report.advisories.length, 0);
-          assert.ok(
-            report.rules.some(({ line, target }) => line === 10 && target === "unanalyzable-sql"),
-          );
+          const invalid = report.rules.filter(({ line }) => line === 10);
+          assert.equal(invalid.length, 1);
+          assert.equal(invalid[0].queryCause, "invalid-sql");
+          assert.deepEqual(invalid[0].querySpan, [207, 279]);
+          assert.deepEqual(invalid[0].affectedRules, ["postgres-sql-statement-policy"]);
+          assert.match(invalid[0].message, /application "first" \(#1\)/);
+          assert.match(invalid[0].message, /application "overlapping" \(#2\)/);
         } else {
           assert.equal(report.advisories.length, 8);
           assert.equal(report.advisories.filter(({ line }) => line === 7).length, 2);

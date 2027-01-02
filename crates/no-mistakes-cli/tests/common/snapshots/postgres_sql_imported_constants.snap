@@ -289,7 +289,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "issue-8590/forms.mts",
           "line": 10,
-          "message": "issue-8590/forms.mts:10 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "issue-8590/forms.mts:10 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"imported-constants\" (#1): postgres-sql-statement-policy, application \"imported-locks\": postgres-lock-inventory",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1132,
@@ -305,7 +305,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "issue-8590/forms.mts",
           "line": 11,
-          "message": "issue-8590/forms.mts:11 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "issue-8590/forms.mts:11 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"imported-constants\" (#1): postgres-sql-statement-policy, application \"imported-locks\": postgres-lock-inventory",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1279,
@@ -321,7 +321,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "issue-8590/forms.mts",
           "line": 12,
-          "message": "issue-8590/forms.mts:12 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "issue-8590/forms.mts:12 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"imported-constants\" (#1): postgres-sql-statement-policy, application \"imported-locks\": postgres-lock-inventory",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1430,
@@ -337,7 +337,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "issue-8590/forms.mts",
           "line": 7,
-          "message": "issue-8590/forms.mts:7 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "issue-8590/forms.mts:7 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"imported-constants\" (#1): postgres-sql-statement-policy, application \"imported-locks\": postgres-lock-inventory",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             680,
@@ -353,7 +353,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "issue-8590/forms.mts",
           "line": 8,
-          "message": "issue-8590/forms.mts:8 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "issue-8590/forms.mts:8 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"imported-constants\" (#1): postgres-sql-statement-policy, application \"imported-locks\": postgres-lock-inventory",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             815,
@@ -369,7 +369,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "issue-8590/forms.mts",
           "line": 9,
-          "message": "issue-8590/forms.mts:9 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "issue-8590/forms.mts:9 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"imported-constants\" (#1): postgres-sql-statement-policy, application \"imported-locks\": postgres-lock-inventory",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1034,

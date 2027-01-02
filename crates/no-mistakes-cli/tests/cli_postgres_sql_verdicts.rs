@@ -150,11 +150,19 @@ fn fail_mode_keeps_finite_branch_origins_with_either_ledger_flag() {
     assert_eq!(proven(&plain), proven(&advice));
     assert!(proven(&plain).iter().any(|row| row["line"] == 9));
     // Fail-mode parse errors retain the invalid finite branch's origin line.
-    assert!(plain["rules"]
+    let invalid = plain["rules"]
         .as_array()
         .unwrap()
         .iter()
-        .any(|row| row["line"] == 10 && row["target"] == "unanalyzable-sql"));
+        .filter(|row| row["line"] == 10)
+        .collect::<Vec<_>>();
+    assert_eq!(invalid.len(), 1, "{plain}");
+    assert_eq!(invalid[0]["queryCause"], "invalid-sql");
+    assert_eq!(invalid[0]["querySpan"], serde_json::json!([207, 279]));
+    assert_eq!(
+        invalid[0]["affectedRules"],
+        serde_json::json!(["postgres-sql-statement-policy"])
+    );
     assert_eq!(detailed["sqlVerdicts"].as_array().unwrap().len(), 84);
     detailed.as_object_mut().unwrap().remove("sqlVerdicts");
     assert_eq!(detailed, plain);

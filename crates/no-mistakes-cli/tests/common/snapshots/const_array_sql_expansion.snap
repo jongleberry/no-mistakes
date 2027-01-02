@@ -19,7 +19,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/review-soundness-abstain.mts",
           "line": 43,
-          "message": "src/review-soundness-abstain.mts:43 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-lock-ordering, postgres-sql-statement-policy",
+          "message": "src/review-soundness-abstain.mts:43 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"lock ordering\": postgres-lock-ordering, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1612,
@@ -36,7 +36,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/review-soundness-abstain.mts",
           "line": 70,
-          "message": "src/review-soundness-abstain.mts:70 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-lock-ordering, postgres-sql-statement-policy",
+          "message": "src/review-soundness-abstain.mts:70 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"lock ordering\": postgres-lock-ordering, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             2816,
@@ -52,7 +52,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/property-keys-abstain.mts",
           "line": 21,
-          "message": "src/property-keys-abstain.mts:21 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/property-keys-abstain.mts:21 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             677,
@@ -68,7 +68,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/property-keys-abstain.mts",
           "line": 30,
-          "message": "src/property-keys-abstain.mts:30 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/property-keys-abstain.mts:30 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1040,
@@ -84,7 +84,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/property-keys-abstain.mts",
           "line": 41,
-          "message": "src/property-keys-abstain.mts:41 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/property-keys-abstain.mts:41 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1355,
@@ -100,7 +100,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/property-keys-abstain.mts",
           "line": 50,
-          "message": "src/property-keys-abstain.mts:50 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/property-keys-abstain.mts:50 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1660,
@@ -116,7 +116,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/property-keys-abstain.mts",
           "line": 60,
-          "message": "src/property-keys-abstain.mts:60 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/property-keys-abstain.mts:60 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1956,
@@ -132,7 +132,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/property-keys-abstain.mts",
           "line": 69,
-          "message": "src/property-keys-abstain.mts:69 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/property-keys-abstain.mts:69 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             2236,
@@ -148,7 +148,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/property-keys-abstain.mts",
           "line": 79,
-          "message": "src/property-keys-abstain.mts:79 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/property-keys-abstain.mts:79 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             2560,
@@ -164,7 +164,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/property-keys-abstain.mts",
           "line": 87,
-          "message": "src/property-keys-abstain.mts:87 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/property-keys-abstain.mts:87 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             2833,
@@ -180,7 +180,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/review-soundness-abstain.mts",
           "line": 110,
-          "message": "src/review-soundness-abstain.mts:110 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/review-soundness-abstain.mts:110 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             4275,
@@ -196,7 +196,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/review-soundness-abstain.mts",
           "line": 123,
-          "message": "src/review-soundness-abstain.mts:123 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/review-soundness-abstain.mts:123 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             4634,
@@ -212,7 +212,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/review-soundness-abstain.mts",
           "line": 129,
-          "message": "src/review-soundness-abstain.mts:129 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/review-soundness-abstain.mts:129 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             4855,
@@ -228,7 +228,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/review-soundness-abstain.mts",
           "line": 135,
-          "message": "src/review-soundness-abstain.mts:135 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/review-soundness-abstain.mts:135 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             5088,
@@ -244,7 +244,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/review-soundness-abstain.mts",
           "line": 141,
-          "message": "src/review-soundness-abstain.mts:141 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/review-soundness-abstain.mts:141 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             5293,
@@ -260,7 +260,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/review-soundness-abstain.mts",
           "line": 15,
-          "message": "src/review-soundness-abstain.mts:15 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/review-soundness-abstain.mts:15 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             559,
@@ -276,7 +276,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/review-soundness-abstain.mts",
           "line": 20,
-          "message": "src/review-soundness-abstain.mts:20 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/review-soundness-abstain.mts:20 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             752,
@@ -292,7 +292,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/review-soundness-abstain.mts",
           "line": 84,
-          "message": "src/review-soundness-abstain.mts:84 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/review-soundness-abstain.mts:84 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             3312,
@@ -308,7 +308,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/review-soundness-abstain.mts",
           "line": 9,
-          "message": "src/review-soundness-abstain.mts:9 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/review-soundness-abstain.mts:9 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             324,
@@ -324,7 +324,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/review-soundness-abstain.mts",
           "line": 96,
-          "message": "src/review-soundness-abstain.mts:96 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/review-soundness-abstain.mts:96 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             3792,
@@ -340,7 +340,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/template-expansion-abstain.mts",
           "line": 17,
-          "message": "src/template-expansion-abstain.mts:17 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/template-expansion-abstain.mts:17 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             569,
@@ -356,7 +356,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/template-expansion-abstain.mts",
           "line": 31,
-          "message": "src/template-expansion-abstain.mts:31 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/template-expansion-abstain.mts:31 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1034,
@@ -372,7 +372,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/template-expansion-abstain.mts",
           "line": 46,
-          "message": "src/template-expansion-abstain.mts:46 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/template-expansion-abstain.mts:46 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1555,
@@ -388,7 +388,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/template-expansion-abstain.mts",
           "line": 60,
-          "message": "src/template-expansion-abstain.mts:60 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/template-expansion-abstain.mts:60 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1997,
@@ -404,7 +404,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/template-expansion-abstain.mts",
           "line": 76,
-          "message": "src/template-expansion-abstain.mts:76 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/template-expansion-abstain.mts:76 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             2458,
@@ -420,7 +420,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/template-expansion-abstain.mts",
           "line": 84,
-          "message": "src/template-expansion-abstain.mts:84 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "message": "src/template-expansion-abstain.mts:84 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             2750,

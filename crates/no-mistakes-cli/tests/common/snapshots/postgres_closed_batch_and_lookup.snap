@@ -7,132 +7,132 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "affectedRules": [
+            "postgres-explain-write-rollback",
+            "postgres-no-test-state-mutation"
+          ],
           "file": "calls.test.mts",
           "line": 10,
-          "message": "calls.test.mts:10: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately.",
+          "message": "calls.test.mts:10 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explain-write-rollback, postgres-no-test-state-mutation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            296,
+            314
+          ],
           "rule": "postgres-explain-write-rollback",
-          "sourceLine": "query(absent(key))",
-          "target": "unanalyzable"
+          "sourceLine": "query(absent(key))"
         },
         {
-          "file": "calls.test.mts",
-          "line": 10,
-          "message": "calls.test.mts:10: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "query(absent(key))",
-          "target": "test-state-mutation"
-        },
-        {
+          "affectedRules": [
+            "postgres-explain-write-rollback",
+            "postgres-no-test-state-mutation"
+          ],
           "file": "calls.test.mts",
           "line": 11,
-          "message": "calls.test.mts:11: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately.",
+          "message": "calls.test.mts:11 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explain-write-rollback, postgres-no-test-state-mutation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            317,
+            337
+          ],
           "rule": "postgres-explain-write-rollback",
-          "sourceLine": "query(choose?.(key))",
-          "target": "unanalyzable"
+          "sourceLine": "query(choose?.(key))"
         },
         {
-          "file": "calls.test.mts",
-          "line": 11,
-          "message": "calls.test.mts:11: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "query(choose?.(key))",
-          "target": "test-state-mutation"
-        },
-        {
+          "affectedRules": [
+            "postgres-explain-write-rollback",
+            "postgres-no-test-state-mutation"
+          ],
           "file": "calls.test.mts",
           "line": 12,
-          "message": "calls.test.mts:12: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately.",
+          "message": "calls.test.mts:12 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explain-write-rollback, postgres-no-test-state-mutation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            340,
+            378
+          ],
           "rule": "postgres-explain-write-rollback",
-          "sourceLine": "query(flag ? choose(key) : other(key))",
-          "target": "unanalyzable"
+          "sourceLine": "query(flag ? choose(key) : other(key))"
         },
         {
-          "file": "calls.test.mts",
-          "line": 12,
-          "message": "calls.test.mts:12: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "query(flag ? choose(key) : other(key))",
-          "target": "test-state-mutation"
-        },
-        {
+          "affectedRules": [
+            "postgres-explain-write-rollback",
+            "postgres-no-test-state-mutation"
+          ],
           "file": "calls.test.mts",
           "line": 15,
-          "message": "calls.test.mts:15: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately.",
+          "message": "calls.test.mts:15 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explain-write-rollback, postgres-no-test-state-mutation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            418,
+            435
+          ],
           "rule": "postgres-explain-write-rollback",
-          "sourceLine": "query(alias(key))",
-          "target": "unanalyzable"
+          "sourceLine": "query(alias(key))"
         },
         {
-          "file": "calls.test.mts",
-          "line": 15,
-          "message": "calls.test.mts:15: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "query(alias(key))",
-          "target": "test-state-mutation"
-        },
-        {
+          "affectedRules": [
+            "postgres-explain-write-rollback",
+            "postgres-no-test-state-mutation"
+          ],
           "file": "calls.test.mts",
           "line": 17,
-          "message": "calls.test.mts:17: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately.",
+          "message": "calls.test.mts:17 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explain-write-rollback, postgres-no-test-state-mutation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            491,
+            509
+          ],
           "rule": "postgres-explain-write-rollback",
-          "sourceLine": "query(choose(key))",
-          "target": "unanalyzable"
+          "sourceLine": "query(choose(key))"
         },
         {
-          "file": "calls.test.mts",
-          "line": 17,
-          "message": "calls.test.mts:17: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "query(choose(key))",
-          "target": "test-state-mutation"
-        },
-        {
+          "affectedRules": [
+            "postgres-explain-write-rollback",
+            "postgres-no-test-state-mutation"
+          ],
           "file": "calls.test.mts",
           "line": 24,
-          "message": "calls.test.mts:24: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately.",
+          "message": "calls.test.mts:24 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explain-write-rollback, postgres-no-test-state-mutation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            592,
+            657
+          ],
           "rule": "postgres-explain-write-rollback",
-          "sourceLine": "query(choose({ toString() { return 'a' } } as unknown as string))",
-          "target": "unanalyzable"
+          "sourceLine": "query(choose({ toString() { return 'a' } } as unknown as string))"
         },
         {
-          "file": "calls.test.mts",
-          "line": 24,
-          "message": "calls.test.mts:24: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "query(choose({ toString() { return 'a' } } as unknown as string))",
-          "target": "test-state-mutation"
-        },
-        {
+          "affectedRules": [
+            "postgres-explain-write-rollback",
+            "postgres-no-test-state-mutation"
+          ],
           "file": "calls.test.mts",
           "line": 8,
-          "message": "calls.test.mts:8: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately.",
+          "message": "calls.test.mts:8 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explain-write-rollback, postgres-no-test-state-mutation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            247,
+            270
+          ],
           "rule": "postgres-explain-write-rollback",
-          "sourceLine": "query(choose('absent'))",
-          "target": "unanalyzable"
+          "sourceLine": "query(choose('absent'))"
         },
         {
-          "file": "calls.test.mts",
-          "line": 8,
-          "message": "calls.test.mts:8: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "query(choose('absent'))",
-          "target": "test-state-mutation"
-        },
-        {
+          "affectedRules": [
+            "postgres-explain-write-rollback",
+            "postgres-no-test-state-mutation"
+          ],
           "file": "calls.test.mts",
           "line": 9,
-          "message": "calls.test.mts:9: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately.",
+          "message": "calls.test.mts:9 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explain-write-rollback, postgres-no-test-state-mutation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            273,
+            293
+          ],
           "rule": "postgres-explain-write-rollback",
-          "sourceLine": "query(fallback(key))",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "calls.test.mts",
-          "line": 9,
-          "message": "calls.test.mts:9: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "query(fallback(key))",
-          "target": "test-state-mutation"
+          "sourceLine": "query(fallback(key))"
         },
         {
           "file": "rows.mts",

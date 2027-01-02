@@ -84,12 +84,12 @@ impl<'a> Evaluation<'a> {
         &self,
         rel: &str,
         file: &EmbeddedSqlFileFacts,
-        mut emit: impl FnMut(RuleFinding),
+        mut emit: impl FnMut(usize, RuleFinding),
     ) {
         let opts = self.opts;
-        for call in &file.calls {
+        for (index, call) in file.calls.iter().enumerate() {
             if self.has_permanent_columns() && opts.fail_unanalyzable && call.is_unanalyzable() {
-                emit(sql_finding(
+                emit(index,sql_finding(
                     rel,
                     call.line.max(1) as usize,
                     &unrecoverable_sql("executed SQL is not statically recoverable for generated column predicates"),

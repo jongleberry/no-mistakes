@@ -99,7 +99,7 @@ export interface PostgresSqlOutputRequest extends ExecutedPostgresSqlOptions<boo
   sqlOutputs: PostgresSqlOutputOptions;
 }
 
-export type PostgresSqlOutputKind = "returned" | "exported" | "pushed" | "executed";
+export type PostgresSqlOutputKind = "returned" | "exported" | "pushed" | "appended" | "executed";
 
 export interface PostgresSqlOutputCondition {
   parameter: string;

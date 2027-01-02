@@ -1,10 +1,10 @@
-/** Generated-column expression requirement on a matching catalog table. */
+/** Generated-column expression requirement on a matching table. */
 export interface PostgresTableShapeGeneratedFrom {
   function: string;
   column: string;
 }
 
-/** Column requirement on a matching catalog table. */
+/** Column requirement on a matching table. */
 export type PostgresTableShapeColumn = (
   | { name: string; names?: never; namePattern?: never }
   | { name?: never; names: string[]; namePattern?: never }
@@ -36,6 +36,11 @@ export interface PostgresTableShape {
   matchColumnPattern?: string;
   /** Primary key column default function required before this shape applies. */
   matchPrimaryKeyDefaultFunction?: string;
+  /** Source mode only. Allowed or forbidden types for each matchColumnPattern match. */
+  allowedTypes?: string[];
+  forbiddenTypes?: string[];
+  /** Source mode only. Restrict the default function selector to this exact primary-key column. */
+  matchPrimaryKeyColumn?: string;
   /** Ignore generated columns when evaluating `matchColumns`, `matchColumnPattern`, and `forbiddenColumns`. */
   storedColumnsOnly?: boolean;
   /** Require one exact, whitespace-delimited token in the table comment. */
@@ -50,8 +55,9 @@ export interface PostgresTableShape {
   requiredTriggers?: PostgresTableShapeTrigger[];
 }
 
-/** Options for the `postgres-table-shape` catalog rule. */
+/** Options for the `postgres-table-shape` rule in catalog or source mode. */
 export interface PostgresTableShapeOptions {
+  mode?: "catalog" | "source";
   schemaCatalogPath?: string;
   sqlInclude?: string[];
   reportUnreferencedObjects?: boolean;

@@ -47,7 +47,7 @@ test("the reason union holds exactly the reasons the query emits", () => {
       /Self::\w+ => "([^"]+)"/g,
     ),
     ...source("crates/no-mistakes/src/codebase/queries/sql_relations/read.rs").matchAll(
-      /\("([^"]+)", (?:None|message)\)/g,
+      /(?:\("([^"]+)", (?:None|message)\)|reason: "([^"]+)")/g,
     ),
   ].map((match) => match[1] ?? match[2]);
 
@@ -56,4 +56,12 @@ test("the reason union holds exactly the reasons the query emits", () => {
   const declared = [...union.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
   // The query may emit one reason from more than one place.
   assert.deepEqual([...new Set(emitted)].sort(), declared.sort());
+});
+
+test("SQL helper declarations expose the input index and appended output", () => {
+  const types = readFileSync(join(packageRoot, "sql-relation-types.d.ts"), "utf8");
+  assert.match(types, /export interface SqlIdentifierHelper \{[^}]*argumentIndex: number;/);
+  assert.match(types, /sqlIdentifierHelpers\?: SqlIdentifierHelper\[\]/);
+  const outputs = readFileSync(join(packageRoot, "executed-postgres-sql-types.d.ts"), "utf8");
+  assert.match(outputs, /export type PostgresSqlOutputKind = [^;]*"appended"/);
 });

@@ -21,7 +21,7 @@ pub(super) fn textual_findings(
         findings.extend(
             textual_require(file, &read, configured, group[index].line, catalog)
                 .into_iter()
-                .map(|finding| (index, finding.into())),
+                .map(|finding| (index, finding)),
         );
     }
     findings

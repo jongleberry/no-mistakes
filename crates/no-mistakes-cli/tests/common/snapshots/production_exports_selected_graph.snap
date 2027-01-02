@@ -1,0 +1,50 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "selected": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/spec.ts",
+          "line": 2,
+          "message": "cannot analyze production export importers: unresolved module selector `./fixtures/missing` prevents complete per-symbol analysis. Check the import path and module resolution. If the module is generated, generate it before running check or declare its specifier in generatedModules for a targeted diagnostic",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import { absent } from \"./fixtures/missing\"",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/color.ts",
+          "line": 1,
+          "message": "production export `swatch` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const swatch = \"blue\"",
+          "target": "swatch"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "no-empty-or-comments-only-files",
+          "selector": "production-exports-only-used-by-tests"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

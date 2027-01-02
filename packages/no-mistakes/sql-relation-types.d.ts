@@ -14,7 +14,16 @@ export interface SqlRelationsConstant {
   name: string;
 }
 
+/** Exact value import that returns its identifier argument unchanged. */
+export interface SqlIdentifierHelper {
+  module: string;
+  name: string;
+  /** Zero-based position of the preserved member path. */
+  argumentIndex: number;
+}
+
 export interface SqlRelationsOptions {
+  sqlIdentifierHelpers?: SqlIdentifierHelper[];
   /** A nonempty list of TS/JS files, relative to `root` or absolute. */
   files: [string, ...string[]];
   /**
@@ -77,6 +86,7 @@ export interface SqlRelationQualifier {
 }
 
 export type SqlRelationsUnresolvedReason =
+  | "config-error"
   | "unreadable-file"
   | "unsupported-file"
   | "parse-error"
@@ -92,7 +102,7 @@ export interface SqlRelationsUnresolved {
   file: string;
   line: number;
   reason: SqlRelationsUnresolvedReason;
-  /** Filesystem setting and skip reason for an excluded source. */
+  /** Configuration load failure or filesystem skip reason. */
   message?: string;
 }
 

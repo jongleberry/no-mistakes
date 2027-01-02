@@ -3,6 +3,11 @@
 Unresolved imports can make downstream impact reports incomplete. The result
 identifies imports whose targets could not be resolved.
 
+A dangling link in a project or its `typeRoots` supplies no declarations.
+It leaves a missing installed subpath unresolved. Other walk failures still
+warn because an unread declaration could supply the module. A package with
+`"exports": null` can still supply declarations through its legacy entries.
+
 A React Native or Expo app can import `./Button` while keeping separate
 implementations for each platform. For local source files and directory
 indexes, TypeScript's `moduleSuffixes` determines which sibling the selected

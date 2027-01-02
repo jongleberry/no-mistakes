@@ -183,8 +183,10 @@ That extended path is resolved the same way as the catalog, so a relative path
 that omits its json suffix, and a directory config, both load. A `types` entry that is already
 an analyzed file reuses that file's prepared facts.
 `types` inherited from a package `extends` is not read. A type-root package with
-`typesVersions` or `exports` stays advisory because that lookup does not select
-versioned or conditional entries.
+`typesVersions` or a non-null `exports` stays advisory because that lookup does
+not select versioned or conditional entries. With `"exports": null` and no
+`typesVersions`, the lookup falls back to `types`, `typings`, or an index
+declaration. That declaration can prove an `Error` base.
 `declare module` bodies of the form `export = Namespace` supply that namespace's
 exported classes. A declared non-Error base is silent, a declared Error base still
 reports, and a specifier with no visible declaration stays advisory. Unset `types`

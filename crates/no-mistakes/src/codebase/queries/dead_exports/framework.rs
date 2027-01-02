@@ -11,6 +11,7 @@ use crate::integration_tests::types::Framework;
 use std::sync::Arc;
 
 mod routes;
+mod tools;
 
 pub(super) fn contract(
     target: &Target,
@@ -24,7 +25,9 @@ pub(super) fn contract(
     if vitest_active {
         return Some("vitest-config");
     }
-    super::vite::vite_config(target, config).then_some("vite-config")
+    super::vite::vite_config(target, config)
+        .then_some("vite-config")
+        .or_else(|| tools::contract(target, config))
 }
 
 #[derive(PartialEq)]

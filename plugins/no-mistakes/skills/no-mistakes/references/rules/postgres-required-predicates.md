@@ -122,6 +122,35 @@ above the JOIN naming the table. Existing directives on the first FROM
 relation still cover the same SELECT. Remove stale directives when a
 ranked filter now satisfies the rule.
 
+## A guarded LEFT JOIN
+
+A loan can return a book only if that book passes the withdrawal test.
+Here `books.id` is a primary key, `loans.kind` is an enum, and a validated
+`CHECK (kind = 'print' OR book IS NULL)` rules out a book on the map arm.
+
+```sql
+SELECT b.id FROM loans l LEFT JOIN books b ON b.id = l.book
+WHERE EXISTS (SELECT 1 FROM books x
+              WHERE x.id = l.book AND x.withdrawn IS NULL)
+   OR l.kind = 'map';
+```
+
+Without the CHECK, a map could return a withdrawn book. A CHECK marked
+`NOT VALID` leaves old rows unchecked. Matching a different key, or making
+the null test optional inside the EXISTS, also leaves the read unguarded.
+
+Use explicit aliases and a direct equality on the same single-column
+integer or UUID primary key. Keep each required null test in the inner
+WHERE as an AND conjunct. For other arms use literal enum equality or
+`IN` on the source alias. The catalog must prove uniqueness and exclude
+a non-NULL join key for every alternative. Audit suppressions with
+`reportUnusedDisableDirectives: report` after upgrading.
+
+If the rule has no catalog, it cannot verify the key and CHECK. It reports
+the read as unproven when one arm checks the joined row and the other arms
+use distinct values of the same discriminator and look up other tables
+through different keys. An unguarded alternative still produces a finding.
+
 ## Correlated subqueries on physical tables
 
 The rule can now report an unproven predicate on a physical table as well as
@@ -622,3 +651,7 @@ tables, that those `CREATE TABLE` statements are unconditional, and that
 Suppress it with a `# no-mistakes-disable-next-line postgres-required-predicates: reason`
 comment above the rule entry. A project with no migration setting, or a saved
 catalog, never gets this finding.
+
+
+To apply only `requireMatches` to selected outputs, use
+[`postgresRequireMatches`](../postgres-source.md#check-selected-sql-variants).

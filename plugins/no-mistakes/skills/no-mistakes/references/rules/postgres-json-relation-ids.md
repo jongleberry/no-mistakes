@@ -107,6 +107,19 @@ With `idKeyPattern` set, an executed JS/TS query that cannot be read is an
 advisory: "cannot verify postgres-json-relation-ids (executor SQL could not be
 resolved)". It is raised only when the unread part could put JSON into a column.
 
+A loop can build a list of bind tuples for a `VALUES` CTE. The number of
+tuples does not change which columns the statement writes. When a local
+constant holds that CTE and supplies the first interpolation of a plain
+template, the rule checks the statement that follows it. For example, an
+insert into an integer column can be clear while an update to a JSON column
+using the same CTE still needs review.
+
+Keep the row list local. Start with an empty array and push only tuples of
+numbered binds, such as `` rows.push(`($${slot}::integer)`) ``. Join them with a
+comma in the CTE. Aliasing the array, pushing arbitrary text or adding a
+dynamic clause after the CTE leaves the query unproven. Spell out each CTE,
+the target columns and the JSON keys when the rule cannot read a write.
+
 | Query, where only `events.payload` is JSON | Reported |
 | --- | --- |
 | `query(buildUpdate(id))`, `` query(`${verb} events SET id = 1`) `` | yes, the start is unknown |

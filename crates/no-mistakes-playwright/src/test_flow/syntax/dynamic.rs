@@ -82,3 +82,59 @@ impl Syntax<'_, '_> {
             .then_some(Value::Fallback(self.symbol(owner)?, Box::new(right)))
     }
 }
+
+impl Syntax<'_, '_> {
+    // Only the single read can see this response. Aliasing it could replace
+    // status with arbitrary code before the optional call.
+    pub(super) fn navigation_status(
+        &self,
+        chain: &oxc_ast::ast::ChainExpression<'_>,
+    ) -> Option<Value> {
+        let ChainElement::CallExpression(call) = &chain.expression else {
+            return None;
+        };
+        let Expression::StaticMemberExpression(access) = &call.callee else {
+            return None;
+        };
+        if call.optional
+            || !call.arguments.is_empty()
+            || !access.optional
+            || access.property.name != "status"
+        {
+            return None;
+        }
+        let Expression::Identifier(id) = &access.object else {
+            return None;
+        };
+        let reply = self.symbol(id)?;
+        let oxc_ast::AstKind::VariableDeclarator(decl) =
+            self.semantic.symbol_declaration(reply).kind()
+        else {
+            return None;
+        };
+        if !matches!(decl.id, oxc_ast::ast::BindingPattern::BindingIdentifier(_))
+            || self.semantic.symbol_references(reply).count() != 1
+        {
+            return None;
+        }
+        let Expression::AwaitExpression(wait) = decl.init.as_ref()?.get_inner_expression() else {
+            return None;
+        };
+        let Expression::CallExpression(nav) = wait.argument.get_inner_expression() else {
+            return None;
+        };
+        let Expression::StaticMemberExpression(method) = &nav.callee else {
+            return None;
+        };
+        if nav.optional
+            || method.optional
+            || !matches!(method.property.name.as_str(), "goto" | "reload")
+        {
+            return None;
+        }
+        let Expression::Identifier(page) = &method.object else {
+            return None;
+        };
+        Some(Value::NavigationStatus(self.symbol(page)?, reply))
+    }
+}

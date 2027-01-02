@@ -166,7 +166,9 @@ for a matching exact or single-`*` ambient `declare module` declaration (module
 augmentations with top-level `import`/`export`, `.mts`/`.cts`, and
 `moduleDetection: "force"` non-declaration files do not qualify). Ambient
 declarations that live only in un-included files reached via ordinary `import`
-edges are not walked. If a declaration matches, the import stays `external`. If
+edges are not walked. A dangling symlink encountered while walking the
+project or its `typeRoots` contributes no declarations and no warning.
+If a declaration matches, the import stays `external`. If
 the tsconfig, an extended base, a directory, a package manifest (including
 nested subpath manifests), a declaration/script file, or a `typesVersions`-only
 type package without a fallback entry cannot be read or parsed, the import stays

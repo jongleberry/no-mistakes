@@ -1,0 +1,93 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "default-head": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "default-worktree": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "executable-head-miss": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "backend/branch.mts",
+          "line": 2,
+          "message": "test line 2: 0/1 instrumented changed lines are covered; at least 95% required",
+          "rule": "coverage-patch",
+          "sourceLine": "return 7",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            2
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "executable-head-pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "executable-worktree-miss": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "backend/branch.mts",
+          "line": 2,
+          "message": "test line 2: 0/1 instrumented changed lines are covered; at least 95% required",
+          "rule": "coverage-patch",
+          "sourceLine": "return 7",
+          "target": "uncovered-lines",
+          "uncoveredLines": [
+            2
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "invalid-mode": {
+    "exitCode": 2,
+    "stderr": "error: invalid-mode.yml:12: invalid options for rule `coverage-patch` at options.lcovProviderMode: unknown variant `bogus`, expected `preserve-hits` or `executable-lines`\n"
+  }
+}

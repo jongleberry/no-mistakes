@@ -1,3 +1,7 @@
+mod executable;
+
+pub use executable::{PatchReports, PatchReportsRequest};
+
 use crate::codebase::check_facts::CheckFactMap;
 use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::lcov_providers::{self, LcovProvider, LcovProviders};
@@ -30,15 +34,23 @@ impl<'a> Reports<'a> {
         if self.providers.get(name) != Some(&LcovProvider::Bun) {
             return;
         }
-        let path = RepoPath::resolve_os_path(self.root, file);
-        let Some(structural) = self
-            .facts
-            .and_then(|facts| facts.ts.get(&path))
-            .filter(|facts| facts.parse_error.is_none())
-            .and_then(|facts| facts.complexity.structural_lines.as_ref())
-        else {
-            return;
-        };
-        lines.retain(|line, hits| *hits > 0 || !structural.contains(line));
+        retain_non_structural(self.root, self.facts, file, lines);
     }
+}
+
+pub(super) fn retain_non_structural(
+    root: &Path,
+    facts: Option<&CheckFactMap>,
+    file: &str,
+    lines: &mut BTreeMap<u32, u64>,
+) {
+    let path = RepoPath::resolve_os_path(root, file);
+    let Some(structural) = facts
+        .and_then(|facts| facts.ts.get(&path))
+        .filter(|facts| facts.parse_error.is_none())
+        .and_then(|facts| facts.complexity.structural_lines.as_ref())
+    else {
+        return;
+    };
+    lines.retain(|line, hits| *hits > 0 || !structural.contains(line));
 }

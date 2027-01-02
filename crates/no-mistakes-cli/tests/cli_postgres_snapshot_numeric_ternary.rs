@@ -67,14 +67,19 @@ fn findings(report: &Value, kind: &str) -> Vec<Value> {
             if finding["file"].as_str() != Some(expected_file.as_str()) {
                 continue;
             }
-            findings.push(serde_json::json!({
-                "category": category,
-                "rule": finding["rule"],
-                "line": finding["line"],
-                "target": finding["target"],
-                "message": finding["message"].as_str().unwrap()
-                    .replace(&format!("{kind}.ts"), "query.ts"),
-            }));
+            for rule in finding["affectedRules"]
+                .as_array()
+                .map_or_else(|| std::slice::from_ref(&finding["rule"]), Vec::as_slice)
+            {
+                findings.push(serde_json::json!({
+                    "category": category,
+                    "rule": rule,
+                    "line": finding["line"],
+                    "target": finding["target"],
+                    "message": finding["message"].as_str().unwrap()
+                        .replace(&format!("{kind}.ts"), "query.ts"),
+                }));
+            }
         }
     }
     findings.sort_by_key(Value::to_string);

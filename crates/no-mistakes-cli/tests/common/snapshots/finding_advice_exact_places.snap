@@ -41,6 +41,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-sql-shape-policy",
+            "postgres-sql-statement-policy"
+          ],
+          "file": "src/db/orders.ts",
+          "line": 4,
+          "message": "src/db/orders.ts:4 The SQL could not be parsed. Check the statement syntax. Affected rules: postgres-sql-shape-policy, postgres-sql-statement-policy",
+          "queryCause": "invalid-sql",
+          "querySpan": [
+            127,
+            165
+          ],
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "export const list = () => query(`SELECT id FROM orders WHERE =`);"
+        },
+        {
           "file": ".github/workflows/tagged.yml",
           "line": 1,
           "message": "Cannot inspect PR trigger filters for .github/workflows/tagged.yml (unrecognised or merged key in workflow root). Write the keys in the workflow root out as plain names, without `<<` or a tag.",
@@ -95,22 +111,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-catalog-counts",
           "sourceLine": "\"retiredShape\": [\"orders\"]",
           "target": "retiredShape"
-        },
-        {
-          "file": "src/db/orders.ts",
-          "line": 4,
-          "message": "src/db/orders.ts:4: SQL could not be analyzed for shape policy",
-          "rule": "postgres-sql-shape-policy",
-          "sourceLine": "export const list = () => query(`SELECT id FROM orders WHERE =`);",
-          "target": "correlated-exists-set-operation"
-        },
-        {
-          "file": "src/db/orders.ts",
-          "line": 4,
-          "message": "src/db/orders.ts:4: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "export const list = () => query(`SELECT id FROM orders WHERE =`);",
-          "target": "unanalyzable-sql"
         },
         {
           "file": "src/db/orders.ts",

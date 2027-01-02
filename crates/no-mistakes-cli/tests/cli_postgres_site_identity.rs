@@ -186,13 +186,28 @@ fn check_query_groups(case: &str, format: &str, args: &[&str], code: i32) -> Str
 }
 
 #[test]
-fn postgres_query_groups_keep_rule_rows_and_selectors() {
+fn postgres_query_groups_share_rule_ids_and_respect_selectors() {
     let human = check_query_groups("example", "human", &[], 0);
     assert_eq!(human.matches("query.ts:4").count(), 1, "{human}");
     insta::assert_snapshot!("unreadable_query", human);
     let report: Value =
         serde_json::from_str(&check_query_groups("example", "json", &[], 0)).unwrap();
-    assert_eq!(report["advisories"].as_array().unwrap().len(), 4);
+    let rows = report["advisories"].as_array().unwrap();
+    assert_eq!(rows.len(), 1);
+    let expected = serde_json::json!([
+        "postgres-explain-write-rollback",
+        "postgres-lock-reason",
+        "postgres-no-duplicate-keyed-lookups",
+        "postgres-no-offset"
+    ]);
+    assert_eq!(rows[0]["affectedRules"], expected);
+    assert_eq!(rows[0]["rule"], expected[0]);
+    assert_eq!(report["skills"][0]["rules"], expected);
+    assert_eq!(rows[0]["queryCause"], "opaque-sql-tail");
+    insta::assert_snapshot!(
+        "unreadable_query_json",
+        serde_json::to_string_pretty(&report).unwrap()
+    );
     assert!(report["rules"].as_array().unwrap().is_empty());
     assert!(report.get("sqlVerdicts").is_none());
 
@@ -219,7 +234,7 @@ fn postgres_query_groups_keep_rule_rows_and_selectors() {
 #[test]
 fn postgres_query_groups_keep_blockers_and_same_line_calls() {
     let human = check_query_groups("edges", "human", &[], 1);
-    assert_eq!(human.matches("query.ts:5").count(), 2, "{human}");
+    assert_eq!(human.matches("query.ts:5").count(), 4, "{human}");
     assert!(
         !human.contains("postgres-no-duplicate-keyed-lookups"),
         "{human}"
@@ -237,9 +252,14 @@ fn postgres_query_groups_keep_blockers_and_same_line_calls() {
         1,
     );
     assert!(
-        blocked.contains(
-            "Review locks: postgres-lock-reason, advisory postgres-explain-write-rollback"
-        ),
+        blocked
+            .lines()
+            .any(|line| line.ends_with("Affected rules: Review locks: postgres-lock-reason")),
+        "{blocked}"
+    );
+    assert!(
+        blocked.lines().any(|line| line.starts_with("advisory ")
+            && line.ends_with("Affected rules: postgres-explain-write-rollback")),
         "{blocked}"
     );
     let report: Value = serde_json::from_str(&check_query_groups(
@@ -257,6 +277,25 @@ fn postgres_query_groups_keep_blockers_and_same_line_calls() {
         .iter()
         .any(|f| f["line"] == 5 && f["rule"] == "postgres-lock-reason"));
     assert!(!rules.iter().any(|f| f["line"] == 12));
+    let advice = report["advisories"].as_array().unwrap();
+    for blocker in rules.iter().filter(|r| r["line"] == 5) {
+        assert_eq!(
+            blocker["affectedRules"],
+            serde_json::json!(["postgres-lock-reason"])
+        );
+        let same_call = advice
+            .iter()
+            .find(|a| a["querySpan"] == blocker["querySpan"])
+            .unwrap();
+        assert_eq!(
+            same_call["affectedRules"],
+            serde_json::json!([
+                "postgres-explain-write-rollback",
+                "postgres-json-relation-ids",
+                "postgres-no-offset"
+            ])
+        );
+    }
     assert!(report["suppressed"]
         .as_array()
         .unwrap()
@@ -267,8 +306,8 @@ fn postgres_query_groups_keep_blockers_and_same_line_calls() {
 #[test]
 fn postgres_query_groups_match_direct_rule_applications_and_parse_failures() {
     let human = check_query_groups("applications", "human", &[], 1);
-    assert_eq!(human.matches("query.ts:4").count(), 2, "{human}");
-    assert_eq!(human.matches("query.ts:5").count(), 1, "{human}");
+    assert_eq!(human.matches("query.ts:4").count(), 3, "{human}");
+    assert_eq!(human.matches("query.ts:5").count(), 2, "{human}");
     assert!(!human.contains("Check reads: Check audits:"), "{human}");
     insta::assert_snapshot!("query_gap_applications", human);
 }
@@ -286,12 +325,12 @@ fn postgres_query_groups_default_reports_once_per_call() {
     let report: Value =
         serde_json::from_str(&check_query_groups("report", "json", &[], 1)).unwrap();
     let rules = report["rules"].as_array().unwrap();
-    assert_eq!(rules.len(), 2);
-    for rule in ["postgres-no-duplicate-keyed-lookups", "postgres-no-offset"] {
-        assert!(rules
-            .iter()
-            .any(|row| row["rule"] == rule && row["line"] == 4));
-    }
+    assert_eq!(rules.len(), 1);
+    assert_eq!(
+        rules[0]["affectedRules"],
+        serde_json::json!(["postgres-no-duplicate-keyed-lookups", "postgres-no-offset"])
+    );
+    assert_eq!(rules[0]["line"], 4);
 }
 
 #[test]
@@ -319,6 +358,21 @@ fn postgres_query_groups_detached_calls_and_overlapping_applications() {
     assert_eq!(human.matches("query.ts:4").count(), 1, "{human}");
     assert_eq!(human.matches("query.ts:5").count(), 2, "{human}");
     insta::assert_snapshot!("detached_query_applications", human);
+    let report: Value =
+        serde_json::from_str(&check_query_groups("detached", "json", &[], 1)).unwrap();
+    let rules = report["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 3, "{report}");
+    for row in rules {
+        assert_eq!(
+            row["affectedRules"],
+            serde_json::json!([
+                "postgres-lock-written-rows-only",
+                "postgres-no-duplicate-keyed-lookups",
+                "postgres-no-offset"
+            ])
+        );
+        assert!(human.contains(row["message"].as_str().unwrap()));
+    }
 }
 
 #[test]
@@ -355,6 +409,17 @@ fn postgres_query_groups_preserve_unstamped_advisories_and_baselines() {
         1,
     );
     assert_eq!(gap.matches("gap.ts:4").count(), 1, "{gap}");
+    let report: Value = serde_json::from_str(&check_query_groups(
+        "advisories",
+        "json",
+        &["--config", "explicit-columns-gap.yml"],
+        1,
+    ))
+    .unwrap();
+    assert_eq!(
+        report["rules"][0]["affectedRules"],
+        serde_json::json!(["postgres-explicit-columns"])
+    );
     assert!(
         gap.contains("application \"primary\" (#1): postgres-explicit-columns"),
         "{gap}"
@@ -425,3 +490,6 @@ fn postgres_query_groups_preserve_unstamped_advisories_and_baselines() {
     .unwrap();
     assert_eq!(writes_baseline["advisories"], writes["advisories"]);
 }
+
+#[path = "cli_postgres_site_identity/query_groups.rs"]
+mod query_groups;

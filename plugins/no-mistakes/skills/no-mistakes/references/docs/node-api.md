@@ -1,5 +1,15 @@
 # Node/N-API Guide
 
+`check()` and `analyzeProject()` share the CLI's grouped PostgreSQL
+executor findings. On a grouped `RuleFinding`, `affectedRules` contains
+the sorted, unique IDs in that severity, `rule` is the first ID,
+`querySpan` is the half-open byte range and `queryCause` identifies the
+reason. The package exports `AffectedRules` and `QueryCause`.
+
+For per-rule counts or filters, use `row.affectedRules ?? [row.rule]` in
+both `rules` and `advisories`. A grouped row omits `target`. Use
+`includeSqlVerdicts: true` for the available per-obligation detail.
+
 A C# receiver inferred from a factory or alternative values and a Swift
 extension's bare property read can point to more than one declaration.
 Native call sites return one row per file. A definite reference takes

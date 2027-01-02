@@ -12,6 +12,96 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/changed.ts",
+          "line": 156,
+          "message": "src/changed.ts:156 (bytes 5101..5108) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            5101,
+            5108
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const copy = { ...options, ...last };"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/changed.ts",
+          "line": 156,
+          "message": "src/changed.ts:156 (bytes 5113..5117) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            5113,
+            5117
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const copy = { ...options, ...last };"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/derived.ts",
+          "line": 32,
+          "message": "src/derived.ts:32 (bytes 1085..1092) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1085,
+            1092
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const copy = { ...options, query: inner, client: tx };"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/derived.ts",
+          "line": 32,
+          "message": "src/derived.ts:32 (bytes 1116..1118) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1116,
+            1118
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const copy = { ...options, query: inner, client: tx };"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/nested.ts",
+          "line": 58,
+          "message": "src/nested.ts:58 (bytes 1944..1946) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1944,
+            1946
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const input = { query: tx, queryOptions: options };"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/nested.ts",
+          "line": 58,
+          "message": "src/nested.ts:58 (bytes 1962..1969) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1962,
+            1969
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const input = { query: tx, queryOptions: options };"
+        },
+        {
           "file": "src/changed.ts",
           "line": 108,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
@@ -81,22 +171,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "last.query = wrap(id);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/changed.ts",
-          "line": 156,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "const copy = { ...options, ...last };",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/changed.ts",
-          "line": 156,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 2 of 2). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "const copy = { ...options, ...last };",
           "target": "unanalyzable"
         },
         {
@@ -257,22 +331,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "await lockItem(id, { ...options, ...last });",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/derived.ts",
-          "line": 32,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "const copy = { ...options, query: inner, client: tx };",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/derived.ts",
-          "line": 32,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 2 of 2). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "const copy = { ...options, query: inner, client: tx };",
           "target": "unanalyzable"
         },
         {
@@ -1002,22 +1060,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-inventory",
           "sourceLine": "await lockNestedBeside(id, tx);",
           "target": "for-update"
-        },
-        {
-          "file": "src/nested.ts",
-          "line": 58,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "const input = { query: tx, queryOptions: options };",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/nested.ts",
-          "line": 58,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 2 of 2). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "const input = { query: tx, queryOptions: options };",
-          "target": "unanalyzable"
         },
         {
           "file": "src/replaced.ts",
@@ -1216,6 +1258,96 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/changed.ts",
+          "line": 156,
+          "message": "src/changed.ts:156 (bytes 5101..5108) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            5101,
+            5108
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const copy = { ...options, ...last };"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/changed.ts",
+          "line": 156,
+          "message": "src/changed.ts:156 (bytes 5113..5117) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            5113,
+            5117
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const copy = { ...options, ...last };"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/derived.ts",
+          "line": 32,
+          "message": "src/derived.ts:32 (bytes 1085..1092) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1085,
+            1092
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const copy = { ...options, query: inner, client: tx };"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/derived.ts",
+          "line": 32,
+          "message": "src/derived.ts:32 (bytes 1116..1118) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1116,
+            1118
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const copy = { ...options, query: inner, client: tx };"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/nested.ts",
+          "line": 58,
+          "message": "src/nested.ts:58 (bytes 1944..1946) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1944,
+            1946
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const input = { query: tx, queryOptions: options };"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/nested.ts",
+          "line": 58,
+          "message": "src/nested.ts:58 (bytes 1962..1969) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1962,
+            1969
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const input = { query: tx, queryOptions: options };"
+        },
+        {
           "file": "src/changed.ts",
           "line": 108,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
@@ -1285,22 +1417,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "last.query = wrap(id);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/changed.ts",
-          "line": 156,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "const copy = { ...options, ...last };",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/changed.ts",
-          "line": 156,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 2 of 2). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "const copy = { ...options, ...last };",
           "target": "unanalyzable"
         },
         {
@@ -1461,22 +1577,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "await lockItem(id, { ...options, ...last });",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/derived.ts",
-          "line": 32,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "const copy = { ...options, query: inner, client: tx };",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/derived.ts",
-          "line": 32,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 2 of 2). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "const copy = { ...options, query: inner, client: tx };",
           "target": "unanalyzable"
         },
         {
@@ -2208,22 +2308,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "for-update"
         },
         {
-          "file": "src/nested.ts",
-          "line": 58,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "const input = { query: tx, queryOptions: options };",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/nested.ts",
-          "line": 58,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 2 of 2). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "const input = { query: tx, queryOptions: options };",
-          "target": "unanalyzable"
-        },
-        {
           "file": "src/replaced.ts",
           "line": 20,
           "message": "new PostgreSQL lock site (for-update, 33c1bf52a98e9131563412a44f070d1e#1). Remove the lock or record the reviewed site in the baseline",
@@ -2415,6 +2499,96 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/changed.ts",
+          "line": 156,
+          "message": "src/changed.ts:156 (bytes 5101..5108) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            5101,
+            5108
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const copy = { ...options, ...last };"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/changed.ts",
+          "line": 156,
+          "message": "src/changed.ts:156 (bytes 5113..5117) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            5113,
+            5117
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const copy = { ...options, ...last };"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/derived.ts",
+          "line": 32,
+          "message": "src/derived.ts:32 (bytes 1085..1092) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1085,
+            1092
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const copy = { ...options, query: inner, client: tx };"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/derived.ts",
+          "line": 32,
+          "message": "src/derived.ts:32 (bytes 1116..1118) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1116,
+            1118
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const copy = { ...options, query: inner, client: tx };"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/nested.ts",
+          "line": 58,
+          "message": "src/nested.ts:58 (bytes 1944..1946) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1944,
+            1946
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const input = { query: tx, queryOptions: options };"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/nested.ts",
+          "line": 58,
+          "message": "src/nested.ts:58 (bytes 1962..1969) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1962,
+            1969
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const input = { query: tx, queryOptions: options };"
+        },
+        {
           "file": "lib/items.ts",
           "line": 10,
           "message": "lib/items.ts:10: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
@@ -2484,14 +2658,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "src/changed.ts:155: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
           "sourceLine": "last.query = wrap(id);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/changed.ts",
-          "line": 156,
-          "message": "src/changed.ts:156: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "const copy = { ...options, ...last };",
           "target": "unanalyzable"
         },
         {
@@ -2652,14 +2818,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "src/derived.ts:25: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, ...last });",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/derived.ts",
-          "line": 32,
-          "message": "src/derived.ts:32: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "const copy = { ...options, query: inner, client: tx };",
           "target": "unanalyzable"
         },
         {
@@ -3156,14 +3314,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "src/nested.ts:26: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockNestedClient(id, { queryOptions: options });",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/nested.ts",
-          "line": 58,
-          "message": "src/nested.ts:58: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "const input = { query: tx, queryOptions: options };",
           "target": "unanalyzable"
         },
         {

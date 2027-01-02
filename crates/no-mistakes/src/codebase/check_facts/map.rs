@@ -55,7 +55,7 @@ pub struct CheckFactMap {
         Option<Arc<crate::codebase::rules::test_no_duplicate_bodies::TestBodySelection>>,
     pub duplicate_body_identities:
         Option<Arc<crate::codebase::rules::test_no_duplicate_bodies::baseline::Identities>>,
-    pub(crate) query_gaps: Arc<Mutex<Vec<super::QueryGap>>>,
+    pub(crate) query_gaps: Arc<Mutex<super::query_gaps::QueryEvidence>>,
     pub sql_advisories: Arc<OnceLock<Mutex<Vec<pg::verdict::SqlObligationVerdict>>>>,
     pub accepted_statement_bounds: Arc<Mutex<Vec<super::accepted_bounds::AcceptedStatementBound>>>,
     pub companion_import_plans: Arc<Vec<Arc<super::PreparedCompanionImportPlan>>>,

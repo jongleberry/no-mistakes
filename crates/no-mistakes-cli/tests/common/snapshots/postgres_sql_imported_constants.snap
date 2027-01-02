@@ -283,6 +283,102 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
+          "file": "issue-8590/forms.mts",
+          "line": 10,
+          "message": "issue-8590/forms.mts:10 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1132,
+            1193
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "export const openArmUnproven = (query: TransactionQuery, p: Source, t: string, flag: boolean) => query(flag ? `SELECT id FROM ${p}_a` : `SELECT id FROM ${t}`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
+          "file": "issue-8590/forms.mts",
+          "line": 11,
+          "message": "issue-8590/forms.mts:11 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1279,
+            1342
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "export const widenedUnproven = (query: TransactionQuery, p: Loose, flag: boolean) => query(flag ? `SELECT id FROM ${p}_a` : `SELECT id FROM ${p}_b`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
+          "file": "issue-8590/forms.mts",
+          "line": 12,
+          "message": "issue-8590/forms.mts:12 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1430,
+            1493
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "export const letTupleUnproven = (query: TransactionQuery, p: Moving, flag: boolean) => query(flag ? `SELECT id FROM ${p}_a` : `SELECT id FROM ${p}_b`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
+          "file": "issue-8590/forms.mts",
+          "line": 7,
+          "message": "issue-8590/forms.mts:7 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            680,
+            740
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "export const testReadsHoleUnproven = (query: TransactionQuery, p: Source) => query(p ? `SELECT id FROM ${p}_a` : `SELECT id FROM ${p}_b`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
+          "file": "issue-8590/forms.mts",
+          "line": 8,
+          "message": "issue-8590/forms.mts:8 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            815,
+            883
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "export const comparisonUnproven = (query: TransactionQuery, p: Source) => query(p === 'a' ? `SELECT id FROM ${p}_a` : `SELECT id FROM ${p}_b`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-sql-statement-policy"
+          ],
+          "file": "issue-8590/forms.mts",
+          "line": 9,
+          "message": "issue-8590/forms.mts:9 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1034,
+            972
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "export const stringArmUnproven = (query: TransactionQuery, p: Source, flag: boolean) => query(flag ? `SELECT id FROM ${p}_a` : 'SELECT id FROM fixed')"
+        },
+        {
           "file": "barrel-writes/unproven.mts",
           "line": 16,
           "message": "barrel-writes/unproven.mts:16: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
@@ -841,102 +937,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-inventory",
           "sourceLine": ": `SELECT id FROM ${provider}_accounts WHERE cutoff < $1 ORDER BY cutoff,id LIMIT 1 FOR NO KEY UPDATE SKIP LOCKED`,id?[1,id]:[1])",
           "target": "skip-locked"
-        },
-        {
-          "file": "issue-8590/forms.mts",
-          "line": 10,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "export const openArmUnproven = (query: TransactionQuery, p: Source, t: string, flag: boolean) => query(flag ? `SELECT id FROM ${p}_a` : `SELECT id FROM ${t}`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "issue-8590/forms.mts",
-          "line": 10,
-          "message": "issue-8590/forms.mts:10: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "export const openArmUnproven = (query: TransactionQuery, p: Source, t: string, flag: boolean) => query(flag ? `SELECT id FROM ${p}_a` : `SELECT id FROM ${t}`)",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "issue-8590/forms.mts",
-          "line": 11,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "export const widenedUnproven = (query: TransactionQuery, p: Loose, flag: boolean) => query(flag ? `SELECT id FROM ${p}_a` : `SELECT id FROM ${p}_b`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "issue-8590/forms.mts",
-          "line": 11,
-          "message": "issue-8590/forms.mts:11: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "export const widenedUnproven = (query: TransactionQuery, p: Loose, flag: boolean) => query(flag ? `SELECT id FROM ${p}_a` : `SELECT id FROM ${p}_b`)",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "issue-8590/forms.mts",
-          "line": 12,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "export const letTupleUnproven = (query: TransactionQuery, p: Moving, flag: boolean) => query(flag ? `SELECT id FROM ${p}_a` : `SELECT id FROM ${p}_b`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "issue-8590/forms.mts",
-          "line": 12,
-          "message": "issue-8590/forms.mts:12: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "export const letTupleUnproven = (query: TransactionQuery, p: Moving, flag: boolean) => query(flag ? `SELECT id FROM ${p}_a` : `SELECT id FROM ${p}_b`)",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "issue-8590/forms.mts",
-          "line": 7,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "export const testReadsHoleUnproven = (query: TransactionQuery, p: Source) => query(p ? `SELECT id FROM ${p}_a` : `SELECT id FROM ${p}_b`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "issue-8590/forms.mts",
-          "line": 7,
-          "message": "issue-8590/forms.mts:7: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "export const testReadsHoleUnproven = (query: TransactionQuery, p: Source) => query(p ? `SELECT id FROM ${p}_a` : `SELECT id FROM ${p}_b`)",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "issue-8590/forms.mts",
-          "line": 8,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "export const comparisonUnproven = (query: TransactionQuery, p: Source) => query(p === 'a' ? `SELECT id FROM ${p}_a` : `SELECT id FROM ${p}_b`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "issue-8590/forms.mts",
-          "line": 8,
-          "message": "issue-8590/forms.mts:8: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "export const comparisonUnproven = (query: TransactionQuery, p: Source) => query(p === 'a' ? `SELECT id FROM ${p}_a` : `SELECT id FROM ${p}_b`)",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "issue-8590/forms.mts",
-          "line": 9,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "export const stringArmUnproven = (query: TransactionQuery, p: Source, flag: boolean) => query(flag ? `SELECT id FROM ${p}_a` : 'SELECT id FROM fixed')",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "issue-8590/forms.mts",
-          "line": 9,
-          "message": "issue-8590/forms.mts:9: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "export const stringArmUnproven = (query: TransactionQuery, p: Source, flag: boolean) => query(flag ? `SELECT id FROM ${p}_a` : 'SELECT id FROM fixed')",
-          "target": "unanalyzable-sql"
         }
       ],
       "skills": [

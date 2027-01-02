@@ -137,6 +137,9 @@ pub struct SqlStatementFileFacts {
     pub resolved_queries: Vec<crate::source::PostgresSqlQuery>,
     pub query_shapes: Vec<SqlQueryShapeFact>,
     pub parse_failed: bool,
+    /// Embedded parse errors retain their executor even without variant locations.
+    #[doc(hidden)]
+    pub parse_failure_call: Option<(u32, u32)>,
     /// `opaque_sql_prefix` dropped a parse failure at or after the last proved terminator.
     #[doc(hidden)]
     pub opaque_prefix_parse_failed: bool,

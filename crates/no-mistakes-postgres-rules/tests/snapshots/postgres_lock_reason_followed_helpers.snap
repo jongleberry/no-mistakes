@@ -1,11 +1,311 @@
 ---
-source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "advise": {
     "exitCode": 1,
     "report": {
       "advisories": [
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/kept.mts",
+          "line": 49,
+          "message": "src/kept.mts:49 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1332,
+            1347
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await gone(id, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/kept.mts",
+          "line": 57,
+          "message": "src/kept.mts:57 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1494,
+            1515
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await optional?.(id, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/kept.mts",
+          "line": 62,
+          "message": "src/kept.mts:62 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1625,
+            1653
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await updateCursor(...rest, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/kept.mts",
+          "line": 70,
+          "message": "src/kept.mts:70 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1827,
+            1842
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await step(id, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/kept.mts",
+          "line": 75,
+          "message": "src/kept.mts:75 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1953,
+            1969
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await audit(id, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/kept.mts",
+          "line": 80,
+          "message": "src/kept.mts:80 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2071,
+            2090
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await query(buildSql(id))"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/lone-calls.mts",
+          "line": 10,
+          "message": "src/lone-calls.mts:10 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            352,
+            373
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await repo.claim(id, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/lone-calls.mts",
+          "line": 17,
+          "message": "src/lone-calls.mts:17 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            525,
+            544
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await adapter.lock(query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/lone-calls.mts",
+          "line": 22,
+          "message": "src/lone-calls.mts:22 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            637,
+            652
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await save({ query })"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/opened-quiet.mts",
+          "line": 46,
+          "message": "src/opened-quiet.mts:46 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1354,
+            1359
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const repository = new Repository(query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/two-calls.mts",
+          "line": 30,
+          "message": "src/two-calls.mts:30 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1078,
+            1094
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await audit(id, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/two-calls.mts",
+          "line": 39,
+          "message": "src/two-calls.mts:39 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1292,
+            1311
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await adapter.lock(query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/two-calls.mts",
+          "line": 48,
+          "message": "src/two-calls.mts:48 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1476,
+            1497
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await optional?.(id, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/two-calls.mts",
+          "line": 54,
+          "message": "src/two-calls.mts:54 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1644,
+            1665
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await touch(...rest, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/two-calls.mts",
+          "line": 60,
+          "message": "src/two-calls.mts:60 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1797,
+            1812
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await gone(id, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/two-calls.mts",
+          "line": 65,
+          "message": "src/two-calls.mts:65 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1917,
+            1933
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await audit(id, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/two-calls.mts",
+          "line": 66,
+          "message": "src/two-calls.mts:66 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1942,
+            1957
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await gone(id, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/two-calls.mts",
+          "line": 73,
+          "message": "src/two-calls.mts:73 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2113,
+            2129
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await audit(id, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/unread.mts",
+          "line": 6,
+          "message": "src/unread.mts:6 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            208,
+            230
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "await query(buildSql(input))"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/value-only.mts",
+          "line": 83,
+          "message": "src/value-only.mts:83 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2414,
+            2426
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "check(query) // reported"
+        },
         {
           "file": "src/after-helper.mts",
           "line": 25,
@@ -895,54 +1195,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
-          "file": "src/kept.mts",
-          "line": 49,
-          "message": "src/kept.mts:49: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await gone(id, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/kept.mts",
-          "line": 57,
-          "message": "src/kept.mts:57: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await optional?.(id, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/kept.mts",
-          "line": 62,
-          "message": "src/kept.mts:62: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await updateCursor(...rest, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/kept.mts",
-          "line": 70,
-          "message": "src/kept.mts:70: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await step(id, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/kept.mts",
-          "line": 75,
-          "message": "src/kept.mts:75: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await audit(id, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/kept.mts",
-          "line": 80,
-          "message": "src/kept.mts:80: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await query(buildSql(id))",
-          "target": "unanalyzable"
-        },
-        {
           "file": "src/library-options.mts",
           "line": 171,
           "message": "src/library-options.mts:171: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
@@ -1327,38 +1579,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "for-update"
         },
         {
-          "file": "src/lone-calls.mts",
-          "line": 10,
-          "message": "src/lone-calls.mts:10: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await repo.claim(id, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lone-calls.mts",
-          "line": 17,
-          "message": "src/lone-calls.mts:17: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await adapter.lock(query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lone-calls.mts",
-          "line": 22,
-          "message": "src/lone-calls.mts:22: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await save({ query })",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/opened-quiet.mts",
-          "line": 46,
-          "message": "src/opened-quiet.mts:46: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "const repository = new Repository(query)",
-          "target": "unanalyzable"
-        },
-        {
           "file": "src/spread-options.mts",
           "line": 26,
           "message": "src/spread-options.mts:26: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
@@ -1392,82 +1612,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/two-calls.mts",
-          "line": 30,
-          "message": "src/two-calls.mts:30: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await audit(id, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/two-calls.mts",
-          "line": 39,
-          "message": "src/two-calls.mts:39: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await adapter.lock(query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/two-calls.mts",
-          "line": 48,
-          "message": "src/two-calls.mts:48: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await optional?.(id, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/two-calls.mts",
-          "line": 54,
-          "message": "src/two-calls.mts:54: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await touch(...rest, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/two-calls.mts",
-          "line": 60,
-          "message": "src/two-calls.mts:60: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await gone(id, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/two-calls.mts",
-          "line": 65,
-          "message": "src/two-calls.mts:65: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await audit(id, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/two-calls.mts",
-          "line": 66,
-          "message": "src/two-calls.mts:66: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await gone(id, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/two-calls.mts",
-          "line": 73,
-          "message": "src/two-calls.mts:73: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await audit(id, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/two-calls.mts",
           "line": 86,
           "message": "src/two-calls.mts:86: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
           "sourceLine": "await claim(id, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/unread.mts",
-          "line": 6,
-          "message": "src/unread.mts:6: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "await query(buildSql(input))",
           "target": "unanalyzable"
         },
         {
@@ -1476,14 +1624,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/value-only.mts:103: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
           "sourceLine": "await built(query) // reported",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/value-only.mts",
-          "line": 83,
-          "message": "src/value-only.mts:83: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "check(query) // reported",
           "target": "unanalyzable"
         },
         {
@@ -1524,6 +1664,336 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/built-once.mts",
+          "line": 47,
+          "message": "src/built-once.mts:47 (bytes 1660..1664) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1660,
+            1664
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "next.query = query // reported"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/built-once.mts",
+          "line": 47,
+          "message": "src/built-once.mts:47 (bytes 1673..1678) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1673,
+            1678
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "next.query = query // reported"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/kept.mts",
+          "line": 49,
+          "message": "src/kept.mts:49 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1332,
+            1347
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await gone(id, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/kept.mts",
+          "line": 57,
+          "message": "src/kept.mts:57 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1494,
+            1515
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await optional?.(id, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/kept.mts",
+          "line": 62,
+          "message": "src/kept.mts:62 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1625,
+            1653
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await updateCursor(...rest, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/kept.mts",
+          "line": 70,
+          "message": "src/kept.mts:70 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1827,
+            1842
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await step(id, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/kept.mts",
+          "line": 75,
+          "message": "src/kept.mts:75 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1953,
+            1969
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await audit(id, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/kept.mts",
+          "line": 80,
+          "message": "src/kept.mts:80 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2071,
+            2090
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(buildSql(id))"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/lone-calls.mts",
+          "line": 10,
+          "message": "src/lone-calls.mts:10 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            352,
+            373
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await repo.claim(id, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/lone-calls.mts",
+          "line": 17,
+          "message": "src/lone-calls.mts:17 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            525,
+            544
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await adapter.lock(query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/lone-calls.mts",
+          "line": 22,
+          "message": "src/lone-calls.mts:22 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            637,
+            652
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await save({ query })"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/opened-quiet.mts",
+          "line": 46,
+          "message": "src/opened-quiet.mts:46 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1354,
+            1359
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "const repository = new Repository(query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/two-calls.mts",
+          "line": 30,
+          "message": "src/two-calls.mts:30 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1078,
+            1094
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await audit(id, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/two-calls.mts",
+          "line": 39,
+          "message": "src/two-calls.mts:39 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1292,
+            1311
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await adapter.lock(query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/two-calls.mts",
+          "line": 48,
+          "message": "src/two-calls.mts:48 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1476,
+            1497
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await optional?.(id, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/two-calls.mts",
+          "line": 54,
+          "message": "src/two-calls.mts:54 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1644,
+            1665
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await touch(...rest, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/two-calls.mts",
+          "line": 60,
+          "message": "src/two-calls.mts:60 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1797,
+            1812
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await gone(id, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/two-calls.mts",
+          "line": 65,
+          "message": "src/two-calls.mts:65 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1917,
+            1933
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await audit(id, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/two-calls.mts",
+          "line": 66,
+          "message": "src/two-calls.mts:66 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1942,
+            1957
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await gone(id, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/two-calls.mts",
+          "line": 73,
+          "message": "src/two-calls.mts:73 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2113,
+            2129
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await audit(id, query)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/unread.mts",
+          "line": 6,
+          "message": "src/unread.mts:6 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            208,
+            230
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await query(buildSql(input))"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/value-only.mts",
+          "line": 83,
+          "message": "src/value-only.mts:83 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2414,
+            2426
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "check(query) // reported"
+        },
         {
           "file": "src/after-helper.mts",
           "line": 25,
@@ -1651,22 +2121,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-inventory",
           "sourceLine": "await overridden({}, query) // reported",
           "target": "for-update"
-        },
-        {
-          "file": "src/built-once.mts",
-          "line": 47,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "next.query = query // reported",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/built-once.mts",
-          "line": 47,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 2 of 2). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "next.query = query // reported",
-          "target": "unanalyzable"
         },
         {
           "file": "src/built-once.mts",
@@ -1835,54 +2289,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-inventory",
           "sourceLine": "await lockUntyped(id, query)",
           "target": "for-update"
-        },
-        {
-          "file": "src/kept.mts",
-          "line": 49,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await gone(id, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/kept.mts",
-          "line": 57,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await optional?.(id, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/kept.mts",
-          "line": 62,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await updateCursor(...rest, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/kept.mts",
-          "line": 70,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await step(id, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/kept.mts",
-          "line": 75,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await audit(id, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/kept.mts",
-          "line": 80,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await query(buildSql(id))",
-          "target": "unanalyzable"
         },
         {
           "file": "src/left-out.mts",
@@ -2253,38 +2659,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "for-update"
         },
         {
-          "file": "src/lone-calls.mts",
-          "line": 10,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await repo.claim(id, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lone-calls.mts",
-          "line": 17,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await adapter.lock(query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lone-calls.mts",
-          "line": 22,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await save({ query })",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/opened-quiet.mts",
-          "line": 46,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "const repository = new Repository(query)",
-          "target": "unanalyzable"
-        },
-        {
           "file": "src/spread-options.mts",
           "line": 13,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
@@ -2315,70 +2689,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-inventory",
           "sourceLine": "await claim(id, query)",
           "target": "for-update"
-        },
-        {
-          "file": "src/two-calls.mts",
-          "line": 30,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await audit(id, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/two-calls.mts",
-          "line": 39,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await adapter.lock(query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/two-calls.mts",
-          "line": 48,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await optional?.(id, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/two-calls.mts",
-          "line": 54,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await touch(...rest, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/two-calls.mts",
-          "line": 60,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await gone(id, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/two-calls.mts",
-          "line": 65,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await audit(id, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/two-calls.mts",
-          "line": 66,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await gone(id, query)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/two-calls.mts",
-          "line": 73,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await audit(id, query)",
-          "target": "unanalyzable"
         },
         {
           "file": "src/two-calls.mts",
@@ -2421,14 +2731,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
-          "file": "src/unread.mts",
-          "line": 6,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await query(buildSql(input))",
-          "target": "unanalyzable"
-        },
-        {
           "file": "src/value-only.mts",
           "line": 44,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
@@ -2466,14 +2768,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "return new Expired(query) // reported",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/value-only.mts",
-          "line": 83,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "check(query) // reported",
           "target": "unanalyzable"
         }
       ],
@@ -2694,6 +2988,36 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/built-once.mts",
+          "line": 47,
+          "message": "src/built-once.mts:47 (bytes 1660..1664) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1660,
+            1664
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "next.query = query // reported"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "src/built-once.mts",
+          "line": 47,
+          "message": "src/built-once.mts:47 (bytes 1673..1678) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1673,
+            1678
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "next.query = query // reported"
+        },
+        {
           "file": "src/after-helper.mts",
           "line": 25,
           "message": "new PostgreSQL lock site (for-update, 418f2163066a59a75060be28b2fb2fe3#1). Remove the lock or record the reviewed site in the baseline",
@@ -2820,22 +3144,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-inventory",
           "sourceLine": "await overridden({}, query) // reported",
           "target": "for-update"
-        },
-        {
-          "file": "src/built-once.mts",
-          "line": 47,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "next.query = query // reported",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/built-once.mts",
-          "line": 47,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 2 of 2). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "next.query = query // reported",
-          "target": "unanalyzable"
         },
         {
           "file": "src/built-once.mts",

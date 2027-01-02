@@ -65,7 +65,9 @@ fn proven_freeze_preserves_actual_executor_consumers_and_factory_metadata() {
         ] {
             let locations = |rows: &[serde_json::Value]| {
                 rows.iter()
-                    .filter(|row| row["rule"] == rule)
+                    .filter(|row| {
+                        no_mistakes_core::test_support::check_rule_ids(row).any(|id| id == rule)
+                    })
                     .map(|row| {
                         (
                             row["file"].as_str().unwrap().to_string(),

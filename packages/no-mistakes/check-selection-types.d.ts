@@ -16,3 +16,6 @@ export interface SkippedRule {
   /** One-based position among applications of this rule, when reported individually. */
   applicationIndex?: number;
 }
+
+/** Sorted, unique IDs of the rules that could not read one executor call. */
+export type AffectedRules = string[];

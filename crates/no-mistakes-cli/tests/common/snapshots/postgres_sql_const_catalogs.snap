@@ -1279,6 +1279,21 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-sql-statement-policy"
+          ],
+          "file": "violations-policy.mts",
+          "line": 6,
+          "message": "violations-policy.mts:6 The SQL could not be parsed. Check the statement syntax. Affected rules: postgres-sql-statement-policy",
+          "queryCause": "invalid-sql",
+          "querySpan": [
+            159,
+            206
+          ],
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await query(`ALTER SYSTEM SET work_mem = '${table}'`)"
+        },
+        {
           "file": "violations-offset.ts",
           "line": 10,
           "message": "violations-offset.ts:10: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -1333,22 +1348,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-sql-statement-policy",
           "sourceLine": "return { text: 'ALTER SYSTEM SET work_mem = 1', values: [] }",
           "target": "ALTER SYSTEM"
-        },
-        {
-          "file": "violations-policy.mts",
-          "line": 6,
-          "message": "violations-policy.mts:6: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore (table = 'a')",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "await query(`ALTER SYSTEM SET work_mem = '${table}'`)",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "violations-policy.mts",
-          "line": 6,
-          "message": "violations-policy.mts:6: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore (table = 'b')",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "await query(`ALTER SYSTEM SET work_mem = '${table}'`)",
-          "target": "unanalyzable-sql"
         },
         {
           "file": "violations-policy.mts",

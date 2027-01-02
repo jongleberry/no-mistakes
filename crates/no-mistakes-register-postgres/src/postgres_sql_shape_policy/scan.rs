@@ -3,6 +3,7 @@ use crate::postgres::{postgres_sql_paths, statements::SqlFactSite};
 use crate::CheckFactMapPostgresExt as _;
 use anyhow::Context;
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
+use no_mistakes_core::codebase::rules::ts_and_rust_sql_files;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_rule_kernel::source_access::read_language_source;
 use std::path::{Path, PathBuf};
@@ -24,11 +25,7 @@ pub(super) fn scan(
     let mut dedup = no_mistakes_core::codebase::rules::VariantFindingDedup::for_root(root, sources);
     let mut fragment_findings = fragments::Findings::default();
     let mut fallback_findings = Vec::new();
-    let paths = no_mistakes_core::codebase::rules::ts_and_rust_sql_files(
-        files.to_vec(),
-        &opts.embedded,
-        facts,
-    );
+    let paths = ts_and_rust_sql_files(files.to_vec(), &opts.embedded, facts);
     for path in &paths {
         let file = prepared
             .embedded_sql(path, &opts.embedded)
@@ -146,6 +143,7 @@ pub(super) fn scan(
                     file,
                 );
             }
+            let before = findings.len();
             fragment_findings.push_parse_failures(
                 &rel,
                 &mut findings,
@@ -154,6 +152,7 @@ pub(super) fn scan(
                 opts,
                 &mut dedup,
             );
+            crate::query_gap::invalid_since(facts, file, &rel, &mut findings, before);
             for (select_index, select) in file.selects.iter().enumerate() {
                 for (site, finding) in super::select_findings::located_findings(
                     &rel,

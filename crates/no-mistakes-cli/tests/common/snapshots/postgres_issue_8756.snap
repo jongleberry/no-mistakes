@@ -7,6 +7,576 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/hidden-lists.mts",
+          "line": 28,
+          "message": "src/hidden-lists.mts:28 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            637,
+            692
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${localList()} FROM widgets w FOR UPDATE`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/hidden-lists.mts",
+          "line": 32,
+          "message": "src/hidden-lists.mts:32 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            760,
+            823
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${localListPassedOn()} FROM widgets w FOR UPDATE`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/joined-options.mts",
+          "line": 37,
+          "message": "src/joined-options.mts:37 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1208,
+            1236
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(buildAfterWords(parts))"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/joined-options.mts",
+          "line": 41,
+          "message": "src/joined-options.mts:41 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1315,
+            1338
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(afterWords(parts))"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/joined-options.mts",
+          "line": 49,
+          "message": "src/joined-options.mts:49 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1521,
+            1571
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(filteredAfterCsv(sql`label = 'blue'`, parts))"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 100,
+          "message": "src/open-functions.mts:100 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            3100,
+            3178
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${EXPORTED.map(name => shadow(name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 11,
+          "message": "src/open-functions.mts:11 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            331,
+            405
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${OUTER.map(name => outer(name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 21,
+          "message": "src/open-functions.mts:21 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            583,
+            660
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${CHANGED.map(name => change(name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 25,
+          "message": "src/open-functions.mts:25 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            724,
+            775
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${CHANGED.join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 32,
+          "message": "src/open-functions.mts:32 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1034,
+            952
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${RECURSIVE.map(name => recursive(name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 39,
+          "message": "src/open-functions.mts:39 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1161,
+            1235
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${ASYNC.map(name => later(name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 45,
+          "message": "src/open-functions.mts:45 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1337,
+            1417
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${IMPORTED.map(name => imported(name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 52,
+          "message": "src/open-functions.mts:52 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1558,
+            1633
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${METHOD.map(name => upper(name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 59,
+          "message": "src/open-functions.mts:59 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1793,
+            1875
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${DEFAULTED.map(name => defaulted(name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 70,
+          "message": "src/open-functions.mts:70 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2136,
+            2216
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${REPLACED.map(name => replaced(name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 77,
+          "message": "src/open-functions.mts:77 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2383,
+            2461
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${SHADOWED.map(name => shadow(name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 87,
+          "message": "src/open-functions.mts:87 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2646,
+            2730
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${STATEMENTS.map(name => statements(name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 94,
+          "message": "src/open-functions.mts:94 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2912,
+            3001
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${FROM_CALLER.map(name => aliased(alias, name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open.mts",
+          "line": 102,
+          "message": "src/open.mts:102 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2537,
+            2584
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${aliased(alias)} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open.mts",
+          "line": 26,
+          "message": "src/open.mts:26 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            425,
+            466
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${FILTERED} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open.mts",
+          "line": 30,
+          "message": "src/open.mts:30 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            525,
+            570
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${FROM_CHANGED} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open.mts",
+          "line": 34,
+          "message": "src/open.mts:34 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            630,
+            677
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${FROM_HANDED_ON} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open.mts",
+          "line": 38,
+          "message": "src/open.mts:38 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            735,
+            786
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${FROM_UNKNOWN_VALUE} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open.mts",
+          "line": 42,
+          "message": "src/open.mts:42 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            844,
+            889
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${FROM_NUMBERS} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open.mts",
+          "line": 46,
+          "message": "src/open.mts:46 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            945,
+            994
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${FROM_NUMBER_KEYS} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open.mts",
+          "line": 50,
+          "message": "src/open.mts:50 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1056,
+            1099
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${extended()} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open.mts",
+          "line": 54,
+          "message": "src/open.mts:54 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1162,
+            1212
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${extendedList('w')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open.mts",
+          "line": 58,
+          "message": "src/open.mts:58 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1270,
+            1316
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${keptList('w')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open.mts",
+          "line": 62,
+          "message": "src/open.mts:62 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1385,
+            1436
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${argumentsList('w')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open.mts",
+          "line": 66,
+          "message": "src/open.mts:66 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1492,
+            1536
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${pushed('w')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open.mts",
+          "line": 70,
+          "message": "src/open.mts:70 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1594,
+            1644
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${fromExported('w')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open.mts",
+          "line": 74,
+          "message": "src/open.mts:74 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1704,
+            1757
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${callsInCallback('w')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open.mts",
+          "line": 78,
+          "message": "src/open.mts:78 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1818,
+            1865
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${withIndex('w')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open.mts",
+          "line": 82,
+          "message": "src/open.mts:82 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1926,
+            1973
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${blockBody('w')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open.mts",
+          "line": 86,
+          "message": "src/open.mts:86 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2037,
+            2085
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${namedCallback()} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open.mts",
+          "line": 90,
+          "message": "src/open.mts:90 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2161,
+            2216
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${givenNames(names, 'w')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open.mts",
+          "line": 94,
+          "message": "src/open.mts:94 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2274,
+            2321
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${shadowed('id')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/open.mts",
+          "line": 98,
+          "message": "src/open.mts:98 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2403,
+            2463
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${unknownSeparator(separator)} FROM widgets w`)"
+        },
+        {
           "file": "src/findings.mts",
           "line": 24,
           "message": "src/findings.mts:24: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
@@ -32,315 +602,11 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/hidden-lists.mts",
-          "line": 28,
-          "message": "src/hidden-lists.mts:28: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${localList()} FROM widgets w FOR UPDATE`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/hidden-lists.mts",
-          "line": 32,
-          "message": "src/hidden-lists.mts:32: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${localListPassedOn()} FROM widgets w FOR UPDATE`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/hidden-lists.mts",
           "line": 37,
           "message": "src/hidden-lists.mts:37: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT ${moduleList()} FROM widgets w FOR UPDATE`)",
           "target": "for-update"
-        },
-        {
-          "file": "src/joined-options.mts",
-          "line": 37,
-          "message": "src/joined-options.mts:37: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(buildAfterWords(parts))",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/joined-options.mts",
-          "line": 41,
-          "message": "src/joined-options.mts:41: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(afterWords(parts))",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/joined-options.mts",
-          "line": 49,
-          "message": "src/joined-options.mts:49: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(filteredAfterCsv(sql`label = 'blue'`, parts))",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 100,
-          "message": "src/open-functions.mts:100: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${EXPORTED.map(name => shadow(name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 11,
-          "message": "src/open-functions.mts:11: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${OUTER.map(name => outer(name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 21,
-          "message": "src/open-functions.mts:21: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${CHANGED.map(name => change(name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 25,
-          "message": "src/open-functions.mts:25: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${CHANGED.join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 32,
-          "message": "src/open-functions.mts:32: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${RECURSIVE.map(name => recursive(name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 39,
-          "message": "src/open-functions.mts:39: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${ASYNC.map(name => later(name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 45,
-          "message": "src/open-functions.mts:45: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${IMPORTED.map(name => imported(name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 52,
-          "message": "src/open-functions.mts:52: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${METHOD.map(name => upper(name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 59,
-          "message": "src/open-functions.mts:59: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${DEFAULTED.map(name => defaulted(name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 70,
-          "message": "src/open-functions.mts:70: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${REPLACED.map(name => replaced(name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 77,
-          "message": "src/open-functions.mts:77: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${SHADOWED.map(name => shadow(name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 87,
-          "message": "src/open-functions.mts:87: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${STATEMENTS.map(name => statements(name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 94,
-          "message": "src/open-functions.mts:94: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${FROM_CALLER.map(name => aliased(alias, name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 102,
-          "message": "src/open.mts:102: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${aliased(alias)} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 26,
-          "message": "src/open.mts:26: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${FILTERED} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 30,
-          "message": "src/open.mts:30: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${FROM_CHANGED} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 34,
-          "message": "src/open.mts:34: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${FROM_HANDED_ON} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 38,
-          "message": "src/open.mts:38: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${FROM_UNKNOWN_VALUE} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 42,
-          "message": "src/open.mts:42: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${FROM_NUMBERS} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 46,
-          "message": "src/open.mts:46: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${FROM_NUMBER_KEYS} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 50,
-          "message": "src/open.mts:50: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${extended()} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 54,
-          "message": "src/open.mts:54: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${extendedList('w')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 58,
-          "message": "src/open.mts:58: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${keptList('w')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 62,
-          "message": "src/open.mts:62: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${argumentsList('w')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 66,
-          "message": "src/open.mts:66: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${pushed('w')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 70,
-          "message": "src/open.mts:70: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${fromExported('w')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 74,
-          "message": "src/open.mts:74: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${callsInCallback('w')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 78,
-          "message": "src/open.mts:78: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${withIndex('w')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 82,
-          "message": "src/open.mts:82: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${blockBody('w')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 86,
-          "message": "src/open.mts:86: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${namedCallback()} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 90,
-          "message": "src/open.mts:90: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${givenNames(names, 'w')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 94,
-          "message": "src/open.mts:94: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${shadowed('id')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 98,
-          "message": "src/open.mts:98: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${unknownSeparator(separator)} FROM widgets w`)",
-          "target": "unanalyzable"
         },
         {
           "file": "src/values.mts",
@@ -357,6 +623,576 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/hidden-lists.mts",
+          "line": 28,
+          "message": "src/hidden-lists.mts:28 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            637,
+            692
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${localList()} FROM widgets w FOR UPDATE`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/hidden-lists.mts",
+          "line": 32,
+          "message": "src/hidden-lists.mts:32 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            760,
+            823
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${localListPassedOn()} FROM widgets w FOR UPDATE`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/joined-options.mts",
+          "line": 37,
+          "message": "src/joined-options.mts:37 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1208,
+            1236
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(buildAfterWords(parts))"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/joined-options.mts",
+          "line": 41,
+          "message": "src/joined-options.mts:41 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1315,
+            1338
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(afterWords(parts))"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/joined-options.mts",
+          "line": 49,
+          "message": "src/joined-options.mts:49 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1521,
+            1571
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(filteredAfterCsv(sql`label = 'blue'`, parts))"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 100,
+          "message": "src/open-functions.mts:100 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            3100,
+            3178
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${EXPORTED.map(name => shadow(name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 11,
+          "message": "src/open-functions.mts:11 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            331,
+            405
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${OUTER.map(name => outer(name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 21,
+          "message": "src/open-functions.mts:21 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            583,
+            660
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${CHANGED.map(name => change(name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 25,
+          "message": "src/open-functions.mts:25 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            724,
+            775
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${CHANGED.join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 32,
+          "message": "src/open-functions.mts:32 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1034,
+            952
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${RECURSIVE.map(name => recursive(name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 39,
+          "message": "src/open-functions.mts:39 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1161,
+            1235
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${ASYNC.map(name => later(name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 45,
+          "message": "src/open-functions.mts:45 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1337,
+            1417
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${IMPORTED.map(name => imported(name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 52,
+          "message": "src/open-functions.mts:52 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1558,
+            1633
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${METHOD.map(name => upper(name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 59,
+          "message": "src/open-functions.mts:59 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1793,
+            1875
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${DEFAULTED.map(name => defaulted(name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 70,
+          "message": "src/open-functions.mts:70 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2136,
+            2216
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${REPLACED.map(name => replaced(name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 77,
+          "message": "src/open-functions.mts:77 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2383,
+            2461
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${SHADOWED.map(name => shadow(name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 87,
+          "message": "src/open-functions.mts:87 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2646,
+            2730
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${STATEMENTS.map(name => statements(name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open-functions.mts",
+          "line": 94,
+          "message": "src/open-functions.mts:94 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2912,
+            3001
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${FROM_CALLER.map(name => aliased(alias, name)).join(', ')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open.mts",
+          "line": 102,
+          "message": "src/open.mts:102 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2537,
+            2584
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${aliased(alias)} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open.mts",
+          "line": 26,
+          "message": "src/open.mts:26 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            425,
+            466
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${FILTERED} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open.mts",
+          "line": 30,
+          "message": "src/open.mts:30 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            525,
+            570
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${FROM_CHANGED} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open.mts",
+          "line": 34,
+          "message": "src/open.mts:34 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            630,
+            677
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${FROM_HANDED_ON} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open.mts",
+          "line": 38,
+          "message": "src/open.mts:38 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            735,
+            786
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${FROM_UNKNOWN_VALUE} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open.mts",
+          "line": 42,
+          "message": "src/open.mts:42 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            844,
+            889
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${FROM_NUMBERS} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open.mts",
+          "line": 46,
+          "message": "src/open.mts:46 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            945,
+            994
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${FROM_NUMBER_KEYS} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open.mts",
+          "line": 50,
+          "message": "src/open.mts:50 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1056,
+            1099
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${extended()} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open.mts",
+          "line": 54,
+          "message": "src/open.mts:54 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1162,
+            1212
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${extendedList('w')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open.mts",
+          "line": 58,
+          "message": "src/open.mts:58 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1270,
+            1316
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${keptList('w')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open.mts",
+          "line": 62,
+          "message": "src/open.mts:62 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1385,
+            1436
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${argumentsList('w')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open.mts",
+          "line": 66,
+          "message": "src/open.mts:66 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1492,
+            1536
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${pushed('w')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open.mts",
+          "line": 70,
+          "message": "src/open.mts:70 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1594,
+            1644
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${fromExported('w')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open.mts",
+          "line": 74,
+          "message": "src/open.mts:74 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1704,
+            1757
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${callsInCallback('w')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open.mts",
+          "line": 78,
+          "message": "src/open.mts:78 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1818,
+            1865
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${withIndex('w')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open.mts",
+          "line": 82,
+          "message": "src/open.mts:82 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1926,
+            1973
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${blockBody('w')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open.mts",
+          "line": 86,
+          "message": "src/open.mts:86 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2037,
+            2085
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${namedCallback()} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open.mts",
+          "line": 90,
+          "message": "src/open.mts:90 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2161,
+            2216
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${givenNames(names, 'w')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open.mts",
+          "line": 94,
+          "message": "src/open.mts:94 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2274,
+            2321
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${shadowed('id')} FROM widgets w`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-explicit-columns"
+          ],
+          "file": "src/open.mts",
+          "line": 98,
+          "message": "src/open.mts:98 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2403,
+            2463
+          ],
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return await read(`SELECT ${unknownSeparator(separator)} FROM widgets w`)"
+        },
+        {
           "file": "src/findings.mts",
           "line": 12,
           "message": "src/findings.mts:12: SELECT * reads all columns of widgets, which is configured in relations; list the columns the caller uses",
@@ -371,310 +1207,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-explicit-columns",
           "sourceLine": "return ALL.join(', ')",
           "target": "widgets"
-        },
-        {
-          "file": "src/hidden-lists.mts",
-          "line": 28,
-          "message": "src/hidden-lists.mts:28: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${localList()} FROM widgets w FOR UPDATE`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/hidden-lists.mts",
-          "line": 32,
-          "message": "src/hidden-lists.mts:32: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${localListPassedOn()} FROM widgets w FOR UPDATE`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/joined-options.mts",
-          "line": 37,
-          "message": "src/joined-options.mts:37: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(buildAfterWords(parts))",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/joined-options.mts",
-          "line": 41,
-          "message": "src/joined-options.mts:41: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(afterWords(parts))",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/joined-options.mts",
-          "line": 49,
-          "message": "src/joined-options.mts:49: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(filteredAfterCsv(sql`label = 'blue'`, parts))",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 100,
-          "message": "src/open-functions.mts:100: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${EXPORTED.map(name => shadow(name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 11,
-          "message": "src/open-functions.mts:11: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${OUTER.map(name => outer(name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 21,
-          "message": "src/open-functions.mts:21: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${CHANGED.map(name => change(name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 25,
-          "message": "src/open-functions.mts:25: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${CHANGED.join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 32,
-          "message": "src/open-functions.mts:32: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${RECURSIVE.map(name => recursive(name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 39,
-          "message": "src/open-functions.mts:39: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${ASYNC.map(name => later(name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 45,
-          "message": "src/open-functions.mts:45: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${IMPORTED.map(name => imported(name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 52,
-          "message": "src/open-functions.mts:52: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${METHOD.map(name => upper(name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 59,
-          "message": "src/open-functions.mts:59: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${DEFAULTED.map(name => defaulted(name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 70,
-          "message": "src/open-functions.mts:70: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${REPLACED.map(name => replaced(name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 77,
-          "message": "src/open-functions.mts:77: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${SHADOWED.map(name => shadow(name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 87,
-          "message": "src/open-functions.mts:87: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${STATEMENTS.map(name => statements(name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open-functions.mts",
-          "line": 94,
-          "message": "src/open-functions.mts:94: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${FROM_CALLER.map(name => aliased(alias, name)).join(', ')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 102,
-          "message": "src/open.mts:102: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${aliased(alias)} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 26,
-          "message": "src/open.mts:26: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${FILTERED} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 30,
-          "message": "src/open.mts:30: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${FROM_CHANGED} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 34,
-          "message": "src/open.mts:34: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${FROM_HANDED_ON} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 38,
-          "message": "src/open.mts:38: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${FROM_UNKNOWN_VALUE} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 42,
-          "message": "src/open.mts:42: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${FROM_NUMBERS} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 46,
-          "message": "src/open.mts:46: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${FROM_NUMBER_KEYS} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 50,
-          "message": "src/open.mts:50: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${extended()} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 54,
-          "message": "src/open.mts:54: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${extendedList('w')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 58,
-          "message": "src/open.mts:58: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${keptList('w')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 62,
-          "message": "src/open.mts:62: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${argumentsList('w')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 66,
-          "message": "src/open.mts:66: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${pushed('w')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 70,
-          "message": "src/open.mts:70: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${fromExported('w')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 74,
-          "message": "src/open.mts:74: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${callsInCallback('w')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 78,
-          "message": "src/open.mts:78: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${withIndex('w')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 82,
-          "message": "src/open.mts:82: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${blockBody('w')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 86,
-          "message": "src/open.mts:86: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${namedCallback()} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 90,
-          "message": "src/open.mts:90: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${givenNames(names, 'w')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 94,
-          "message": "src/open.mts:94: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${shadowed('id')} FROM widgets w`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/open.mts",
-          "line": 98,
-          "message": "src/open.mts:98: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "return await read(`SELECT ${unknownSeparator(separator)} FROM widgets w`)",
-          "target": "unanalyzable"
         }
       ],
       "skills": [

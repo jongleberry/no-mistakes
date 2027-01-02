@@ -34,17 +34,18 @@ and ends with a count summary. A capped location group names the structured
 report for the same invocation as the complete list of the same findings. When
 exactly one PostgreSQL lock inventory application is enabled, PostgreSQL lock groups also
 point to that inventory for lock sites in its configured scope, including
-baselined entries. Structured output keeps every finding and advisory as a
-separate entry.
+baselined entries.
 
-When several PostgreSQL rules cannot read the same executor call, human
-output shows one explanation with the affected rules. The summary counts
-the call once, even when several rules use the default `report` policy.
-If any rule blocks, the call appears under blocking findings and the
-rules that only advise are marked as advisory. Calls on the same
-line have separate byte ranges. A proven violation still has its own row.
-Each rule keeps its own [SQL verdict](../postgres-sql-verdicts.md),
-suppression and exit behavior.
+When PostgreSQL rules cannot read the same executor call for the same
+reason, every format reports one row per severity. A call can appear once
+in `rules` and once in `advisories`. The summary counts those rows separately.
+Distinct calls on a line, different causes, and proven violations stay separate.
+
+Grouped rows list the surviving rule IDs in `affectedRules`, sorted and
+deduplicated. The first ID is also in `rule`. The `queryCause` code distinguishes
+unresolved SQL, parse failures and truncated alternatives. The `querySpan`
+byte range distinguishes calls on one line. Each rule retains its own
+[SQL verdict](../postgres-sql-verdicts.md), suppression, baseline and exit behavior.
 
 When several PostgreSQL rules cannot read a migration statement, human
 output lists the statement once with the affected rules. If some rules

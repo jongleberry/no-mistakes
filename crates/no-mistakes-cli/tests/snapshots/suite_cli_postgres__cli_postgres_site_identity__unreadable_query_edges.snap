@@ -3,14 +3,20 @@ source: crates/no-mistakes-cli/tests/cli_postgres_site_identity.rs
 expression: human
 ---
 blocking findings (7):
-query.ts:5 (bytes 137..147) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: Review locks: postgres-lock-reason, advisory postgres-explain-write-rollback, advisory postgres-json-relation-ids, advisory postgres-no-offset
-query.ts:5 (bytes 149..158) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: Review locks: postgres-lock-reason, advisory postgres-explain-write-rollback, advisory postgres-json-relation-ids, advisory postgres-no-offset
-query.ts:8 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: Review locks: postgres-lock-reason, advisory postgres-explain-write-rollback, advisory postgres-json-relation-ids, advisory postgres-no-offset
-query.ts:9 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: Review locks: postgres-lock-reason, advisory postgres-explain-write-rollback, advisory postgres-json-relation-ids, advisory postgres-no-offset
-query.ts:10 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: Review locks: postgres-lock-reason, advisory postgres-explain-write-rollback, advisory postgres-json-relation-ids, advisory postgres-no-offset
-query.ts:18 The SQL could not be parsed. Check the statement syntax. Affected rules: Review locks: postgres-lock-reason, advisory postgres-no-offset
+query.ts:5 (bytes 137..147) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: Review locks: postgres-lock-reason
+query.ts:5 (bytes 149..158) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: Review locks: postgres-lock-reason
+query.ts:8 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: Review locks: postgres-lock-reason
+query.ts:9 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: Review locks: postgres-lock-reason
+query.ts:10 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: Review locks: postgres-lock-reason
+query.ts:18 The SQL could not be parsed. Check the statement syntax. Affected rules: Review locks: postgres-lock-reason
 postgres-no-offset query.ts:13 do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead
-advisories (1):
+advisories (7):
+advisory query.ts:5 (bytes 137..147) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explain-write-rollback, postgres-json-relation-ids, postgres-no-offset
+advisory query.ts:5 (bytes 149..158) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explain-write-rollback, postgres-json-relation-ids, postgres-no-offset
+advisory query.ts:8 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explain-write-rollback, postgres-json-relation-ids, postgres-no-offset
+advisory query.ts:9 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explain-write-rollback, postgres-json-relation-ids, postgres-no-offset
+advisory query.ts:10 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explain-write-rollback, postgres-json-relation-ids, postgres-no-offset
 advisory query.ts:12 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explain-write-rollback, postgres-json-relation-ids, postgres-no-offset
+advisory query.ts:18 The SQL could not be parsed. Check the statement syntax. Affected rules: postgres-no-offset
 Rules skill for these findings: postgresql-rules — load it if you have it; otherwise run: no-mistakes skill postgresql-rules
-check failed: 7 blocking findings, 1 advisory
+check failed: 7 blocking findings, 7 advisories

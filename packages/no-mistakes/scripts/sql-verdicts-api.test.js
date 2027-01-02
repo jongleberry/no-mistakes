@@ -304,9 +304,13 @@ for (const [configName, includeSqlVerdicts] of [
             report.rules.some(({ line, target }) => line === 10 && target === "unanalyzable-sql"),
           );
         } else {
-          assert.equal(report.advisories.length, 12);
+          assert.equal(report.advisories.length, 8);
           assert.equal(report.advisories.filter(({ line }) => line === 7).length, 2);
-          assert.equal(report.advisories.filter(({ line }) => line === 13).length, 4);
+          const sameLine = report.advisories.filter(({ line }) => line === 13);
+          assert.equal(sameLine.length, 2);
+          assert.notDeepEqual(sameLine[0].querySpan, sameLine[1].querySpan);
+          for (const row of sameLine)
+            assert.deepEqual(row.affectedRules, ["postgres-sql-statement-policy"]);
         }
         assert.ok(report.rules.some(({ line, target }) => line === 9 && target === "CREATE TABLE"));
         if (includeSqlVerdicts) assert.equal(report.sqlVerdicts.length, 84);
@@ -458,5 +462,42 @@ test(
     } finally {
       rmSync(runtime, { recursive: true, force: true });
     }
+  },
+);
+
+test(
+  "grouped executor advice agrees across CLI and asynchronous check reports",
+  { skip: !compiled },
+  async () => {
+    const { execFileSync } = require("node:child_process");
+    const { check, analyzeProject } = require("../index.js");
+    const root = join(__dirname, "../../../test-cases/check/postgres-query-groups/example");
+    const cli =
+      process.env.NO_MISTAKES_TEST_CLI_PATH ||
+      join(
+        dirname(process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH),
+        process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes",
+      );
+    const pending = check({ root });
+    assert.ok(pending instanceof Promise);
+    const report = await pending;
+    assert.equal(report.advisories.length, 1);
+    const [row] = report.advisories;
+    assert.deepEqual(row.affectedRules, [
+      "postgres-explain-write-rollback",
+      "postgres-lock-reason",
+      "postgres-no-duplicate-keyed-lookups",
+      "postgres-no-offset",
+    ]);
+    assert.equal(row.queryCause, "opaque-sql-tail");
+    assert.deepEqual(row.querySpan, [83, 94]);
+    assert.deepEqual(
+      report,
+      JSON.parse(
+        execFileSync(cli, ["check", "--root", root, "--format", "json"], { encoding: "utf8" }),
+      ),
+    );
+    const project = await analyzeProject({ root, reports: [{ type: "check", id: "check" }] });
+    assert.deepEqual(project.reports[0].result, report);
   },
 );

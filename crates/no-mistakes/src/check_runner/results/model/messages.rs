@@ -74,8 +74,14 @@ impl CheckResults {
             self.apply_custom_messages(&messages);
         }
         // Both baseline fingerprints and custom advisory routing use the original message.
+        self.apply_template_hints();
+        self.group_queries(config);
+        Ok(())
+    }
+
+    fn apply_template_hints(&mut self) {
         if self.template_hints.is_empty() {
-            return Ok(());
+            return;
         }
         for finding in self.rules.iter_mut().chain(&mut self.advisories) {
             if self.template_hints.contains(&(
@@ -97,7 +103,6 @@ impl CheckResults {
                 ));
             }
         }
-        Ok(())
     }
 
     fn apply_custom_messages(&mut self, messages: &EntryMessages<'_>) {

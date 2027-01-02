@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "added": {
@@ -413,20 +413,64 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
           "file": "app.ts",
           "line": 3,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
+          "message": "app.ts:3 (bytes 109..121) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            109,
+            121
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "export function unresolved(left: string, right: string) { query(left); query(right); }",
-          "target": "unanalyzable"
+          "sourceLine": "export function unresolved(left: string, right: string) { query(left); query(right); }"
         },
         {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
           "file": "app.ts",
           "line": 3,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 2 of 2). Make the configured SQL or helper call statically analyzable",
+          "message": "app.ts:3 (bytes 96..107) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            107,
+            96
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "export function unresolved(left: string, right: string) { query(left); query(right); }",
-          "target": "unanalyzable"
+          "sourceLine": "export function unresolved(left: string, right: string) { query(left); query(right); }"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "imported.ts",
+          "line": 5,
+          "message": "imported.ts:5 (bytes 119..136) The SQL could not be parsed. Check the statement syntax. Affected rules: postgres-lock-inventory",
+          "queryCause": "invalid-sql",
+          "querySpan": [
+            119,
+            136
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(`${first}`); return query(`${second}`);"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "imported.ts",
+          "line": 5,
+          "message": "imported.ts:5 (bytes 145..163) The SQL could not be parsed. Check the statement syntax. Affected rules: postgres-lock-inventory",
+          "queryCause": "invalid-sql",
+          "querySpan": [
+            145,
+            163
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(`${first}`); return query(`${second}`);"
         },
         {
           "file": "app.ts",
@@ -434,22 +478,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "incomplete PostgreSQL lock inventory (SQL could not be parsed completely). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "return query(flag ? `${malformed} SELECT 1;` : `${malformed} SELECT 2;`);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "imported.ts",
-          "line": 5,
-          "message": "incomplete PostgreSQL lock inventory (SQL could not be parsed completely, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "query(`${first}`); return query(`${second}`);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "imported.ts",
-          "line": 5,
-          "message": "incomplete PostgreSQL lock inventory (SQL could not be parsed completely, occurrence 2 of 2). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "query(`${first}`); return query(`${second}`);",
           "target": "unanalyzable"
         },
         {
@@ -490,20 +518,64 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
           "file": "app.ts",
           "line": 3,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
+          "message": "app.ts:3 (bytes 109..121) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            109,
+            121
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "export function unresolved(left: string, right: string) { query(left); query(right); }",
-          "target": "unanalyzable"
+          "sourceLine": "export function unresolved(left: string, right: string) { query(left); query(right); }"
         },
         {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
           "file": "app.ts",
           "line": 3,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved, occurrence 2 of 2). Make the configured SQL or helper call statically analyzable",
+          "message": "app.ts:3 (bytes 96..107) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            107,
+            96
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "export function unresolved(left: string, right: string) { query(left); query(right); }",
-          "target": "unanalyzable"
+          "sourceLine": "export function unresolved(left: string, right: string) { query(left); query(right); }"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "imported.ts",
+          "line": 5,
+          "message": "imported.ts:5 (bytes 119..136) The SQL could not be parsed. Check the statement syntax. Affected rules: postgres-lock-inventory",
+          "queryCause": "invalid-sql",
+          "querySpan": [
+            119,
+            136
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(`${first}`); return query(`${second}`);"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "imported.ts",
+          "line": 5,
+          "message": "imported.ts:5 (bytes 145..163) The SQL could not be parsed. Check the statement syntax. Affected rules: postgres-lock-inventory",
+          "queryCause": "invalid-sql",
+          "querySpan": [
+            145,
+            163
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(`${first}`); return query(`${second}`);"
         },
         {
           "file": "app.ts",
@@ -511,22 +583,6 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "incomplete PostgreSQL lock inventory (SQL could not be parsed completely). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "return query(flag ? `${malformed} SELECT 1;` : `${malformed} SELECT 2;`);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "imported.ts",
-          "line": 5,
-          "message": "incomplete PostgreSQL lock inventory (SQL could not be parsed completely, occurrence 1 of 2). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "query(`${first}`); return query(`${second}`);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "imported.ts",
-          "line": 5,
-          "message": "incomplete PostgreSQL lock inventory (SQL could not be parsed completely, occurrence 2 of 2). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "query(`${first}`); return query(`${second}`);",
           "target": "unanalyzable"
         },
         {

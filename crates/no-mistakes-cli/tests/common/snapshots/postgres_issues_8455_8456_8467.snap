@@ -129,724 +129,724 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-metadata.mts",
           "line": 101,
-          "message": "src/abstain-metadata.mts:101: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
+          "message": "src/abstain-metadata.mts:101 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            3694,
+            3754
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
+          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)"
         },
         {
-          "file": "src/abstain-metadata.mts",
-          "line": 101,
-          "message": "src/abstain-metadata.mts:101: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 107,
-          "message": "src/abstain-metadata.mts:107: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${localExp.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-metadata.mts",
           "line": 107,
-          "message": "src/abstain-metadata.mts:107: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${localExp.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
+          "message": "src/abstain-metadata.mts:107 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            3943,
+            4005
+          ],
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${localExp.table} IN ACCESS EXCLUSIVE MODE`)"
         },
         {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-metadata.mts",
           "line": 111,
-          "message": "src/abstain-metadata.mts:111: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
+          "message": "src/abstain-metadata.mts:111 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            4137,
+            4202
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${importedExp.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
+          "sourceLine": "await query(`LOCK TABLE ${importedExp.table} IN ACCESS EXCLUSIVE MODE`)"
         },
         {
-          "file": "src/abstain-metadata.mts",
-          "line": 111,
-          "message": "src/abstain-metadata.mts:111: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${importedExp.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 115,
-          "message": "src/abstain-metadata.mts:115: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${nestedExp.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-metadata.mts",
           "line": 115,
-          "message": "src/abstain-metadata.mts:115: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${nestedExp.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 119,
-          "message": "src/abstain-metadata.mts:119: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
+          "message": "src/abstain-metadata.mts:115 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            4334,
+            4397
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${runtimeExp.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
+          "sourceLine": "await query(`LOCK TABLE ${nestedExp.table} IN ACCESS EXCLUSIVE MODE`)"
         },
         {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-metadata.mts",
           "line": 119,
-          "message": "src/abstain-metadata.mts:119: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${runtimeExp.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
+          "message": "src/abstain-metadata.mts:119 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            4526,
+            4590
+          ],
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${runtimeExp.table} IN ACCESS EXCLUSIVE MODE`)"
         },
         {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-metadata.mts",
           "line": 125,
-          "message": "src/abstain-metadata.mts:125: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
+          "message": "src/abstain-metadata.mts:125 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            4773,
+            4841
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${parent.retentionDays} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
+          "sourceLine": "await query(`LOCK TABLE ${parent.retentionDays} IN ACCESS EXCLUSIVE MODE`)"
         },
         {
-          "file": "src/abstain-metadata.mts",
-          "line": 125,
-          "message": "src/abstain-metadata.mts:125: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${parent.retentionDays} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 132,
-          "message": "src/abstain-metadata.mts:132: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await tx(`LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-metadata.mts",
           "line": 132,
-          "message": "src/abstain-metadata.mts:132: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await tx(`LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
+          "message": "src/abstain-metadata.mts:132 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            4975,
+            5025
+          ],
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await tx(`LOCK TABLE ${table} IN ACCESS EXCLUSIVE MODE`)"
         },
         {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-metadata.mts",
           "line": 137,
-          "message": "src/abstain-metadata.mts:137: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
+          "message": "src/abstain-metadata.mts:137 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            5164,
+            5225
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${parent?.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
+          "sourceLine": "await query(`LOCK TABLE ${parent?.table} IN ACCESS EXCLUSIVE MODE`)"
         },
         {
-          "file": "src/abstain-metadata.mts",
-          "line": 137,
-          "message": "src/abstain-metadata.mts:137: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${parent?.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 66,
-          "message": "src/abstain-metadata.mts:66: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${parent.retentionDays} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-metadata.mts",
           "line": 66,
-          "message": "src/abstain-metadata.mts:66: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${parent.retentionDays} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
+          "message": "src/abstain-metadata.mts:66 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2201,
+            2269
+          ],
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${parent.retentionDays} IN ACCESS EXCLUSIVE MODE`)"
         },
         {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-metadata.mts",
           "line": 67,
-          "message": "src/abstain-metadata.mts:67: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
+          "message": "src/abstain-metadata.mts:67 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2278,
+            2339
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${parent.active} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
+          "sourceLine": "await query(`LOCK TABLE ${parent.active} IN ACCESS EXCLUSIVE MODE`)"
         },
         {
-          "file": "src/abstain-metadata.mts",
-          "line": 67,
-          "message": "src/abstain-metadata.mts:67: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${parent.active} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 68,
-          "message": "src/abstain-metadata.mts:68: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${parent.archivedAt} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-metadata.mts",
           "line": 68,
-          "message": "src/abstain-metadata.mts:68: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${parent.archivedAt} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 69,
-          "message": "src/abstain-metadata.mts:69: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
+          "message": "src/abstain-metadata.mts:68 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2348,
+            2413
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${parent.note} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
+          "sourceLine": "await query(`LOCK TABLE ${parent.archivedAt} IN ACCESS EXCLUSIVE MODE`)"
         },
         {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-metadata.mts",
           "line": 69,
-          "message": "src/abstain-metadata.mts:69: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${parent.note} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
+          "message": "src/abstain-metadata.mts:69 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2422,
+            2481
+          ],
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${parent.note} IN ACCESS EXCLUSIVE MODE`)"
         },
         {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-metadata.mts",
           "line": 75,
-          "message": "src/abstain-metadata.mts:75: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
+          "message": "src/abstain-metadata.mts:75 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2664,
+            2724
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
+          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)"
         },
         {
-          "file": "src/abstain-metadata.mts",
-          "line": 75,
-          "message": "src/abstain-metadata.mts:75: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/abstain-metadata.mts",
-          "line": 81,
-          "message": "src/abstain-metadata.mts:81: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-metadata.mts",
           "line": 81,
-          "message": "src/abstain-metadata.mts:81: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
+          "message": "src/abstain-metadata.mts:81 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2898,
+            2958
+          ],
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)"
         },
         {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-metadata.mts",
           "line": 87,
-          "message": "src/abstain-metadata.mts:87: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
+          "message": "src/abstain-metadata.mts:87 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            3134,
+            3194
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
+          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)"
         },
         {
-          "file": "src/abstain-metadata.mts",
-          "line": 87,
-          "message": "src/abstain-metadata.mts:87: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-metadata.mts",
           "line": 94,
-          "message": "src/abstain-metadata.mts:94: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
+          "message": "src/abstain-metadata.mts:94 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            3399,
+            3459
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "row-lock-order"
+          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)"
         },
         {
-          "file": "src/abstain-metadata.mts",
-          "line": 94,
-          "message": "src/abstain-metadata.mts:94: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"LOCK TABLE ${…} IN ACCESS EXCLUSIVE MODE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`LOCK TABLE ${parent.table} IN ACCESS EXCLUSIVE MODE`)",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-nested-ternary.mts",
           "line": 17,
-          "message": "src/abstain-nested-ternary.mts:17: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO ${…} (id, user_id) VALUES (${…} $1)\"",
+          "message": "src/abstain-nested-ternary.mts:17 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"INSERT INTO ${…} (id, user_id) VALUES (${…} $1)\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            552,
+            709
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "await write(",
-          "target": "row-lock-order"
+          "sourceLine": "await write("
         },
         {
-          "file": "src/abstain-nested-ternary.mts",
-          "line": 17,
-          "message": "src/abstain-nested-ternary.mts:17: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO ${…} (id, user_id) VALUES (${…} $1)\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "offset"
-        },
-        {
-          "file": "src/abstain-nested-ternary.mts",
-          "line": 26,
-          "message": "src/abstain-nested-ternary.mts:26: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO ${…} (id, user_id) VALUES (${…} $1)\"",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await write(",
-          "target": "row-lock-order"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-nested-ternary.mts",
           "line": 26,
-          "message": "src/abstain-nested-ternary.mts:26: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO ${…} (id, user_id) VALUES (${…} $1)\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "offset"
+          "message": "src/abstain-nested-ternary.mts:26 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"INSERT INTO ${…} (id, user_id) VALUES (${…} $1)\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1032,
+            889
+          ],
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await write("
         },
         {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-nested-ternary.mts",
           "line": 35,
-          "message": "src/abstain-nested-ternary.mts:35: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO ${…} (id, user_id) VALUES (${…} $1)\"",
+          "message": "src/abstain-nested-ternary.mts:35 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"INSERT INTO ${…} (id, user_id) VALUES (${…} $1)\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1187,
+            1346
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "await write(",
-          "target": "row-lock-order"
+          "sourceLine": "await write("
         },
         {
-          "file": "src/abstain-nested-ternary.mts",
-          "line": 35,
-          "message": "src/abstain-nested-ternary.mts:35: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO ${…} (id, user_id) VALUES (${…} $1)\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "offset"
-        },
-        {
-          "file": "src/abstain-nested-ternary.mts",
-          "line": 44,
-          "message": "src/abstain-nested-ternary.mts:44: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO ${…} (id, user_id) VALUES (${…} $1)\"",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await write(",
-          "target": "row-lock-order"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-nested-ternary.mts",
           "line": 44,
-          "message": "src/abstain-nested-ternary.mts:44: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO ${…} (id, user_id) VALUES (${…} $1)\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "offset"
+          "message": "src/abstain-nested-ternary.mts:44 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"INSERT INTO ${…} (id, user_id) VALUES (${…} $1)\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1509,
+            1631
+          ],
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await write("
         },
         {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-nested-ternary.mts",
           "line": 54,
-          "message": "src/abstain-nested-ternary.mts:54: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO ${…} (id, user_id) VALUES (${…} $1)\"",
+          "message": "src/abstain-nested-ternary.mts:54 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"INSERT INTO ${…} (id, user_id) VALUES (${…} $1)\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1882,
+            1953
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "await write(`INSERT INTO ${p.table} (id, user_id) VALUES (${idVal} $1)`, [1])",
-          "target": "row-lock-order"
+          "sourceLine": "await write(`INSERT INTO ${p.table} (id, user_id) VALUES (${idVal} $1)`, [1])"
         },
         {
-          "file": "src/abstain-nested-ternary.mts",
-          "line": 54,
-          "message": "src/abstain-nested-ternary.mts:54: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO ${…} (id, user_id) VALUES (${…} $1)\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(`INSERT INTO ${p.table} (id, user_id) VALUES (${idVal} $1)`, [1])",
-          "target": "offset"
-        },
-        {
-          "file": "src/abstain-nested-ternary.mts",
-          "line": 61,
-          "message": "src/abstain-nested-ternary.mts:61: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO ${…} (${…} user_id) VALUES (${…} $1)\"",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await write(",
-          "target": "row-lock-order"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-nested-ternary.mts",
           "line": 61,
-          "message": "src/abstain-nested-ternary.mts:61: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO ${…} (${…} user_id) VALUES (${…} $1)\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "offset"
+          "message": "src/abstain-nested-ternary.mts:61 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"INSERT INTO ${…} (${…} user_id) VALUES (${…} $1)\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2128,
+            2308
+          ],
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "await write("
         },
         {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-nested-ternary.mts",
           "line": 70,
-          "message": "src/abstain-nested-ternary.mts:70: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO ${…} (id, user_id) VALUES (${…} $1)\"",
+          "message": "src/abstain-nested-ternary.mts:70 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"INSERT INTO ${…} (id, user_id) VALUES (${…} $1)\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2473,
+            2603
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "await write(",
-          "target": "row-lock-order"
+          "sourceLine": "await write("
         },
         {
-          "file": "src/abstain-nested-ternary.mts",
-          "line": 70,
-          "message": "src/abstain-nested-ternary.mts:70: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"INSERT INTO ${…} (id, user_id) VALUES (${…} $1)\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-optional-clause.mts",
           "line": 106,
-          "message": "src/abstain-optional-clause.mts:106: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "message": "src/abstain-optional-clause.mts:106 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            3026,
+            3216
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "row-lock-order"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/abstain-optional-clause.mts",
-          "line": 106,
-          "message": "src/abstain-optional-clause.mts:106: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-optional-clause.mts",
           "line": 119,
-          "message": "src/abstain-optional-clause.mts:119: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "message": "src/abstain-optional-clause.mts:119 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            3426,
+            3590
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "row-lock-order"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/abstain-optional-clause.mts",
-          "line": 119,
-          "message": "src/abstain-optional-clause.mts:119: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-optional-clause.mts",
           "line": 135,
-          "message": "src/abstain-optional-clause.mts:135: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "message": "src/abstain-optional-clause.mts:135 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            3811,
+            3975
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "row-lock-order"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/abstain-optional-clause.mts",
-          "line": 135,
-          "message": "src/abstain-optional-clause.mts:135: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-optional-clause.mts",
           "line": 149,
-          "message": "src/abstain-optional-clause.mts:149: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "message": "src/abstain-optional-clause.mts:149 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            4242,
+            4406
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "row-lock-order"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/abstain-optional-clause.mts",
-          "line": 149,
-          "message": "src/abstain-optional-clause.mts:149: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-optional-clause.mts",
           "line": 163,
-          "message": "src/abstain-optional-clause.mts:163: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "message": "src/abstain-optional-clause.mts:163 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            4662,
+            4826
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "row-lock-order"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/abstain-optional-clause.mts",
-          "line": 163,
-          "message": "src/abstain-optional-clause.mts:163: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-optional-clause.mts",
           "line": 179,
-          "message": "src/abstain-optional-clause.mts:179: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "message": "src/abstain-optional-clause.mts:179 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            5085,
+            5249
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "row-lock-order"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/abstain-optional-clause.mts",
-          "line": 179,
-          "message": "src/abstain-optional-clause.mts:179: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-optional-clause.mts",
           "line": 196,
-          "message": "src/abstain-optional-clause.mts:196: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "message": "src/abstain-optional-clause.mts:196 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            5526,
+            5690
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "row-lock-order"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/abstain-optional-clause.mts",
-          "line": 196,
-          "message": "src/abstain-optional-clause.mts:196: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-optional-clause.mts",
           "line": 211,
-          "message": "src/abstain-optional-clause.mts:211: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "message": "src/abstain-optional-clause.mts:211 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            5983,
+            6147
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "row-lock-order"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/abstain-optional-clause.mts",
-          "line": 211,
-          "message": "src/abstain-optional-clause.mts:211: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-optional-clause.mts",
           "line": 225,
-          "message": "src/abstain-optional-clause.mts:225: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…} WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "message": "src/abstain-optional-clause.mts:225 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM ${…} WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            6424,
+            6577
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "row-lock-order"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/abstain-optional-clause.mts",
-          "line": 225,
-          "message": "src/abstain-optional-clause.mts:225: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…} WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-optional-clause.mts",
           "line": 240,
-          "message": "src/abstain-optional-clause.mts:240: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…} WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "message": "src/abstain-optional-clause.mts:240 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM ${…} WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            6887,
+            7040
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "row-lock-order"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/abstain-optional-clause.mts",
-          "line": 240,
-          "message": "src/abstain-optional-clause.mts:240: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…} WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-optional-clause.mts",
           "line": 255,
-          "message": "src/abstain-optional-clause.mts:255: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "message": "src/abstain-optional-clause.mts:255 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            7341,
+            7504
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "row-lock-order"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/abstain-optional-clause.mts",
-          "line": 255,
-          "message": "src/abstain-optional-clause.mts:255: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-optional-clause.mts",
           "line": 268,
-          "message": "src/abstain-optional-clause.mts:268: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "message": "src/abstain-optional-clause.mts:268 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            7719,
+            7882
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "row-lock-order"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/abstain-optional-clause.mts",
-          "line": 268,
-          "message": "src/abstain-optional-clause.mts:268: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-optional-clause.mts",
           "line": 283,
-          "message": "src/abstain-optional-clause.mts:283: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…} WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "message": "src/abstain-optional-clause.mts:283 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM ${…} WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            8178,
+            8331
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "row-lock-order"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/abstain-optional-clause.mts",
-          "line": 283,
-          "message": "src/abstain-optional-clause.mts:283: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…} WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-optional-clause.mts",
           "line": 298,
-          "message": "src/abstain-optional-clause.mts:298: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…} WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "message": "src/abstain-optional-clause.mts:298 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM ${…} WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            8645,
+            8804
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "row-lock-order"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/abstain-optional-clause.mts",
-          "line": 298,
-          "message": "src/abstain-optional-clause.mts:298: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…} WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-optional-clause.mts",
           "line": 316,
-          "message": "src/abstain-optional-clause.mts:316: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "message": "src/abstain-optional-clause.mts:316 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            9083,
+            9246
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "row-lock-order"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/abstain-optional-clause.mts",
-          "line": 316,
-          "message": "src/abstain-optional-clause.mts:316: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-optional-clause.mts",
           "line": 32,
-          "message": "src/abstain-optional-clause.mts:32: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "message": "src/abstain-optional-clause.mts:32 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1016,
+            1180
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "row-lock-order"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/abstain-optional-clause.mts",
-          "line": 32,
-          "message": "src/abstain-optional-clause.mts:32: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-optional-clause.mts",
           "line": 334,
-          "message": "src/abstain-optional-clause.mts:334: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…} WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "message": "src/abstain-optional-clause.mts:334 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM ${…} WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            9587,
+            9740
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "row-lock-order"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/abstain-optional-clause.mts",
-          "line": 334,
-          "message": "src/abstain-optional-clause.mts:334: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…} WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-optional-clause.mts",
           "line": 354,
-          "message": "src/abstain-optional-clause.mts:354: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…} WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "message": "src/abstain-optional-clause.mts:354 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM ${…} WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            10105,
+            10258
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "row-lock-order"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/abstain-optional-clause.mts",
-          "line": 354,
-          "message": "src/abstain-optional-clause.mts:354: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…} WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-optional-clause.mts",
           "line": 56,
-          "message": "src/abstain-optional-clause.mts:56: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "message": "src/abstain-optional-clause.mts:56 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1627,
+            1784
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "row-lock-order"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/abstain-optional-clause.mts",
-          "line": 56,
-          "message": "src/abstain-optional-clause.mts:56: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-optional-clause.mts",
           "line": 69,
-          "message": "src/abstain-optional-clause.mts:69: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "message": "src/abstain-optional-clause.mts:69 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1984,
+            2148
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "row-lock-order"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/abstain-optional-clause.mts",
-          "line": 69,
-          "message": "src/abstain-optional-clause.mts:69: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-optional-clause.mts",
           "line": 82,
-          "message": "src/abstain-optional-clause.mts:82: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "message": "src/abstain-optional-clause.mts:82 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2346,
+            2510
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "row-lock-order"
+          "sourceLine": "return query("
         },
         {
-          "file": "src/abstain-optional-clause.mts",
-          "line": 82,
-          "message": "src/abstain-optional-clause.mts:82: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(",
-          "target": "offset"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-no-offset"
+          ],
           "file": "src/abstain-optional-clause.mts",
           "line": 94,
-          "message": "src/abstain-optional-clause.mts:94: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
+          "message": "src/abstain-optional-clause.mts:94 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\". Affected rules: postgres-lock-ordering, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2714,
+            2877
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(",
-          "target": "row-lock-order"
-        },
-        {
-          "file": "src/abstain-optional-clause.mts",
-          "line": 94,
-          "message": "src/abstain-optional-clause.mts:94: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…}_accounts WHERE updated_at < $1::timestamptz ${…} ORDER BY updated_at, id LIMIT 1 FOR UPDATE SKIP LOCKED\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(",
-          "target": "offset"
+          "sourceLine": "return query("
         }
       ],
       "codebase": [],

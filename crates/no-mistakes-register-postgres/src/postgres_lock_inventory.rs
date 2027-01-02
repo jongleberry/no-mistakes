@@ -76,7 +76,16 @@ pub(crate) fn check_with_files_sources_and_facts(
         .enumerate()
         .map(
             |(index, (rule, options))| match collect_application(&context, index, rule, options) {
-                Ok(report) => Ok(findings::report_findings(report)),
+                Ok(report) => Ok(findings::with_query_gaps(report, |row, (span, reason)| {
+                    use no_mistakes_core::codebase::check_facts::QueryApplication;
+                    facts.record_query_gap(
+                        row,
+                        span,
+                        reason,
+                        &QueryApplication::indexed(index),
+                        String::new(),
+                    );
+                })),
                 Err(error) if error.is::<baseline::InvalidBaseline>() => Ok(vec![(
                     Default::default(),
                     findings::finding(

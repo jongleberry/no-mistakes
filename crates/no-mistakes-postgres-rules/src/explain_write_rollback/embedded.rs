@@ -17,7 +17,7 @@ struct EmitSink<'a> {
     decision: RollbackDecision,
     reported_kinds: Vec<&'static str>,
     reported_unanalyzable: bool,
-    record_gap: &'a mut dyn FnMut(&RuleFinding, SqlResidualReason),
+    record_gap: &'a mut dyn FnMut(&mut RuleFinding, SqlResidualReason),
     findings: &'a mut Vec<RuleFinding>,
     unanalyzable: &'a mut Vec<RuleFinding>,
 }
@@ -58,9 +58,9 @@ impl EmitSink<'_> {
             EmbeddedSqlExplainOutcome::Unanalyzable { message, reason } => {
                 if !self.reported_unanalyzable {
                     self.reported_unanalyzable = true;
-                    let finding = unanalyzable_finding(self.file, self.line, message);
+                    let mut finding = unanalyzable_finding(self.file, self.line, message);
                     if let Some(reason) = reason {
-                        (self.record_gap)(&finding, reason);
+                        (self.record_gap)(&mut finding, reason);
                     }
                     self.unanalyzable.push(finding);
                 }
@@ -76,7 +76,7 @@ pub fn evaluate_embedded(
     factory_at: &dyn Fn((u32, u32)) -> Option<CompiledTransactionFactory>,
     findings: &mut Vec<RuleFinding>,
     unanalyzable: &mut Vec<RuleFinding>,
-    mut record_gap: impl FnMut((u32, u32), &RuleFinding, SqlResidualReason),
+    mut record_gap: impl FnMut((u32, u32), &mut RuleFinding, SqlResidualReason),
 ) {
     for (call, &span) in embedded.calls.iter().zip(&embedded.call_spans) {
         let ctx = embedded
@@ -127,8 +127,8 @@ pub fn evaluate_embedded(
             continue;
         }
         if let Some(reason) = unread_reason(call, prefix, embedded, span) {
-            let finding = unanalyzable_finding(file, line, reason);
-            (sink.record_gap)(&finding, SqlResidualReason::OpaqueSqlTail);
+            let mut finding = unanalyzable_finding(file, line, reason);
+            (sink.record_gap)(&mut finding, SqlResidualReason::OpaqueSqlTail);
             sink.unanalyzable.push(finding);
         }
     }

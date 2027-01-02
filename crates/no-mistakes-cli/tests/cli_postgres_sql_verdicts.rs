@@ -92,24 +92,29 @@ fn residuals_aggregate_per_call_and_application_with_call_line_attribution() {
     let rows = detailed["sqlVerdicts"].as_array().unwrap();
     assert_eq!(rows.len(), 84, "{detailed}");
     let advice = detailed["advisories"].as_array().unwrap();
-    assert_eq!(advice.len(), 12, "{detailed}");
-    for line in [4, 5, 7, 14] {
+    assert_eq!(advice.len(), 8, "{detailed}");
+    for line in [7, 13, 14] {
         assert_eq!(advice.iter().filter(|row| row["line"] == line).count(), 2);
     }
-    assert_eq!(advice.iter().filter(|row| row["line"] == 13).count(), 4);
+    for line in [4, 5] {
+        assert_eq!(advice.iter().filter(|row| row["line"] == line).count(), 1);
+    }
     for row in advice {
         let message = row["message"].as_str().unwrap();
+        if let Some(ids) = row.get("affectedRules") {
+            assert_eq!(ids, &serde_json::json!(["postgres-sql-statement-policy"]));
+            assert!(message.contains("first") && message.contains("overlapping"));
+            continue;
+        }
         let target = row["target"].as_str().unwrap();
         assert!(target.contains("statement:ALTER TABLE"), "{row}");
         assert!(target.contains("statement:DROP VIEW"), "{row}");
         assert!(message.contains("application"), "{row}");
         assert!(!message.contains("application #0"), "{row}");
     }
-    assert!(advice.iter().any(|row| row["line"] == 5
-        && row["message"]
-            .as_str()
-            .unwrap()
-            .contains("could not be parsed for statement policy")));
+    assert!(advice
+        .iter()
+        .any(|row| row["line"] == 5 && row["queryCause"] == "invalid-sql"));
     assert!(advice.iter().any(|row| row["line"] == 14
         && row["message"]
             .as_str()

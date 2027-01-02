@@ -179,6 +179,36 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "affectedRules": [
+            "postgres-no-test-state-mutation"
+          ],
+          "file": "tests/legacy-escape.test.ts",
+          "line": 4,
+          "message": "tests/legacy-escape.test.ts:4 (bytes 190..200) The executor SQL could not be resolved. Pass a SQL literal; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL. Affected rules: postgres-no-test-state-mutation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            190,
+            200
+          ],
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "const bad = pool.query.bind(direct);"
+        },
+        {
+          "affectedRules": [
+            "postgres-no-test-state-mutation"
+          ],
+          "file": "tests/legacy-escape.test.ts",
+          "line": 4,
+          "message": "tests/legacy-escape.test.ts:4 (bytes 206..212) The executor SQL could not be resolved. Pass a SQL literal; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL. Affected rules: postgres-no-test-state-mutation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            206,
+            212
+          ],
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "const bad = pool.query.bind(direct);"
+        },
+        {
           "file": "tests/after-copy.test.ts",
           "line": 5,
           "message": "tests/after-copy.test.ts:5: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
@@ -384,22 +414,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "tests/exact.test.ts:9: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "const bound = pool.query.bind(pool);",
-          "target": "test-state-mutation"
-        },
-        {
-          "file": "tests/legacy-escape.test.ts",
-          "line": 4,
-          "message": "tests/legacy-escape.test.ts:4: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "const bad = pool.query.bind(direct);",
-          "target": "test-state-mutation"
-        },
-        {
-          "file": "tests/legacy-escape.test.ts",
-          "line": 4,
-          "message": "tests/legacy-escape.test.ts:4: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "const bad = pool.query.bind(direct);",
           "target": "test-state-mutation"
         },
         {

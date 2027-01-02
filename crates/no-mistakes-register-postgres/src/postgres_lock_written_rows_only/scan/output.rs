@@ -47,8 +47,8 @@ impl no_mistakes_postgres_rules::lock_written_rows_only::scan::Output for Output
         } else {
             let index = self.findings.len();
             self.unresolved(site, "executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked");
-            if let Some(row) = self.findings.0.get(index) {
-                crate::query_gap::recovery(self.facts, site.call, span, &row.finding);
+            if let Some(row) = self.findings.0.get_mut(index) {
+                crate::query_gap::recovery(self.facts, site.call, span, &mut row.finding);
             }
         }
     }

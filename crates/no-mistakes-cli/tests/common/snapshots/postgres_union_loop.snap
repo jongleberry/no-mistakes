@@ -53,6 +53,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-lock-ordering"
+          ],
+          "file": "identifier.mts",
+          "line": 7,
+          "message": "identifier.mts:7 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-lock-ordering",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            304,
+            313
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await read(sql)"
+        },
+        {
           "file": "arguments.mts",
           "line": 7,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
@@ -130,22 +146,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "await read(`WITH outcomes AS (${arms.join(' UNION ALL ')}) SELECT * FROM outcomes`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "identifier.mts",
-          "line": 7,
-          "message": "identifier.mts:7: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, add a `deadlock-safe` comment, or set unanalyzableSql: ignore",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await read(sql)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "identifier.mts",
-          "line": 7,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await read(sql)",
           "target": "unanalyzable"
         },
         {

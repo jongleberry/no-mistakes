@@ -61,7 +61,12 @@ observed context into proof for every execution.
 
 Each PostgreSQL rule application accepts `unanalyzable: advise` (or the
 SQL-specific `unanalyzableSql: advise` alias) to place its
-residual uncertainty in the non-failing `advisories` list. Each executor call,
+residual uncertainty in the non-failing `advisories` list. Unreadable executor
+calls with a shared cause have [one row per severity](cli/check.md) with
+`affectedRules`, `queryCause` and `querySpan`. These rows omit the individual
+`target`. The ledger retains each rule, application and subcheck.
+
+For other residual advice, each executor call,
 rule, configured application, and executor profile produces at most one residual
 advisory. Its `target` lists unresolved checks in sorted, comma-separated
 order and may name more than one check. The advisory message writes each

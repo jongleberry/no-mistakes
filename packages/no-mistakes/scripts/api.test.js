@@ -1793,3 +1793,22 @@ test("Python runner settings are publicly named", () => {
   assert.match(types, /export type PythonTestConfig =/);
   assert.match(types, /runner: "django"; settingsModule: string/);
 });
+
+test("check exposes grouped PostgreSQL rule IDs, cause and call span", () => {
+  const types = readFileSync(join(packageRoot, "check-report-types.d.ts"), "utf8");
+  const selection = readFileSync(join(packageRoot, "check-selection-types.d.ts"), "utf8");
+  assert.match(types, /export \* from "\.\/check-selection-types";/);
+  assert.match(selection, /export type AffectedRules = string\[\];/);
+  assert.match(
+    types,
+    /export type QueryCause = "opaque-sql-tail" \| "invalid-sql" \| "sql-variants-truncated";/,
+  );
+  assert.match(
+    types,
+    /export interface RuleFinding \{[^}]*affectedRules\?: AffectedRules;[^}]*queryCause\?: QueryCause;[^}]*querySpan\?: \[number, number\];/,
+  );
+  assert.match(
+    readFileSync(join(packageRoot, "report-types.d.ts"), "utf8"),
+    /export \* from "\.\/check-report-types";/,
+  );
+});

@@ -48,3 +48,12 @@ pub mod registered;
 pub use queue_graph::queue_graph;
 #[cfg(feature = "test-support")]
 pub mod entrypoints;
+
+/// Expand check rows for per-rule contracts, including secondary IDs.
+pub fn check_rule_ids(row: &serde_json::Value) -> impl Iterator<Item = &str> {
+    row["affectedRules"]
+        .as_array()
+        .map_or_else(|| std::slice::from_ref(&row["rule"]), Vec::as_slice)
+        .iter()
+        .map(|id| id.as_str().unwrap())
+}

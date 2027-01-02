@@ -2,10 +2,15 @@ use no_mistakes_postgres_engine::lock_inventory::LockInventoryReport;
 pub const RULE_ID: &str = "postgres-lock-inventory";
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
-/// The findings of a report, each with its site's byte offset and place in
-/// inserted text, or zeros. Two equal findings are one only when these are
-/// equal too.
+/// Deduplicate only findings with the same byte offset and place in inserted text.
 pub fn report_findings(report: LockInventoryReport) -> Vec<((usize, usize), RuleFinding)> {
+    with_query_gaps(report, |_, _| {})
+}
+
+pub fn with_query_gaps(
+    report: LockInventoryReport,
+    mut record: impl FnMut(&mut RuleFinding, no_mistakes_postgres_engine::lock_inventory::QueryGap),
+) -> Vec<((usize, usize), RuleFinding)> {
     let mut findings = Vec::new();
     let mut rows = Vec::new();
     for site in report.unmarked {
@@ -65,14 +70,18 @@ pub fn report_findings(report: LockInventoryReport) -> Vec<((usize, usize), Rule
                 } else {
                     format!("{}, occurrence {} of {}", gap.reason, index + 1, gaps.len())
                 };
-                findings.push(finding(
+                let mut row = finding(
                     gap.file.clone(),
                     gap.line,
                     format!(
                         "incomplete PostgreSQL lock inventory ({reason}). Make the configured SQL or helper call statically analyzable"
                     ),
                     "unanalyzable".into(),
-                ));
+                );
+                if let Some(&query) = gap.key.as_ref().and_then(|key| report.query_gaps.get(key)) {
+                    record(&mut row, query);
+                }
+                findings.push(row);
             }
         }
     }

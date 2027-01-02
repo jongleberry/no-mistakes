@@ -124,6 +124,7 @@ pub(super) fn scan(
                 );
             }
             if opts.fail_unanalyzable {
+                let before = findings.len();
                 for (site, line) in statement.parse_failure_sites() {
                     dedup.push(
                         &mut findings,
@@ -133,6 +134,7 @@ pub(super) fn scan(
                         unparsed(&rel, line),
                     );
                 }
+                crate::query_gap::invalid_since(facts, statement, &rel, &mut findings, before);
             }
             for (index, lookup) in statement.duplicate_keyed_lookups.iter().enumerate() {
                 dedup.push(

@@ -47,30 +47,35 @@ pub fn merge_sql(
             .push(verdict);
     }
     let added = !groups.is_empty();
-    let mut applications = BTreeMap::new();
+    let mut rule_counts = BTreeMap::new();
     // Equal display messages retain the group order used by the baseline digest queue.
     for rows in groups.into_values() {
-        let rules = applications
+        let multiple = *rule_counts
             .entry(rows[0].rule.as_str())
-            .or_insert_with(|| config.rule_applications(&rows[0].rule));
-        let multiple = rules.len() > 1;
-        let (finding, legacy_message) = finding(root, sources, facts, &rows, multiple);
+            .or_insert_with(|| config.rule_applications(&rows[0].rule).len() > 1);
+        let (mut finding, legacy_message) = finding(root, sources, facts, &rows, multiple);
         if let Some(baselines) = baselines.as_deref_mut() {
             baseline::record(root, facts, &rows, &finding, &legacy_message, baselines);
         }
-        if let Some(reason) = query_reason(&finding, &rows) {
+        if let Some(reason) = query_reason(facts, &finding, &rows) {
             facts.record_query_gap(
-                &finding,
+                &mut finding,
                 rows[0].span,
                 reason,
                 &crate::codebase::check_facts::QueryApplication::verdict(
-                    message::application_prefix(rows[0], multiple),
+                    rows[0].application.as_ref().map_or(0, |app| app.index),
                     rows[0]
                         .application
                         .as_ref()
-                        .filter(|_| multiple)
-                        .and_then(|app| rules.get(app.index))
-                        .map(|rule| rule.with_message(String::new())),
+                        .and_then(|app| {
+                            config
+                                .rule_applications(&rows[0].rule)
+                                .get(app.index)
+                                .copied()
+                        })
+                        .map_or_else(String::new, |rule| {
+                            rule.with_message(message::application_prefix(rows[0], multiple))
+                        }),
                 ),
                 message::format_known_prefix(&rows, true) + &message::format_helpers(&rows),
             );
@@ -87,31 +92,20 @@ pub fn merge_sql(
 // Only combine gaps about the query text itself. A proven violation, a
 // catalog question or any additional explanation still needs its own row.
 fn query_reason(
+    facts: &CheckFactMap,
     finding: &RuleFinding,
     rows: &[&SqlObligationVerdict],
 ) -> Option<SqlResidualReason> {
-    use SqlResidualReason::{InvalidSql, OpaqueSqlTail, SqlVariantsTruncated};
-    let first = rows[0];
     if crate::check_runner::parse_sites::sql_file(finding)
         || rows.iter().any(|r| r.status != SqlVerdictStatus::Abstain)
     {
         return None;
     }
-    let mut reason = None;
-    for raw in rows.iter().flat_map(|row| &row.residual_reasons) {
-        let next = match raw.as_str() {
-            "opaque-sql-tail" | "unresolved-sql-fragment" => OpaqueSqlTail,
-            "invalid-sql" => InvalidSql,
-            "sql-variants-truncated" => SqlVariantsTruncated,
-            "executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely" if first.rule == "postgres-catalog-counts" => OpaqueSqlTail,
-            "executed SQL could not be parsed completely, so configured SQL count shapes may be missing" if first.rule == "postgres-catalog-counts" => InvalidSql,
-            _ => return None,
-        };
-        if reason.replace(next).is_some_and(|old| old != next) {
-            return None;
-        }
-    }
-    reason
+    let reason = facts.verdict_gap(rows[0])?;
+    rows[1..]
+        .iter()
+        .all(|row| facts.verdict_gap(row) == Some(reason))
+        .then_some(reason)
 }
 
 fn finding(

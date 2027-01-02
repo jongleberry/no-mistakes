@@ -499,4 +499,8 @@ test("catalog growth accepts an arm the release left out of a conditional it had
     assert.equal(refused.status, 1, name);
     assert.match(refused.stderr, /Cannot prove newly resolved SQL at trellis\.mts/, name);
   }
+  report.rules[0].affectedRules = ["postgres-catalog-counts", "postgres-no-offset"];
+  const grouped = verify();
+  assert.equal(grouped.status, 1);
+  assert.match(grouped.stderr, /unreadable query/);
 });

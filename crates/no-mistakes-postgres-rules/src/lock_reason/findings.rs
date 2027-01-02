@@ -24,7 +24,7 @@ pub struct FileOutcome {
     pub unanalyzable: Vec<RuleFinding>,
     pub query_gaps: Vec<(
         (u32, u32),
-        RuleFinding,
+        usize,
         no_mistakes_postgres_engine::SqlResidualReason,
     )>,
     pub rule_local_gaps: Vec<RuleFinding>,
@@ -60,7 +60,8 @@ impl FileOutcome {
         reason: no_mistakes_postgres_engine::SqlResidualReason,
         finding: RuleFinding,
     ) {
-        self.query_gaps.push((span, finding.clone(), reason));
+        self.query_gaps
+            .push((span, self.unanalyzable.len(), reason));
         self.unanalyzable.push(finding);
     }
 
@@ -133,7 +134,12 @@ impl FileOutcome {
         self.unmarked.extend(other.unmarked);
         self.reported.extend(other.reported);
         self.placed.extend(other.placed);
-        self.query_gaps.extend(other.query_gaps);
+        self.query_gaps.extend(
+            other
+                .query_gaps
+                .into_iter()
+                .map(|(span, index, reason)| (span, self.unanalyzable.len() + index, reason)),
+        );
         self.unanalyzable.extend(other.unanalyzable);
         self.rule_local_gaps.extend(other.rule_local_gaps);
     }

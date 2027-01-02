@@ -27,6 +27,54 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-no-offset",
+            "postgres-require-query-annotation"
+          ],
+          "file": "src/orders.ts",
+          "line": 18,
+          "message": "src/orders.ts:18 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-no-offset, postgres-require-query-annotation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            585,
+            598
+          ],
+          "rule": "postgres-no-offset",
+          "sourceLine": "execute(tail);"
+        },
+        {
+          "affectedRules": [
+            "postgres-no-offset",
+            "postgres-require-query-annotation"
+          ],
+          "file": "src/orders.ts",
+          "line": 22,
+          "message": "src/orders.ts:22 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-no-offset, postgres-require-query-annotation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            726,
+            753
+          ],
+          "rule": "postgres-no-offset",
+          "sourceLine": "execute(loadDynamicQuery());"
+        },
+        {
+          "affectedRules": [
+            "postgres-no-offset",
+            "postgres-require-query-annotation"
+          ],
+          "file": "src/raw-template.ts",
+          "line": 3,
+          "message": "src/raw-template.ts:3 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-no-offset, postgres-require-query-annotation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            112,
+            40
+          ],
+          "rule": "postgres-no-offset",
+          "sourceLine": "execute(buildQuery(String.raw`SELECT id FROM orders WHERE label = '"
+        },
+        {
           "file": "db/action-list.sql",
           "line": 1,
           "message": "db/action-list.sql:1: SQL could not be analyzed for OFFSET; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
@@ -124,59 +172,11 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/orders.ts",
-          "line": 18,
-          "message": "src/orders.ts:18: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "execute(tail);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/orders.ts",
-          "line": 18,
-          "message": "src/orders.ts:18: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
-          "rule": "postgres-require-query-annotation",
-          "sourceLine": "execute(tail);",
-          "target": "annotation"
-        },
-        {
-          "file": "src/orders.ts",
-          "line": 22,
-          "message": "src/orders.ts:22: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "execute(loadDynamicQuery());",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/orders.ts",
-          "line": 22,
-          "message": "src/orders.ts:22: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
-          "rule": "postgres-require-query-annotation",
-          "sourceLine": "execute(loadDynamicQuery());",
-          "target": "annotation"
-        },
-        {
-          "file": "src/orders.ts",
           "line": 7,
           "message": "src/orders.ts:7: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "execute(",
           "target": "unanalyzable"
-        },
-        {
-          "file": "src/raw-template.ts",
-          "line": 3,
-          "message": "src/raw-template.ts:3: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "execute(buildQuery(String.raw`SELECT id FROM orders WHERE label = '",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/raw-template.ts",
-          "line": 3,
-          "message": "src/raw-template.ts:3: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
-          "rule": "postgres-require-query-annotation",
-          "sourceLine": "execute(buildQuery(String.raw`SELECT id FROM orders WHERE label = '",
-          "target": "annotation"
         }
       ],
       "skills": [

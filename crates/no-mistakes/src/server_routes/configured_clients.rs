@@ -4,7 +4,10 @@ fn configured_clients(
     diagnostics: &mut Vec<Diagnostic>,
     relationships: &mut Vec<RelationshipEdge>,
     calls: &mut std::collections::BTreeMap<RelationshipEdge, Vec<super::HttpCallSite>>,
+    uncertain_edges: &mut std::collections::BTreeMap<RelationshipEdge, bool>,
 ) {
+    use crate::codebase::lang_frontends::is_method_match_uncertain;
+    use crate::codebase::ts_routes::matcher::{match_certainty, MatchCertainty};
     use crate::codebase::ts_source::facts::domain::ProjectHttpCall;
     let prepared = inputs.analysis;
     let index =
@@ -40,6 +43,15 @@ fn configured_clients(
                             to: RelationshipNode::Route(target.route.route.clone()),
                             kind: EdgeKind::ClientCall,
                         };
+                        let is_uncertain = is_method_match_uncertain(Some(method), &target.route.method)
+                            || target.route.matching_sources().any(|src| {
+                                let pat = crate::server_routes::normalize::normalize_route_for_matching(src);
+                                match_certainty(url, &pat) == Some(MatchCertainty::Uncertain)
+                            });
+                        uncertain_edges
+                            .entry(edge.clone())
+                            .and_modify(|u| *u &= is_uncertain)
+                            .or_insert(is_uncertain);
                         calls.entry(edge).or_default().push(super::HttpCallSite {
                             line: *line,
                             method: method.clone(),

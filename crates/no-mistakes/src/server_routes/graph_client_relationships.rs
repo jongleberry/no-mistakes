@@ -1,3 +1,5 @@
+include!("graph_client_pages.rs");
+
 pub struct PreparedClientRelationships {
     graph_files: std::sync::Arc<crate::codebase::dependencies::graph::GraphFiles>,
     resolver: ImportResolver<'static>,

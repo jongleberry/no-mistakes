@@ -186,10 +186,45 @@ fn dependents_filter_impossible_links_while_test_impact_keeps_recall() {
 
         for computed in ["src/docs-dynamic-client.ts", "e2e/docs-dynamic.spec.ts"] {
             assert!(
-                !docs_md.iter().any(|file| file == computed),
-                "{name}: {docs_md:?}"
+                docs_md.iter().any(|file| file == computed),
+                "{name}: expected uncertain match {computed} in {docs_md:?}"
             );
         }
+        let dep_uncertain = |target: &str, caller: &str| {
+            graph
+                .dependents_of(&[NodeId::file(root.join(target))], None, None)
+                .into_iter()
+                .find(|entry| entry.node.as_file() == Some(root.join(caller).as_path()))
+                .map(|entry| entry.uncertain)
+        };
+        assert_eq!(
+            dep_uncertain("backend/api/docs-md.ts", "src/docs-dynamic-client.ts"),
+            Some(true),
+            "{name}"
+        );
+        assert_eq!(
+            dep_uncertain("backend/api/docs-md.ts", "src/docs-md-client.ts"),
+            Some(false),
+            "{name}"
+        );
+        assert_eq!(
+            dep_uncertain("backend/api/docs-any.ts", "src/docs-dynamic-client.ts"),
+            Some(false),
+            "{name}"
+        );
+        assert_eq!(
+            dep_uncertain(
+                "backend/api/items-post.ts",
+                "src/items-unknown-method-client.ts"
+            ),
+            Some(true),
+            "{name}"
+        );
+        assert_eq!(
+            dep_uncertain("backend/api/items-post.ts", "src/items-post-client.ts"),
+            Some(false),
+            "{name}"
+        );
         let notes = dependents_of(&graph, &root, "backend/api/notes-md.ts");
         assert!(
             notes
@@ -255,7 +290,7 @@ fn dependents_filter_impossible_links_while_test_impact_keeps_recall() {
             "{name}: {recall_docs:?}"
         );
         assert!(
-            !recall_docs.contains(&"e2e/docs-dynamic.spec.ts".to_string()),
+            recall_docs.contains(&"e2e/docs-dynamic.spec.ts".to_string()),
             "{name}: {recall_docs:?}"
         );
     }

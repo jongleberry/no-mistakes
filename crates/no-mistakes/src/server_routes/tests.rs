@@ -5,6 +5,7 @@ use crate::codebase::ts_source::facts::react_analysis::server::{Binding, MountSi
 use crate::server_routes::model::{FileFacts, FileFactsMap, ImportBinding, RouteSite};
 use std::path::{Path, PathBuf};
 
+mod audit_11570;
 mod extra;
 mod method_and_affix;
 
@@ -68,6 +69,7 @@ fn configured_mounts_and_client_calls_share_canonical_relationships() {
         from: "backend/api/users.ts".to_string(),
         to: route.clone(),
         kind: EdgeKind::ServerRoute,
+        uncertain: false,
     };
     assert!(report.edges.contains(&server_edge));
     assert!(report
@@ -81,6 +83,7 @@ fn configured_mounts_and_client_calls_share_canonical_relationships() {
                 from: "backend/client.ts".to_string(),
                 to: route.to_string(),
                 kind: EdgeKind::ClientCall,
+                uncertain: false,
             }),
             "missing {route}: {:?}",
             report.edges
@@ -97,18 +100,21 @@ fn configured_mounts_and_client_calls_share_canonical_relationships() {
                 from: "backend/client.ts".to_string(),
                 to: "/api/v1/imported/*".to_string(),
                 kind: EdgeKind::ClientCall,
+                uncertain: false,
             },
             Edge {
                 calls: Vec::new(),
                 from: "backend/client.ts".to_string(),
                 to: "/api/v1/local/*".to_string(),
                 kind: EdgeKind::ClientCall,
+                uncertain: false,
             },
             Edge {
                 calls: Vec::new(),
                 from: "backend/client.ts".to_string(),
                 to: "/api/v1/users/*".to_string(),
                 kind: EdgeKind::ClientCall,
+                uncertain: false,
             },
         ]
     );
@@ -120,18 +126,21 @@ fn configured_mounts_and_client_calls_share_canonical_relationships() {
                 from: "/api/v1/users/*".to_string(),
                 to: "backend/api/users.ts".to_string(),
                 kind: EdgeKind::ServerRoute,
+                uncertain: false,
             },
             Edge {
                 calls: Vec::new(),
                 from: "/api/v1/users/*".to_string(),
                 to: "backend/client.ts".to_string(),
                 kind: EdgeKind::ClientCall,
+                uncertain: false,
             },
             Edge {
                 calls: Vec::new(),
                 from: "/api/v1/users/*".to_string(),
                 to: "backend/excluded-client.ts".to_string(),
                 kind: EdgeKind::ClientCall,
+                uncertain: false,
             },
         ]
     );
@@ -195,18 +204,21 @@ fn filtered_client_sources_keep_imported_helper_resolution() {
             from: "backend/client.ts".to_string(),
             to: "/api/v1/imported/*".to_string(),
             kind: EdgeKind::ClientCall,
+            uncertain: false,
         },
         Edge {
             calls: Vec::new(),
             from: "backend/client.ts".to_string(),
             to: "/api/v1/local/*".to_string(),
             kind: EdgeKind::ClientCall,
+            uncertain: false,
         },
         Edge {
             calls: Vec::new(),
             from: "backend/client.ts".to_string(),
             to: "/api/v1/users/*".to_string(),
             kind: EdgeKind::ClientCall,
+            uncertain: false,
         },
     ];
     assert_eq!(

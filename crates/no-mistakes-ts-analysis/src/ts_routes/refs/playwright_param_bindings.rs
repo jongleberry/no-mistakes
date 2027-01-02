@@ -1,58 +1,25 @@
-#[derive(Clone, Copy)]
-enum PlaywrightKind {
-    Request,
-    Page,
-    Namespace,
-}
-
 fn playwright_ts_type_kind(
     ty: &oxc_ast::ast::TSType<'_>,
     bindings: &RouterBindings<'_>,
-) -> Option<PlaywrightKind> {
-    use oxc_ast::ast::{TSType, TSTypeName};
-    match ty {
-        TSType::TSTypeReference(tr) => {
-            let (ns, name) = match &tr.type_name {
-                TSTypeName::IdentifierReference(id) => (None, id.name.as_str()),
-                TSTypeName::QualifiedName(qn) => match &qn.left {
-                    TSTypeName::IdentifierReference(ns) => {
-                        (Some(ns.name.as_str()), qn.right.name.as_str())
-                    }
-                    _ => return None,
-                },
-                _ => return None,
-            };
-            match ns {
-                None if bindings.playwright_request_types.contains(name) => {
-                    Some(PlaywrightKind::Request)
-                }
-                None if bindings.playwright_page_types.contains(name) => Some(PlaywrightKind::Page),
-                None if bindings.playwright_ns_types.contains(name) => {
-                    Some(PlaywrightKind::Namespace)
-                }
-                Some(ns) if bindings.playwright_ns_types.contains(ns) => match name {
-                    "APIRequestContext" => Some(PlaywrightKind::Request),
-                    "Page" | "BrowserContext" => Some(PlaywrightKind::Page),
-                    "Playwright" => Some(PlaywrightKind::Namespace),
-                    _ => None,
-                },
-                _ => None,
-            }
-        }
-        _ => None,
-    }
+) -> Option<PlaywrightFixtureKind> {
+    pw_type_kind_in_sets(
+        ty,
+        &bindings.playwright_request_types,
+        &bindings.playwright_page_types,
+        &bindings.playwright_ns_types,
+    )
 }
 
 fn insert_playwright_kind<'a>(
-    kind: PlaywrightKind,
+    kind: PlaywrightFixtureKind,
     local: &'a str,
     origin: PlaywrightTestOrigin,
     bindings: &mut RouterBindings<'a>,
 ) {
     match kind {
-        PlaywrightKind::Request => insert_shared_map(&mut bindings.playwright_request, local, origin.into()),
-        PlaywrightKind::Page => insert_shared_map(&mut bindings.playwright_pages, local, origin),
-        PlaywrightKind::Namespace => {
+        PlaywrightFixtureKind::Request => insert_shared_map(&mut bindings.playwright_request, local, origin.into()),
+        PlaywrightFixtureKind::Page => insert_shared_map(&mut bindings.playwright_pages, local, origin),
+        PlaywrightFixtureKind::Namespace => {
             insert_shared_map(&mut bindings.playwright_namespaces, local, origin);
         }
     }
@@ -60,11 +27,11 @@ fn insert_playwright_kind<'a>(
 
 fn bind_playwright_parameters<'a>(
     params: &oxc_ast::ast::FormalParameters<'a>,
-    callback_origin: Option<&PlaywrightTestOrigin>,
+    callback_info: Option<&(PlaywrightTestOrigin, Vec<(String, PlaywrightFixtureKind)>)>,
     bindings: &mut RouterBindings<'a>,
 ) {
     use oxc_ast::ast::{TSSignature, TSType};
-    if let Some(origin) = callback_origin {
+    if let Some((origin, local_fixtures)) = callback_info {
         if let Some(BindingPattern::ObjectPattern(obj)) = params.items.first().map(|p| &p.pattern) {
             for prop in &obj.properties {
                 let Some(key) = no_mistakes_ts_facts::ast::property_key_name(&prop.key) else {
@@ -74,16 +41,27 @@ fn bind_playwright_parameters<'a>(
                     continue;
                 };
                 let kind = match key.as_ref() {
-                    "request" => PlaywrightKind::Request,
-                    "page" | "context" => PlaywrightKind::Page,
-                    "playwright" => PlaywrightKind::Namespace,
+                    "request" => Some(PlaywrightFixtureKind::Request),
+                    "page" | "context" => Some(PlaywrightFixtureKind::Page),
+                    "playwright" => Some(PlaywrightFixtureKind::Namespace),
                     "baseURL" => {
                         insert_shared(&mut bindings.playwright_base_urls, local);
                         continue;
                     }
-                    _ => continue,
+                    _ => local_fixtures
+                        .iter()
+                        .find(|(name, _)| name == key.as_ref())
+                        .map(|(_, kind)| *kind),
                 };
-                insert_playwright_kind(kind, local, origin.clone(), bindings);
+                if let Some(kind) = kind {
+                    insert_playwright_kind(kind, local, origin.clone(), bindings);
+                } else if matches!(origin, PlaywrightTestOrigin::Imported { .. }) {
+                    insert_shared_map(
+                        &mut bindings.playwright_candidate_fixtures,
+                        local,
+                        (origin.clone(), key.to_string()),
+                    );
+                }
             }
         }
     }

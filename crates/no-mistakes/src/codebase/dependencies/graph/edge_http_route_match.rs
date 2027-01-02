@@ -36,6 +36,7 @@ fn collect_next_route_handler_defs(
                         pattern: pattern.clone(),
                         method: method.clone(),
                         implicit_head: method == "GET",
+                        is_page: false,
                     })
                     .collect(),
                 _ => vec![RouteDef::wildcard(path.clone(), pattern)],

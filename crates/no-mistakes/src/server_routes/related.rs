@@ -21,6 +21,7 @@ impl From<(String, String, crate::server_routes::types::EdgeKind)> for Edge {
             to,
             kind,
             calls: Vec::new(),
+            uncertain: false,
         }
     }
 }
@@ -43,6 +44,7 @@ impl PreparedProjectReport {
                 (e.from.as_str(), e.to.as_str(), e.kind).cmp(&(file, route, kind))
             }) {
                 edge.calls.clone_from(&edges[i].calls);
+                edge.uncertain = edges[i].uncertain;
             }
         }
         edge
@@ -97,6 +99,7 @@ impl IndexedTraversableEdge for Edge {
             to: self.from.clone(),
             kind: self.kind,
             calls: self.calls.clone(),
+            uncertain: self.uncertain,
         }
     }
 }

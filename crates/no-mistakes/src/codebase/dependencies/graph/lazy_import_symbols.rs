@@ -123,6 +123,7 @@ fn bfs_skipping_symbol_owner_files_excluding_files(
                             depth: next_depth,
                             via: vec![*kind],
                             roles: edge_role,
+                            uncertain: false,
                         });
                         result_idx.insert(neighbor.clone(), idx);
                     }

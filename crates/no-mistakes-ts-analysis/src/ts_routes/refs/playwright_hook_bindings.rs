@@ -13,6 +13,10 @@ fn register_playwright_hook_assignments_stmt<'a>(
     let Some(origin) = playwright_hook_origin(&call.callee, bindings) else {
         return;
     };
+    let hook_info = (
+        origin,
+        playwright_test_fixtures_for_expr(&call.callee, bindings),
+    );
     let mut found = Vec::new();
     for arg in &call.arguments {
         let Some(expr) = arg
@@ -25,14 +29,14 @@ fn register_playwright_hook_assignments_stmt<'a>(
         match expr {
             Expression::ArrowFunctionExpression(arrow) => {
                 remove_shadowed_parameters(&arrow.params, &mut hook_bindings);
-                bind_playwright_parameters(&arrow.params, Some(&origin), &mut hook_bindings);
+                bind_playwright_parameters(&arrow.params, Some(&hook_info), &mut hook_bindings);
                 if let oxc_ast::ast::ArrowFunctionBody::FunctionBody(body) = &arrow.body {
                     scan_hook_stmts(&body.statements, &mut hook_bindings, &mut found);
                 }
             }
             Expression::FunctionExpression(func) => {
                 remove_shadowed_parameters(&func.params, &mut hook_bindings);
-                bind_playwright_parameters(&func.params, Some(&origin), &mut hook_bindings);
+                bind_playwright_parameters(&func.params, Some(&hook_info), &mut hook_bindings);
                 if let Some(body) = &func.body {
                     scan_hook_stmts(&body.statements, &mut hook_bindings, &mut found);
                 }

@@ -67,11 +67,12 @@ fn route_affix_does_not_narrow_a_sibling_catch_all() {
 }
 
 #[test]
-fn route_affix_computed_tail_prefers_plain_sibling() {
+fn route_affix_computed_tail_keeps_suffixed_sibling() {
     assert_eq!(
         planned("api/markdown.ts"),
         [
             "src/review-computed-md.test.ts",
+            "src/review-computed.test.ts",
             "src/review-literal.test.ts"
         ]
     );
@@ -133,13 +134,13 @@ fn route_sibling_methods_only_reachable_handlers_can_displace_a_target() {
     assert!(linked("src/unknown.test.ts", "api/plain.ts"));
     assert!(linked("src/unknown.test.ts", "api/post.ts"));
     assert!(linked("src/probe.ts", "api/plain.ts"));
-    assert!(!linked("src/probe.ts", "api/head.ts"));
+    assert!(linked("src/probe.ts", "api/head.ts"));
     assert!(linked("src/literal.ts", "api/head.ts"));
-    assert!(!linked("src/literal.ts", "api/plain.ts"));
+    assert!(linked("src/literal.ts", "api/plain.ts"));
 
     assert!(linked("src/catch.ts", "api/catch.ts"));
     assert!(linked("src/catch.ts", "api/head.ts"));
-    assert!(!linked("src/catch.ts", "api/plain.ts"));
+    assert!(linked("src/catch.ts", "api/plain.ts"));
 
     let get = "web/app/(reads)/check/[id]/route.ts";
     let head = "web/app/(api)/check/[slug]/route.ts";
@@ -189,6 +190,84 @@ fn route_head_plan_keeps_explicit_handlers_and_get_alternatives() {
             assert_eq!(selected, [format!("src/{scenario}.test.ts")], "{changed}");
         }
     }
-    // A POST catch-all cannot prevent implicit HEAD service by GET.
-    assert!(planned_in(root, "api/hidden.ts").is_empty());
+    assert_eq!(planned_in(root, "api/hidden.ts"), ["src/other.test.ts"]);
+}
+
+#[test]
+fn route_affix_navigation_stays_narrow_while_requests_stay_wide() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/navigation-page-vs-suffixed-route")
+        .canonicalize()
+        .unwrap();
+    assert_eq!(
+        planned_in(root.clone(), "api/plain.ts"),
+        [
+            "src/explicit-md.test.ts",
+            "src/fetch-article.test.ts",
+            "src/orphan.test.ts",
+            "src/tutorial.test.ts",
+        ]
+    );
+    assert_eq!(
+        planned_in(root.clone(), "web/app/article/[id]/page.tsx"),
+        [
+            "src/card.test.ts",
+            "src/explicit-md.test.ts",
+            "src/fetch-article.test.ts",
+        ]
+    );
+    assert_eq!(
+        planned_in(root.clone(), "web/app/guide/[id]/page.tsx"),
+        ["src/guide-card.test.ts"]
+    );
+    assert_eq!(
+        planned_in(root.clone(), "web/app/user/[id]/page.tsx"),
+        ["src/user-link.test.ts", "src/user-nav-item.test.ts"]
+    );
+    assert_eq!(
+        planned_in(root, "web/app/docs/[...slug]/page.tsx"),
+        ["src/docs-link.test.ts"]
+    );
+
+    let fr_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/navigation-page-vs-suffixed-route-frontend-root")
+        .canonicalize()
+        .unwrap();
+    assert_eq!(
+        planned_in(fr_root.clone(), "api/plain.ts"),
+        ["src/fetch-article.test.ts"]
+    );
+    assert_eq!(
+        planned_in(fr_root, "web/app/article/[id]/page.tsx"),
+        ["src/card.test.ts", "src/fetch-article.test.ts"]
+    );
+}
+
+#[test]
+fn configured_http_head_plan_keeps_non_matching_shape_get_route() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-routes/head-route-shape")
+        .canonicalize()
+        .unwrap();
+    let review_plan = planned_in(root.clone(), "api/review-get.ts");
+    assert!(
+        review_plan
+            .iter()
+            .any(|t| t == "src/configured-review.test.ts"),
+        "expected configured-review.test.ts in {review_plan:?}"
+    );
+    let exact_head_plan = planned_in(root.clone(), "api/exact-head.ts");
+    assert!(
+        exact_head_plan
+            .iter()
+            .any(|t| t == "src/configured-exact.test.ts"),
+        "expected configured-exact.test.ts in {exact_head_plan:?}"
+    );
+    let exact_get_plan = planned_in(root, "api/exact-get.ts");
+    assert!(
+        !exact_get_plan
+            .iter()
+            .any(|t| t == "src/configured-exact.test.ts"),
+        "exact HEAD should suppress exact GET in {exact_get_plan:?}"
+    );
 }

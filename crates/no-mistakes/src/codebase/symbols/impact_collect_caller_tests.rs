@@ -16,24 +16,28 @@ fn caller_entries_filters_export_nodes_and_non_file_nodes() {
             depth: 1,
             via: vec![EdgeKind::Import],
             roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
+            uncertain: false,
         },
         NodeEntry {
             node: NodeId::module("external"),
             depth: 1,
             via: vec![EdgeKind::Import],
             roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
+            uncertain: false,
         },
         NodeEntry {
             node: NodeId::symbol(consumer, "format"),
             depth: 1,
             via: vec![EdgeKind::Import],
             roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
+            uncertain: false,
         },
         NodeEntry {
             node: NodeId::file(test),
             depth: 1,
             via: vec![EdgeKind::TestOf],
             roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
+            uncertain: false,
         },
     ];
     let filter = TestFileFilter::new(root, &NoMistakesConfig::default());
@@ -77,18 +81,21 @@ fn caller_entries_merges_duplicate_callers_and_sorts() {
             depth: 1,
             via: vec![EdgeKind::Import],
             roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
+            uncertain: false,
         },
         NodeEntry {
             node: NodeId::symbol(PathBuf::from("/repo/src/a.mts"), "alpha"),
             depth: 1,
             via: vec![EdgeKind::Import],
             roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
+            uncertain: false,
         },
         NodeEntry {
             node: NodeId::symbol(PathBuf::from("/repo/src/b.mts"), "beta"),
             depth: 1,
             via: vec![EdgeKind::Import],
             roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
+            uncertain: false,
         },
     ];
 

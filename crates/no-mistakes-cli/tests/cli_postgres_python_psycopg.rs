@@ -258,12 +258,13 @@ fn assert_bind_findings(
         .as_array()
         .unwrap()
         .iter()
-        .map(|finding| {
+        .flat_map(|finding| {
             assert_eq!(finding["file"], "src/reported.py");
-            (
-                finding["line"].as_u64().unwrap(),
-                finding["rule"].as_str().unwrap(),
-            )
+            let ids = finding["affectedRules"]
+                .as_array()
+                .map_or_else(|| std::slice::from_ref(&finding["rule"]), Vec::as_slice);
+            ids.iter()
+                .map(move |id| (finding["line"].as_u64().unwrap(), id.as_str().unwrap()))
         })
         .collect();
     findings.sort_unstable();

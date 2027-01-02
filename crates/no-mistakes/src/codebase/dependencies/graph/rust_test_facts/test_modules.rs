@@ -21,9 +21,11 @@ pub use targets::RustTestModuleTarget;
 use targets::{inferred_target_name, TargetWalkSeed};
 
 struct TargetWalkOut<'a> {
+    failed: &'a PathSet,
     disabled: &'a mut FxHashMap<PathBuf, String>,
     harness_containers: &'a mut PathSet,
     test_module_targets: &'a mut FxHashMap<PathBuf, Vec<RustTestModuleTarget>>,
+    unparsed_test_readers: &'a mut PathSet,
 }
 
 pub(super) fn collect_dep_aliases<'a>(
@@ -123,7 +125,9 @@ fn collect_test_module_targets(
             }
         }
         if let Some(pkg) = packages.get(dir) {
-            for &file in modules.inventory.keys() {
+            // Cargo builds a discovered target even when it does not parse here.
+            let parsed = modules.inventory.keys().copied();
+            for file in parsed.chain(facts.failed.iter().map(PathBuf::as_path)) {
                 if let Some(kind) = pkg.inferred_directory(file, dir) {
                     if kind == "tests" && declared_tests.contains(file) {
                         continue;
@@ -137,9 +141,11 @@ fn collect_test_module_targets(
         }
         facts.compiled.record(&meta.targets, &seeds, modules);
         let mut out = TargetWalkOut {
+            failed: &facts.failed,
             disabled: &mut facts.disabled_features,
             harness_containers: &mut facts.harness_containers,
             test_module_targets: &mut facts.test_module_targets,
+            unparsed_test_readers: &mut facts.unparsed_test_readers,
         };
         for (entry, flag, name) in &seeds {
             let seed = TargetWalkSeed {

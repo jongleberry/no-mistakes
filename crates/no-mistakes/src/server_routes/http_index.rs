@@ -7,6 +7,7 @@ use std::{
 pub(crate) struct Target<'a> {
     pub file: PathBuf,
     pub route: &'a ServerRoute,
+    shape: String,
 }
 
 /// Both the dependency graph and server reports project this same method/path join.
@@ -42,17 +43,21 @@ impl<'a> HttpIndex<'a> {
         } else {
             path.strip_suffix('/').unwrap_or(path)
         };
-        let explicit_head = method == "HEAD"
-            && self
-                .by_method
+        let head_shapes: Vec<&'b str> = if method == "HEAD" {
+            self.by_method
                 .get("HEAD")
-                .is_some_and(|index| index.matches(path).next().is_some());
-        let fallback = (method == "HEAD" && !explicit_head).then_some(&self.implicit_head);
+                .into_iter()
+                .flat_map(move |index| index.matches(path))
+                .map(|target| target.shape.as_str())
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let fallback = (method == "HEAD").then_some(&self.implicit_head);
         self.by_method
             .get(method)
             .into_iter()
             .chain(self.by_method.get("ALL"))
-            .chain(fallback)
             .chain(
                 (method == "unknown")
                     .then(|| self.by_method.values())
@@ -60,6 +65,14 @@ impl<'a> HttpIndex<'a> {
                     .flatten(),
             )
             .flat_map(move |index| index.matches(path))
+            .chain(
+                fallback
+                    .into_iter()
+                    .flat_map(move |index| index.matches(path))
+                    .filter(move |target| {
+                        head_shapes.is_empty() || !head_shapes.contains(&target.shape.as_str())
+                    }),
+            )
     }
 }
 
@@ -74,7 +87,8 @@ impl<'a> Routes<'a> {
         for path in route.matching_sources() {
             let pattern = crate::server_routes::normalize::normalize_route_for_matching(path);
             let file = no_mistakes_invocation::RepoPath::resolve_os_path(root, &route.file);
-            let file = Target { file, route };
+            let shape = crate::codebase::dependencies::graph::route_shape(&pattern);
+            let file = Target { file, route, shape };
             if route.is_project_http_pattern(&pattern) {
                 self.patterns.push((pattern, file));
             } else {

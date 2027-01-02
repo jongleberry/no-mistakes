@@ -2,6 +2,11 @@
 
 A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
+When an advisory names an unresolved input, replace the named fragment with
+literal SQL or branch between complete queries and bind data separately.
+Use an imported tagged `const` only as a direct append to a fresh builder.
+An alias or a mutation in another file can leave all uses unproven.
+
 ## Why and when
 
 Use a checked-in baseline to review changes in catalog counts. Configure which

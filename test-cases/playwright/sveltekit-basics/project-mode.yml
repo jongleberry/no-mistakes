@@ -1,0 +1,6 @@
+projects:
+  lib:
+    root: src/lib
+tests:
+  playwright:
+    configs: playwright.config.ts

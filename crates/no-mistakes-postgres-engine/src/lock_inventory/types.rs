@@ -97,6 +97,9 @@ pub struct LockInventoryReport {
     /// site.
     #[serde(skip)]
     pub inserted_rows: BTreeMap<(String, String), (usize, usize)>,
+    /// Typed executor evidence by inventory key, independent of baseline text.
+    #[serde(skip)]
+    pub query_gaps: BTreeMap<String, super::QueryGap>,
     #[serde(skip)]
     pub(super) legacy_sites: BTreeMap<String, OriginalKey>,
     #[serde(skip)]

@@ -7,20 +7,34 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "affectedRules": [
+            "postgres-catalog-counts"
+          ],
           "file": "escape.ts",
           "line": 19,
-          "message": "escape.ts:19: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; known SQL prefix \"SELECT * FROM posts\"",
+          "message": "escape.ts:19 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `keep`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT * FROM posts\". Affected rules: postgres-catalog-counts",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            452,
+            467
+          ],
           "rule": "postgres-catalog-counts",
-          "sourceLine": "return read(statement)",
-          "target": "sql-counts"
+          "sourceLine": "return read(statement)"
         },
         {
+          "affectedRules": [
+            "postgres-catalog-counts"
+          ],
           "file": "loops.ts",
           "line": 27,
-          "message": "loops.ts:27: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; known SQL prefix \"SELECT * FROM posts\"",
+          "message": "loops.ts:27 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `statement`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT * FROM posts\". Affected rules: postgres-catalog-counts",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            906,
+            921
+          ],
           "rule": "postgres-catalog-counts",
-          "sourceLine": "return read(statement)",
-          "target": "sql-counts"
+          "sourceLine": "return read(statement)"
         }
       ],
       "codebase": [],
@@ -29,20 +43,42 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "escape.ts",
+          "line": 19,
+          "message": "escape.ts:19 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            452,
+            467
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return read(statement)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory"
+          ],
+          "file": "loops.ts",
+          "line": 27,
+          "message": "loops.ts:27 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            906,
+            921
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return read(statement)"
+        },
+        {
           "file": "escape.ts",
           "line": 12,
           "message": "new PostgreSQL lock site (for-share, b15fbe8245cc84449a6e1d642350fa60#1). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "statement.append(sql` FOR SHARE`)",
           "target": "for-share"
-        },
-        {
-          "file": "escape.ts",
-          "line": 19,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "return read(statement)",
-          "target": "unanalyzable"
         },
         {
           "file": "loops.ts",
@@ -59,14 +95,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-catalog-counts",
           "sourceLine": "const statement = sql`WITH ids AS MATERIALIZED (SELECT 1 AS id) SELECT * FROM posts`",
           "target": "materialized"
-        },
-        {
-          "file": "loops.ts",
-          "line": 27,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "return read(statement)",
-          "target": "unanalyzable"
         },
         {
           "file": "loops.ts",

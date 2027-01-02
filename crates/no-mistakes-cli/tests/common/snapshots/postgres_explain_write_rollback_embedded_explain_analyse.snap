@@ -1,0 +1,75 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "on": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "q.ts",
+          "line": 5,
+          "message": "q.ts:5: cannot verify postgres-explain-write-rollback (EXPLAIN options could not be statically evaluated). Rewrite the query so its SQL can be statically analyzed. Suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason` or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "query(\"EXPLAIN (ANALYSE, RANGE_TABLE) DELETE FROM posts\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries.sql",
+          "line": 4,
+          "message": "queries.sql:4:1: cannot verify postgres-explain-write-rollback (EXPLAIN options could not be statically evaluated). Fix the script so its SQL and transaction state can be statically analyzed, suppress with `-- no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "EXPLAIN (ANALYSE, RANGE_TABLE) DELETE FROM posts;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "q.ts",
+          "line": 2,
+          "message": "q.ts:2: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "query(\"EXPLAIN ANALYSE DELETE FROM posts\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "q.ts",
+          "line": 3,
+          "message": "q.ts:3: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction that rolls back on every path (e.g. try/finally or a configured rollbackHelpers helper), or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "query(\"EXPLAIN (ANALYSE) DELETE FROM posts\");",
+          "target": "DELETE"
+        },
+        {
+          "file": "queries.sql",
+          "line": 1,
+          "message": "queries.sql:1:1: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction ending with ROLLBACK, or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "EXPLAIN ANALYSE DELETE FROM posts;",
+          "target": "DELETE"
+        },
+        {
+          "file": "queries.sql",
+          "line": 2,
+          "message": "queries.sql:2:1: EXPLAIN ANALYZE executes DELETE with autocommit enabled. Run this write plan inside a transaction ending with ROLLBACK, or remove ANALYZE to inspect the plan without executing the write.",
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "EXPLAIN (ANALYSE) DELETE FROM posts;",
+          "target": "DELETE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explain-write-rollback"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

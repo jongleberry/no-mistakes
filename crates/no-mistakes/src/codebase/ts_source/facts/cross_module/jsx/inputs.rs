@@ -3,6 +3,7 @@ use oxc_ast::ast::{Expression, TSSignature, TSType, TSTypeName};
 
 #[derive(Clone, Debug)]
 pub struct Input {
+    pub owner: SymbolId,
     pub excluded: Vec<String>,
     pub callers: Option<Shape>,
 }
@@ -28,9 +29,14 @@ impl Collector<'_, '_> {
             } else {
                 self.callers(binding, first.initializer.as_deref())
             };
-            self.facts
-                .inputs
-                .insert(parameter.binding, Input { excluded, callers });
+            self.facts.inputs.insert(
+                parameter.binding,
+                Input {
+                    owner: binding,
+                    excluded,
+                    callers,
+                },
+            );
         }
         self.facts.components.insert(binding, component);
     }
@@ -135,4 +141,31 @@ fn never_keys(members: &[TSSignature<'_>], excluded: &mut Vec<String>) {
             }
         }
     }
+}
+
+/// Count every opening tag, including those with no attributes. Any other
+/// runtime use can pass the binding on to callers we cannot inspect.
+pub fn direct_jsx_reads(
+    scopes: &oxc_semantic::Scoping,
+    nodes: &oxc_semantic::AstNodes<'_>,
+    binding: SymbolId,
+    allow_export: bool,
+) -> Option<usize> {
+    if scopes.root_scope_flags().contains_direct_eval()
+        || !scopes.symbol_redeclarations(binding).is_empty()
+        || scopes.symbol_is_mutated(binding)
+    {
+        return None;
+    }
+    let mut count = 0;
+    for reference in scopes.get_resolved_references(binding) {
+        match nodes.parent_kind(reference.node_id()) {
+            AstKind::JSXOpeningElement(_) => count += 1,
+            AstKind::JSXClosingElement(_) => {}
+            AstKind::ExportSpecifier(_) if allow_export => {}
+            _ if reference.is_type() => {}
+            _ => return None,
+        }
+    }
+    Some(count)
 }

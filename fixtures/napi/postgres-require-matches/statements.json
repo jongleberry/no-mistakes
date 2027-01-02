@@ -58,5 +58,69 @@
     "fileName": "set-before-valid",
     "sql": "SET LOCAL statement_timeout = 0; SELECT p.id FROM posts p JOIN eligibility e ON p.id = e.post_id"
   },
-  { "fileName": "comment-only", "sql": "-- comment only\n   " }
+  { "fileName": "comment-only", "sql": "-- comment only\n   " },
+  {
+    "fileName": "explain-analyse-unparenthesized-violation",
+    "sql": "EXPLAIN ANALYSE SELECT p.id FROM posts p"
+  },
+  {
+    "fileName": "explain-analyse-mixed-case-multiline-violation",
+    "sql": "-- EXPLAIN ANALYSE SELECT p.id FROM posts p\nExPlAiN\n/* EXPLAIN ANALYSE */\naNaLySe\nSELECT 'EXPLAIN ANALYSE', p.id\nFROM posts p"
+  },
+  {
+    "fileName": "explain-analyse-true-violation",
+    "sql": "EXPLAIN (ANALYSE true) SELECT p.id FROM posts p"
+  },
+  {
+    "fileName": "explain-analyse-on-violation",
+    "sql": "EXPLAIN (analyse ON) SELECT p.id FROM posts p"
+  },
+  {
+    "fileName": "explain-analyse-one-violation",
+    "sql": "EXPLAIN (Analyse 1) SELECT p.id FROM posts p"
+  },
+  {
+    "fileName": "explain-analyze-on-violation",
+    "sql": "EXPLAIN (ANALYZE on) SELECT p.id FROM posts p"
+  },
+  {
+    "fileName": "explain-analyze-one-violation",
+    "sql": "EXPLAIN (ANALYZE 1) SELECT p.id FROM posts p"
+  },
+  {
+    "fileName": "explain-analyse-false-plan-only",
+    "sql": "EXPLAIN (ANALYSE false) SELECT p.id FROM posts p"
+  },
+  {
+    "fileName": "explain-analyse-off-plan-only",
+    "sql": "EXPLAIN (analyse OFF) SELECT p.id FROM posts p"
+  },
+  {
+    "fileName": "explain-analyse-zero-plan-only",
+    "sql": "EXPLAIN (Analyse 0) SELECT p.id FROM posts p"
+  },
+  {
+    "fileName": "explain-analyze-false-plan-only",
+    "sql": "EXPLAIN (ANALYZE false) SELECT p.id FROM posts p"
+  },
+  {
+    "fileName": "explain-analyze-off-plan-only",
+    "sql": "EXPLAIN (ANALYZE off) SELECT p.id FROM posts p"
+  },
+  {
+    "fileName": "explain-analyze-zero-plan-only",
+    "sql": "EXPLAIN (ANALYZE 0) SELECT p.id FROM posts p"
+  },
+  {
+    "fileName": "explain-analyse-valid",
+    "sql": "EXPLAIN ANALYSE SELECT p.id FROM posts p JOIN eligibility e ON p.id = e.post_id"
+  },
+  {
+    "fileName": "explain-analyze-unlisted-option",
+    "sql": "EXPLAIN (ANALYZE, RANGE_TABLE) SELECT p.id FROM posts p"
+  },
+  {
+    "fileName": "explain-analyse-unlisted-option",
+    "sql": "EXPLAIN (ANALYSE, RANGE_TABLE) SELECT p.id FROM posts p"
+  }
 ]

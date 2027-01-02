@@ -218,6 +218,15 @@ fn postgres_no_test_state_mutation_spliced_names_check_json_snapshot() {
 }
 
 #[test]
+fn vitest_table_row_proofs() {
+    let cases = ["example", "controls"].map(|name| {
+        let root = fixture().join("each-rows").join(name);
+        (name, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    assert_saved_fixture("postgres_vitest_table_rows", &cases);
+}
+
+#[test]
 fn postgres_closed_batch_and_lookup_check_json_snapshot() {
     let root = |name| rules_path("postgres-no-test-state-mutation", "closed", name);
     let example = root("example");
@@ -248,16 +257,27 @@ fn postgres_closed_batch_and_lookup_check_json_snapshot() {
     // The seventeenth lookup entry must still be checked.
     assert_eq!(targets, ["DELETE", "DROP TABLE", "TRUNCATE"].into());
     let unknown = controls["advisories"].as_array().unwrap();
-    for rule in [
+    let affected = serde_json::json!([
         "postgres-explain-write-rollback",
         "postgres-no-test-state-mutation",
-    ] {
-        let mut lines: Vec<_> = unknown
-            .iter()
-            .filter(|row| row["file"] == "calls.test.mts" && row["rule"] == rule)
-            .map(|row| row["line"].as_u64().unwrap())
-            .collect();
-        lines.sort_unstable();
-        assert_eq!(lines, [8, 9, 10, 11, 12, 15, 17, 24]);
-    }
+    ]);
+    let mut lines: Vec<_> = unknown
+        .iter()
+        .filter(|row| row["file"] == "calls.test.mts")
+        .map(|row| {
+            assert_eq!(row["affectedRules"], affected);
+            row["line"].as_u64().unwrap()
+        })
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, [8, 9, 10, 11, 12, 15, 17, 24]);
+}
+
+#[test]
+fn postgres_filtered_row_readers() {
+    let cases = ["example", "controls"].map(|name| {
+        let root = fixture().join("filtered-rows").join(name);
+        (name, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    super::check_json_batch::assert_saved_fixture_batched("postgres_filtered_row_readers", &cases);
 }

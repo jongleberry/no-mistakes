@@ -25,6 +25,10 @@ impl AlternativeGaps {
         if truncated {
             self.counts.insert(
                 Gap {
+                    query: Some((
+                        call.execution_range,
+                        crate::SqlResidualReason::SqlVariantsTruncated,
+                    )),
                     line: call.line as usize,
                     reason: "executor SQL alternatives are incomplete",
                     fingerprint: fingerprint.to_owned(),
@@ -53,6 +57,7 @@ impl AlternativeGaps {
             });
             observed.insert(diagnostic_line);
             parse_gaps.push(Gap {
+                query: Some((call.execution_range, crate::SqlResidualReason::InvalidSql)),
                 line,
                 reason: PARSE_GAP,
                 fingerprint: fingerprint.to_owned(),
@@ -67,6 +72,7 @@ impl AlternativeGaps {
                     .get_or_insert_with(|| Positions::new(call, variant_index))
                     .source(line, column);
                 Gap {
+                    query: None,
                     line,
                     reason: ROUTINE_GAP,
                     fingerprint: fingerprint.to_owned(),
@@ -87,6 +93,7 @@ impl AlternativeGaps {
                     .source(sql_line, sql_column);
                 *counts
                     .entry(Gap {
+                        query: None,
                         line,
                         reason: ADVISORY_GAP,
                         fingerprint: fingerprint.to_owned(),

@@ -12,7 +12,8 @@ use anyhow::Result;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-const SOURCE_EXTENSIONS: [&str; 8] = ["ts", "tsx", "js", "jsx", "mts", "cts", "mjs", "cjs"];
+pub(crate) const SOURCE_EXTENSIONS: [&str; 8] =
+    ["ts", "tsx", "js", "jsx", "mts", "cts", "mjs", "cjs"];
 
 /// The source file `specifier` names when `from` imports it at runtime: a
 /// relative path, a tsconfig `paths` or `baseUrl` alias, or a workspace

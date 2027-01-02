@@ -93,13 +93,16 @@ impl SqlApplicationFacts<'_> {
         self.low_rule = Some(rule.to_string());
         self
     }
-}
 
-pub(super) const LOW_SQL_REWRITE: &str = "SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL";
-pub(super) fn explain_low(verdict: &mut SqlObligationVerdict, low: bool) {
-    if low && !verdict.residual_reasons.is_empty() {
-        verdict.residual_reasons.push(LOW_SQL_REWRITE.to_string());
-        verdict.residual_reasons.sort();
-        verdict.residual_reasons.dedup();
+    // Capture the typed reason before adding the public rewrite guidance.
+    pub(super) fn explain_low(&self, verdict: &mut SqlObligationVerdict) {
+        if self.low_rule.is_some() && !verdict.residual_reasons.is_empty() {
+            self.facts.record_low_gap(verdict, self.index);
+            verdict.residual_reasons.push(LOW_SQL_REWRITE.to_string());
+            verdict.residual_reasons.sort();
+            verdict.residual_reasons.dedup();
+        }
     }
 }
+
+pub(crate) const LOW_SQL_REWRITE: &str = "SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL";

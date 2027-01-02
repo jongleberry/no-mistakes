@@ -64,6 +64,12 @@ pub(super) fn scan<'a>(
                 continue;
             };
             let reason = facts.sql_unanalyzable_message(reason);
+            let span = embedded
+                .call_spans
+                .get(index)
+                .copied()
+                .unwrap_or(call.execution_range);
+            let cause = crate::query_gap::recovery_reason(call);
             if fail_unanalyzable {
                 let finding = RuleFinding {
                     rule: super::RULE_ID.to_string(),
@@ -77,19 +83,14 @@ pub(super) fn scan<'a>(
                     causes: Vec::new(),
                     uncovered_lines: Vec::new(),
                 };
-                out.findings.push(if call.is_unanalyzable() {
-                    crate::query_gap::unread(facts, embedded, index, finding)
+                out.findings.push(if file == rel {
+                    crate::query_gap::record(facts, span, cause, finding)
                 } else {
                     finding
                 });
             }
             if advise_unanalyzable {
-                let span = embedded
-                    .call_spans
-                    .get(index)
-                    .copied()
-                    .unwrap_or(call.execution_range);
-                facts.record_sql_advisory(SqlObligationVerdict {
+                let advisory = SqlObligationVerdict {
                     profile: profile.clone(),
                     rule: super::RULE_ID.into(),
                     application: None,
@@ -106,7 +107,13 @@ pub(super) fn scan<'a>(
                         .cloned()
                         .unwrap_or_default(),
                     residual_reasons: vec![reason],
-                });
+                };
+                facts.prepared().record_prose_gap(
+                    &advisory,
+                    facts.application_index().unwrap_or_default(),
+                    cause,
+                );
+                facts.record_sql_advisory(advisory);
             }
         }
     }

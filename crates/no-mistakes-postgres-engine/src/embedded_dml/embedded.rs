@@ -147,6 +147,9 @@ pub(super) fn embedded_call_facts_with_policy(
                 };
             }
             facts.path = file.path.to_path_buf();
+            if facts.parse_failed {
+                facts.parse_failure_call = file.call_spans.get(call_index).copied();
+            }
             if let Some(locations) = &mut facts.variant_locations {
                 locations.original_call_line = call.line;
                 // A joined list or a fixed ternary arm names no single member.

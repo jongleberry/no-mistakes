@@ -33,3 +33,7 @@ pub(crate) fn methods_compatible(
 ) -> bool {
     call_method_matches_route(Some(call_method), route_method, implicit_head, false)
 }
+
+pub(crate) fn is_method_match_uncertain(call_method: Option<&str>, route_method: &str) -> bool {
+    call_method.is_none_or(is_wildcard_http_method) && !is_wildcard_http_method(route_method)
+}

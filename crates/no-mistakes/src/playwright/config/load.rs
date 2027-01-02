@@ -98,13 +98,39 @@ fn settings_from_defaults(
     // settings in YAML. Keep the legacy defaults when ownership is unclear.
     if !settings.playwright_configs.is_empty() {
         let paths = visible_paths.paths_for(root);
-        if let Ok([app]) = crate::config::v2::frontend_apps(root, config, &paths).as_deref() {
-            if app.route_root != app.root {
-                settings.frontend_root.clone_from(&app.route_root);
-                // Keep selectors scoped to the route tree. Scanning the whole
-                // package would also parse page objects as application code.
-                settings.selector_roots = vec![app.route_root.clone()];
+        match crate::config::v2::frontend_apps(root, config, &paths) {
+            Ok(apps) if apps.len() == 1 => {
+                let app = &apps[0];
+                if app.route_root != app.root {
+                    settings.frontend_root.clone_from(&app.route_root);
+                    // Keep selectors scoped to the route tree. Scanning the whole
+                    // package would also parse page objects as application code.
+                    settings.selector_roots = vec![app.route_root.clone()];
+                }
             }
+            Ok(apps) if apps.is_empty() => {
+                let abs_app = crate::codebase::ts_resolver::normalize_path(
+                    &no_mistakes_invocation::RepoPath::resolve_os_path(
+                        root,
+                        &settings.frontend_root,
+                    ),
+                );
+                let has_default_app = paths.iter().any(|path| {
+                    crate::codebase::ts_resolver::normalize_path(path).starts_with(&abs_app)
+                });
+                let kit_ws = crate::playwright::sveltekit::detect_sveltekit_workspace(
+                    root,
+                    visible_paths,
+                    None,
+                );
+                if !has_default_app || kit_ws.app_for_frontend_root(&abs_app).is_some() {
+                    if let [kit] = kit_ws.apps.as_slice() {
+                        settings.frontend_root = kit.frontend_root(root);
+                        settings.selector_roots = vec![settings.frontend_root.clone()];
+                    }
+                }
+            }
+            _ => {}
         }
     }
     Ok(settings)

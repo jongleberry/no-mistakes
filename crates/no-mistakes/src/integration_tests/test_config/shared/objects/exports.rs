@@ -5,7 +5,7 @@ use oxc_ast::ast::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(in crate::integration_tests) fn default_export_object<'a>(
+pub(crate) fn default_export_object<'a>(
     program: &'a Program<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
 ) -> Option<&'a ObjectExpression<'a>> {

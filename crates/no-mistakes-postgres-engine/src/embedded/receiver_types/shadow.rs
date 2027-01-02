@@ -1,4 +1,30 @@
-use super::Type;
+use super::{Module, Type};
+use oxc_ast::ast::{Declaration, ExportDefaultDeclarationKind};
+
+impl Module {
+    pub(super) fn shadow_default_export(&mut self, export: &ExportDefaultDeclarationKind<'_>) {
+        match export {
+            ExportDefaultDeclarationKind::TSInterfaceDeclaration(it) => {
+                self.shadowed_types.insert(it.id.name.to_string());
+            }
+            ExportDefaultDeclarationKind::ClassDeclaration(class) => {
+                if let Some(id) = &class.id {
+                    self.shadowed_types.insert(id.name.to_string());
+                }
+            }
+            _ => {}
+        }
+    }
+
+    pub(super) fn shadow_declaration(&mut self, declaration: &Declaration<'_>) {
+        if !matches!(declaration, Declaration::FunctionDeclaration(_)) {
+            if let Some(id) = declaration.id() {
+                self.shadowed_types.insert(id.name.to_string());
+            }
+        }
+    }
+}
+
 pub(super) fn shadow(ty: &mut Type, start: u32, shadows: &[(String, oxc_span::Span)]) {
     let hidden = |name: &str| {
         shadows

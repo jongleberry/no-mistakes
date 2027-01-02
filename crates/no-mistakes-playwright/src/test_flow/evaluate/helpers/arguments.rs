@@ -12,8 +12,8 @@ pub(in crate::test_flow::evaluate) struct ExpandedArgs<'v, T> {
 
 impl<T: HelperValue> ExpandedArgs<'_, T> {
     pub(in crate::test_flow::evaluate) fn escape_records(&self) {
-        for record in self.evaluated.iter().filter_map(HelperValue::as_record) {
-            record.escape();
+        for arg in &self.evaluated {
+            super::escape_value(arg);
         }
     }
 

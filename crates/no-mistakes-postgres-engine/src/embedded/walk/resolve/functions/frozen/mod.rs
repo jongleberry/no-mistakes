@@ -25,7 +25,7 @@ pub(super) fn install<'a>(
     if refs::shadows_object(module) {
         return;
     }
-    keyed::install(module, source, programs);
+    keyed::install(module, source, raw, programs);
     let records = module_records(module, source);
     for (name, function) in raw {
         // `Object.hasOwn` lowers to a call, so a program may already exist

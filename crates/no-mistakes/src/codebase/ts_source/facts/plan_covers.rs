@@ -10,6 +10,7 @@ impl TsFactPlan {
     fn covers_module_facts(self, required: Self) -> bool {
         (!required.source_facts || self.source_facts)
             && (!required.module_bindings || self.module_bindings || self.call_arguments)
+            && (!required.vitest_mock_boundaries || self.vitest_mock_boundaries)
             && (!required.module_reads || self.module_reads)
             && (!required.imports || self.imports)
             && (!required.symbols || self.symbols)

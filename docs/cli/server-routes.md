@@ -195,7 +195,12 @@ link only when derived from a callback passed to `test`, one of its hooks, or
 annotation (`APIRequestContext`, `Page`, `BrowserContext`, or `Playwright`).
 Relative `test` imports (including custom fixture names and re-exported aliases)
 are followed through the import graph and accepted only when they come from
-`@playwright/test`, directly or through `test.extend`. Unrelated helpers and shadowed locals are ignored.
+`@playwright/test`, directly or through `test.extend`. Custom fixtures typed as
+`Page`, `BrowserContext`, `APIRequestContext`, or `Playwright` in
+`test.extend<T>(...)` (including renamed destructuring such as
+`async ({ secondaryPage: tab }) => tab.request.post(...)`) are verified locally
+and across re-exports. Unrelated helpers and shadowed locals (including locally
+shadowed `fetch`) are ignored.
 
 `server edges` includes Playwright requests from specs while excluding ordinary
 client calls and server registrations in tests.
@@ -204,27 +209,34 @@ client calls and server registrations in tests.
 when both the caller and the route declare one. `HEAD` requests match `GET`
 routes unless an explicit `HEAD` route matches the same path; `all` and `use`
 routes and route modules exporting multiple methods match each declared verb.
-Unknown methods on either side keep the link. Fixed prefixes and suffixes
-around dynamic path segments (such as `:name.md` or `v-:name.md`) must agree.
-Test plans keep method alternatives and compare those fixed parts. For
-`/posts/:id.md`, a request for `/posts/a.json` or `/posts/a` cannot reach the
-handler. Plans keep `/posts/a%2Emd` because a router may decode the dot.
+An unknown caller method against a specific route method keeps the link and
+marks it `uncertain: true`; wildcard or unknown route methods are not marked
+uncertain.
+Fixed prefixes and suffixes around dynamic path segments (such as `:name.md`
+or `v-:name.md`) must agree for literal paths. Test plans keep method
+alternatives and compare those fixed parts. For `/posts/:id.md`, a request for
+`/posts/a.json` or `/posts/a` cannot reach the handler. Plans keep
+`/posts/a%2Emd` because a router may decode the dot.
 
-For both `dependents` and test plans, a computed final value such as
-`/review/${value}` favors the plain `/review/:id` over `/review/:id.md` only
-when the plain route can serve the known request method. A plain GET or
-Next.js page cannot hide a POST handler. An unknown request method keeps
-both candidates. A HEAD request can use an implicit GET fallback when the
-explicit HEAD handler was excluded, including by this sibling preference.
-If a HEAD catch-all survives, a plain GET no longer hides a suffixed HEAD
-handler. Test plans keep the GET alternative as well, so a change to any
-of the three handlers selects the HEAD test.
-This assumes the caller would write the extension explicitly
-to request that variant. A runtime value that supplies the extension itself
-can therefore be missed. Without the plain sibling, the computed request
-still reaches the suffixed route. Both `/review/one.md` and
-`/review/${value}.md` keep the suffixed handler. A catch-all remains
-independent of this preference. Registration order makes no difference.
+For `dependents`, `server related`, `server edges`, and test plans, computed
+HTTP requests (`fetch`, `page.request`, configured HTTP clients) such as
+`/review/${value}` or `/api/docs/${name}` keep every possible matching route
+regardless of sibling routes or registration order, and never narrow a test
+plan because a plain sibling exists. For navigations (`href`, `to`,
+`router.push`, `router.replace`, `router.prefetch`, and redirects), when a
+configured page matches the navigation path with certainty, only the page is
+linked—not a suffixed server route that matches only if an unknown dynamic
+value happens to contain the suffix. A navigation with the suffix written out
+(such as `/article/${slug}.md`) or with no certain matching page still links
+the suffixed route (marked `uncertain: true` when dynamic). Matches whose
+dynamic interpolation or unknown caller HTTP method cannot prove a route's
+fixed affix, converter, or verb are marked `uncertain: true`. A match is
+reported as certain when any call reaching that edge or shortest-depth node is
+certain. `uncertain: true` covers TypeScript client paths (native `fetch`,
+configured TypeScript HTTP clients, and Playwright requests). It leaves out
+non-TypeScript client paths: legacy `client_calls` (Python, Ruby, and Elixir)
+and non-TypeScript `HttpCall` emitters (Go, Rust, PHP, Java, Kotlin, C#, Dart,
+and Swift).
 
 Fixture verification follows namespace calls such as `fixtures.test(...)` and
 re-exports until it finds the binding or exhausts the graph. An unreadable

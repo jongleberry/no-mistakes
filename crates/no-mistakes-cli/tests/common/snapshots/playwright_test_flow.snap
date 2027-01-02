@@ -295,7 +295,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/static-scope.spec.ts",
-          "message": "test on line 20: could not lower a computed member expression at the statement on line 22"
+          "message": "test on line 20: could not resolve a computed member expression at the statement on line 22"
         },
         {
           "consumer": "playwright-test-flow",
@@ -912,7 +912,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/unsupported.spec.mts",
-          "message": "test on line 12: could not lower a computed member expression at the statement on line 14"
+          "message": "test on line 12: could not resolve a computed member expression at the statement on line 14"
         },
         {
           "consumer": "playwright-test-flow",
@@ -1231,7 +1231,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/unsupported.spec.mts",
-          "message": "test on line 12: could not lower a computed member expression at the statement on line 14"
+          "message": "test on line 12: could not resolve a computed member expression at the statement on line 14"
         },
         {
           "consumer": "playwright-test-flow",
@@ -1445,7 +1445,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/unsupported.spec.mts",
-          "message": "test on line 12: could not lower a computed member expression at the statement on line 14"
+          "message": "test on line 12: could not resolve a computed member expression at the statement on line 14"
         },
         {
           "consumer": "playwright-test-flow",
@@ -1929,7 +1929,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/static-scope.spec.ts",
-          "message": "test on line 20: could not lower a computed member expression at the statement on line 22"
+          "message": "test on line 20: could not resolve a computed member expression at the statement on line 22"
         },
         {
           "consumer": "playwright-test-flow",
@@ -2886,7 +2886,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/hidden.spec.ts",
-          "message": "test on line 8: the helper has a statement the check cannot follow at the statement on line 9, in the call to `thrown`"
+          "message": "test on line 8: could not analyze Playwright operations inside an object or array at the statement on line 9, in the call to `thrown`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -2937,11 +2937,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/targets.spec.ts",
           "message": "test on line 36: could not read the Playwright navigation target at the statement on line 37, in the call to `open`"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/targets.spec.ts",
-          "message": "test on line 42: could not read the Playwright navigation target at the statement on line 44, in the call to `open`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -4853,7 +4848,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/hidden.spec.ts",
-          "message": "test on line 8: the helper has a statement the check cannot follow at the statement on line 9, in the call to `thrown`"
+          "message": "test on line 8: could not analyze Playwright operations inside an object or array at the statement on line 9, in the call to `thrown`"
         },
         {
           "consumer": "playwright-test-flow",

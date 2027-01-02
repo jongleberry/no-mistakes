@@ -7,6 +7,23 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "affectedRules": [
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-test-state-mutation",
+            "postgres-sql-shape-policy"
+          ],
+          "file": "tests/check.rs",
+          "line": 8,
+          "message": "tests/check.rs:8 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-no-duplicate-keyed-lookups, postgres-no-test-state-mutation, postgres-sql-shape-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            622,
+            644
+          ],
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "::sqlx::query(dynamic).execute(db).await?;"
+        },
+        {
           "file": "helpers/setup.rs",
           "line": 5,
           "message": "helpers/setup.rs:5: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore",
@@ -21,30 +38,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-grouping-not-aggregation",
           "sourceLine": "::sqlx::query(\"SELECT DISTINCT id FROM accounts\").execute(db).await?;",
           "target": "distinct-over-unique-key"
-        },
-        {
-          "file": "tests/check.rs",
-          "line": 8,
-          "message": "tests/check.rs:8: executed SQL is not statically recoverable for shape policy; pass a SQL literal, or set unanalyzable: ignore",
-          "rule": "postgres-sql-shape-policy",
-          "sourceLine": "::sqlx::query(dynamic).execute(db).await?;",
-          "target": "banned-function-call, keyset-only-sweep"
-        },
-        {
-          "file": "tests/check.rs",
-          "line": 8,
-          "message": "tests/check.rs:8: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "::sqlx::query(dynamic).execute(db).await?;",
-          "target": "duplicate-keyed-lookups"
-        },
-        {
-          "file": "tests/check.rs",
-          "line": 8,
-          "message": "tests/check.rs:8: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "::sqlx::query(dynamic).execute(db).await?;",
-          "target": "test-state-mutation"
         }
       ],
       "codebase": [],

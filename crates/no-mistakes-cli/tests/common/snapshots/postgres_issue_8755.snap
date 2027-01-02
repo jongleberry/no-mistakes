@@ -45,180 +45,788 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
           "file": "src/added-open.mts",
           "line": 13,
-          "message": "src/added-open.mts:13: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/added-open.mts:13 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `where`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            383,
+            422
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets ${where}`)",
-          "target": "unanalyzable"
+          "sourceLine": "return await read(`SELECT id FROM widgets ${where}`)"
         },
         {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
           "file": "src/added-open.mts",
+          "line": 17,
+          "message": "src/added-open.mts:17 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `mine`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets LIMIT ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            494,
+            560
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets LIMIT ${mine ? SIZE * EXTRA : SIZE}`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/added-open.mts",
+          "line": 25,
+          "message": "src/added-open.mts:25 SQL alternatives exceeded the analysis limit. Simplify the conditional SQL; known SQL prefix \"SELECT id FROM widgets ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "sql-variants-truncated",
+          "querySpan": [
+            803,
+            850
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets ${where}`, [name])"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/added-open.mts",
+          "line": 8,
+          "message": "src/added-open.mts:8 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `all`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets LIMIT ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            180,
+            245
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets LIMIT ${all ? SIZE + EXTRA : SIZE}`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/exits-open.mts",
+          "line": 12,
+          "message": "src/exits-open.mts:12 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `text`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            280,
+            290
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(text)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/exits-open.mts",
+          "line": 28,
+          "message": "src/exits-open.mts:28 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `text`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            595,
+            605
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(text)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/exits-open.mts",
+          "line": 40,
+          "message": "src/exits-open.mts:40 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `text`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            830,
+            840
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(text)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/exits-open.mts",
+          "line": 52,
+          "message": "src/exits-open.mts:52 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `text`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1083,
+            1101
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(text, [name])"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/exits-open.mts",
+          "line": 63,
+          "message": "src/exits-open.mts:63 SQL alternatives exceeded the analysis limit. Simplify the conditional SQL; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "sql-variants-truncated",
+          "querySpan": [
+            1359,
+            1428
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [name])"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/exits-open.mts",
+          "line": 70,
+          "message": "src/exits-open.mts:70 SQL alternatives exceeded the analysis limit. Simplify the conditional SQL; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "sql-variants-truncated",
+          "querySpan": [
+            1609,
+            1678
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [name])"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/exits-open.mts",
+          "line": 79,
+          "message": "src/exits-open.mts:79 SQL alternatives exceeded the analysis limit. Simplify the conditional SQL; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "sql-variants-truncated",
+          "querySpan": [
+            1903,
+            1972
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [name])"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/findings.mts",
+          "line": 19,
+          "message": "src/findings.mts:19 SQL alternatives exceeded the analysis limit. Simplify the conditional SQL; known SQL prefix \"SELECT id FROM widgets WHERE ${…} FOR UPDATE\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "sql-variants-truncated",
+          "querySpan": [
+            676,
+            756
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')} FOR UPDATE`, [name])"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-incomplete.mts",
+          "line": 18,
+          "message": "src/lists-incomplete.mts:18 SQL alternatives exceeded the analysis limit. Simplify the conditional SQL; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "sql-variants-truncated",
+          "querySpan": [
+            780,
+            851
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [search])"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-incomplete.mts",
+          "line": 8,
+          "message": "src/lists-incomplete.mts:8 SQL alternatives exceeded the analysis limit. Simplify the conditional SQL; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "sql-variants-truncated",
+          "querySpan": [
+            336,
+            404
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' OR ')}`, values)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-open.mts",
+          "line": 100,
+          "message": "src/lists-open.mts:100 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            3422,
+            3485
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(separator)}`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-open.mts",
+          "line": 105,
+          "message": "src/lists-open.mts:105 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `columns.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT ${…} FROM widgets\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            3580,
+            3625
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT ${columns.join()} FROM widgets`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-open.mts",
+          "line": 109,
+          "message": "src/lists-open.mts:109 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `sharedFilters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            3683,
+            3750
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${sharedFilters.join(' AND ')}`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-open.mts",
+          "line": 120,
+          "message": "src/lists-open.mts:120 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            3983,
+            4052
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [mine])"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-open.mts",
+          "line": 126,
+          "message": "src/lists-open.mts:126 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            4207,
+            4268
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-open.mts",
           "line": 13,
-          "message": "src/added-open.mts:13: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets ${where}`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/added-open.mts",
-          "line": 17,
-          "message": "src/added-open.mts:17: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:13 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            505,
+            566
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets LIMIT ${mine ? SIZE * EXTRA : SIZE}`)",
-          "target": "unanalyzable"
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)"
         },
         {
-          "file": "src/added-open.mts",
-          "line": 17,
-          "message": "src/added-open.mts:17: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets LIMIT ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets LIMIT ${mine ? SIZE * EXTRA : SIZE}`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/added-open.mts",
-          "line": 25,
-          "message": "src/added-open.mts:25: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets ${where}`, [name])",
-          "target": "offset"
-        },
-        {
-          "file": "src/added-open.mts",
-          "line": 25,
-          "message": "src/added-open.mts:25: cannot verify postgres-lock-reason (executor SQL alternatives are incomplete). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-open.mts",
+          "line": 23,
+          "message": "src/lists-open.mts:23 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            751,
+            812
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets ${where}`, [name])",
-          "target": "unanalyzable"
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)"
         },
         {
-          "file": "src/added-open.mts",
-          "line": 8,
-          "message": "src/added-open.mts:8: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-open.mts",
+          "line": 30,
+          "message": "src/lists-open.mts:30 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            950,
+            1011
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets LIMIT ${all ? SIZE + EXTRA : SIZE}`)",
-          "target": "unanalyzable"
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)"
         },
         {
-          "file": "src/added-open.mts",
-          "line": 8,
-          "message": "src/added-open.mts:8: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets LIMIT ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets LIMIT ${all ? SIZE + EXTRA : SIZE}`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/exits-open.mts",
-          "line": 12,
-          "message": "src/exits-open.mts:12: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-open.mts",
+          "line": 35,
+          "message": "src/lists-open.mts:35 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1148,
+            1209
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(text)",
-          "target": "unanalyzable"
+          "sourceLine": "run(() => read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`))"
         },
         {
-          "file": "src/exits-open.mts",
-          "line": 12,
-          "message": "src/exits-open.mts:12: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(text)",
-          "target": "offset"
-        },
-        {
-          "file": "src/exits-open.mts",
-          "line": 28,
-          "message": "src/exits-open.mts:28: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-open.mts",
+          "line": 41,
+          "message": "src/lists-open.mts:41 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1360,
+            1421
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(text)",
-          "target": "unanalyzable"
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)"
         },
         {
-          "file": "src/exits-open.mts",
-          "line": 28,
-          "message": "src/exits-open.mts:28: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(text)",
-          "target": "offset"
-        },
-        {
-          "file": "src/exits-open.mts",
-          "line": 40,
-          "message": "src/exits-open.mts:40: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-open.mts",
+          "line": 47,
+          "message": "src/lists-open.mts:47 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1562,
+            1623
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(text)",
-          "target": "unanalyzable"
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)"
         },
         {
-          "file": "src/exits-open.mts",
-          "line": 40,
-          "message": "src/exits-open.mts:40: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(text)",
-          "target": "offset"
-        },
-        {
-          "file": "src/exits-open.mts",
-          "line": 52,
-          "message": "src/exits-open.mts:52: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-open.mts",
+          "line": 53,
+          "message": "src/lists-open.mts:53 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1764,
+            1825
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(text, [name])",
-          "target": "unanalyzable"
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)"
         },
         {
-          "file": "src/exits-open.mts",
-          "line": 52,
-          "message": "src/exits-open.mts:52: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(text, [name])",
-          "target": "offset"
-        },
-        {
-          "file": "src/exits-open.mts",
-          "line": 63,
-          "message": "src/exits-open.mts:63: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [name])",
-          "target": "offset"
-        },
-        {
-          "file": "src/exits-open.mts",
-          "line": 63,
-          "message": "src/exits-open.mts:63: cannot verify postgres-lock-reason (executor SQL alternatives are incomplete). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-open.mts",
+          "line": 58,
+          "message": "src/lists-open.mts:58 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1936,
+            1997
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [name])",
-          "target": "unanalyzable"
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)"
         },
         {
-          "file": "src/exits-open.mts",
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-open.mts",
+          "line": 64,
+          "message": "src/lists-open.mts:64 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2150,
+            2215
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' ')}`, [mine])"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-open.mts",
+          "line": 7,
+          "message": "src/lists-open.mts:7 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            263,
+            331
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, names)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-open.mts",
           "line": 70,
-          "message": "src/exits-open.mts:70: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [name])",
-          "target": "offset"
-        },
-        {
-          "file": "src/exits-open.mts",
-          "line": 70,
-          "message": "src/exits-open.mts:70: cannot verify postgres-lock-reason (executor SQL alternatives are incomplete). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/lists-open.mts:70 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2336,
+            2397
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [name])",
-          "target": "unanalyzable"
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)"
         },
         {
-          "file": "src/exits-open.mts",
-          "line": 79,
-          "message": "src/exits-open.mts:79: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [name])",
-          "target": "offset"
-        },
-        {
-          "file": "src/exits-open.mts",
-          "line": 79,
-          "message": "src/exits-open.mts:79: cannot verify postgres-lock-reason (executor SQL alternatives are incomplete). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-open.mts",
+          "line": 76,
+          "message": "src/lists-open.mts:76 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2520,
+            2581
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [name])",
-          "target": "unanalyzable"
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-open.mts",
+          "line": 82,
+          "message": "src/lists-open.mts:82 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2729,
+            2798
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [mine])"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-open.mts",
+          "line": 87,
+          "message": "src/lists-open.mts:87 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.push`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT ${…} FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2906,
+            2998
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read("
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-open.mts",
+          "line": 94,
+          "message": "src/lists-open.mts:94 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            3142,
+            3202
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "if (any) return await read(`SELECT id FROM widgets WHERE ${filters.join(' OR ')}`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/lists-open.mts",
+          "line": 95,
+          "message": "src/lists-open.mts:95 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            3218,
+            3279
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/numbers-open.mts",
+          "line": 13,
+          "message": "src/numbers-open.mts:13 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `position`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            301,
+            365
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${position}`, [name])"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/numbers-open.mts",
+          "line": 18,
+          "message": "src/numbers-open.mts:18 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            451,
+            517
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${++position}`, [name])"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/numbers-open.mts",
+          "line": 22,
+          "message": "src/numbers-open.mts:22 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `queue.push`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            596,
+            668
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${queue.push(name)}`, [name])"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/numbers-open.mts",
+          "line": 26,
+          "message": "src/numbers-open.mts:26 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `queue.length`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            753,
+            821
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${queue.length}`, [name])"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/numbers-open.mts",
+          "line": 30,
+          "message": "src/numbers-open.mts:30 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `values.push`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            923,
+            996
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.push(name)}`, values)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/numbers-open.mts",
+          "line": 34,
+          "message": "src/numbers-open.mts:34 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `cursor.values.length`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1079,
+            1162
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${cursor.values.length}`, cursor.values)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/numbers-open.mts",
+          "line": 38,
+          "message": "src/numbers-open.mts:38 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `values?.length`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1250,
+            1320
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values?.length}`, [name])"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/numbers-open.mts",
+          "line": 42,
+          "message": "src/numbers-open.mts:42 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1392,
+            1465
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.length * 2}`, values)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/numbers-open.mts",
+          "line": 46,
+          "message": "src/numbers-open.mts:46 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1538,
+            1613
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.length + 0.5}`, values)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/numbers-open.mts",
+          "line": 50,
+          "message": "src/numbers-open.mts:50 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `values.length`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE name = $1${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1702,
+            1780
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.length}${suffix}`, values)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/numbers-open.mts",
+          "line": 54,
+          "message": "src/numbers-open.mts:54 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `values.length`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE name = $10\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1852,
+            1922
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.length}0`, values)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/numbers-open.mts",
+          "line": 58,
+          "message": "src/numbers-open.mts:58 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `shards.length`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets_$1\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1995,
+            2043
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets_$${shards.length}`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/numbers-open.mts",
+          "line": 62,
+          "message": "src/numbers-open.mts:62 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `values.length`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE name = '$1'\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2116,
+            2179
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = '$${values.length}'`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
+          "file": "src/numbers-open.mts",
+          "line": 9,
+          "message": "src/numbers-open.mts:9 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `name`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            159,
+            211
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${name}`)"
         },
         {
           "file": "src/findings.mts",
@@ -227,22 +835,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${clauses.join(' ')}`)",
           "target": "for-update"
-        },
-        {
-          "file": "src/findings.mts",
-          "line": 19,
-          "message": "src/findings.mts:19: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…} FOR UPDATE\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')} FOR UPDATE`, [name])",
-          "target": "offset"
-        },
-        {
-          "file": "src/findings.mts",
-          "line": 19,
-          "message": "src/findings.mts:19: cannot verify postgres-lock-reason (executor SQL alternatives are incomplete). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')} FOR UPDATE`, [name])",
-          "target": "unanalyzable"
         },
         {
           "file": "src/findings.mts",
@@ -267,598 +859,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')} FOR UPDATE`, values)",
           "target": "for-update"
-        },
-        {
-          "file": "src/lists-incomplete.mts",
-          "line": 18,
-          "message": "src/lists-incomplete.mts:18: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [search])",
-          "target": "offset"
-        },
-        {
-          "file": "src/lists-incomplete.mts",
-          "line": 18,
-          "message": "src/lists-incomplete.mts:18: cannot verify postgres-lock-reason (executor SQL alternatives are incomplete). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [search])",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-incomplete.mts",
-          "line": 8,
-          "message": "src/lists-incomplete.mts:8: SQL combinations exceeded the per-site exploration limit, so unexplored branches were not checked; simplify the conditional SQL assembly to fewer branches, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' OR ')}`, values)",
-          "target": "offset"
-        },
-        {
-          "file": "src/lists-incomplete.mts",
-          "line": 8,
-          "message": "src/lists-incomplete.mts:8: cannot verify postgres-lock-reason (executor SQL alternatives are incomplete). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' OR ')}`, values)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 100,
-          "message": "src/lists-open.mts:100: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(separator)}`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 100,
-          "message": "src/lists-open.mts:100: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(separator)}`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 105,
-          "message": "src/lists-open.mts:105: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT ${columns.join()} FROM widgets`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 105,
-          "message": "src/lists-open.mts:105: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT ${…} FROM widgets\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT ${columns.join()} FROM widgets`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 109,
-          "message": "src/lists-open.mts:109: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${sharedFilters.join(' AND ')}`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 109,
-          "message": "src/lists-open.mts:109: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${sharedFilters.join(' AND ')}`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 120,
-          "message": "src/lists-open.mts:120: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [mine])",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 120,
-          "message": "src/lists-open.mts:120: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [mine])",
-          "target": "offset"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 126,
-          "message": "src/lists-open.mts:126: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 126,
-          "message": "src/lists-open.mts:126: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 13,
-          "message": "src/lists-open.mts:13: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 13,
-          "message": "src/lists-open.mts:13: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 23,
-          "message": "src/lists-open.mts:23: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 23,
-          "message": "src/lists-open.mts:23: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 30,
-          "message": "src/lists-open.mts:30: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 30,
-          "message": "src/lists-open.mts:30: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 35,
-          "message": "src/lists-open.mts:35: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "run(() => read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`))",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 35,
-          "message": "src/lists-open.mts:35: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "run(() => read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`))",
-          "target": "offset"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 41,
-          "message": "src/lists-open.mts:41: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 41,
-          "message": "src/lists-open.mts:41: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 47,
-          "message": "src/lists-open.mts:47: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 47,
-          "message": "src/lists-open.mts:47: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 53,
-          "message": "src/lists-open.mts:53: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 53,
-          "message": "src/lists-open.mts:53: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 58,
-          "message": "src/lists-open.mts:58: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 58,
-          "message": "src/lists-open.mts:58: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 64,
-          "message": "src/lists-open.mts:64: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' ')}`, [mine])",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 64,
-          "message": "src/lists-open.mts:64: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' ')}`, [mine])",
-          "target": "offset"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 7,
-          "message": "src/lists-open.mts:7: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, names)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 7,
-          "message": "src/lists-open.mts:7: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, names)",
-          "target": "offset"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 70,
-          "message": "src/lists-open.mts:70: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 70,
-          "message": "src/lists-open.mts:70: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 76,
-          "message": "src/lists-open.mts:76: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 76,
-          "message": "src/lists-open.mts:76: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 82,
-          "message": "src/lists-open.mts:82: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [mine])",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 82,
-          "message": "src/lists-open.mts:82: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`, [mine])",
-          "target": "offset"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 87,
-          "message": "src/lists-open.mts:87: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 87,
-          "message": "src/lists-open.mts:87: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT ${…} FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(",
-          "target": "offset"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 94,
-          "message": "src/lists-open.mts:94: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "if (any) return await read(`SELECT id FROM widgets WHERE ${filters.join(' OR ')}`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 94,
-          "message": "src/lists-open.mts:94: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "if (any) return await read(`SELECT id FROM widgets WHERE ${filters.join(' OR ')}`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 95,
-          "message": "src/lists-open.mts:95: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/lists-open.mts",
-          "line": 95,
-          "message": "src/lists-open.mts:95: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 13,
-          "message": "src/numbers-open.mts:13: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${position}`, [name])",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 13,
-          "message": "src/numbers-open.mts:13: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${position}`, [name])",
-          "target": "offset"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 18,
-          "message": "src/numbers-open.mts:18: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${++position}`, [name])",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 18,
-          "message": "src/numbers-open.mts:18: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${++position}`, [name])",
-          "target": "offset"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 22,
-          "message": "src/numbers-open.mts:22: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${queue.push(name)}`, [name])",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 22,
-          "message": "src/numbers-open.mts:22: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${queue.push(name)}`, [name])",
-          "target": "offset"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 26,
-          "message": "src/numbers-open.mts:26: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${queue.length}`, [name])",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 26,
-          "message": "src/numbers-open.mts:26: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${queue.length}`, [name])",
-          "target": "offset"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 30,
-          "message": "src/numbers-open.mts:30: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.push(name)}`, values)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 30,
-          "message": "src/numbers-open.mts:30: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.push(name)}`, values)",
-          "target": "offset"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 34,
-          "message": "src/numbers-open.mts:34: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${cursor.values.length}`, cursor.values)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 34,
-          "message": "src/numbers-open.mts:34: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${cursor.values.length}`, cursor.values)",
-          "target": "offset"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 38,
-          "message": "src/numbers-open.mts:38: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values?.length}`, [name])",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 38,
-          "message": "src/numbers-open.mts:38: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values?.length}`, [name])",
-          "target": "offset"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 42,
-          "message": "src/numbers-open.mts:42: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.length * 2}`, values)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 42,
-          "message": "src/numbers-open.mts:42: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.length * 2}`, values)",
-          "target": "offset"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 46,
-          "message": "src/numbers-open.mts:46: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.length + 0.5}`, values)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 46,
-          "message": "src/numbers-open.mts:46: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.length + 0.5}`, values)",
-          "target": "offset"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 50,
-          "message": "src/numbers-open.mts:50: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.length}${suffix}`, values)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 50,
-          "message": "src/numbers-open.mts:50: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $1${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.length}${suffix}`, values)",
-          "target": "offset"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 54,
-          "message": "src/numbers-open.mts:54: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.length}0`, values)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 54,
-          "message": "src/numbers-open.mts:54: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $10\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${values.length}0`, values)",
-          "target": "offset"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 58,
-          "message": "src/numbers-open.mts:58: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets_$${shards.length}`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 58,
-          "message": "src/numbers-open.mts:58: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets_$1\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets_$${shards.length}`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 62,
-          "message": "src/numbers-open.mts:62: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = '$${values.length}'`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 62,
-          "message": "src/numbers-open.mts:62: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = '$1'\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = '$${values.length}'`)",
-          "target": "offset"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 9,
-          "message": "src/numbers-open.mts:9: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${name}`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/numbers-open.mts",
-          "line": 9,
-          "message": "src/numbers-open.mts:9: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return await read(`SELECT id FROM widgets WHERE name = $${name}`)",
-          "target": "offset"
         }
       ],
       "codebase": [],
@@ -3516,7 +3516,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "helpers/callers.mts",
           "line": 42,
-          "message": "helpers/callers.mts:42: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "helpers/callers.mts:42: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `claimUntyped`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await claimUntyped(mine, query)",
           "target": "unanalyzable"
@@ -3524,7 +3524,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "helpers/callers.mts",
           "line": 47,
-          "message": "helpers/callers.mts:47: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "helpers/callers.mts:47: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `maybeEmptyUntyped`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await maybeEmptyUntyped(mine, query)",
           "target": "unanalyzable"

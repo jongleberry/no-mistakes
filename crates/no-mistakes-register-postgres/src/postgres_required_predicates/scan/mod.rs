@@ -86,6 +86,7 @@ pub(super) fn scan(
         }
         if opts.fail_unanalyzable && file.parse_failed {
             for (site, line) in file.parse_failure_sites() {
+                let before = findings.len();
                 dedup.push(
                     &mut findings,
                     file,
@@ -99,6 +100,9 @@ pub(super) fn scan(
                         None,
                     ),
                 );
+                if file_index >= native_statement_count && findings.len() > before {
+                    crate::query_gap::invalid(context, file, findings.get_mut(before), &rel);
+                }
             }
         }
         let disabled = |site, line| {

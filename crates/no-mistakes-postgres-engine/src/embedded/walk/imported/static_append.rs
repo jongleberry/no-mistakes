@@ -12,6 +12,7 @@ pub(in crate::embedded::walk) struct FragmentUses {
     candidates: FxHashSet<String>,
     reads: FxHashSet<u32>,
     escapes: FxHashSet<String>,
+    fresh_receivers: FxHashSet<u32>,
 }
 
 impl FragmentUses {
@@ -22,7 +23,7 @@ impl FragmentUses {
 }
 
 impl ScopeVisitor<'_> {
-    fn template_strings(&self, template: &TaggedTemplateExpression<'_>) -> bool {
+    pub(super) fn template_strings(&self, template: &TaggedTemplateExpression<'_>) -> bool {
         matches!(&template.tag, Expression::Identifier(id)
             if self.functions.imported_sql_tags().parameterizes_all(&template.tag)
                 && !tag_shadowed(id.name.as_str(), self))
@@ -53,27 +54,104 @@ impl ScopeVisitor<'_> {
         }
     }
 
+    // Until the first intervening statement or effectful argument, a new
+    // const builder cannot have escaped or had its append method replaced.
+    pub(in crate::embedded::walk) fn note_adjacent_append<'a>(
+        &mut self,
+        statement: &'a Statement<'_>,
+        fresh: Option<&'a str>,
+    ) -> Option<&'a str> {
+        if let (Some(name), Statement::ExpressionStatement(stmt)) = (fresh, statement) {
+            let mut receiver = &stmt.expression;
+            let mut simple = true;
+            while let Expression::CallExpression(link) = receiver {
+                let (base, arg) = append(link)?;
+                simple &= self.simple_copy(arg);
+                receiver = base;
+            }
+            if let Expression::Identifier(id) = receiver {
+                if id.name.as_str() == name
+                    && matches!(stmt.expression, Expression::CallExpression(_))
+                {
+                    // Each read checks its own preceding links. An unknown
+                    // suffix only invalidates the receiver for later reads.
+                    self.fragment_uses.fresh_receivers.insert(id.span.start);
+                    return simple.then_some(name);
+                }
+            }
+        }
+        let Statement::VariableDeclaration(decl) = statement else {
+            return None;
+        };
+        let [item] = decl.declarations.as_slice() else {
+            return None;
+        };
+        let (
+            BindingPattern::BindingIdentifier(id),
+            Some(Expression::TaggedTemplateExpression(tag)),
+        ) = (&item.id, &item.init)
+        else {
+            return None;
+        };
+        (decl.kind == VariableDeclarationKind::Const && self.template_strings(tag))
+            .then_some(id.name.as_str())
+    }
+
+    /// The declaration and these consecutive calls share a statement list.
+    /// Even in a branch, every execution of this fresh builder runs them.
+    pub(in crate::embedded::walk) fn adjacent_append(&self, call: &CallExpression<'_>) -> bool {
+        self.fragment_uses
+            .fresh_receivers
+            .contains(&call.span.start)
+    }
+
+    fn simple_copy(&self, arg: &Expression<'_>) -> bool {
+        match arg {
+            Expression::StringLiteral(_) => true,
+            Expression::Identifier(id) => {
+                self.imported_names.contains(id.name.as_str())
+                    && !self.shadowed_locally(id.name.as_str())
+            }
+            Expression::TaggedTemplateExpression(tag) => {
+                tag.quasi.expressions.is_empty() && self.template_strings(tag)
+            }
+            _ => false,
+        }
+    }
+
     pub(in crate::embedded::walk) fn note_fragment_append(&mut self, call: &CallExpression<'_>) {
-        let Expression::StaticMemberExpression(member) = &call.callee else {
+        let Some((mut receiver, Expression::Identifier(id))) = append(call) else {
             return;
         };
-        if call.optional || member.optional || member.property.name != "append" {
+        let name = id.name.as_str();
+        // An export can be copied in its own module as well as by importers.
+        if self.shadowed_locally(name)
+            || !(self.imported_names.contains(name) || self.fragment_uses.candidates.contains(name))
+        {
             return;
         }
-        let (Expression::TaggedTemplateExpression(tag), [arg]) =
-            (&member.object, call.arguments.as_slice())
-        else {
-            return;
-        };
-        if let Some(Expression::Identifier(id)) = arg.as_expression() {
-            let name = id.name.as_str();
-            if self.imported_names.contains(name)
-                && !self.shadowed_locally(name)
-                && self.template_strings(tag)
-            {
-                self.fragment_uses.reads.insert(id.span.start);
-                self.fragment_uses.candidates.insert(name.to_owned());
+        // Direct fluent calls return the same fresh statement. Never follow
+        // an optional call, arbitrary method, or a builder alias.
+        while let Expression::CallExpression(link) = receiver {
+            let Some((base, arg)) = append(link) else {
+                return;
+            };
+            if !self.simple_copy(arg) {
+                return;
             }
+            receiver = base;
+        }
+        let fresh = match receiver {
+            Expression::TaggedTemplateExpression(tag) => self.template_strings(tag),
+            Expression::Identifier(base) => self
+                .fragment_uses
+                .fresh_receivers
+                .contains(&base.span.start),
+            _ => false,
+        };
+        if fresh {
+            self.fragment_uses.reads.insert(id.span.start);
+            self.fragment_uses.candidates.insert(name.to_owned());
         }
     }
 
@@ -90,4 +168,19 @@ impl ScopeVisitor<'_> {
             self.fragment_uses.escapes.insert(name.to_owned());
         }
     }
+}
+
+pub(super) fn append<'e, 'a>(
+    call: &'e CallExpression<'a>,
+) -> Option<(&'e Expression<'a>, &'e Expression<'a>)> {
+    let Expression::StaticMemberExpression(member) = &call.callee else {
+        return None;
+    };
+    let [arg] = call.arguments.as_slice() else {
+        return None;
+    };
+    if call.optional || member.optional || member.property.name != "append" {
+        return None;
+    }
+    Some((&member.object, arg.as_expression()?))
 }

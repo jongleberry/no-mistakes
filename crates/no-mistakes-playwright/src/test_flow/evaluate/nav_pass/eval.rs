@@ -3,6 +3,14 @@ use super::{BlockOutcome, NavCount, NavFrame, NavPass, NavValue, PathCounts, Ret
 use crate::test_flow::evaluate::helpers;
 use crate::test_flow::{BindingTarget, ContainerReferences, Statement, SwitchCase};
 
+impl NavFrame<'_> {
+    pub(super) fn may_not_run(&self) -> Self {
+        let mut child = self.clone();
+        child.execution = super::super::expr_ops::Execution::MayNotRun;
+        child
+    }
+}
+
 impl<'a> NavPass<'a, '_, '_> {
     pub(super) fn run_block(
         &mut self,
@@ -77,6 +85,9 @@ impl<'a> NavPass<'a, '_, '_> {
                     ..
                 } => self.eval_try(frame, block, handler.as_deref(), finalizer.as_deref())?,
             };
+            if step.counts.returned.is_some() {
+                frame.execution = super::super::expr_ops::Execution::MayNotRun;
+            }
             outcome = outcome.then(step);
             self.progress.record(start, outcome.counts);
         }
@@ -98,9 +109,9 @@ impl<'a> NavPass<'a, '_, '_> {
                 "could not analyze Playwright operations inside a branch condition",
             ));
         }
-        let then_o = self.run_block(&mut frame.clone(), consequent)?;
+        let then_o = self.run_block(&mut frame.may_not_run(), consequent)?;
         let else_o = match alternate {
-            Some(alt) => self.run_block(&mut frame.clone(), alt)?,
+            Some(alt) => self.run_block(&mut frame.may_not_run(), alt)?,
             None => BlockOutcome::empty(),
         };
         Ok(then_o.join(else_o))
@@ -121,7 +132,7 @@ impl<'a> NavPass<'a, '_, '_> {
                 "could not analyze Playwright operations inside a loop header",
             ));
         }
-        let mut child = frame.clone();
+        let mut child = frame.may_not_run();
         if let Some(binding) = binding {
             helpers::bind_target(&mut child.bindings, binding, NavValue::OpaqueFixture)
                 .map_err(|reason| (line, reason))?;
@@ -157,7 +168,7 @@ impl<'a> NavPass<'a, '_, '_> {
         let prefix = self.progress.prefix;
         for start in 0..cases.len() {
             self.progress.prefix = prefix;
-            let mut branch_frame = frame.clone();
+            let mut branch_frame = frame.may_not_run();
             let mut branch_o = BlockOutcome::empty();
             for case in &cases[start..] {
                 let step = self.run_block(&mut branch_frame, &case.body)?;

@@ -1,0 +1,13 @@
+projects:
+  api:
+    type: server
+    root: api
+    routes: ["**/*.ts"]
+tests:
+  go:
+    modules: [go-client]
+  playwright:
+    httpClientHelpers:
+      - { module: '@/api-client', export: apiClient, method: head }
+  vitest:
+    configs: [vitest.config.ts]

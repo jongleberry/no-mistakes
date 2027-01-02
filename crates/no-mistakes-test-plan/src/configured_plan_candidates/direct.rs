@@ -24,7 +24,10 @@ fn direct_candidates(
                     let mut test = SelectedTest::without_reasons(rel.clone());
                     if count <= context.reason_limit {
                         test.reasons.push(ImpactReason::new(
-                            rel.clone(), vec![rel.clone()], vec!["self".to_string()], Vec::new(),
+                            rel.clone(),
+                            vec![rel.clone()],
+                            vec!["self".to_string()],
+                            Vec::new(),
                         ));
                     }
                     test
@@ -53,35 +56,85 @@ fn direct_candidates(
             if used.contains(&rel_test) {
                 continue;
             }
-            push_resource_diagnostics_for_framework(graph, root, test_path.as_ref(), Some(framework), warnings, warnings_seen);
-            no_mistakes_core::tests::push_edge_warning(
-                graph, root,
-                dependent,
-                &start,
-                *kind,
-                warnings,
-                warnings_seen,
-            );
-            if self_selected.len() + hop_selected.len() > context.reason_limit {
-                if !self_selected.contains_key(&rel_test) {
-                    hop_selected.entry(rel_test.clone()).or_insert_with(|| SelectedTest::without_reasons(rel_test));
+            let alt_path = match context
+                .vitest_mocks
+                .map(|f| f.check_path(test_path.as_ref(), changed, &[(start.clone(), *kind)]))
+            {
+                Some(vitest_mocks::MockPathDecision::Drop) => continue,
+                Some(vitest_mocks::MockPathDecision::KeepAlternate(path)) => Some(path),
+                Some(vitest_mocks::MockPathDecision::KeepOriginal) | None => None,
+            };
+            let next = if let Some(path) = alt_path {
+                let edge_path: Vec<_> = path.iter().map(|(_, k)| *k).collect();
+                let reason = reason_from_path(
+                    &rel_changed,
+                    dependent,
+                    &path,
+                    &mut ReasonContext {
+                        framework,
+                        root,
+                        graph,
+                        warnings,
+                        warnings_seen,
+                    },
+                );
+                if self_selected.len() + hop_selected.len() > context.reason_limit {
+                    if !self_selected.contains_key(&rel_test) {
+                        hop_selected
+                            .entry(rel_test.clone())
+                            .or_insert_with(|| SelectedTest::without_reasons(rel_test));
+                    }
+                    continue;
                 }
-                continue;
-            }
-            let next = SelectedTest {
-                kind: None,
-                native_scope: Default::default(),
-                test_file: rel_test.clone(),
-                confidence: path_confidence(&[*kind]),
-                targets: Vec::new(),
-                reasons: vec![ImpactReason::new(
-                    rel_changed.clone(),
-                    vec![rel_changed.clone(), rel_test.clone()],
-                    vec![impact_reason_label(*kind).to_string()],
-                    vec![no_mistakes_core::tests::plan::resource_edge_detail(
-                        graph, dependent, &start, *kind, root,
+                SelectedTest {
+                    kind: None,
+                    native_scope: Default::default(),
+                    test_file: rel_test.clone(),
+                    confidence: path_confidence(&edge_path),
+                    targets: Vec::new(),
+                    reasons: vec![reason],
+                }
+            } else {
+                push_resource_diagnostics_for_framework(
+                    graph,
+                    root,
+                    test_path.as_ref(),
+                    Some(framework),
+                    warnings,
+                    warnings_seen,
+                );
+                no_mistakes_core::tests::push_edge_warning(
+                    graph,
+                    root,
+                    dependent,
+                    &start,
+                    *kind,
+                    warnings,
+                    warnings_seen,
+                );
+                if self_selected.len() + hop_selected.len() > context.reason_limit {
+                    if !self_selected.contains_key(&rel_test) {
+                        hop_selected
+                            .entry(rel_test.clone())
+                            .or_insert_with(|| SelectedTest::without_reasons(rel_test));
+                    }
+                    continue;
+                }
+                SelectedTest {
+                    kind: None,
+                    native_scope: Default::default(),
+                    test_file: rel_test.clone(),
+                    confidence: path_confidence(&[*kind]),
+                    targets: Vec::new(),
+                    reasons: vec![ImpactReason::new(
+                        rel_changed.clone(),
+                        vec![rel_changed.clone(), rel_test.clone()],
+                        vec![impact_reason_label(*kind).to_string()],
+                        vec![no_mistakes_core::tests::plan::resource_edge_detail(
+                            graph, dependent, &start, *kind, root,
+                        )],
                     )],
-                )],
+                }
             };
             if let Some(existing) = self_selected.get_mut(&rel_test) {
                 merge_selected(existing, &next);

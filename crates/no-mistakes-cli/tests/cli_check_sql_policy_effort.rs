@@ -35,7 +35,7 @@ fn assert_semantics(report: &Value, policy: &str) {
         .as_array()
         .unwrap()
         .iter()
-        .filter(|finding| finding["target"] != "unanalyzable")
+        .filter(|finding| finding.get("queryCause").is_none())
         .map(|finding| {
             json!({
                 "rule": finding["rule"], "file": finding["file"],
@@ -58,33 +58,25 @@ fn assert_semantics(report: &Value, policy: &str) {
         .as_array()
         .unwrap()
         .iter()
-        .filter(|finding| finding["target"] == "unanalyzable")
+        .filter(|finding| finding.get("queryCause").is_some())
         .collect();
-    assert_eq!(uncertain.len(), usize::from(policy == "report") * 4);
-    let advisories = report["advisories"].as_array().unwrap();
-    assert_eq!(advisories.len(), usize::from(policy == "advise") * 4);
-    for (rule, target) in [
-        ("postgres-explicit-columns", "returning-star, select-star"),
-        (
-            "postgres-required-predicates",
-            "relation:accounts:predicate:deleted_at IS NULL",
-        ),
+    let advice: Vec<_> = report["advisories"].as_array().unwrap().iter().collect();
+    for (rows, enabled) in [
+        (uncertain, policy == "report"),
+        (advice, policy == "advise"),
     ] {
-        for (rows, expected_target, enabled) in [
-            (uncertain.clone(), "unanalyzable", policy == "report"),
-            (advisories.iter().collect(), target, policy == "advise"),
-        ] {
-            let actual: Vec<_> = rows.into_iter().filter(|row| row["rule"] == rule)
-                .map(|row| json!({"file": row["file"], "line": row["line"], "target": row["target"]})).collect();
-            let expected = if enabled {
-                vec![
-                    json!({"file": "src/queries.ts", "line": 25, "target": expected_target}),
-                    json!({"file": "src/queries.ts", "line": 26, "target": expected_target}),
-                ]
-            } else {
-                vec![]
-            };
-            assert_eq!(actual, expected, "{report}");
+        assert_eq!(rows.len(), if enabled { 2 } else { 0 }, "{report}");
+        for (row, (line, cause)) in rows
+            .iter()
+            .zip([(25, "opaque-sql-tail"), (26, "invalid-sql")])
+        {
+            assert_eq!(row["file"], "src/queries.ts");
+            assert_eq!(row["line"], line);
+            assert_eq!(row["queryCause"], cause);
+            assert_eq!(
+                row["affectedRules"],
+                json!(["postgres-explicit-columns", "postgres-required-predicates"])
+            );
         }
     }
 }
@@ -96,7 +88,16 @@ fn assert_low_rewrite(report: &Value, rule: Option<&str>) {
         .iter()
         .chain(report["advisories"].as_array().unwrap())
         // The dynamic SQL shape needs a rewrite; malformed SQL needs a syntax fix.
-        .filter(|row| row["line"] == 25 && rule.is_none_or(|rule| row["rule"] == rule))
+        .filter(|row| {
+            row["line"] == 25
+                && rule.is_none_or(|rule| {
+                    row["affectedRules"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|r| r == rule)
+                })
+        })
         .collect();
     assert!(!rows.is_empty(), "{report}");
     for row in rows {
@@ -177,24 +178,40 @@ fn mixed_applications_use_their_own_effort_and_ordinary_sql_scope() {
     let mixed = report("mixed.yml", None);
     assert_semantics(&mixed, "advise");
     assert_low_rewrite(&mixed, Some("postgres-explicit-columns"));
-    let low = report("low-advise.yml", None);
-    let max = report("low-advise.yml", Some("max"));
-    for field in ["rules", "advisories"] {
-        for (rule, expected) in [
-            ("postgres-explicit-columns", &low),
-            ("postgres-required-predicates", &max),
-        ] {
-            let for_rule = |report: &Value| {
-                report[field]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .filter(|row| row["rule"] == rule)
-                    .cloned()
-                    .collect::<Vec<_>>()
-            };
-            assert_eq!(for_rule(&mixed), for_rule(expected), "{field}: {mixed}");
+    let verdicts = |config: &str, effort: Option<&str>| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_no-mistakes"));
+        command.arg("check").arg("--root").arg(root()).args([
+            "--config",
+            config,
+            "--format",
+            "json",
+            "--include-sql-verdicts",
+            "--lock-timeout",
+            "0",
+        ]);
+        if let Some(effort) = effort {
+            command.args(["--effort", effort]);
         }
+        let result = command.output().unwrap();
+        assert_eq!(result.status.code(), Some(1));
+        serde_json::from_slice::<Value>(&result.stdout).unwrap()["sqlVerdicts"].clone()
+    };
+    let mixed = verdicts("mixed.yml", None);
+    for (rule, effort) in [
+        ("postgres-explicit-columns", "low"),
+        ("postgres-required-predicates", "max"),
+    ] {
+        let for_rule = |rows: &Value| {
+            rows.as_array()
+                .unwrap()
+                .iter()
+                .filter(|r| r["rule"] == rule)
+                .cloned()
+                .collect::<Vec<_>>()
+        };
+        let actual = for_rule(&mixed);
+        assert!(!actual.is_empty());
+        assert_eq!(actual, for_rule(&verdicts("low-advise.yml", Some(effort))));
     }
 }
 

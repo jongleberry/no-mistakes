@@ -953,17 +953,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "src/query.ts",
+          "line": 8,
+          "message": "src/query.ts:8 The SQL could not be parsed. Check the statement syntax. Affected rules: postgres-lock-reason",
+          "queryCause": "invalid-sql",
+          "querySpan": [
+            130,
+            402
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (''018f1234-5678-7000-8000-000000000001'', ''alpha'') ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id';"
+        },
+        {
           "file": "sql/001.sql",
           "line": 3,
           "message": "sql/001.sql:3: cannot verify postgres-lock-reason (SQL could not be parsed completely). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (''018f1234-5678-7000-8000-000000000001'', ''alpha'') ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id';",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/query.ts",
-          "line": 8,
-          "message": "src/query.ts:8: cannot verify postgres-lock-reason (SQL could not be parsed completely). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
           "rule": "postgres-lock-reason",
           "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (''018f1234-5678-7000-8000-000000000001'', ''alpha'') ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id';",
           "target": "unanalyzable"
@@ -974,6 +981,30 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-catalog-counts",
+            "postgres-explicit-columns",
+            "postgres-indexed-predicates",
+            "postgres-lock-inventory",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-transformed-uuid-predicates",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy",
+            "postgres-sql-statement-policy"
+          ],
+          "file": "src/query.ts",
+          "line": 8,
+          "message": "src/query.ts:8 The SQL could not be parsed. Check the statement syntax. Affected rules: postgres-bounded-statements, postgres-catalog-counts, postgres-explicit-columns, postgres-indexed-predicates, postgres-lock-inventory, postgres-no-duplicate-keyed-lookups, postgres-no-transformed-uuid-predicates, postgres-required-predicates, postgres-sql-shape-policy, postgres-sql-statement-policy",
+          "queryCause": "invalid-sql",
+          "querySpan": [
+            130,
+            402
+          ],
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (''018f1234-5678-7000-8000-000000000001'', ''alpha'') ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id';"
+        },
         {
           "file": "sql/001.sql",
           "line": 3,
@@ -1141,86 +1172,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(`",
           "target": "unanalyzable"
-        },
-        {
-          "file": "src/query.ts",
-          "line": 8,
-          "message": "Cannot determine index coverage (invalid SQL). Use static predicates and provide the complete table and index definitions.",
-          "rule": "postgres-indexed-predicates",
-          "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (''018f1234-5678-7000-8000-000000000001'', ''alpha'') ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id';",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/query.ts",
-          "line": 8,
-          "message": "incomplete PostgreSQL lock inventory (SQL could not be parsed completely). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (''018f1234-5678-7000-8000-000000000001'', ''alpha'') ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id';",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/query.ts",
-          "line": 8,
-          "message": "src/query.ts:8: SQL could not be analyzed for bounded statements",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (''018f1234-5678-7000-8000-000000000001'', ''alpha'') ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id';",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/query.ts",
-          "line": 8,
-          "message": "src/query.ts:8: SQL could not be analyzed for explicit columns",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (''018f1234-5678-7000-8000-000000000001'', ''alpha'') ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id';",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/query.ts",
-          "line": 8,
-          "message": "src/query.ts:8: SQL could not be analyzed for required predicates",
-          "rule": "postgres-required-predicates",
-          "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (''018f1234-5678-7000-8000-000000000001'', ''alpha'') ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id';",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/query.ts",
-          "line": 8,
-          "message": "src/query.ts:8: SQL could not be analyzed for shape policy",
-          "rule": "postgres-sql-shape-policy",
-          "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (''018f1234-5678-7000-8000-000000000001'', ''alpha'') ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id';",
-          "target": "literal-limit"
-        },
-        {
-          "file": "src/query.ts",
-          "line": 8,
-          "message": "src/query.ts:8: SQL could not be parsed, so a predicate that transforms a UUID column cannot be ruled out; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-transformed-uuid-predicates",
-          "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (''018f1234-5678-7000-8000-000000000001'', ''alpha'') ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id';",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/query.ts",
-          "line": 8,
-          "message": "src/query.ts:8: SQL could not be parsed, so duplicate keyed lookups cannot be checked; rewrite it as parseable SQL, or set unanalyzable: advise or ignore",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (''018f1234-5678-7000-8000-000000000001'', ''alpha'') ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id';",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/query.ts",
-          "line": 8,
-          "message": "src/query.ts:8: executed SQL could not be parsed completely, so configured SQL count shapes may be missing; rewrite the statement as parseable SQL, or set unanalyzableSql: ignore",
-          "rule": "postgres-catalog-counts",
-          "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (''018f1234-5678-7000-8000-000000000001'', ''alpha'') ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id';",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/query.ts",
-          "line": 8,
-          "message": "src/query.ts:8: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (''018f1234-5678-7000-8000-000000000001'', ''alpha'') ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id';",
-          "target": "unanalyzable-sql"
         },
         {
           "file": "src/query.ts",

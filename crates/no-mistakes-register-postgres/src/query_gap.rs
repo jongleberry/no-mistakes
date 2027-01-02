@@ -19,7 +19,7 @@ pub(crate) fn unread(
     record(facts, span, reason, finding)
 }
 
-fn unread_reason(call: &EmbeddedSqlCall) -> SqlResidualReason {
+pub(crate) fn unread_reason(call: &EmbeddedSqlCall) -> SqlResidualReason {
     if call.variants_truncated() {
         SqlResidualReason::SqlVariantsTruncated
     } else {
@@ -27,38 +27,59 @@ fn unread_reason(call: &EmbeddedSqlCall) -> SqlResidualReason {
     }
 }
 
-pub(crate) fn recovery(
-    facts: &dyn SqlFactContext,
-    call: &EmbeddedSqlCall,
-    span: (u32, u32),
-    finding: &RuleFinding,
-) {
-    let reason = if call.is_unanalyzable() {
+pub(crate) fn recovery_reason(call: &EmbeddedSqlCall) -> SqlResidualReason {
+    if call.is_unanalyzable() {
         unread_reason(call)
     } else {
         SqlResidualReason::InvalidSql
-    };
-    facts.prepared().record_query_gap(
-        finding,
-        span,
-        reason,
-        &QueryApplication::scanned(facts),
-        String::new(),
-    );
+    }
 }
 
 pub(crate) fn record(
     facts: &dyn SqlFactContext,
     span: (u32, u32),
     reason: SqlResidualReason,
-    finding: RuleFinding,
+    mut finding: RuleFinding,
 ) -> RuleFinding {
     facts.prepared().record_query_gap(
-        &finding,
+        &mut finding,
         span,
         reason,
-        &QueryApplication::scanned(facts),
+        &QueryApplication::indexed(facts.application_index().unwrap_or_default()),
         String::new(),
     );
     finding
+}
+
+/// Deduplication may move an invalid statement to a helper or a suppressed call.
+/// Attach the executor only when the reported row belongs to its own source.
+pub(crate) fn invalid(
+    facts: &dyn SqlFactContext,
+    file: &no_mistakes_postgres_engine::SqlStatementFileFacts,
+    row: &mut RuleFinding,
+    source: &str,
+) {
+    if let Some(span) = file.parse_failure_call.filter(|_| row.file == source) {
+        facts.prepared().record_query_gap(
+            row,
+            span,
+            SqlResidualReason::InvalidSql,
+            &QueryApplication::indexed(facts.application_index().unwrap_or_default()),
+            String::new(),
+        );
+    }
+}
+
+/// Record only the parse failures that retained their original owner after
+/// variant attribution, before line-level sorting collapses identical rows.
+pub(crate) fn invalid_since(
+    facts: &dyn SqlFactContext,
+    file: &no_mistakes_postgres_engine::SqlStatementFileFacts,
+    source: &str,
+    findings: &mut crate::PostgresFindings,
+    start: usize,
+) {
+    for row in &mut findings.0[start..] {
+        invalid(facts, file, &mut row.finding, source);
+    }
 }

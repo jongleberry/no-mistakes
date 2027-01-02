@@ -1,4 +1,5 @@
 use super::super::vitest_setup_fallback::scope::unnamed_project_owns_target;
+use super::vite_module_extensions::VITE_IMPORTABLE_MODULE_EXTENSIONS;
 use super::AliasFallback;
 use crate::configured_plan_candidates::{merge_selected, stable_take};
 use no_mistakes_core::codebase::test_discovery::{
@@ -28,10 +29,7 @@ pub(crate) fn is_vite_aliasable_module(path: &Path) -> bool {
     path.extension()
         .and_then(|ext| ext.to_str())
         .is_some_and(|ext| {
-            matches!(
-                ext.to_ascii_lowercase().as_str(),
-                "css" | "scss" | "sass" | "less" | "vue" | "svelte" | "svg" | "json"
-            )
+            VITE_IMPORTABLE_MODULE_EXTENSIONS.contains(&ext.to_ascii_lowercase().as_str())
         })
 }
 

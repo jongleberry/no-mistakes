@@ -1,0 +1,6 @@
+tests:
+  storybook:
+    configs:
+      - .storybook/main.cjs
+      - alt-sb/main.js
+      - default-sb/main.cjs

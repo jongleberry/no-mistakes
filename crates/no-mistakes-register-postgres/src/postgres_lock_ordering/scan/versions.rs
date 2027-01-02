@@ -33,10 +33,15 @@ pub(super) fn findings_for_file(
                     prepared,
                 )
                 .into_iter()
-                .map(|finding| {
+                .map(|mut finding| {
                     if original.sql_text.is_none() {
                         crate::query_gap::unread(facts, embedded, call_index, finding)
                     } else {
+                        if finding.target.as_deref() == Some(UNPARSEABLE_TARGET) {
+                            if let Some(statement) = prepared {
+                                crate::query_gap::invalid(facts, statement, &mut finding, file);
+                            }
+                        }
                         finding
                     }
                 }),
@@ -53,7 +58,20 @@ pub(super) fn findings_for_file(
                     statement,
                     opts,
                     catalog,
-                    |site, finding| dedup.push(&mut output, statement, site, Some(source), finding),
+                    |site, finding| {
+                        let invalid = finding.target.as_deref() == Some(UNPARSEABLE_TARGET);
+                        let before = output.len();
+                        dedup.push(&mut output, statement, site, Some(source), finding);
+                        if invalid {
+                            crate::query_gap::invalid_since(
+                                facts,
+                                statement,
+                                file,
+                                &mut output,
+                                before,
+                            );
+                        }
+                    },
                     &mut unparseable,
                 );
             }

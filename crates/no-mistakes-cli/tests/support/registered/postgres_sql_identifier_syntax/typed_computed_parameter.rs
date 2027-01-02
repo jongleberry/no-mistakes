@@ -46,7 +46,9 @@ fn computed_typed_parameters_keep_unknown_calls_without_value_import_fallback() 
                 .as_array()
                 .unwrap()
                 .iter()
-                .filter(|row| row["rule"] == rule)
+                .filter(|row| {
+                    no_mistakes_core::test_support::check_rule_ids(row).any(|id| id == rule)
+                })
                 .collect::<Vec<_>>();
             let mut findings = rows
                 .iter()
@@ -67,7 +69,9 @@ fn computed_typed_parameters_keep_unknown_calls_without_value_import_fallback() 
                 .as_array()
                 .unwrap()
                 .iter()
-                .filter(|row| row["rule"] == rule)
+                .filter(|row| {
+                    no_mistakes_core::test_support::check_rule_ids(row).any(|id| id == rule)
+                })
                 .map(|row| row["line"].as_u64().unwrap() as usize)
                 .collect::<Vec<_>>();
             advice.sort_unstable();
@@ -98,7 +102,8 @@ fn computed_typed_parameters_keep_unknown_calls_without_value_import_fallback() 
             if rule == "postgres-no-offset" {
                 for row in rows {
                     if row["line"] != definite {
-                        assert_eq!(row["target"], "unanalyzable", "{row}");
+                        assert_eq!(row["queryCause"], "opaque-sql-tail", "{row}");
+                        assert!(row["target"].is_null());
                     }
                 }
             }

@@ -1,11 +1,11 @@
-mod siblings;
-pub use siblings::{prefer_plain_siblings, variant as dynamic_route_variant};
+mod certainty;
 mod converter;
 mod segment;
 mod segment_parse;
 mod uuid;
+pub use certainty::{match_certainty, navigation_suppressed_by_certain_page, MatchCertainty};
 use rustc_hash::FxHashSet;
-pub use segment::is_dynamic_definition_segment;
+pub use segment::{has_affix_or_converter, is_dynamic_definition_segment};
 
 /// Returns `true` if `reference` matches `defined_pattern`.
 /// Preprocessing for `reference`:

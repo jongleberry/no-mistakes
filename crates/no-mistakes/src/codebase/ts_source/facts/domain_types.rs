@@ -41,6 +41,8 @@ pub struct TsFactContext {
     pub(crate) injected_require: bool,
     #[doc(hidden)]
     pub json_key_uses: Option<Arc<JsonKeyUseIndex>>,
+    pub(crate) storybook_dead_exports:
+        Option<Arc<crate::codebase::queries::dead_exports::StorybookCollector>>,
 }
 
 #[derive(Debug, Clone)]
@@ -167,6 +169,10 @@ impl TsFactContext {
         self.plan_links = self.plan_links.take().or(other.plan_links);
         self.injected_require |= other.injected_require;
         self.json_key_uses = self.json_key_uses.take().or(other.json_key_uses);
+        self.storybook_dead_exports = self
+            .storybook_dead_exports
+            .take()
+            .or(other.storybook_dead_exports);
         let mut visible = self
             .visible_files
             .take()

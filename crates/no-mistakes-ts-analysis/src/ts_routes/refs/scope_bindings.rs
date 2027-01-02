@@ -95,7 +95,7 @@ fn collect_router_bindings_from_var_decl<'a>(
     bindings: &mut RouterBindings<'a>,
 ) {
     for decl in &var_decl.declarations {
-        remove_shadowed_binding(&decl.id, bindings);
+        remove_shadowed_var_decl(decl, bindings);
         if let Some(init) = decl.init.as_ref() {
             if is_use_router_call(init) {
                 add_router_binding_pattern(&decl.id, bindings);
@@ -106,6 +106,10 @@ fn collect_router_bindings_from_var_decl<'a>(
             } else if let Some(origin) = playwright_test_origin(init, bindings) {
                 if let BindingPattern::BindingIdentifier(id) = &decl.id {
                     insert_shared_map(&mut bindings.playwright_tests, id.name.as_str(), origin);
+                    let fixtures = playwright_test_fixtures_for_expr(init, bindings);
+                    if !fixtures.is_empty() {
+                        insert_shared_map(&mut bindings.playwright_local_fixtures, id.name.as_str(), fixtures);
+                    }
                 }
             }
         }
@@ -121,7 +125,11 @@ fn playwright_client(
         inner = no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&await_expr.argument);
     }
     if let Expression::Identifier(id) = inner {
-        return bindings.playwright_request.get(id.name.as_str()).cloned();
+        return bindings.playwright_request.get(id.name.as_str()).cloned().or_else(|| {
+            bindings.playwright_candidate_fixtures.get(id.name.as_str()).map(|(origin, name)| {
+                RequestClient { origin: origin.clone(), base: ContextBase::Project, custom_fixture: Some((name.clone(), PlaywrightFixtureKind::Request)) }
+            })
+        });
     }
     if let Some(member) = inner.as_member_expression() {
         return page_request_client(member, bindings);
@@ -149,7 +157,7 @@ fn playwright_client(
                 .flatten()
         }),
     }?;
-    Some(RequestClient { origin, base: context_base(call) })
+    Some(RequestClient { origin, base: context_base(call), custom_fixture: None })
 }
 
 fn add_router_binding_pattern<'a>(pattern: &BindingPattern<'a>, bindings: &mut RouterBindings<'a>) {

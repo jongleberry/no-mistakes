@@ -1,0 +1,58 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "on": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "q.ts",
+          "line": 2,
+          "message": "q.ts:2: EXPLAIN options could not be statically evaluated, so a write to a generated or trigger-maintained column cannot be ruled out; pass explicit known EXPLAIN options or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "query(\"EXPLAIN (ANALYZE, RANGE_TABLE) INSERT INTO posts (id, body, slug) VALUES (1, 'a', 'a')\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "q.ts",
+          "line": 3,
+          "message": "q.ts:3: EXPLAIN options could not be statically evaluated, so a write to a generated or trigger-maintained column cannot be ruled out; pass explicit known EXPLAIN options or set unanalyzableSql: ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "query(\"EXPLAIN (ANALYSE, RANGE_TABLE) INSERT INTO posts (id, body, slug) VALUES (1, 'a', 'a')\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "writes.sql",
+          "line": 1,
+          "message": "writes.sql:1: SQL statement `EXPLAIN` could not be analyzed for postgres-no-generated-column-writes (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-no-generated-column-writes: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "EXPLAIN (ANALYZE, RANGE_TABLE) INSERT INTO posts (id, body, slug) VALUES (1, 'a', 'a');",
+          "target": "EXPLAIN"
+        },
+        {
+          "file": "writes.sql",
+          "line": 2,
+          "message": "writes.sql:2: SQL statement `EXPLAIN` could not be analyzed for postgres-no-generated-column-writes (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-no-generated-column-writes: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-no-generated-column-writes",
+          "sourceLine": "EXPLAIN (ANALYSE, RANGE_TABLE) INSERT INTO posts (id, body, slug) VALUES (1, 'a', 'a');",
+          "target": "EXPLAIN"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-generated-column-writes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

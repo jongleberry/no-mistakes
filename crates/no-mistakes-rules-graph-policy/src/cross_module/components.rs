@@ -1,3 +1,4 @@
+mod callers;
 mod flow;
 mod resolve;
 
@@ -80,6 +81,8 @@ fn check_site<'a>(
         let sink = flow.target(reporter.path, &site.tag);
         match (incoming, sink) {
             (_, Sink::None) => {}
+            (Field::Unknown, Sink::Unresolved)
+                if callers::omitted(modules, reporter.path, file, site, name) => {}
             (Field::Replaced, _) if !flow.through_component => {}
             (Field::Present | Field::Replaced, Sink::Intrinsic(path, tag, line)) => {
                 let destination = relative_slash_path(reporter.root, path);

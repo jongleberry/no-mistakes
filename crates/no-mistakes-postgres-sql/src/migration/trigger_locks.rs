@@ -47,7 +47,7 @@ pub(crate) fn body_facts_with_ops(
             {
                 continue;
             }
-            crate::statements::walk_executed(&statement.statement, &mut executed);
+            let _ = crate::statements::walk_executed(&statement.statement, &mut executed);
         }
         for statement in executed {
             match statement {

@@ -1,30 +1,40 @@
 //! Keep the arguments captured by a closure as it crosses another call.
-use super::Timing;
-use oxc_ast::ast::{CallExpression, Expression};
+use super::{choices::BoundArg, Timing};
+use oxc_ast::ast::{Argument, Expression};
 use oxc_span::{GetSpan, Span};
 
-pub(super) type Arguments = Vec<(Span, Vec<Option<Span>>)>;
+pub(super) type Arguments = Vec<(Span, Vec<BoundArg>)>;
+pub(super) const MODULE_OWNER: Span = Span::new(u32::MAX, u32::MAX);
 
 impl Timing<'_> {
     pub(super) fn arguments(
         &self,
         local: Span,
-        call: &CallExpression<'_>,
+        call_args: &[Argument<'_>],
         outer: &Arguments,
-        mut values: Vec<Option<Span>>,
+        mut values: Vec<BoundArg>,
         depth: usize,
     ) -> Arguments {
         let mut args = outer.clone();
         args.retain(|(scope, _)| *scope != local);
-        values.resize(self.params[&local].len(), None);
-        for (i, value) in values.iter_mut().enumerate() {
-            if call
-                .arguments
+        let param_count = self.params[&local].len();
+        let spread = call_args.iter().position(Argument::is_spread);
+        if let Some(index) = spread {
+            values.truncate(index);
+            values.resize(param_count, BoundArg::Spread);
+        } else {
+            values.resize(param_count, BoundArg::Missing);
+        }
+        let limit = spread.unwrap_or(param_count).min(param_count);
+        for (i, value) in values[..limit].iter_mut().enumerate() {
+            if call_args
                 .get(i)
                 .is_none_or(|arg| arg.as_expression().is_some_and(Expression::is_undefined))
             {
                 if let Some(default) = self.defaults.get(&(local, i)) {
-                    *value = self.value(default, local, &mut args, depth + 1);
+                    // Retain an unresolved default until the parameter is consumed.
+                    let resolved = self.value(default, local, &mut args, depth + 1);
+                    *value = BoundArg::Known(resolved.unwrap_or(default.span()));
                 }
             }
         }
@@ -52,55 +62,26 @@ impl Timing<'_> {
         depth: usize,
     ) -> Option<Span> {
         let value = self.binding(name, site, owner, args)?;
-        let resolved = self.initial(value, owner, args, depth)?;
-        // A later assignment need not run. Do not dispatch on just its value.
-        if self.ambiguous.contains_key(&value)
-            && (self.instances.classes.contains_key(&resolved)
-                || self.instances.sites.contains_key(&resolved))
+        if self.argument_sources.contains_key(&value)
+            && !self.members.contains_key(&value)
+            && !self.initializers.contains_key(&value)
         {
             return None;
         }
-        Some(resolved)
-    }
-
-    pub(super) fn binding(
-        &self,
-        name: &str,
-        site: Span,
-        owner: Span,
-        args: &Arguments,
-    ) -> Option<Span> {
-        let mut scope = self.parents.contains_key(&owner).then_some(owner);
-        if let Some((_, _, value)) = self
-            .locals
-            .iter()
-            .rev()
-            .find(|(block, key, _)| *key == name && block.contains_inclusive(site))
-        {
-            return Some(*value);
+        // Only preserve a shared fact across array writes (all iterate eagerly).
+        if self.ambiguous.contains_key(&value) {
+            let mut writes = std::iter::successors(Some(value), |span| {
+                self.ambiguous.get(span)?.first().copied()
+            });
+            if !writes.all(|v| self.arrays.contains(&v)) {
+                return None;
+            }
         }
-        loop {
-            if let Some(span) = scope {
-                if let Some(i) = self
-                    .params
-                    .get(&span)
-                    .into_iter()
-                    .flatten()
-                    .position(|p| *p == Some(name))
-                {
-                    return args
-                        .iter()
-                        .find(|(key, _)| *key == span)?
-                        .1
-                        .get(i)
-                        .copied()
-                        .flatten();
-                }
+        match self.initializers.get(&value) {
+            Some(&(scope, expr)) => {
+                self.value(expr, scope.unwrap_or(MODULE_OWNER), args, depth + 1)
             }
-            if let Some(value) = self.bindings.get(&(scope, name)) {
-                return Some(*value);
-            }
-            scope = *self.parents.get(&scope?)?;
+            None => Some(value),
         }
     }
 
@@ -150,15 +131,20 @@ impl Timing<'_> {
                 if init.is_some() {
                     return self.value(value, factory, args, depth + 1);
                 }
-                let values = call
+                let limit = call
                     .arguments
                     .iter()
+                    .position(Argument::is_spread)
+                    .unwrap_or(call.arguments.len());
+                let values = call.arguments[..limit]
+                    .iter()
                     .map(|a| {
-                        a.as_expression()
-                            .and_then(|e| self.value(e, owner, args, depth + 1))
+                        a.as_expression().map_or(BoundArg::Missing, |e| {
+                            self.argument_value_at(e, owner, args, depth + 1)
+                        })
                     })
                     .collect();
-                *args = self.arguments(factory, call, args, values, depth);
+                *args = self.arguments(factory, &call.arguments, args, values, depth);
                 self.value(value, factory, args, depth + 1)
             }
             Expression::ArrowFunctionExpression(_)
@@ -167,13 +153,6 @@ impl Timing<'_> {
             | Expression::ArrayExpression(_)
             | Expression::ObjectExpression(_) => Some(expr.span()),
             _ => None,
-        }
-    }
-
-    fn initial(&self, span: Span, owner: Span, args: &mut Arguments, depth: usize) -> Option<Span> {
-        match self.initializers.get(&span) {
-            Some(expr) => self.value(expr, owner, args, depth + 1),
-            None => Some(span),
         }
     }
 }

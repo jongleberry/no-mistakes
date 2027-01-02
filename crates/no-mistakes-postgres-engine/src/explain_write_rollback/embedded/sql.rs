@@ -7,7 +7,6 @@ use oxc_ast::ast::{BinaryOperator, CallExpression, Expression};
 use sqlparser::{
     ast::{DescribeAlias, Statement},
     dialect::PostgreSqlDialect,
-    parser::Parser,
     tokenizer::{Token, Tokenizer},
 };
 
@@ -73,14 +72,7 @@ pub fn unread_may_explain(known: &str, open: bool) -> bool {
 
 /// Every statement of `sql`, or `None` when any of it cannot be parsed.
 pub(super) fn parse(sql: &str) -> Option<Vec<Statement>> {
-    let dialect = PostgreSqlDialect {};
-    let tokens = Tokenizer::new(&dialect, sql)
-        .tokenize_with_location()
-        .ok()?;
-    Parser::new(&dialect)
-        .with_tokens_with_locations(tokens)
-        .parse_statements()
-        .ok()
+    no_mistakes_postgres_sql::parse_postgres_sql(sql).ok()
 }
 
 /// Parse one SQL string into ordered transaction-boundary and EXPLAIN-write steps.

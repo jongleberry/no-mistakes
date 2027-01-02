@@ -251,8 +251,11 @@ with query diagnostics. Quantified equality does not add an ordinary equality
 fact or evaluate array contents. An otherwise supported `INSERT ... SELECT`
 with `x = ANY(t.aliases)` can therefore be complete.
 
-Grouped residual advice, including a `target` that may list several checks, is described in
-[SQL verdicts](docs/postgres-sql-verdicts.md).
+When counting or selecting rules in `check`, use `row.affectedRules ?? [row.rule]`
+for both blocking and advisory rows. An unreadable executor call has one grouped
+row per cause and severity. Its `querySpan` separates calls on the same line.
+Grouped rows omit `target`. Use `--include-sql-verdicts` for each application's
+subchecks and see [SQL verdicts](docs/postgres-sql-verdicts.md) for other residual advice.
 
 For `postgres-no-unbounded-sql-identifier`, [low effort](rules/postgres-no-unbounded-sql-identifier.md#effort) checks direct SQL literals and templates, one lexical const, and bounded helpers that forward SQL, a configured executor, or executor options. Keep relations literal and bind external values. Unsupported shapes follow `report`, `advise`, or `ignore`. Direct global `process.env` relation inputs remain violations.
 

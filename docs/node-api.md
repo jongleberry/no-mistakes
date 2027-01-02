@@ -8,6 +8,12 @@ drops. The inventory selects top-level declarations from the same SQL
 source facts as `parsePostgresSql` and excludes query-derived tables and
 dynamic SQL. It needs no database or repository lock.
 
+`check()` and `analyzeProject()` share the CLI's grouped PostgreSQL
+executor findings. On a grouped `RuleFinding`, `affectedRules` contains
+the sorted, unique IDs in that severity, `rule` is the first ID,
+`querySpan` is the half-open byte range and `queryCause` identifies the
+reason. The package exports `AffectedRules` and `QueryCause`.
+
 `check()` accepts `generatedModules` in `ProductionExportsOnlyUsedByTestsOptions`.
 An unresolved declared specifier gets generation advice under the same
 uncertainty policy as the CLI.
@@ -300,7 +306,8 @@ Playwright reports separate confirmed coverage from possible matches. A test
 that appears only in `possibleTests` can still be a scheduling candidate, even
 though it contributes no coverage. The same distinction applies to `edges`
 and `possibleEdges`. The optional `nextConfigWarnings` array names Next.js
-config files with unresolved redirects or rewrites in standalone and batched
+config files with unresolved redirects or rewrites, and SvelteKit config files
+(`svelte.config.*`) with unreadable routing settings, in standalone and batched
 Playwright reports. A config-only change selects specs that use its mappings.
 
 CLI and Node checks share the same prepared TypeScript declarations for

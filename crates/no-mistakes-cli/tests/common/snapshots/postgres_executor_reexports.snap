@@ -7,6 +7,21 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "affectedRules": [
+            "postgres-lock-reason"
+          ],
+          "file": "calls.ts",
+          "line": 20,
+          "message": "calls.ts:20 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            905,
+            968
+          ],
+          "rule": "postgres-lock-reason",
+          "sourceLine": "uncertain(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");"
+        },
+        {
           "file": "calls.ts",
           "line": 14,
           "message": "calls.ts:14: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
@@ -56,14 +71,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "calls.ts",
-          "line": 20,
-          "message": "calls.ts:20: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
-          "rule": "postgres-lock-reason",
-          "sourceLine": "uncertain(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "calls.ts",
           "line": 24,
           "message": "calls.ts:24: PostgreSQL for-update lock has no `lock-reason:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `lock-reason: prevents: <outcome>; writer: <competing writer>`",
           "rule": "postgres-lock-reason",
@@ -76,6 +83,21 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "affectedRules": [
+            "postgres-lock-ordering"
+          ],
+          "file": "calls.ts",
+          "line": 20,
+          "message": "calls.ts:20 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-ordering",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            905,
+            968
+          ],
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "uncertain(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");"
+        },
         {
           "file": "calls.ts",
           "line": 14,
@@ -175,14 +197,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "calls.ts",
           "line": 20,
-          "message": "calls.ts:20: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, add a `deadlock-safe` comment, or set unanalyzableSql: ignore",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "uncertain(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "calls.ts",
-          "line": 20,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "uncertain(\"SELECT id FROM lamps WHERE id IN (1, 2) FOR UPDATE\");",
@@ -228,6 +242,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-no-offset",
+            "postgres-require-query-annotation"
+          ],
+          "file": "page.ts",
+          "line": 5,
+          "message": "page.ts:5 The executor SQL could not be resolved. Pass a SQL literal; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL. Affected rules: postgres-no-offset, postgres-require-query-annotation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            121,
+            160
+          ],
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(\"SELECT id FROM lamps OFFSET 10\");"
+        },
+        {
           "file": "page.ts",
           "line": 4,
           "message": "page.ts:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -241,22 +271,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "page.ts:4: query execution must start with a /* name */ annotation",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "fetchRows(\"SELECT id FROM lamps OFFSET 10\");",
-          "target": "annotation"
-        },
-        {
-          "file": "page.ts",
-          "line": 5,
-          "message": "page.ts:5: SQL is unanalyzable at effort low, so an OFFSET cannot be ruled out; pass valid SQL as a literal string or interpolation-free template directly to the imported executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL",
-          "rule": "postgres-no-offset",
-          "sourceLine": "query(\"SELECT id FROM lamps OFFSET 10\");",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "page.ts",
-          "line": 5,
-          "message": "page.ts:5: query annotation is unanalyzable at effort low; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
-          "rule": "postgres-require-query-annotation",
-          "sourceLine": "query(\"SELECT id FROM lamps OFFSET 10\");",
           "target": "annotation"
         }
       ],
@@ -282,6 +296,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-no-offset",
+            "postgres-require-query-annotation"
+          ],
+          "file": "page.ts",
+          "line": 5,
+          "message": "page.ts:5 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-no-offset, postgres-require-query-annotation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            121,
+            160
+          ],
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(\"SELECT id FROM lamps OFFSET 10\");"
+        },
+        {
           "file": "page.ts",
           "line": 4,
           "message": "page.ts:4: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
@@ -295,22 +325,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "page.ts:4: query execution must start with a /* name */ annotation",
           "rule": "postgres-require-query-annotation",
           "sourceLine": "fetchRows(\"SELECT id FROM lamps OFFSET 10\");",
-          "target": "annotation"
-        },
-        {
-          "file": "page.ts",
-          "line": 5,
-          "message": "page.ts:5: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "query(\"SELECT id FROM lamps OFFSET 10\");",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "page.ts",
-          "line": 5,
-          "message": "page.ts:5: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
-          "rule": "postgres-require-query-annotation",
-          "sourceLine": "query(\"SELECT id FROM lamps OFFSET 10\");",
           "target": "annotation"
         }
       ],

@@ -72,6 +72,7 @@ impl DepGraph {
             visible_files: Default::default(),
             backend_route_files: crate::fx::fx_set(),
             root_mock_boundaries: fx_map(),
+            vitest_mock_plan: Default::default(),
         }
     }
 }

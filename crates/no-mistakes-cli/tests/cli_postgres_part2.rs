@@ -103,6 +103,8 @@ mod cli_check_rules_postgres_variants;
 mod cli_postgres_catalog;
 #[path = "cli_postgres_configured_helper_provenance.rs"]
 mod cli_postgres_configured_helper_provenance;
+#[path = "cli_postgres_fragment_regressions.rs"]
+mod cli_postgres_fragment_regressions;
 #[path = "cli_postgres_sql_verdicts.rs"]
 mod cli_postgres_sql_verdicts;
 #[path = "executed_postgres_boolean_api.rs"]
@@ -127,7 +129,6 @@ mod cli_check_sql_policy_effort;
 
 #[path = "cli_postgres_snapshot_declared_functions.rs"]
 mod cli_postgres_snapshot_declared_functions;
-
 #[path = "cli_postgres_snapshot_executor_recall.rs"]
 mod cli_postgres_snapshot_executor_recall;
 #[path = "cli_postgres_snapshot_function_locations.rs"]
@@ -393,9 +394,8 @@ fn const_array_sql_expansion_check_json_snapshot() {
     let rules = report["rules"].as_array().unwrap();
     let verdicts = report["sqlVerdicts"].as_array().unwrap();
     // A constant's own newlines do not move the finding off its hole.
-    let recovery = reports["recovery_proof"]["report"]["rules"]
-        .as_array()
-        .unwrap();
+    let proof = &reports["recovery_proof"]["report"];
+    let recovery = proof["rules"].as_array().unwrap();
     for line in [29, 54] {
         assert!(recovery.iter().any(|f| f["line"] == line), "{recovery:?}");
     }
@@ -423,18 +423,20 @@ fn const_array_sql_expansion_check_json_snapshot() {
         "src/template-expansion-abstain.mts",
         "src/review-soundness-abstain.mts",
     ] {
-        let inv_count = rules
-            .iter()
-            .filter(|f| {
-                f["file"] == abstain
-                    && f["rule"] == "postgres-lock-inventory"
-                    && f["target"] == "unanalyzable"
-            })
-            .count();
-        let pol_count = rules
-            .iter()
-            .filter(|f| f["file"] == abstain && f["rule"] == "postgres-sql-statement-policy")
-            .count();
+        let affected = |rule: &str| {
+            rules
+                .iter()
+                .filter(|f| {
+                    f["file"] == abstain
+                        && f["affectedRules"].as_array().map_or_else(
+                            || f["rule"] == rule,
+                            |ids| ids.iter().any(|id| id == rule),
+                        )
+                })
+                .count()
+        };
+        let inv_count = affected("postgres-lock-inventory");
+        let pol_count = affected("postgres-sql-statement-policy");
         let ord_v: Vec<_> = verdicts
             .iter()
             .filter(|v| v["file"] == abstain && v["rule"] == "postgres-lock-ordering")
@@ -459,9 +461,7 @@ fn const_array_sql_expansion_check_json_snapshot() {
             assert_eq!(v["status"], "abstain", "{abstain}: {v:?}");
         }
     }
-    let proof_rules = reports["recovery_proof"]["report"]["rules"]
-        .as_array()
-        .unwrap();
+    let proof_rules = recovery;
     assert_eq!(
         proof_rules.len(),
         5,

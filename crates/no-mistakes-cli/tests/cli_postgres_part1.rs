@@ -27,12 +27,16 @@ mod cli_mrf_snapshot_rust_max_lines;
 mod cli_mrf_snapshot_rust_no_inline_allows;
 #[path = "cli_mrf_snapshot_rust_no_inline_tests.rs"]
 mod cli_mrf_snapshot_rust_no_inline_tests;
+#[path = "cli_postgres_snapshot_explain_analyse.rs"]
+mod cli_postgres_snapshot_explain_analyse;
 #[path = "cli_postgres_detached_executors.rs"]
 mod cli_postgres_detached_executors;
 #[path = "cli_postgres_executor_obligations.rs"]
 mod cli_postgres_executor_obligations;
 #[path = "cli_postgres_non_call_references.rs"]
 mod cli_postgres_non_call_references;
+#[path = "cli_postgres_query_groups.rs"]
+mod cli_postgres_query_groups;
 #[path = "cli_postgres_snapshot_annotation_call_values.rs"]
 mod cli_postgres_snapshot_annotation_call_values;
 #[path = "cli_postgres_snapshot_appended_fragment.rs"]

@@ -1,9 +1,10 @@
 //! Benchmark targets without `test = true` never run under `cargo test` or
 //! `cargo nextest`. Identify files reachable exclusively from those targets so
-//! they do not force fallback while preserving shared, tested, and unreadable
-//! manifest exceptions.
+//! they do not force fallback while preserving shared and tested files plus
+//! exceptions for unreadable manifests and uncertain tests.
 use super::super::manifests::Package;
 use super::super::modules::Modules;
+use super::super::owners::is_non_test_bench_target;
 use super::super::{Edge, EdgeKind, RustTestFacts};
 use super::compiled;
 use crate::fx::{FxHashMap, PathSet};
@@ -14,7 +15,7 @@ pub(super) fn collect(
     packages: &FxHashMap<PathBuf, Package>,
     modules: &Modules<'_>,
 ) {
-    if !facts.failed_manifests.is_empty() {
+    if !facts.failed_manifests.is_empty() || facts.has_failed_benchmark_reader() {
         facts.bench_only_files.clear();
         return;
     }
@@ -113,9 +114,13 @@ pub(super) fn finish(facts: &mut RustTestFacts, missing: &[Edge], edges: &[Edge]
 impl RustTestFacts {
     /// True when `path` belongs only to non-test Cargo benchmark targets
     /// (`[[bench]]` or Cargo-discovered `benches/` without `test = true`) and
-    /// all workspace manifests parsed cleanly.
+    /// no failed manifest, test target, test helper, library, or binary leaves
+    /// benchmark readers unknown.
     pub fn is_bench_only(&self, path: &Path) -> bool {
-        if !self.failed_manifests.is_empty() || self.non_bench_inputs.contains(path) {
+        if !self.failed_manifests.is_empty()
+            || self.has_failed_benchmark_reader()
+            || self.non_bench_inputs.contains(path)
+        {
             return false;
         }
         if self.bench_only_files.contains(path) {
@@ -130,16 +135,13 @@ impl RustTestFacts {
         let Some(owner) = self.owner(path) else {
             return false;
         };
-        let Some(pkg) = self.crates.get(owner) else {
-            return false;
-        };
-        if !pkg.is_non_test_bench_root(path, owner) {
-            return false;
-        }
-        if self.workspace_deps.packages.get(owner).is_some_and(|meta| {
-            meta.targets.iter().any(|target| target.entry == path)
-                || meta.build_script.as_deref() == Some(path)
-        }) {
+        if !is_non_test_bench_target(
+            path,
+            owner,
+            &self.crates,
+            &self.workspace_deps,
+            self.failed_manifests.is_empty(),
+        ) {
             return false;
         }
         !self.compiled.product.contains(path)
@@ -150,3 +152,6 @@ impl RustTestFacts {
             && !self.build_input(owner, path)
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;

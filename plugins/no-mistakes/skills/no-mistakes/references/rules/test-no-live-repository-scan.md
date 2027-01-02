@@ -1587,3 +1587,12 @@ An uncertain mapping produces `unanalyzable` on line 1 of the importing file wit
 computed alias such as `alias: makeAliases()` with a literal mapping that
 matches the intended test target, for example
 `resolve: { alias: { "@thistle/sprig": "./packages/sprig/src/index.ts" } }`.
+
+## Unproven scan inputs
+
+Read the argument shown after the enumerator. A trailing `…` marks a cut
+argument. If the diagnostic shows a source excerpt, inspect the call at
+that location to identify the scan input. Replace an unknown directory
+with a const fixture path or an owned temporary directory. For glob calls,
+check both arguments. Use a relative literal pattern such as `"*.json"`
+and an explicit `{ cwd: fixtureDir }` instead of spreading unknown options.

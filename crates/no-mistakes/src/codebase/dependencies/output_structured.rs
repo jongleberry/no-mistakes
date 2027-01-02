@@ -47,6 +47,7 @@ fn build_output(roots: &[String], entries: &[NodeEntry], root_dir: &Path) -> Out
                             depth: entry.depth,
                             via,
                             roles: entry.roles.as_strs(),
+                            uncertain: entry.uncertain,
                         })
                     }
                     NodeId::Symbol { file, symbol, .. } => {

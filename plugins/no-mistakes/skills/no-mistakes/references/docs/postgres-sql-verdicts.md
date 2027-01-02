@@ -47,6 +47,13 @@ the union can cover all possible lookup pairs even when it does not enumerate
 every combination of filters. Standalone
 SQL-builder fragments are distinct from configured executor calls.
 
+A named import of an exported `const` from a literal
+`sql-template-strings` tag can contribute SQL through `.append()`. The
+reader checks all consumers because the binding is constant but the object
+can change. A fluent chain or consecutive appends to a fresh local builder
+can copy the text. An alias that escapes, an unknown receiver, or a missing
+module leaves the fragment unproven.
+
 An opaque tail leaves the unfinished statement uncertain. The verdict records
 the opaque tail and retains any findings that the known SQL proves. A
 malformed statement terminated before the opaque tail still produces
@@ -61,7 +68,12 @@ observed context into proof for every execution.
 
 Each PostgreSQL rule application accepts `unanalyzable: advise` (or the
 SQL-specific `unanalyzableSql: advise` alias) to place its
-residual uncertainty in the non-failing `advisories` list. Each executor call,
+residual uncertainty in the non-failing `advisories` list. Unreadable executor
+calls with a shared cause have [one row per severity](cli/check.md) with
+`affectedRules`, `queryCause` and `querySpan`. These rows omit the individual
+`target`. The ledger retains each rule, application and subcheck.
+
+For other residual advice, each executor call,
 rule, configured application, and executor profile produces at most one residual
 advisory. Its `target` lists unresolved checks in sorted, comma-separated
 order and may name more than one check. The advisory message writes each

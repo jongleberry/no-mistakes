@@ -8,9 +8,6 @@ use oxc_span::GetSpan;
 /// Arguments after this index are never recorded.
 pub(super) const MAX_ARGUMENTS: usize = 8;
 
-/// Argument text is cut at this many bytes, on a char boundary.
-const ARG_TEXT_LIMIT: usize = 80;
-
 pub(super) fn record_arg_text(
     source: &ArgumentSource<'_>,
     call: &CallExpression<'_>,
@@ -45,23 +42,11 @@ pub(super) fn argument_text(
     span: oxc_span::Span,
 ) -> ArgumentText {
     let raw = crate::ast::span_text(source.text, span);
-    let mut text = String::with_capacity(raw.len().min(ARG_TEXT_LIMIT));
-    for word in raw.split_whitespace() {
-        if !text.is_empty() {
-            text.push(' ');
-        }
-        let remaining = ARG_TEXT_LIMIT - text.len();
-        if word.len() >= remaining {
-            text.push_str(&word[..word.floor_char_boundary(remaining)]);
-            break;
-        }
-        text.push_str(word);
-    }
     ArgumentText {
         index,
         property,
         line: source.line(span.start),
-        text,
+        text: super::display::excerpt(raw).0,
     }
 }
 

@@ -5,7 +5,6 @@ use super::super::{
 use crate::codebase::lang_frontends::kafka_ts;
 use crate::codebase::ts_symbols::{extract_planned_symbols, is_pure_reexport_program};
 use crate::codebase::{ts_resources, ts_source::builtin_receivers};
-use crate::playwright::analysis::mount;
 use std::{path::Path, sync::Arc};
 mod ancestry;
 mod angular;
@@ -104,7 +103,6 @@ pub fn collect_file_facts_from_program_with_semantic(
             .flatten(),
         kafka_ts: kafka_ts::for_plan(plan, context, path, source, program, semantic),
         sql_relations,
-        next_mappings: domain::next_mappings(path, program, plan.next_mappings, !parsed),
         literal_shapes: context
             .literal_properties
             .then(|| Arc::new(literal_sets::imports::shapes(program))),
@@ -121,6 +119,7 @@ pub fn collect_file_facts_from_program_with_semantic(
         manual_mock_specifiers: mocks,
         manual_forwards: manual_mocks::forwards(program, &import_facts, plan.resources),
         module_bindings,
+        vitest_mock_plan: modules::vitest_mock_plan(plan, program, semantic, parsed),
         module_reads: modules::with_loader_reads(module_reads, &import_facts, plan),
         operational_error: None,
         parse_error,
@@ -180,19 +179,15 @@ pub fn collect_file_facts_from_program_with_semantic(
         cross_module,
         react_components,
         playwright_navigation,
-        next_mount: mount::prepared(path, plan.next_mappings && parsed, program, source),
-        next_metadata_exports: if plan.next_mappings && parsed {
-            no_mistakes_playwright::next_metadata_exports::generated_exports(
-                program,
-                source,
-                symbols.as_deref(),
-            )
-        } else {
-            Default::default()
-        },
         symbols,
         ..Default::default()
     };
+    domain::apply_config_facts(
+        &mut facts,
+        (path, program, source),
+        plan.next_mappings,
+        parsed,
+    );
     domain_fields::apply(&mut facts, domain);
     angular::apply_resources(&mut facts, program);
     facts.apply_call_demand(plan, context.injected_require);

@@ -143,7 +143,7 @@ pub(super) fn check_call_list(
 }
 
 fn push_unresolved(out: &mut FileOutcome, rel: &str, call: &EmbeddedSqlCall, span: (u32, u32)) {
-    out.query_gap(
+    out.query_gap_with_input(
         span,
         SqlResidualReason::OpaqueSqlTail,
         unanalyzable_finding(
@@ -151,6 +151,7 @@ fn push_unresolved(out: &mut FileOutcome, rel: &str, call: &EmbeddedSqlCall, spa
             call.line as usize,
             "executor SQL could not be resolved",
         ),
+        call.input_advice(),
     );
 }
 

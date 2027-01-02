@@ -116,3 +116,72 @@ fn advisory_proof_scan_inputs() {
     });
     crate::check_json_snapshot::assert_saved_fixture("scan_input_proofs", &cases);
 }
+
+#[test]
+fn chained_scan_uses_the_scanner_arguments_or_the_source_excerpt() {
+    let fixture = root("chained-scan");
+    let exact = root("chained-scan-exact");
+    let multibyte = root("chained-scan-multibyte");
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "chained_scan_arguments",
+        &[
+            ("chain", fixture.clone(), fixture.join(".no-mistakes.yml")),
+            ("exact_limit", exact.clone(), exact.join(".no-mistakes.yml")),
+            (
+                "multibyte_limit",
+                multibyte.clone(),
+                multibyte.join(".no-mistakes.yml"),
+            ),
+        ],
+        &[],
+        &[],
+    );
+    let advisories = reports["chain"]["report"]["advisories"].as_array().unwrap();
+    for (line, expected) in [
+        (1, r#"enumerates `"src"`"#),
+        (2, r#"enumerates `"*.txt"` with options `{ cwd: base }`"#),
+        (
+            3,
+            "a directory at `factory().readdirSync(first).readdirSync(second);`",
+        ),
+        (4, r#"a directory at `require("node:fs").readdirSync();`"#),
+    ] {
+        assert!(
+            advisories
+                .iter()
+                .any(|item| item["line"] == line
+                    && item["message"].as_str().unwrap().contains(expected)),
+            "{reports}"
+        );
+    }
+
+    let exact_line = std::fs::read_to_string(exact.join("root.ts")).unwrap();
+    let exact_line = exact_line.trim_end();
+    assert_eq!(exact_line.len(), 160);
+    let exact_report = &reports["exact_limit"]["report"];
+    assert_eq!(exact_report["rules"], serde_json::json!([]));
+    let exact_advisories = exact_report["advisories"].as_array().unwrap();
+    assert_eq!(exact_advisories.len(), 1, "{exact_report}");
+    let exact_msg = exact_advisories[0]["message"].as_str().unwrap();
+    assert!(
+        exact_msg.contains(&format!("a directory at `{exact_line}`")),
+        "{exact_msg}"
+    );
+    assert!(!exact_msg.contains('…'), "{exact_msg}");
+
+    let multi_line = std::fs::read_to_string(multibyte.join("root.ts")).unwrap();
+    let multi_line = multi_line.trim_end();
+    assert!(multi_line.len() > 160);
+    assert_eq!(multi_line.floor_char_boundary(160), 159);
+    let multi_prefix = &multi_line[..159];
+    let multi_report = &reports["multibyte_limit"]["report"];
+    assert_eq!(multi_report["rules"], serde_json::json!([]));
+    let multi_advisories = multi_report["advisories"].as_array().unwrap();
+    assert_eq!(multi_advisories.len(), 1, "{multi_report}");
+    let multi_msg = multi_advisories[0]["message"].as_str().unwrap();
+    assert!(
+        multi_msg.contains(&format!("a directory at `{multi_prefix}…`")),
+        "{multi_msg}"
+    );
+    assert!(!multi_msg.contains('—'), "{multi_msg}");
+}

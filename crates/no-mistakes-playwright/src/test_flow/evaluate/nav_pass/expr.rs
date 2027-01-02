@@ -1,6 +1,5 @@
 use super::{NavCount, NavFrame, NavPass, NavValue};
 use crate::test_flow::evaluate::calls::{is_keyboard_action, is_mouse_action};
-use crate::test_flow::evaluate::helpers::HelperValue;
 use crate::test_flow::evaluate::locator::{chain, impl_locator_value};
 use crate::test_flow::{Value, ACTIONS};
 
@@ -125,7 +124,7 @@ impl<'a> NavPass<'a, '_, '_> {
             }
             Value::Await(inner) => self.eval_await(frame, inner, line),
             Value::New(callee, args) => self.eval_new(frame, callee, args, line),
-            _ => Ok((NavValue::literal(value), NavCount::Exact(0))),
+            _ => self.eval_extended(frame, value, line),
         }
     }
 }
@@ -152,9 +151,7 @@ pub(super) fn check_thrown(value: &NavValue<'_>) -> Result<(), &'static str> {
 
 pub(super) fn check_unknown_args(args: &[NavValue<'_>]) -> Result<(), &'static str> {
     for arg in args {
-        if let NavValue::Record(record) = arg {
-            record.escape();
-        }
+        crate::test_flow::evaluate::helpers::escape_value(arg);
     }
     if args.iter().any(|arg| matches!(arg, NavValue::UnknownEvent)) {
         return Err("could not resolve the Playwright event name");

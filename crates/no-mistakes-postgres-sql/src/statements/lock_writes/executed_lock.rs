@@ -13,7 +13,11 @@ pub(super) fn statement_executes_lock(statement: &Statement, tokens: &[TokenWith
         return false;
     }
     let mut executed = Vec::new();
-    crate::statements::wrappers::walk_executed(statement, &mut executed);
+    if crate::statements::wrappers::walk_executed(statement, &mut executed)
+        != crate::statements::wrappers::ExecutedWalk::Executed
+    {
+        return false;
+    }
     let mut visitor = ExecutedLock::default();
     for statement in executed {
         match statement {

@@ -162,9 +162,7 @@ impl<'a> NavPass<'a, '_, '_> {
             }
             NavValue::PendingAssertion => self.eval_pending_assertion(method, args),
             receiver => {
-                if let NavValue::Record(ref record) = receiver {
-                    record.escape();
-                }
+                crate::test_flow::evaluate::helpers::escape_value(&receiver);
                 check_unknown_args(args).inspect_err(|_| self.note_call(Some(&method.into())))?;
                 Ok((
                     pending_call_result(&receiver, args, awaited)?,

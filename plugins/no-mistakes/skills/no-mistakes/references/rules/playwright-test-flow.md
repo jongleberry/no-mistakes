@@ -118,8 +118,16 @@ inline callbacks that do not capture a tracked or custom test fixture (and do
 not navigate on their own parameter, pass it to an async helper, derive a new
 page from it, or listen for page `popup` / context `page` events, such as
 `page.route` handlers), simple `const` array and object destructuring
-(without nested or rest patterns), `for…of` loops over non-empty literal
-arrays, and `try`/`finally` without `catch`. Tests with `if`, `switch`,
+(without nested or rest patterns, while preserving bounded nested plain object
+and array values), `for…of` loops over non-empty literal arrays, and
+`try`/`finally` without `catch`. Pure expressions are also evaluated: `!` and
+`typeof`, strict equality (`===`, `!==`), binary operations whose operands are
+provably primitive, side-effect-free conditional (`? :`) and logical (`&&`,
+`||`, `??`) expressions, computed reads on unescaped plain maps
+(including non-exported, read-only top-level `const` flat maps of primitives) with provably
+primitive keys, and optional property reads (`?.prop`) on plain values.
+Unprovable keys, conversion hooks, escaped containers, optional calls outside
+`reply?.status()`, and fixture-bearing branches stay `incomplete`. Tests with `if`, `switch`,
 `try`/`catch`, and other loops are also lowered and evaluated: proved findings
 before an uncertain control-flow block (and non-navigating branches/loops or
 `try`/`finally` without `catch`) report, while navigations pending before an
@@ -340,7 +348,9 @@ specifier, unreadable module or missing export leaves the flow incomplete.
 The check also follows a function declaration inside a suite when it can
 evaluate the body without capturing suite-local state.
 
-- A parameter takes the value the call passes, or its literal default. An
+- A parameter takes the value the call passes, or its literal or `{}` default.
+  A non-literal default is accepted when the caller supplies a provably defined
+  argument; omitting it or passing an unknown value stays `incomplete`. An
   object literal of names, literals, and templates passes its properties. An
   identifier rest parameter (`...args`) forwards its remaining arguments as a
   sequence to nested calls. Read a known slot with a numeric literal such as
@@ -375,7 +385,7 @@ These stay `incomplete`: a namespace or object member (`nav.open(page)`), a
 wrapped function (`retry(async (page) => {})`), a nested function that captures
 suite-local state or is reassigned, a generator, a destructured rest parameter or an
 unresolved spread argument, a reassigned parameter, a
-parameter default that is not a literal, a body with `let`, destructuring with
+parameter default that is not a literal or `{}` when omitted or unknown, a body with `let`, destructuring with
 rest or nesting, or a
 function declaration inside a followed helper, a `for` loop over anything holding a fixture, a
 method call on an options object that holds a page, a route to a page or locator that

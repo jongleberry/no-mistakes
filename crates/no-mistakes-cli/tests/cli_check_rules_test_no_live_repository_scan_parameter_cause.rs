@@ -116,3 +116,32 @@ fn advisory_proof_scan_inputs() {
     });
     crate::check_json_snapshot::assert_saved_fixture("scan_input_proofs", &cases);
 }
+
+#[test]
+fn chained_scan_uses_the_scanner_arguments_or_the_source_excerpt() {
+    let fixture = root("chained-scan");
+    let reports = crate::check_json_snapshot::assert_saved_fixture_report(
+        "chained_scan_arguments",
+        &[("chain", fixture.clone(), fixture.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let advisories = reports["chain"]["report"]["advisories"].as_array().unwrap();
+    for (line, expected) in [
+        (1, r#"enumerates `"src"`"#),
+        (2, r#"enumerates `"*.txt"` with options `{ cwd: base }`"#),
+        (
+            3,
+            "a directory at `factory().readdirSync(first).readdirSync(second);`",
+        ),
+        (4, r#"a directory at `require("node:fs").readdirSync();`"#),
+    ] {
+        assert!(
+            advisories
+                .iter()
+                .any(|item| item["line"] == line
+                    && item["message"].as_str().unwrap().contains(expected)),
+            "{reports}"
+        );
+    }
+}

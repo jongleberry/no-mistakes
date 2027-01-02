@@ -1,6 +1,7 @@
 mod baseline;
 mod inputs;
 mod message;
+mod test_input;
 pub(crate) use message::rule_text::unparsed_sql;
 
 use no_mistakes::check_ratchet::advisories::SqlFingerprints;
@@ -58,15 +59,18 @@ pub fn merge_sql(
         let multiple = rules.len() > 1;
         let (mut finding, legacy_message) = finding(root, sources, facts, &rows, multiple);
         let reason = inputs::query_reason(&finding, &rows);
-        let mut context = String::new();
+        let mut advice = String::new();
         if reason == Some(SqlResidualReason::OpaqueSqlTail) {
-            context = inputs.advice(root, facts, rows[0]);
-            finding.message.push_str(&context);
+            advice = inputs.advice(root, facts, rows[0]);
+            finding.message.push_str(&advice);
         }
+        let input = test_input::describe(root, sources, rows[0]);
+        finding.message.push_str(&input);
         if let Some(baselines) = baselines.as_deref_mut() {
             baseline::record(root, facts, &rows, &finding, &legacy_message, baselines);
         }
         if let Some(reason) = reason {
+            let helpers = message::format_helpers(&rows);
             facts.record_query_context(
                 &finding,
                 rows[0].span,
@@ -81,8 +85,9 @@ pub fn merge_sql(
                         .map(|rule| rule.with_message(String::new())),
                 ),
                 [
-                    context,
-                    message::format_known_prefix(&rows, true) + &message::format_helpers(&rows),
+                    advice,
+                    message::format_known_prefix(&rows, true) + &helpers,
+                    input,
                 ],
             );
         }

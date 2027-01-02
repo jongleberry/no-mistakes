@@ -179,6 +179,7 @@ pub struct PathProvenance {
     pub unknown_load: Option<u32>,
     pub resolved_import_spans: Vec<(u32, u32)>,
     /// Diagnostic text and locations for positional arguments and direct literal properties.
+    pub display_calls: Vec<super::provenance::display::DisplayCall>,
     pub arg_text: FxHashMap<u32, Vec<ArgumentText>>,
     pub literal_path_args: crate::fx::FxHashSet<(u32, usize, Option<String>)>,
     /// Exact relative first arguments before normalization, for symlink resolution.

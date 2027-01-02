@@ -63,17 +63,51 @@ pub(super) fn environment(
 }
 
 pub(super) fn unresolved(
-    root: &Path,
-    application: &RuleDef,
+    ctx: &super::evaluate::Evaluation<'_>,
     site: &ResolvedCallSite,
     why: &str,
+    ts: Option<&no_mistakes_core::codebase::ts_source::facts::TsFileFacts>,
 ) -> RuleFinding {
+    let source = ctx.resolution.session.and_then(|session| {
+        let sources = session.source_store_for_path(ctx.root);
+        no_mistakes_rule_kernel::source_access::reread_source(&sources, &site.file)
+    });
+    let [argument, options] = ts
+        .and_then(|ts| ts.module_bindings.as_deref())
+        .and_then(|module| module.path_provenance.as_deref())
+        .and_then(|paths| {
+            paths.display_arguments(source.as_deref()?, site.offset, &site.source_callee)
+        })
+        .unwrap_or_default();
+    let glob = super::enumerators::uses_glob_cwd(site);
+    let input = if let Some(value) = argument {
+        let show_options = glob
+            || super::enumerators::is_import_meta_glob(site)
+            || site.source_callee.ends_with(".globSync");
+        match options.filter(|_| show_options) {
+            Some(options) => format!("`{value}` with options `{options}`"),
+            None => format!("`{value}`"),
+        }
+    } else if let Some(line) = source
+        .as_deref()
+        .and_then(|s| s.get(site.offset as usize..)?.lines().next())
+    {
+        let excerpt = &line[..line.floor_char_boundary(160)];
+        format!("a directory at `{excerpt}`")
+    } else {
+        "a directory".to_owned()
+    };
+    let fix = if glob {
+        "use a literal relative pattern and pass an explicit `{ cwd: fixtureDir }` with a const fixture or owned mkdtemp directory"
+    } else {
+        "build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots)"
+    };
     build(
-        root,
-        application,
+        ctx.root,
+        ctx.application,
         site,
         format!(
-            "unresolved root: `{}` enumerates a directory, but {why}, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line {RULE_ID}` with a reason.",
+            "unresolved root: `{}` enumerates {input}, but {why}. Fix: {fix}. As a last option, add `no-mistakes-disable-next-line {RULE_ID}` with a reason.",
             site.source_callee
         ),
         "unresolved root",

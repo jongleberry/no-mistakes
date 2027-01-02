@@ -24,3 +24,16 @@ fn argument_text_truncation_stops_before_multibyte_characters() {
     );
     assert!(texts.iter().all(|text| text.len() <= 80));
 }
+
+#[test]
+fn display_marks_only_truncated_arguments_and_preserves_path_facts() {
+    let read = read("display-arguments.mjs");
+    let paths = read.provenance();
+    let arguments = paths
+        .display_arguments(&read.source, 0, "<unknown>.globSync")
+        .unwrap();
+    assert_eq!(arguments[0], Some(format!("\"{}é\"", "a".repeat(76))));
+    assert_eq!(arguments[1], Some(format!("\"{}…", "b".repeat(78))));
+    assert_eq!(paths.arg_text[&0][0].text, "\"node:fs\"");
+    assert!(paths.display_arguments(&read.source, 0, "other").is_none());
+}

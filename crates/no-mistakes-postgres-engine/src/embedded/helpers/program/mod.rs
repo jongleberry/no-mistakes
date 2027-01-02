@@ -130,7 +130,7 @@ pub enum Entry {
 }
 
 /// `list.map(name => text).join('sep')` over a module list, a parameter or
-/// an array literal. The callback can only build a value.
+/// an array literal. The callback builds a value or calls a formatter.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Columns {
     pub list: Expr,

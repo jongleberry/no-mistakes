@@ -38,7 +38,7 @@ fn receiver<'e, 'a>(call: &'e CallExpression<'a>, method: &str) -> Option<&'e Ex
     }
 }
 
-/// The parameter and the value of a callback that only builds a value.
+/// The parameter and body of a callback that builds a value or calls a formatter.
 fn callback(scope: &mut Scope<'_, '_>, call: &CallExpression<'_>) -> Option<(String, Expr)> {
     let [argument] = call.arguments.as_slice() else {
         return None;

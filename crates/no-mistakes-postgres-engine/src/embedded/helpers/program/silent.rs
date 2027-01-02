@@ -96,9 +96,7 @@ impl<'a> Reader<'a> {
             | Expr::DateInstance(_)
             | Expr::HasKey(..) => true,
             Expr::Template(_, holes) => holes.iter().all(|(hole, _)| self.harmless(hole)),
-            Expr::Member(object, _) | Expr::Not(object) | Expr::Typeof(object) => {
-                self.harmless(object)
-            }
+            Expr::Member(obj, _) | Expr::Not(obj) | Expr::Typeof(obj) => self.harmless(obj),
             Expr::ComputedMember(left, right)
             | Expr::And(left, right)
             | Expr::Or(left, right)
@@ -137,7 +135,8 @@ impl<'a> Reader<'a> {
             Expr::Callback(params, body) => {
                 self.helper.is_some() && self.callback_check(params, body, false)
             }
-            Expr::Append(..) | Expr::Opaque | Expr::RegexRejection(_) => false,
+            Expr::RegexRejection(_) => self.helper.is_some(),
+            Expr::Append(..) | Expr::Opaque => false,
         }
     }
 

@@ -123,3 +123,18 @@ fn known_strings_reach_formatters_and_guards_without_certifying_dynamic_inputs()
         None
     );
 }
+
+#[test]
+fn runtime_guards_preserve_the_callers_sql() {
+    let programs = load("runtime-guards.ts");
+    assert!(!programs["changesBuilder"].keeps_builders());
+    for name in ["byName", "byRow", "byInputs", "byBuilder"] {
+        assert_eq!(
+            exec(&programs, name, &[SiteArg::Scalar]),
+            Some(vec![
+                "sql:SELECT id FROM items WHERE name = $1 OFFSET 1".into()
+            ]),
+            "{name}"
+        );
+    }
+}

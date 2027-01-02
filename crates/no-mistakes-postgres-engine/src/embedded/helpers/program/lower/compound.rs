@@ -103,15 +103,14 @@ pub(super) fn binary_expression(
             return Expr::HasKey(object.name.to_string(), key.into_owned());
         }
     }
-    let (strict, negate) = match binary.operator {
-        BinaryOperator::Instanceof
-            if !scope.is_rebound("Date") && binary.right.is_specific_id("Date") =>
-        {
-            if let Expression::Identifier(id) = &binary.left {
-                return Expr::DateInstance(id.name.to_string());
-            }
-            return Expr::Opaque;
+    if let (BinaryOperator::Instanceof, Expression::Identifier(id)) =
+        (binary.operator, &binary.left)
+    {
+        if !scope.is_rebound("Date") && binary.right.is_specific_id("Date") {
+            return Expr::DateInstance(id.name.to_string());
         }
+    }
+    let (strict, negate) = match binary.operator {
         BinaryOperator::StrictEquality => (true, false),
         BinaryOperator::StrictInequality => (true, true),
         BinaryOperator::Equality => (false, false),

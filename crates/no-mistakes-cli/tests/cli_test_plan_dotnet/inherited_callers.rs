@@ -97,6 +97,27 @@ fn inherited_class_calls_agree_across_queries_and_test_plan() {
 }
 
 #[test]
+fn inferred_instance_does_not_add_an_unrelated_extension_caller() {
+    let fixture = saved_fixture::materialize("symbols", "csharp-extension-callers");
+    let impact = query(
+        fixture.path(),
+        &[
+            "symbols",
+            "Lib/Scale.cs",
+            "--mode",
+            "signature-impact",
+            "--symbol",
+            "Twice",
+        ],
+    );
+    assert_eq!(
+        callers(&impact["testCallers"]),
+        [("Tests/Checks.cs", true)],
+        "{impact}"
+    );
+}
+
+#[test]
 fn default_method_through_derived_interface_and_cast() {
     let fixture = saved_fixture::materialize("symbols", "csharp-inheritance");
     let root = fixture.path();

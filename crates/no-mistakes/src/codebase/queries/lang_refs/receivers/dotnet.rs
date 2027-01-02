@@ -11,9 +11,7 @@ type Field<'a> = (&'a Path, &'a str, &'a str);
 type Factory<'a> = (&'a Path, &'a str, &'a str, bool);
 
 pub(super) fn collect(facts: &DotnetFactMap, declaration: &Path, index: &mut Index) {
-    use crate::codebase::dotnet::receiver_resolution::{
-        match_type_name_with_targets, member_targets, ReceiverMatch,
-    };
+    use crate::codebase::dotnet::receiver_resolution::{inferred_candidate, member_targets};
 
     let Some(target) = facts.files.get(declaration) else {
         return;
@@ -54,10 +52,9 @@ pub(super) fn collect(facts: &DotnetFactMap, declaration: &Path, index: &mut Ind
         let mut in_scope = None;
         let mut record = |ty: &str, name: &str, retained: bool| {
             let receiver_matches = target.member_owners.get(name).is_some_and(|owners| {
-                (owners.contains(ty) || facts.type_declarations.contains_key(ty))
-                    && target_types.get(name).is_some_and(|targets| {
-                        match_type_name_with_targets(facts, targets, ty, file) != ReceiverMatch::No
-                    })
+                target_types
+                    .get(name)
+                    .is_some_and(|targets| inferred_candidate(facts, targets, owners, ty, file))
             });
             if !receiver_matches
                 || !visible(facts, target, file, name)

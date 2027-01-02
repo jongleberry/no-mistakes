@@ -23,6 +23,22 @@ pub(crate) struct TypeResolution {
     pub(super) unknown: bool,
 }
 
+// Inference can supply speculative names from other files. A different
+// spelling is evidence for inheritance only if the receiver itself resolves.
+// Its base list may still be incomplete.
+pub(crate) fn inferred_candidate(
+    facts: &DotnetFactMap,
+    targets: &MemberTargets<'_>,
+    owners: &BTreeSet<String>,
+    type_name: &str,
+    source: &DotnetFileFacts,
+) -> bool {
+    let resolved = resolve_type_name(facts, source, type_name);
+    (owners.contains(type_name) || !resolved.identities.is_empty())
+        && (targets.identities.is_empty()
+            || match_resolution(facts, source, targets, &resolved) != ReceiverMatch::No)
+}
+
 pub(crate) fn match_type_name_with_targets(
     facts: &DotnetFactMap,
     targets: &MemberTargets<'_>,

@@ -17,6 +17,7 @@ pub struct FileImportTargets {
     extras: Option<Box<FileImportExtras>>,
     // Lazy runner mappings need the emitted load after the resolver is gone.
     static_require: bool,
+    literal_dynamic_imports: bool,
 }
 
 #[derive(Clone)]
@@ -54,6 +55,25 @@ pub(crate) const fn import_edge_bit(kind: EdgeKind) -> u8 {
 }
 
 impl FileImportTargets {
+    /// The warning is per importer. Require evidence for the traversed edge
+    /// and reject a partial answer even when another specifier reaches it.
+    pub(crate) fn proves_dynamic_target(&self, parent: &Path) -> bool {
+        if !self.literal_dynamic_imports {
+            return false;
+        }
+        let mut found = false;
+        for record in self.records.values().filter_map(|r| r.get_kind(ImportKind::Dynamic)) {
+            let ImportTarget::File(target) = &record.target else {
+                return false;
+            };
+            if record.workspace_entry.is_some() || record.graph_edges != import_edge_bit(EdgeKind::DynamicImport) {
+                return false;
+            }
+            found |= target.as_ref() == parent;
+        }
+        found
+    }
+
     pub(crate) fn extras(&self) -> Option<&FileImportExtras> {
         self.extras.as_deref()
     }

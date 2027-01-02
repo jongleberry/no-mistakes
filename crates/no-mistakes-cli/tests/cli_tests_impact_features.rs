@@ -159,6 +159,27 @@ fn impact_traverses_next_dynamic_boundary_at_medium_confidence() {
 }
 
 #[test]
+fn mixed_dynamic_imports_keep_unproven_siblings_visible() {
+    let root = fixture("plan-import-evidence");
+    let output = run(&[
+        "tests", "plan", "--root", root.to_str().unwrap(), "--changed-file", "leaf.ts",
+        "--full-suite-threshold", "off", "--format", "json", "--timeout", "0", "--lock-timeout", "0",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(plan["selected_tests"].as_array().unwrap().len(), 6, "{plan}");
+    let mut files = Vec::new();
+    for warning in plan["warnings"].as_array().unwrap() {
+        if warning["type"] == "dynamic-import" {
+            assert!(warning["message"].as_str().unwrap().contains("literal module path"));
+            files.push(warning["file"].as_str().unwrap());
+        }
+    }
+    files.sort_unstable();
+    assert_eq!(files, ["alias.test.ts", "choice.test.ts", "missing.test.ts", "optional.test.ts", "shadow.test.ts"]);
+}
+
+#[test]
 fn impact_traverses_default_export_next_dynamic_boundary() {
     let root = fixture("tests-impact-next-dynamic");
     // `export default dynamic(() => import('./foo.mts'))` must also surface its

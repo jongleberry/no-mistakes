@@ -100,7 +100,7 @@ fn structural_lines_preserves_trailing_bare_cr_behavior() {
     let lines = no_mistakes_ts_facts::ast::with_program(
         Path::new("trailing-cr.mts"),
         trailing_cr,
-        |program, src| super::super::structural_lines::collect(program, src),
+        super::super::structural_lines::collect,
     )
     .unwrap();
     assert_eq!(lines, BTreeSet::from([1, 2, 3]));
@@ -109,7 +109,7 @@ fn structural_lines_preserves_trailing_bare_cr_behavior() {
     let lines = no_mistakes_ts_facts::ast::with_program(
         Path::new("interior-cr.mts"),
         interior_cr,
-        |program, src| super::super::structural_lines::collect(program, src),
+        super::super::structural_lines::collect,
     )
     .unwrap();
     assert!(lines.is_empty());

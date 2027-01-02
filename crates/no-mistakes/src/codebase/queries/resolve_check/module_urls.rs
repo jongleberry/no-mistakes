@@ -1,6 +1,7 @@
-use super::ignored::may_be_ignored_file;
+use super::ignored::ordered_ignored_candidates;
 use super::{ImportRow, Status};
 use crate::codebase::dependencies::extract::is_indexable;
+use crate::codebase::generated_sources::DeclaredOutputs;
 use crate::codebase::ts_resolver::{emitted_module_paths, VisiblePathLookup};
 use crate::codebase::ts_resources::{ResourceCall, ResourceCallKind};
 use std::path::{Path, PathBuf};
@@ -18,6 +19,7 @@ pub(super) fn module_url_rows(
     importing_file: &Path,
     root: &Path,
     visible: &dyn VisiblePathLookup,
+    declared_outputs: &DeclaredOutputs,
     candidates: impl Fn(&ResourceCall) -> Vec<PathBuf>,
 ) -> Vec<ImportRow> {
     calls
@@ -40,10 +42,12 @@ pub(super) fn module_url_rows(
                 None => Status::Unknown,
             };
             let candidates = if status == Status::Unresolved {
-                emitted_module_paths(&path)
-                    .into_iter()
-                    .filter(|candidate| may_be_ignored_file(candidate, root, visible))
-                    .collect()
+                ordered_ignored_candidates(
+                    emitted_module_paths(&path),
+                    root,
+                    visible,
+                    declared_outputs,
+                )
             } else {
                 Vec::new()
             };

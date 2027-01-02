@@ -105,27 +105,23 @@ fn collect_and_merge_all_edges(
         interner: edge_inputs.interner.clone(),
         ..*edge_inputs
     };
+    let generated_lookup = GeneratedSourceLookup {
+        parsed_imports,
+        resolver,
+        workspace,
+        import_targets: (edge_inputs.plan.imports || edge_inputs.plan.resources)
+            .then_some(&import_targets),
+        jsdoc_imports: edge_inputs.plan.jsdoc_imports,
+    };
     let dotnet_diagnostics = collect_remaining_edges(
-        edge_inputs,
-        playwright_snapshot,
-        facts,
-        resolution,
+        edge_inputs, playwright_snapshot, facts, (resolution, &generated_lookup),
         EdgeMaps {
-            supplemental_references,
-            test_plan_queue_edges,
-            forward: &mut *forward,
-            resource_edge_details,
-            selector_import_sites: &mut *selector_import_sites,
-            resource_diagnostics,
-            playwright_navigations,
-            callable_export_resolutions,
-            module_files,
-            resolved_call_sites,
-            assertion_call_sites,
-            call_execution,
-            opaque_external_members,
-            call_prerequisites,
-            class_declarations,
+            supplemental_references, test_plan_queue_edges,
+            forward: &mut *forward, resource_edge_details,
+            selector_import_sites: &mut *selector_import_sites, resource_diagnostics,
+            playwright_navigations, callable_export_resolutions, module_files,
+            resolved_call_sites, assertion_call_sites, call_execution,
+            opaque_external_members, call_prerequisites, class_declarations,
         },
     )?;
     merge_http_owner_selectors(edge_inputs, facts, resolver, workspace, forward, selector_import_sites);

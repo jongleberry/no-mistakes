@@ -44,10 +44,13 @@ include!("builder_snapshot_requirement.rs");
 
 fn parsed_imports_for_plan<'a>(
     plan: GraphBuildPlan,
+    config_options: Option<&GraphConfigOptions>,
     files: &'a [PathBuf],
     facts: Option<&'a dyn TsFactLookup>,
 ) -> Result<ParsedImports<'a>> {
-    if !(plan.imports || plan.resources || plan.workspace || plan.assets) {
+    let has_generated_sources = plan.generated_sources
+        && config_options.is_some_and(|options| !options.generated_sources.is_empty());
+    if !(plan.imports || plan.resources || plan.workspace || plan.assets || has_generated_sources) {
         return Ok(Vec::new());
     }
     let Some(facts) = facts else {

@@ -92,3 +92,140 @@ fn generated_sources_warn_per_unmatched_pattern() {
     assert!(warnings[1].contains("generatedSources[0] (catalog).outputs[0] pattern `gen`"));
     assert!(warnings[2].contains("generatedSources[1].outputs[0] pattern `missing.ts`"));
 }
+
+#[test]
+fn generated_sources_gitignored_outputs_cli_end_to_end() {
+    let fixture = no_mistakes_core::test_support::materialize_gitignore_fixture(
+        "generated-sources-gitignored",
+    );
+    no_mistakes_core::test_support::git_init(fixture.path());
+    no_mistakes_core::test_support::git_add_all(fixture.path());
+    let root = fixture.path().to_str().unwrap();
+
+    let ok_resolve = run(&[
+        "resolve-check",
+        "src/user-service.ts",
+        "--root",
+        root,
+        "--format",
+        "json",
+    ]);
+    assert!(ok_resolve.status.success(), "{ok_resolve:?}");
+    let ok_json = json(&ok_resolve);
+    assert_eq!(ok_json["allResolve"], true, "{ok_json}");
+
+    let bad_resolve = run(&[
+        "resolve-check",
+        "src/near-misses.ts",
+        "--root",
+        root,
+        "--format",
+        "json",
+    ]);
+    assert_eq!(bad_resolve.status.code(), Some(1));
+    let bad_json = json(&bad_resolve);
+    assert_eq!(bad_json["allResolve"], false, "{bad_json}");
+    assert_eq!(
+        bad_json["unresolved"],
+        serde_json::json!(["@/other/routeTree.gen", "./typo.js", "./missing", "target"])
+    );
+
+    let deps = run(&[
+        "dependents",
+        "src/queries/user.graphql",
+        "--root",
+        root,
+        "--format",
+        "json",
+    ]);
+    assert!(deps.status.success(), "{deps:?}");
+    let deps_json = json(&deps);
+    let paths: Vec<&str> = deps_json["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|entry| entry["path"].as_str())
+        .collect();
+    assert!(paths.contains(&"src/user-service.ts"), "{deps_json}");
+    assert!(paths.contains(&"src/user-service.test.ts"), "{deps_json}");
+    assert!(!paths.contains(&"src/near-misses.ts"), "{deps_json}");
+    let stderr = String::from_utf8(deps.stderr).unwrap();
+    let warnings: Vec<_> = stderr
+        .lines()
+        .filter(|line| line.contains("generatedSources["))
+        .collect();
+    assert_eq!(warnings.len(), 1, "{stderr}");
+    assert!(
+        warnings[0].contains(
+            "generatedSources[5] (unused-gen).outputs[0] pattern `src/never-imported/**`"
+        ),
+        "{stderr}"
+    );
+
+    let vitest = run(&[
+        "tests",
+        "plan",
+        "vitest",
+        "--root",
+        root,
+        "--changed-file",
+        "src/queries/user.graphql",
+        "--format",
+        "json",
+    ]);
+    assert!(vitest.status.success(), "{vitest:?}");
+    let vitest_json = json(&vitest);
+    let vitest_tests: Vec<&str> = vitest_json["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|entry| entry["test_file"].as_str())
+        .collect();
+    assert_eq!(vitest_tests, ["src/user-service.test.ts"], "{vitest_json}");
+
+    let deleted = run(&[
+        "tests",
+        "plan",
+        "vitest",
+        "--root",
+        root,
+        "--diff",
+        fixture.path().join("delete-query.diff").to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(deleted.status.success(), "{deleted:?}");
+    let deleted_json = json(&deleted);
+    let deleted_tests: Vec<&str> = deleted_json["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|entry| entry["test_file"].as_str())
+        .collect();
+    assert_eq!(
+        deleted_tests,
+        ["src/user-service.test.ts"],
+        "{deleted_json}"
+    );
+
+    let playwright = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root,
+        "--changed-file",
+        "src/routes/about.tsx",
+        "--format",
+        "json",
+    ]);
+    assert!(playwright.status.success(), "{playwright:?}");
+    let pw_json = json(&playwright);
+    let pw_tests: Vec<&str> = pw_json["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|entry| entry["test_file"].as_str())
+        .collect();
+    assert_eq!(pw_tests, ["e2e/router.spec.ts"], "{pw_json}");
+}

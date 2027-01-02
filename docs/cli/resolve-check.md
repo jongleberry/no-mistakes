@@ -90,8 +90,11 @@ of `./shimmer.css` resolves to `shimmer.css.js` through bundler suffix lookup.
 A child config that explicitly selects bundler resolution still enables it.
 
 A generated file that Git ignores is not a missing import, so it does not fail the
-check. It is reported apart, with the ignore rule, because a broad rule can also
-hide a real mistake.
+check. On a fresh checkout before codegen runs, a missing Git-ignored target whose
+loadable candidate path matches a declared `generatedSources[].outputs` pattern is
+also reported as `ignored` with its ignore rule, while broad rules outside
+declared outputs still catch typos. It is reported apart, with the ignore rule,
+because a broad rule can also hide a real mistake.
 
 A single `resolved` path cannot separate what the TypeScript compiler reads from
 what executes at runtime. Each import row keeps `resolved` and adds

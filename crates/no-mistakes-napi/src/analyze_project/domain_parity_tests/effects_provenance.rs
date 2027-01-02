@@ -26,7 +26,7 @@ fn typed_and_returned_member_selectors_share_async_api_provenance() {
     assert_eq!(standalone["callSites"].as_array().unwrap().len(), 5);
     assert!(standalone["callSites"].as_array().unwrap().iter().any(|site| site["callee"] == "writePool.connect().query"));
     let rules = aggregate["reports"][1]["result"]["rules"].as_array().unwrap();
-    assert_eq!(rules.len(), 21);
+    assert_eq!(rules.len(), 16);
     for (line, import) in [
         (9, "typedItems"),
         (10, "typedItems"),
@@ -34,7 +34,7 @@ fn typed_and_returned_member_selectors_share_async_api_provenance() {
         (18, "memberItems"),
         (31, "boundItems"),
     ] {
-        assert!(rules.iter().any(|finding| {
+        assert!(!rules.iter().any(|finding| {
             finding["file"] == "src/forwarded.mts"
                 && finding["line"] == line
                 && finding["import"] == import

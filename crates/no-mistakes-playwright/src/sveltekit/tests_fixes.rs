@@ -74,6 +74,48 @@ fn unreadable_params_and_extensions_widen_classification_and_layout_index() {
         classify_route_file("+server.mts", &cfg),
         Some(SvelteRouteFileKind::Endpoint)
     );
+    assert_eq!(
+        classify_route_file("+layout.server.mts", &cfg),
+        Some(SvelteRouteFileKind::LayoutServer)
+    );
+    assert_eq!(
+        classify_route_file("+layout.mts", &cfg),
+        Some(SvelteRouteFileKind::LayoutUniversal)
+    );
+    assert_eq!(
+        classify_route_file("+layout.svx", &cfg),
+        Some(SvelteRouteFileKind::LayoutComponent { reset: None })
+    );
+    assert_eq!(
+        classify_route_file("+page.mts", &cfg),
+        Some(SvelteRouteFileKind::PageUniversal)
+    );
+    assert_eq!(
+        classify_route_file("+error.svx", &cfg),
+        Some(SvelteRouteFileKind::Error)
+    );
+    assert_eq!(
+        classify_route_file("+layout@(app).svx", &cfg),
+        Some(SvelteRouteFileKind::LayoutComponent {
+            reset: Some("(app)".into())
+        })
+    );
+    assert_eq!(classify_route_file("+foo.svx", &cfg), None);
+    assert_eq!(classify_route_file("+page.", &cfg), None);
+    assert_eq!(classify_route_file("+page", &cfg), None);
+
+    let comp_only = parse_cfg(
+        r#"export default { extensions: getExts(), kit: {} };"#,
+        false,
+    );
+    assert_eq!(
+        classify_route_file("+page.svx", &comp_only),
+        Some(SvelteRouteFileKind::PageComponent { reset: None })
+    );
+    assert_eq!(
+        classify_route_file("+layout.svx", &comp_only),
+        Some(SvelteRouteFileKind::LayoutComponent { reset: None })
+    );
 
     let root = PathBuf::from("/repo");
     let routes = root.join("src/routes");

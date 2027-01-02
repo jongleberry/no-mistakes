@@ -24,54 +24,60 @@ pub(super) fn classify_unreadable_extension(
     if ext.is_empty() || stem.is_empty() {
         return None;
     }
+    let comp_unreadable = config.component_extensions_unreadable();
     if config.module_extensions_unreadable() {
-        match stem {
-            "+server" => return Some(SvelteRouteFileKind::Endpoint),
-            "+page.server" => return Some(SvelteRouteFileKind::PageServer),
-            "+layout.server" => return Some(SvelteRouteFileKind::LayoutServer),
-            "+page" => {
-                return Some(
-                    if config.component_extensions_unreadable() && !is_script_ext(ext) {
-                        SvelteRouteFileKind::PageComponent { reset: None }
-                    } else {
-                        SvelteRouteFileKind::PageUniversal
-                    },
-                );
-            }
-            "+layout" => {
-                return Some(
-                    if config.component_extensions_unreadable() && !is_script_ext(ext) {
-                        SvelteRouteFileKind::LayoutComponent { reset: None }
-                    } else {
-                        SvelteRouteFileKind::LayoutUniversal
-                    },
-                );
-            }
-            _ => {}
+        if let Some(kind) = classify_unreadable_module(stem, ext, comp_unreadable) {
+            return Some(kind);
         }
     }
-    if config.component_extensions_unreadable() {
-        if stem == "+error" {
-            return Some(SvelteRouteFileKind::Error);
-        }
-        if stem == "+page" {
-            return Some(SvelteRouteFileKind::PageComponent { reset: None });
-        }
-        if let Some(reset) = stem.strip_prefix("+page@") {
-            return valid_reset_name(reset).then(|| SvelteRouteFileKind::PageComponent {
-                reset: Some(reset.to_string()),
-            });
-        }
-        if stem == "+layout" {
-            return Some(SvelteRouteFileKind::LayoutComponent { reset: None });
-        }
-        if let Some(reset) = stem.strip_prefix("+layout@") {
-            return valid_reset_name(reset).then(|| SvelteRouteFileKind::LayoutComponent {
-                reset: Some(reset.to_string()),
-            });
-        }
+    comp_unreadable
+        .then(|| classify_unreadable_component(stem))
+        .flatten()
+}
+
+fn classify_unreadable_module(
+    stem: &str,
+    ext: &str,
+    comp_unreadable: bool,
+) -> Option<SvelteRouteFileKind> {
+    let as_component = comp_unreadable && !is_script_ext(ext);
+    match stem {
+        "+server" => Some(SvelteRouteFileKind::Endpoint),
+        "+page.server" => Some(SvelteRouteFileKind::PageServer),
+        "+layout.server" => Some(SvelteRouteFileKind::LayoutServer),
+        "+page" => Some(if as_component {
+            SvelteRouteFileKind::PageComponent { reset: None }
+        } else {
+            SvelteRouteFileKind::PageUniversal
+        }),
+        "+layout" => Some(if as_component {
+            SvelteRouteFileKind::LayoutComponent { reset: None }
+        } else {
+            SvelteRouteFileKind::LayoutUniversal
+        }),
+        _ => None,
     }
-    None
+}
+
+fn classify_unreadable_component(stem: &str) -> Option<SvelteRouteFileKind> {
+    if stem == "+error" {
+        return Some(SvelteRouteFileKind::Error);
+    }
+    if stem == "+page" {
+        return Some(SvelteRouteFileKind::PageComponent { reset: None });
+    }
+    if stem == "+layout" {
+        return Some(SvelteRouteFileKind::LayoutComponent { reset: None });
+    }
+    if let Some(reset) = stem.strip_prefix("+page@") {
+        return valid_reset_name(reset).then(|| SvelteRouteFileKind::PageComponent {
+            reset: Some(reset.to_string()),
+        });
+    }
+    let reset = stem.strip_prefix("+layout@")?;
+    valid_reset_name(reset).then(|| SvelteRouteFileKind::LayoutComponent {
+        reset: Some(reset.to_string()),
+    })
 }
 
 pub fn collect_all_route_files_under_root(

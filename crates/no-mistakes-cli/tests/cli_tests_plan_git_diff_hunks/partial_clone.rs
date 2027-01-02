@@ -44,6 +44,14 @@ fn assert_no_partial_clone_note(stderr: &str) {
     );
 }
 
+fn trace_has_git_config_probe(trace: &str) -> bool {
+    trace.lines().any(|line| {
+        serde_json::from_str::<serde_json::Value>(line)
+            .ok()
+            .is_some_and(|event| event["event"] == "cmd_name" && event["name"] == "config")
+    })
+}
+
 #[test]
 fn partial_clone_base_queries_note_on_stderr_without_json_warnings() {
     let origin_dir = crate::saved_fixture::materialize_path(&fixture_dir("basic/initial"));
@@ -112,7 +120,7 @@ fn partial_clone_base_queries_note_on_stderr_without_json_warnings() {
 #[test]
 fn ordinary_queries_in_partial_clone_skip_partial_clone_probe() {
     let origin_dir = crate::saved_fixture::materialize_path(&fixture_dir("basic/initial"));
-    let _base = partial_clone_origin(origin_dir.path());
+    let base = partial_clone_origin(origin_dir.path());
     let partial = clone_local_file(origin_dir.path(), Some("blob:none"));
     let trace_dir = tempfile::tempdir().unwrap();
 
@@ -139,18 +147,45 @@ fn ordinary_queries_in_partial_clone_skip_partial_clone_probe() {
             .output()
             .unwrap();
         let _json = plan_json(&output);
+        let trace = std::fs::read_to_string(&trace_file)
+            .unwrap_or_else(|error| panic!("expected trace file for {args:?}: {error}"));
+        assert!(
+            !trace.trim().is_empty(),
+            "expected non-empty Git trace for {args:?}"
+        );
+        assert!(
+            !trace_has_git_config_probe(&trace),
+            "unexpected git config probe in trace for {args:?}: {trace}"
+        );
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert_no_partial_clone_note(&stderr);
-        if trace_file.exists() {
-            let trace = std::fs::read_to_string(&trace_file).unwrap();
-            for line in trace.lines() {
-                assert!(
-                    !(line.contains("\"cmd_name\"") && line.contains("\"name\":\"config\"")),
-                    "unexpected git config probe in trace: {line}"
-                );
-            }
-        }
     }
+
+    let control_trace_file = trace_dir.path().join("events-base-control.jsonl");
+    let control_output = Command::new(bin())
+        .args(["tests", "plan", "vitest", "--base", &base, "--json"])
+        .arg("--root")
+        .arg(partial.path())
+        .env("GIT_TRACE2_EVENT", &control_trace_file)
+        .output()
+        .unwrap();
+    let _json = plan_json(&control_output);
+    let control_stderr = String::from_utf8_lossy(&control_output.stderr);
+    assert_eq!(
+        count_partial_clone_notes(&control_stderr),
+        1,
+        "stderr: {control_stderr}"
+    );
+    let control_trace = std::fs::read_to_string(&control_trace_file)
+        .expect("expected trace file for --base control");
+    assert!(
+        !control_trace.trim().is_empty(),
+        "expected non-empty Git trace for --base control"
+    );
+    assert!(
+        trace_has_git_config_probe(&control_trace),
+        "expected git config probe in --base control trace: {control_trace}"
+    );
 }
 
 #[test]

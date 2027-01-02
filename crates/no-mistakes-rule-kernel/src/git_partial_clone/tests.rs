@@ -1,8 +1,6 @@
 use crate::allow_shrink_repo;
 
-use super::{
-    is_partial_clone, parse_partial_clone_config, warn_if_partial_clone, PARTIAL_CLONE_STDERR_NOTE,
-};
+use super::{is_partial_clone, parse_partial_clone_config, warn_if_partial_clone};
 use std::path::Path;
 use std::process::Command;
 
@@ -161,5 +159,4 @@ fn allow_shrink_base_readers_succeed_in_partial_clone() {
     )
     .unwrap();
     assert!(!config.is_empty());
-    assert!(PARTIAL_CLONE_STDERR_NOTE.contains("may download missing objects"));
 }

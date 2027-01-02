@@ -119,6 +119,16 @@ when the check cannot establish what renders. This includes the following cases.
 
 ## Shared components
 
+A top-level Vitest mock can replace a component with a button or link.
+For a literal `vi.mock(import("paper-kit"), () => ({ … }))` factory,
+the check follows imports from the test to see what the replacement
+receives. A caller such as `<Stamp>Preview</Stamp>` supplies only text.
+A caller such as `<Stamp>{render()}</Stamp>` keeps the advisory when the
+result is unknown, even if another caller supplies text. A missing module,
+a component passed as a value or no visible callers also leaves the
+replacement's children unproven. When the check reaches an unknown
+child or an unresolved import, the advisory points to that site.
+
 A component that renders its own `children` inside a button or link is not a
 finding: the caller decides what goes there. The rule remembers the control and
 checks the JSX at each use of the component, in the same file or through imports

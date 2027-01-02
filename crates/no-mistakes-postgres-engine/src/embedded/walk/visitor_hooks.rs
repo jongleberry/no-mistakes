@@ -18,23 +18,25 @@ impl<'a> ScopeVisitor<'a> {
         self.declaring_const = self.is_const_declaration(declaration.kind);
         for declarator in &declaration.declarations {
             if let Some(init) = &declarator.init {
-                // A mutable alias or mixed const result can expose `.query`.
-                let tracked_alias =
-                    matches!(declarator.id, ast::BindingPattern::BindingIdentifier(_))
-                        && matches!(unwrap_ts_wrappers(init), ast::Expression::Identifier(_))
-                        && !self.receiver_origins(init).is_empty()
-                        && self.aggregate_all_origins(init).is_empty();
-                let copied_query = !crate::executor_detachment::executor_bindings(
+                let has_executor = !crate::executor_detachment::executor_bindings(
                     &declarator.id,
                     &self.executor_options.executor_names,
                 )
-                .is_empty()
-                    && self.detached_query_receiver(init);
+                .is_empty();
+                let copied_query = has_executor && self.detached_query_receiver(init);
+                let sibling_read = self.declaring_plain_const
+                    && !has_executor
+                    && crate::executor_detachment::plain_field_reads(&declarator.id);
+                let tracked = matches!(unwrap_ts_wrappers(init), ast::Expression::Identifier(_))
+                    && (sibling_read
+                        || (matches!(declarator.id, ast::BindingPattern::BindingIdentifier(_))
+                            && !self.receiver_origins(init).is_empty()))
+                    && self.aggregate_all_origins(init).is_empty();
                 if !copied_query
-                    && ((!tracked_alias && !self.declaring_const)
+                    && !tracked
+                    && (!self.declaring_const
                         || (self.stable_executor_category(init).is_none()
-                            && self.relative_executor_proof(init).is_none()
-                            && !tracked_alias))
+                            && self.relative_executor_proof(init).is_none()))
                 {
                     self.revoke_query_receiver(init);
                 }

@@ -57,6 +57,8 @@ pub(super) fn recover(
                     .map(|mut value| {
                         if !value.fragment {
                             value.sql = placeholders::internal_placeholder(1);
+                            value.lookup = Default::default();
+                            value.lookup.binds = 1;
                             value.origins = vec![expr.span().start; value.sql.len()];
                             value.invocations = Default::default();
                             value.positions.clear();
@@ -76,6 +78,7 @@ pub(super) fn recover(
                 let hole = super::super::imported::constants::hole_piece(visitor, expr);
                 let mut value = Recovered::empty(line);
                 value.enumerated = hole.is_some();
+                value.lookup.binds = usize::from(hole.is_none());
                 value.sql = hole.unwrap_or_else(|| placeholders::internal_placeholder(1));
                 value.origins = vec![expr.span().start; value.sql.len()];
                 vec![value]

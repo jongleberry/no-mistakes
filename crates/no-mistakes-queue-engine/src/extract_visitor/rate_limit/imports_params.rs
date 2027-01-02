@@ -34,7 +34,10 @@ impl QueueVisitor<'_> {
 
     fn worker_member(&self, expr: &Expression<'_>) -> Option<ImportedMember> {
         if let Expression::StaticMemberExpression(member) = expr.get_inner_expression() {
-            if matches!(member.property.name.as_str(), "Worker" | "TestWorker") {
+            if matches!(
+                member.property.name.as_str(),
+                "Worker" | "TestWorker" | "BroadcastWorker"
+            ) {
                 return self.rate_limit_imported_member(&member.object, Member::Namespace);
             }
         }
@@ -70,7 +73,10 @@ impl QueueVisitor<'_> {
             let (name, member) = match &reference.type_name {
                 TSTypeName::IdentifierReference(name) => (name, Member::Worker),
                 TSTypeName::QualifiedName(qualified)
-                    if matches!(qualified.right.name.as_str(), "Worker" | "TestWorker") =>
+                    if matches!(
+                        qualified.right.name.as_str(),
+                        "Worker" | "TestWorker" | "BroadcastWorker"
+                    ) =>
                 {
                     let TSTypeName::IdentifierReference(name) = &qualified.left else {
                         continue;

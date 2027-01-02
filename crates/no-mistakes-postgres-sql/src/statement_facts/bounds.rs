@@ -14,7 +14,7 @@ pub struct SqlBoundFact {
     pub statement_start: Option<(usize, usize)>,
     pub query: SqlBoundQuery,
     pub scalar_reads: Option<SqlScalarReads>,
-    /// Qualified enclosing rows fixed for one explicitly LATERAL body invocation.
+    /// Qualified enclosing rows fixed for one LATERAL or list body invocation.
     pub lateral_qualified_reads: Vec<SqlQualifiedRead>,
     /// For `UPDATE` and `DELETE`: the index in `query.items` of the relation being changed.
     pub target: Option<usize>,
@@ -151,6 +151,8 @@ pub struct SqlBareTable {
 pub struct SqlQualifiedRead {
     /// The qualifier in SQL spelling, preserving quoted identifier boundaries.
     pub qualifier: String,
+    /// Physical source to verify when a list body is judged apart from its outer query.
+    pub outer_table: Option<String>,
     /// Candidate scopes ordered from innermost outward.
     pub scopes: Vec<SqlQualifiedScope>,
 }

@@ -12,10 +12,6 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::PNPM_OVERRIDES_BAN, decode::<NoOptions>),
     (rules::NEXTJS_NO_API_ROUTES, decode::<NoOptions>),
     (rules::NEXTJS_NO_CACHING, decode::<NoOptions>),
-    (
-        rules::REACT_NO_NESTED_BUTTONS_AND_LINKS,
-        decode::<NoOptions>,
-    ),
     (rules::REACT_NO_SHARED_PENDING_ID, decode::<NoOptions>),
     (
         rules::TERRAFORM_IAM_NO_UNDOCUMENTED_WILDCARDS,

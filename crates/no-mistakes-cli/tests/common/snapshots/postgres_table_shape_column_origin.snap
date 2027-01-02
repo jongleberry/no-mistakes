@@ -1,0 +1,210 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "postgres-table-shape",
+          "message": "postgres-table-shape option sqlInclude: no source SQL files matched"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "replay": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "migrations/01.sql",
+          "line": 36,
+          "message": "migrations/01.sql:36: SQL statement `CREATE TABLE LIKE` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE inherited_copy (LIKE good, paused_again boolean);",
+          "target": "CREATE TABLE LIKE"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/01.sql",
+          "line": 10,
+          "message": "migrations/01.sql: column:parcels.issued_on: (shape clock) requires column issued_on generated as token_time(token)",
+          "rule": "postgres-table-shape",
+          "sourceLine": "issued_on timestamp GENERATED ALWAYS AS (token_time(\"TOKEN\")) STORED",
+          "target": "column:parcels.issued_on"
+        },
+        {
+          "file": "migrations/01.sql",
+          "line": 12,
+          "message": "migrations/01.sql: column:retries.paused: (shape pauses) requires column resumed_on or cancelled_on",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE retries (paused boolean, paused_by text);",
+          "target": "column:retries.paused"
+        },
+        {
+          "file": "migrations/01.sql",
+          "line": 12,
+          "message": "migrations/01.sql: column:retries.paused_by: (shape pauses) requires column resumed_on or cancelled_on",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE retries (paused boolean, paused_by text);",
+          "target": "column:retries.paused_by"
+        },
+        {
+          "file": "migrations/01.sql",
+          "line": 13,
+          "message": "migrations/01.sql: column:discarded.paused: (shape pauses) requires column resumed_on or cancelled_on",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE discarded (paused boolean);",
+          "target": "column:discarded.paused"
+        },
+        {
+          "file": "migrations/01.sql",
+          "line": 18,
+          "message": "migrations/01.sql: column:revised.issued_on: (shape clock) requires column issued_on generated as token_time(token)",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE revised (token uuid PRIMARY KEY DEFAULT next_token(), issued_on timestamp);",
+          "target": "column:revised.issued_on"
+        },
+        {
+          "file": "migrations/01.sql",
+          "line": 2,
+          "message": "migrations/01.sql: column:parcels.link_kind: (shape concrete-links) forbidden column link_key",
+          "rule": "postgres-table-shape",
+          "sourceLine": "link_kind text,",
+          "target": "column:parcels.link_kind"
+        },
+        {
+          "file": "migrations/01.sql",
+          "line": 22,
+          "message": "migrations/01.sql: column:parcels_copy.link_kind: (shape concrete-links) forbidden column link_key",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE parcels_copy (link_kind text, link_key bigint);",
+          "target": "column:parcels_copy.link_kind"
+        },
+        {
+          "file": "migrations/01.sql",
+          "line": 27,
+          "message": "migrations/01.sql: column:wrapped.issued_on: (shape clock) requires column issued_on generated as token_time(token)",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE wrapped (token uuid DEFAULT (next_token())::uuid, issued_on timestamp GENERATED ALWAYS AS (coalesce(token_time(token), now())) STORED, PRIMARY KEY (token));",
+          "target": "column:wrapped.issued_on"
+        },
+        {
+          "file": "migrations/01.sql",
+          "line": 32,
+          "message": "migrations/01.sql: column:stored_cost.charge: (shape exact-cost) forbidden type numeric(8,2)",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE stored_cost (charge decimal(8, 2), net_cents bigint[], net_unit text);",
+          "target": "column:stored_cost.charge"
+        },
+        {
+          "file": "migrations/01.sql",
+          "line": 32,
+          "message": "migrations/01.sql: column:stored_cost.net_cents: (shape cents) expected one of bigint, integer, found bigint[]",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE stored_cost (charge decimal(8, 2), net_cents bigint[], net_unit text);",
+          "target": "column:stored_cost.net_cents"
+        },
+        {
+          "file": "migrations/01.sql",
+          "line": 33,
+          "message": "migrations/01.sql: column:dated.stamp_on: (shape timestamp) requires column matching _on$ of type timestamp",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE dated (stamp_on date);",
+          "target": "column:dated.stamp_on"
+        },
+        {
+          "file": "migrations/01.sql",
+          "line": 4,
+          "message": "migrations/01.sql: column:parcels.paused: (shape pauses) requires column resumed_on or cancelled_on",
+          "rule": "postgres-table-shape",
+          "sourceLine": "paused boolean,",
+          "target": "column:parcels.paused"
+        },
+        {
+          "file": "migrations/01.sql",
+          "line": 6,
+          "message": "migrations/01.sql: column:parcels.freight_cents: (shape unit) requires column unit or freight_unit",
+          "rule": "postgres-table-shape",
+          "sourceLine": "freight_cents int8,",
+          "target": "column:parcels.freight_cents"
+        },
+        {
+          "file": "migrations/01.sql",
+          "line": 7,
+          "message": "migrations/01.sql: column:parcels.tax_cents: (shape cents) expected one of bigint, integer, found numeric(8,2)",
+          "rule": "postgres-table-shape",
+          "sourceLine": "tax_cents numeric(8,2),",
+          "target": "column:parcels.tax_cents"
+        },
+        {
+          "file": "migrations/01.sql",
+          "line": 7,
+          "message": "migrations/01.sql: column:parcels.tax_cents: (shape unit) requires column unit or tax_unit",
+          "rule": "postgres-table-shape",
+          "sourceLine": "tax_cents numeric(8,2),",
+          "target": "column:parcels.tax_cents"
+        },
+        {
+          "file": "migrations/02.sql",
+          "line": 11,
+          "message": "migrations/02.sql: column:transient_rows.paused: (shape pauses) requires column resumed_on or cancelled_on",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE transient_rows (paused boolean);",
+          "target": "column:transient_rows.paused"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unreadable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "broken.sql",
+          "line": 1,
+          "message": "broken.sql:1: SQL statement `CREATE TABLE broken (paused boolean,` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE broken (paused boolean, ;",
+          "target": "CREATE TABLE broken (paused boolean,"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

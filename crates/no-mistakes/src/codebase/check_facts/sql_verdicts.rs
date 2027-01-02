@@ -56,8 +56,7 @@ impl CheckFactMap {
         self.record_sql_advisory_with_application(advisory);
     }
 
-    fn record_sql_advisory_with_application(&self, advisory: SqlObligationVerdict) {
-        let mut advisory = advisory;
+    fn record_sql_advisory_with_application(&self, mut advisory: SqlObligationVerdict) {
         advisory.advisory = true;
         self.sql_advisories
             .get_or_init(|| Mutex::new(Vec::new()))
@@ -68,10 +67,16 @@ impl CheckFactMap {
 
     /// Report-local result sink over the same prepared source and SQL facts.
     pub fn with_fresh_sql_verdicts(&self) -> Self {
+        self.with_fresh_sql_evidence(true)
+    }
+
+    /// Blocking checks also record query gaps, even without a verdict request.
+    #[doc(hidden)]
+    pub fn with_fresh_sql_evidence(&self, collect_verdicts: bool) -> Self {
         let mut view = self.view_with_supplemental(&Self::default(), self.graph_files.clone());
         view.query_gaps = Arc::default();
         view.sql_advisories = Arc::default();
-        view.enable_sql_verdicts();
+        view.sql_verdicts = collect_verdicts.then(Arc::default);
         view
     }
 
@@ -84,7 +89,6 @@ impl CheckFactMap {
     }
 
     /// Borrow one prepared request through a configured rule application.
-    /// The shared sink remains report-local; creating this view is opt-in.
     pub fn for_sql_application<'a>(
         &'a self,
         index: usize,
@@ -104,8 +108,7 @@ impl CheckFactMap {
         self.application_facts(index, name, true)
     }
 
-    /// Borrow a configured application so query gaps carry identity while
-    /// advisories stay unstamped unless SQL verdicts are enabled.
+    /// Keep gap identity without stamping advisories unless verdicts are enabled.
     #[doc(hidden)]
     pub fn for_sql_application_gaps<'a>(
         &'a self,
@@ -133,6 +136,7 @@ impl CheckFactMap {
 }
 mod runtime;
 pub use runtime::SqlFactContext;
+pub(crate) use runtime::LOW_SQL_REWRITE;
 
 impl SqlFactContext for CheckFactMap {
     fn prepared(&self) -> &CheckFactMap {
@@ -168,7 +172,7 @@ impl SqlFactContext for SqlApplicationFacts<'_> {
         let Some(sink) = self.sink else {
             return;
         };
-        runtime::explain_low(&mut verdict, self.low_rule.is_some());
+        self.explain_low(&mut verdict);
         verdict.application = Some(
             crate::codebase::postgres_analysis::verdict::SqlRuleApplication {
                 index: self.index,
@@ -182,7 +186,7 @@ impl SqlFactContext for SqlApplicationFacts<'_> {
             self.facts.record_sql_advisory(advisory);
             return;
         }
-        runtime::explain_low(&mut advisory, self.low_rule.is_some());
+        self.explain_low(&mut advisory);
         advisory.application = Some(
             crate::codebase::postgres_analysis::verdict::SqlRuleApplication {
                 index: self.index,

@@ -48,9 +48,11 @@ pub(super) fn recovered(
     if !proof.complete() || missing_projection {
         add_unknown(context, findings);
     } else if parse_failed && options.fail_unanalyzable {
-        findings.push(super::super::super::scan::unparsed(
-            relative,
-            call.line as usize,
+        findings.push(crate::query_gap::record(
+            context.facts,
+            call.span,
+            no_mistakes_postgres_engine::SqlResidualReason::InvalidSql,
+            super::super::super::scan::unparsed(relative, call.line as usize),
         ));
     }
 }

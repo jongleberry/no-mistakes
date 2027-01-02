@@ -1,0 +1,17 @@
+unanalyzable: report
+rules:
+  - rule: postgres-no-offset
+    name: other
+    scope: repository
+    include: [other.ts]
+    message: Other file
+    options: {importSpecifier: "@example/db", executorNames: [query], unanalyzable: report}
+  - rule: postgres-no-offset
+    name: query
+    scope: repository
+    include: [query.ts]
+    message: Only query
+    options: {importSpecifier: "@example/db", executorNames: [query], unanalyzable: report}
+  - rule: postgres-no-duplicate-keyed-lookups
+    scope: repository
+    options: {importSpecifier: "@example/db", executorNames: [query]}

@@ -20,14 +20,18 @@ JSON and YAML include `partial: true` and `skippedRules`. A rule
 may require a full check or inputs outside the selection. Normal `--only`
 and `--skip` selectors further restrict the run. Baseline writes are unavailable.
 
-For unreadable embedded PostgreSQL queries, human output groups affected
-rules by file and executor call. If calls share a line, `bytes start..end`
-gives the zero-based byte offsets, excluding the end. A shared query counts
-once, even if multiple rules use the default `report` policy. If any rule
-blocks, look under blocking findings. Use `--format json` to
-inspect the individual `rules` and `advisories` rows, including known SQL
-prefixes and helper lines. Use `--only` or a rule-specific suppression to
-limit the rules in a group. See [SQL verdicts](../postgres-sql-verdicts.md).
+Unreadable embedded PostgreSQL queries share a row by file, line, executor
+call and cause within each of `rules` and `advisories`. Count both channels
+separately. To count or filter by rule, iterate `row.affectedRules ?? [row.rule]`.
+A grouped row has sorted, unique IDs, with the first in `rule`, and no
+rule-specific `target`. Its `queryCause` is `opaque-sql-tail`, `invalid-sql` or
+`sql-variants-truncated`. Its `querySpan` holds the zero-based start and
+exclusive end byte offsets shown as `bytes start..end` for same-line calls.
+
+Use `--only` or a rule-specific suppression to narrow the list. Baseline
+accounting and `--include-suppressed` still identify individual rules.
+Use `--include-sql-verdicts` for per-obligation details where available.
+See [SQL verdicts](../postgres-sql-verdicts.md).
 
 Human output groups unreadable PostgreSQL migration statements by file,
 line and statement head. Statements on one line with the same first eight

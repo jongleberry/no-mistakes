@@ -51,6 +51,23 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-conflict-ordering",
+            "postgres-idempotent-insert",
+            "postgres-no-generated-column-writes"
+          ],
+          "file": "src/input.rs",
+          "line": 8,
+          "message": "src/input.rs:8 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-conflict-ordering, postgres-idempotent-insert, postgres-no-generated-column-writes",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            659,
+            670
+          ],
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "custom!(fetch => sqlx::query(\"SELECT 1\").execute(db));"
+        },
+        {
           "file": "src/input.rs",
           "import": "items.created_at",
           "line": 3,
@@ -98,30 +115,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-idempotent-insert",
           "sourceLine": "tokio::try_join!(sqlx::query(\"INSERT INTO items (id) VALUES ($1)\").execute(db))?;",
           "target": "insert"
-        },
-        {
-          "file": "src/input.rs",
-          "line": 8,
-          "message": "keep executor SQL statically recoverable so canonical ON CONFLICT ordering can be checked",
-          "rule": "postgres-conflict-ordering",
-          "sourceLine": "custom!(fetch => sqlx::query(\"SELECT 1\").execute(db));",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "src/input.rs",
-          "line": 8,
-          "message": "src/input.rs:8: executed INSERT SQL is not statically recoverable; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-idempotent-insert",
-          "sourceLine": "custom!(fetch => sqlx::query(\"SELECT 1\").execute(db));",
-          "target": "insert"
-        },
-        {
-          "file": "src/input.rs",
-          "line": 8,
-          "message": "src/input.rs:8: executed SQL is not statically recoverable, so a write to a generated or trigger-maintained column cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-generated-column-writes",
-          "sourceLine": "custom!(fetch => sqlx::query(\"SELECT 1\").execute(db));",
-          "target": "unanalyzable"
         }
       ],
       "skills": [

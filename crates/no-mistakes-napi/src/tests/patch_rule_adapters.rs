@@ -31,8 +31,10 @@ fn recovered_rule_adapters_preserve_origins_suppression_and_invalid_alternatives
         );
         let has = |channel: &str, rule: &str, marker: &str| {
             report[channel].as_array().unwrap().iter().any(|row| {
-                row["rule"] == rule
-                    && row["file"] == file
+                row["affectedRules"].as_array().map_or_else(
+                    || row["rule"] == rule,
+                    |ids| ids.iter().any(|id| id == rule),
+                ) && row["file"] == file
                     && row["line"] == adapter_line(&source, marker) as u64
             })
         };

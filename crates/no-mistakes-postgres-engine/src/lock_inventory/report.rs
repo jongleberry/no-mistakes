@@ -34,6 +34,7 @@ fn append_file(
             key: None,
         });
         row.gaps.push(Gap {
+            query: None,
             line: 1,
             reason,
             fingerprint: String::new(),
@@ -160,6 +161,9 @@ fn append_file(
             .unanalyzed_by_reason
             .entry(gap.reason.into())
             .or_insert(0) += 1;
+        if let Some(query) = gap.query {
+            report.query_gaps.insert(key.clone(), query);
+        }
         report.unanalyzed.push(UnanalyzedLockSite {
             file: file.into(),
             line: gap.line.max(1),

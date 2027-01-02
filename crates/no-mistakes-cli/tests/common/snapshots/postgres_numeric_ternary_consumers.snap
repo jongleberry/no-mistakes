@@ -21,6 +21,29 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-explicit-columns",
+            "postgres-generated-column-predicates",
+            "postgres-lock-ordering",
+            "postgres-no-test-state-mutation",
+            "postgres-no-transformed-uuid-predicates",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy",
+            "postgres-sql-statement-policy"
+          ],
+          "file": "numeric.ts",
+          "line": 14,
+          "message": "numeric.ts:14 The SQL could not be parsed. Check the statement syntax. Affected rules: postgres-bounded-statements, postgres-explicit-columns, postgres-generated-column-predicates, postgres-lock-ordering, postgres-no-test-state-mutation, postgres-no-transformed-uuid-predicates, postgres-required-predicates, postgres-sql-shape-policy, postgres-sql-statement-policy",
+          "queryCause": "invalid-sql",
+          "querySpan": [
+            1044,
+            1109
+          ],
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT ${condition ? 1 : 2} FROM accounts FOR UPDATE !!!`);"
+        },
+        {
           "file": "numeric.ts",
           "import": "accounts.created_at",
           "line": 8,
@@ -163,78 +186,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-query-annotation",
           "sourceLine": "await query(`TRUNCATE accounts; SELECT ${condition ? 1 : 2}`);",
           "target": "annotation"
-        },
-        {
-          "file": "numeric.ts",
-          "line": 14,
-          "message": "numeric.ts:14: SQL could not be analyzed for bounded statements",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "await query(`SELECT ${condition ? 1 : 2} FROM accounts FOR UPDATE !!!`);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "numeric.ts",
-          "line": 14,
-          "message": "numeric.ts:14: SQL could not be analyzed for explicit columns",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "await query(`SELECT ${condition ? 1 : 2} FROM accounts FOR UPDATE !!!`);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "numeric.ts",
-          "line": 14,
-          "message": "numeric.ts:14: SQL could not be analyzed for generated column predicates",
-          "rule": "postgres-generated-column-predicates",
-          "sourceLine": "await query(`SELECT ${condition ? 1 : 2} FROM accounts FOR UPDATE !!!`);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "numeric.ts",
-          "line": 14,
-          "message": "numeric.ts:14: SQL could not be analyzed for required predicates",
-          "rule": "postgres-required-predicates",
-          "sourceLine": "await query(`SELECT ${condition ? 1 : 2} FROM accounts FOR UPDATE !!!`);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "numeric.ts",
-          "line": 14,
-          "message": "numeric.ts:14: SQL could not be analyzed for shape policy",
-          "rule": "postgres-sql-shape-policy",
-          "sourceLine": "await query(`SELECT ${condition ? 1 : 2} FROM accounts FOR UPDATE !!!`);",
-          "target": "literal-limit"
-        },
-        {
-          "file": "numeric.ts",
-          "line": 14,
-          "message": "numeric.ts:14: SQL could not be parsed, so a predicate that transforms a UUID column cannot be ruled out; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-transformed-uuid-predicates",
-          "sourceLine": "await query(`SELECT ${condition ? 1 : 2} FROM accounts FOR UPDATE !!!`);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "numeric.ts",
-          "line": 14,
-          "message": "numeric.ts:14: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "await query(`SELECT ${condition ? 1 : 2} FROM accounts FOR UPDATE !!!`);",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "numeric.ts",
-          "line": 14,
-          "message": "numeric.ts:14: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "await query(`SELECT ${condition ? 1 : 2} FROM accounts FOR UPDATE !!!`);",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "numeric.ts",
-          "line": 14,
-          "message": "numeric.ts:14: keep FOR UPDATE SQL parseable so lock ordering can be checked, or add a `deadlock-safe` comment",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`SELECT ${condition ? 1 : 2} FROM accounts FOR UPDATE !!!`);",
-          "target": "unparseable"
         },
         {
           "file": "numeric.ts",
@@ -753,6 +704,29 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-explicit-columns",
+            "postgres-generated-column-predicates",
+            "postgres-lock-ordering",
+            "postgres-no-test-state-mutation",
+            "postgres-no-transformed-uuid-predicates",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy",
+            "postgres-sql-statement-policy"
+          ],
+          "file": "string.ts",
+          "line": 14,
+          "message": "string.ts:14 The SQL could not be parsed. Check the statement syntax. Affected rules: postgres-bounded-statements, postgres-explicit-columns, postgres-generated-column-predicates, postgres-lock-ordering, postgres-no-test-state-mutation, postgres-no-transformed-uuid-predicates, postgres-required-predicates, postgres-sql-shape-policy, postgres-sql-statement-policy",
+          "queryCause": "invalid-sql",
+          "querySpan": [
+            1080,
+            1149
+          ],
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT ${condition ? \"1\" : \"2\"} FROM accounts FOR UPDATE !!!`);"
+        },
+        {
           "file": "string.ts",
           "import": "accounts.created_at",
           "line": 8,
@@ -895,78 +869,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-query-annotation",
           "sourceLine": "await query(`TRUNCATE accounts; SELECT ${condition ? \"1\" : \"2\"}`);",
           "target": "annotation"
-        },
-        {
-          "file": "string.ts",
-          "line": 14,
-          "message": "string.ts:14: SQL could not be analyzed for bounded statements",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "await query(`SELECT ${condition ? \"1\" : \"2\"} FROM accounts FOR UPDATE !!!`);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "string.ts",
-          "line": 14,
-          "message": "string.ts:14: SQL could not be analyzed for explicit columns",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "await query(`SELECT ${condition ? \"1\" : \"2\"} FROM accounts FOR UPDATE !!!`);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "string.ts",
-          "line": 14,
-          "message": "string.ts:14: SQL could not be analyzed for generated column predicates",
-          "rule": "postgres-generated-column-predicates",
-          "sourceLine": "await query(`SELECT ${condition ? \"1\" : \"2\"} FROM accounts FOR UPDATE !!!`);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "string.ts",
-          "line": 14,
-          "message": "string.ts:14: SQL could not be analyzed for required predicates",
-          "rule": "postgres-required-predicates",
-          "sourceLine": "await query(`SELECT ${condition ? \"1\" : \"2\"} FROM accounts FOR UPDATE !!!`);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "string.ts",
-          "line": 14,
-          "message": "string.ts:14: SQL could not be analyzed for shape policy",
-          "rule": "postgres-sql-shape-policy",
-          "sourceLine": "await query(`SELECT ${condition ? \"1\" : \"2\"} FROM accounts FOR UPDATE !!!`);",
-          "target": "literal-limit"
-        },
-        {
-          "file": "string.ts",
-          "line": 14,
-          "message": "string.ts:14: SQL could not be parsed, so a predicate that transforms a UUID column cannot be ruled out; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-transformed-uuid-predicates",
-          "sourceLine": "await query(`SELECT ${condition ? \"1\" : \"2\"} FROM accounts FOR UPDATE !!!`);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "string.ts",
-          "line": 14,
-          "message": "string.ts:14: executed SQL could not be parsed for statement policy; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "await query(`SELECT ${condition ? \"1\" : \"2\"} FROM accounts FOR UPDATE !!!`);",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "string.ts",
-          "line": 14,
-          "message": "string.ts:14: executed test SQL could not be parsed, so database state mutation cannot be ruled out; rewrite it as parseable SQL",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "await query(`SELECT ${condition ? \"1\" : \"2\"} FROM accounts FOR UPDATE !!!`);",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "string.ts",
-          "line": 14,
-          "message": "string.ts:14: keep FOR UPDATE SQL parseable so lock ordering can be checked, or add a `deadlock-safe` comment",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(`SELECT ${condition ? \"1\" : \"2\"} FROM accounts FOR UPDATE !!!`);",
-          "target": "unparseable"
         },
         {
           "file": "string.ts",

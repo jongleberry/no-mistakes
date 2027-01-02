@@ -36,7 +36,10 @@ pub struct Gap {
     pub line: usize,
     pub reason: &'static str,
     pub fingerprint: String,
+    pub query: Option<QueryGap>,
 }
+
+pub type QueryGap = ((u32, u32), crate::SqlResidualReason);
 
 const PARSE_GAP: &str = "SQL could not be parsed completely";
 const ROUTINE_GAP: &str = "stored routine body could not be resolved";

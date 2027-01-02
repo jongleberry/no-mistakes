@@ -236,7 +236,8 @@ fn check_human_groups_advisories_after_redundant_location_prefixes() {
     assert_eq!(output.status.code(), Some(1));
     let stdout = stdout(&output);
     assert!(
-        stdout.contains("advisory postgres-no-test-state-mutation (60 occurrences): ")
+        stdout.contains("advisory postgres-no-test-state-mutation (58 occurrences): ")
+            && stdout.matches("legacy-escape.test.ts:4 (bytes ").count() == 2
             && !stdout.contains("application #0"),
         "location prefixes must be removed before grouping without index: {stdout}"
     );

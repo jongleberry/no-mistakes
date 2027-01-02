@@ -7,36 +7,36 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/query.ts",
           "line": 16,
-          "message": "src/query.ts:16: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…};/n    SELECT FROM;/n    SELECT id FROM accounts\"",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "query(`SELECT id FROM ${tables.current};",
-          "target": "statement:CREATE TABLE"
-        },
-        {
-          "file": "src/query.ts",
-          "line": 16,
-          "message": "src/query.ts:16: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…};/n    SELECT FROM;/n    SELECT id FROM accounts\"",
+          "message": "src/query.ts:16 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM ${…};/n    SELECT FROM;/n    SELECT id FROM accounts\". Affected rules: postgres-lock-ordering, postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            399,
+            486
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "query(`SELECT id FROM ${tables.current};",
-          "target": "row-lock-order"
+          "sourceLine": "query(`SELECT id FROM ${tables.current};"
         },
         {
+          "affectedRules": [
+            "postgres-lock-ordering",
+            "postgres-sql-statement-policy"
+          ],
           "file": "src/query.ts",
           "line": 5,
-          "message": "src/query.ts:5: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…};/n    SELECT FROM;/n    SELECT id FROM accounts\"",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "query(`SELECT id FROM ${table};",
-          "target": "statement:CREATE TABLE"
-        },
-        {
-          "file": "src/query.ts",
-          "line": 5,
-          "message": "src/query.ts:5: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM ${…};/n    SELECT FROM;/n    SELECT id FROM accounts\"",
+          "message": "src/query.ts:5 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM ${…};/n    SELECT FROM;/n    SELECT id FROM accounts\". Affected rules: postgres-lock-ordering, postgres-sql-statement-policy",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            124,
+            202
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "query(`SELECT id FROM ${table};",
-          "target": "row-lock-order"
+          "sourceLine": "query(`SELECT id FROM ${table};"
         },
         {
           "file": "src/query.ts",

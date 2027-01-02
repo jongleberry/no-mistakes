@@ -60,16 +60,12 @@ fn helper_patch_grammar_preserves_real_sql_and_residuals_under_every_policy() {
             let rows = |advice: bool| {
                 let rows: Vec<_> = if advice {
                     result
-                        .advisories
-                        .iter()
-                        .filter(|row| row.rule == rule)
+                        .advisories_for_rule(rule)
                         .map(|row| (row.file.clone(), row.line))
                         .collect()
                 } else {
                     result
-                        .rules
-                        .iter()
-                        .filter(|row| row.rule == rule)
+                        .blocking_for_rule(rule)
                         .map(|row| (row.file.clone(), row.line))
                         .collect()
                 };

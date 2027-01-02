@@ -150,6 +150,7 @@ pub(crate) use playwright_plan::{
 #[doc(hidden)]
 pub use runner::RunnerConfigFacts;
 pub(crate) use runner::{collect_prepared_runner_facts, runner_config_facts};
+pub(crate) use sql_verdicts::LOW_SQL_REWRITE;
 pub use sql_verdicts::{SqlApplicationFacts, SqlFactContext};
 #[doc(hidden)]
 pub use stats::unproven_member_query_warning;

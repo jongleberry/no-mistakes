@@ -81,12 +81,18 @@ fn postgres_closed_identifiers_check_json_snapshot() {
         }));
     }
     let opaque = report["opaque"]["report"]["rules"].as_array().unwrap();
-    assert_eq!(
-        opaque
-            .iter()
-            .filter(|row| row["target"] == "unanalyzable-sql" || row["target"] == "unanalyzable")
-            .count(),
-        66,
-        "every unknown source must remain opaque for both rules: {opaque:?}"
-    );
+    assert_eq!(opaque.len(), 33);
+    for row in opaque {
+        assert!(matches!(
+            row["queryCause"].as_str(),
+            Some("opaque-sql-tail" | "sql-variants-truncated")
+        ));
+        assert_eq!(
+            row["affectedRules"],
+            serde_json::json!([
+                "postgres-bounded-statements",
+                "postgres-no-test-state-mutation"
+            ])
+        );
+    }
 }

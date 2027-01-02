@@ -18,7 +18,7 @@ async function context() {
 
 function assertSemantics(report, policy) {
   assert.deepEqual(report.warnings, []);
-  const definite = report.rules.filter((finding) => finding.target !== "unanalyzable");
+  const definite = report.rules.filter((finding) => !finding.queryCause);
   assert.deepEqual(
     definite.map(({ rule, file, line, target }) => ({ rule, file, line, target })),
     rules.flatMap((rule) =>
@@ -27,34 +27,33 @@ function assertSemantics(report, policy) {
   );
   // Exact physical witnesses prove direct, const and bounded-helper violations
   // survive ignore, while good direct/const/bind/helper SQL and suppressions stay quiet.
-  const uncertain = report.rules.filter((finding) => finding.target === "unanalyzable");
-  assert.equal(uncertain.length, policy === "report" ? 4 : 0);
-  assert.equal(report.advisories.length, policy === "advise" ? 4 : 0);
-  for (const [index, rule] of rules.entries()) {
-    const targets = [
-      "returning-star, select-star",
-      "relation:accounts:predicate:deleted_at IS NULL",
-    ];
-    for (const [rows, expectedTarget, enabled] of [
-      [uncertain, "unanalyzable", policy === "report"],
-      [report.advisories, targets[index], policy === "advise"],
-    ]) {
-      assert.deepEqual(
-        rows
-          .filter((finding) => finding.rule === rule)
-          .map(({ file, line, target }) => ({ file, line, target })),
-        enabled
-          ? [25, 26].map((line) => ({ file: "src/queries.ts", line, target: expectedTarget }))
-          : [],
-      );
-    }
+  const uncertain = report.rules.filter((finding) => finding.queryCause);
+  for (const [rows, enabled] of [
+    [uncertain, policy === "report"],
+    [report.advisories, policy === "advise"],
+  ]) {
+    assert.deepEqual(
+      rows.map(({ file, line, queryCause, affectedRules }) => [
+        file,
+        line,
+        queryCause,
+        affectedRules,
+      ]),
+      enabled
+        ? [
+            ["src/queries.ts", 25, "opaque-sql-tail", rules],
+            ["src/queries.ts", 26, "invalid-sql", rules],
+          ]
+        : [],
+    );
   }
 }
 
 function assertLowRewrite(report, selectedRules = rules) {
   const residual = [...report.rules, ...report.advisories].filter(
     // A dynamic SQL shape needs a rewrite; malformed SQL needs a syntax fix.
-    (finding) => finding.line === 25 && selectedRules.includes(finding.rule),
+    (finding) =>
+      finding.line === 25 && finding.affectedRules?.some((id) => selectedRules.includes(id)),
   );
   assert.ok(residual.length > 0);
   for (const finding of residual) {
@@ -158,18 +157,24 @@ test(
     const mixed = await cjs.check(options);
     assertSemantics(mixed, "advise");
     assertLowRewrite(mixed, [rules[0]]);
-    const low = await cjs.check({ root, config: join(root, "low-advise.yml") });
-    const max = await cjs.check({ root, config: join(root, "low-advise.yml"), effort: "max" });
-    for (const field of ["rules", "advisories"]) {
-      for (const [rule, expected] of [
-        [rules[0], low],
-        [rules[1], max],
-      ]) {
-        assert.deepEqual(
-          mixed[field].filter((finding) => finding.rule === rule),
-          expected[field].filter((finding) => finding.rule === rule),
-        );
-      }
+    const detailed = await cjs.check({ ...options, includeSqlVerdicts: true });
+    assert.deepEqual(detailed.advisories, mixed.advisories);
+    for (const [rule, effort] of [
+      [rules[0], "low"],
+      [rules[1], "max"],
+    ]) {
+      const expected = await cjs.check({
+        root,
+        config: join(root, "low-advise.yml"),
+        effort,
+        includeSqlVerdicts: true,
+      });
+      const actual = detailed.sqlVerdicts.filter((row) => row.rule === rule);
+      assert.ok(actual.length > 0);
+      assert.deepEqual(
+        actual,
+        expected.sqlVerdicts.filter((row) => row.rule === rule),
+      );
     }
     assert.deepEqual(await esm.check(options), mixed);
     assert.deepEqual(cliCheck(cli, config), mixed);

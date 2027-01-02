@@ -3,6 +3,6 @@ source: crates/no-mistakes-cli/tests/cli_postgres_site_identity.rs
 expression: human
 ---
 blocking findings (1):
-query.ts:4 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application "pagination": postgres-no-offset, postgres-no-transformed-uuid-predicates, postgres-require-query-annotation
+query.ts:4 The executor SQL could not be resolved. Pass a SQL literal; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL. Affected rules: application "pagination": postgres-no-offset, postgres-no-transformed-uuid-predicates, postgres-require-query-annotation
 Rules skill for these findings: postgresql-rules — load it if you have it; otherwise run: no-mistakes skill postgresql-rules
 check failed: 1 blocking finding, 0 advisories

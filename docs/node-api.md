@@ -8,6 +8,12 @@ drops. The inventory selects top-level declarations from the same SQL
 source facts as `parsePostgresSql` and excludes query-derived tables and
 dynamic SQL. It needs no database or repository lock.
 
+`check()` and `analyzeProject()` share the CLI's grouped PostgreSQL
+executor findings. On a grouped `RuleFinding`, `affectedRules` contains
+the sorted, unique IDs in that severity, `rule` is the first ID,
+`querySpan` is the half-open byte range and `queryCause` identifies the
+reason. The package exports `AffectedRules` and `QueryCause`.
+
 `check()` accepts `generatedModules` in `ProductionExportsOnlyUsedByTestsOptions`.
 An unresolved declared specifier gets generation advice under the same
 uncertainty policy as the CLI.

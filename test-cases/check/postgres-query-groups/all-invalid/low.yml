@@ -1,0 +1,20 @@
+version: 2
+effort: low
+unanalyzable: report
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    include: ["low.ts"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: ["query"]
+      unanalyzableSql: fail
+  - rule: postgres-no-transformed-uuid-predicates
+    scope: repository
+    include: ["low.ts", "schema.json", "schema.sql"]
+    options:
+      importSpecifier: "@example/db"
+      executorNames: ["query"]
+      schemaCatalogPath: schema.json
+      sqlInclude: ["schema.sql"]
+      unanalyzableSql: fail

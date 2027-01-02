@@ -394,9 +394,8 @@ fn const_array_sql_expansion_check_json_snapshot() {
     let rules = report["rules"].as_array().unwrap();
     let verdicts = report["sqlVerdicts"].as_array().unwrap();
     // A constant's own newlines do not move the finding off its hole.
-    let recovery = reports["recovery_proof"]["report"]["rules"]
-        .as_array()
-        .unwrap();
+    let proof = &reports["recovery_proof"]["report"];
+    let recovery = proof["rules"].as_array().unwrap();
     for line in [29, 54] {
         assert!(recovery.iter().any(|f| f["line"] == line), "{recovery:?}");
     }
@@ -424,18 +423,20 @@ fn const_array_sql_expansion_check_json_snapshot() {
         "src/template-expansion-abstain.mts",
         "src/review-soundness-abstain.mts",
     ] {
-        let inv_count = rules
-            .iter()
-            .filter(|f| {
-                f["file"] == abstain
-                    && f["rule"] == "postgres-lock-inventory"
-                    && f["target"] == "unanalyzable"
-            })
-            .count();
-        let pol_count = rules
-            .iter()
-            .filter(|f| f["file"] == abstain && f["rule"] == "postgres-sql-statement-policy")
-            .count();
+        let affected = |rule: &str| {
+            rules
+                .iter()
+                .filter(|f| {
+                    f["file"] == abstain
+                        && f["affectedRules"].as_array().map_or_else(
+                            || f["rule"] == rule,
+                            |ids| ids.iter().any(|id| id == rule),
+                        )
+                })
+                .count()
+        };
+        let inv_count = affected("postgres-lock-inventory");
+        let pol_count = affected("postgres-sql-statement-policy");
         let ord_v: Vec<_> = verdicts
             .iter()
             .filter(|v| v["file"] == abstain && v["rule"] == "postgres-lock-ordering")
@@ -460,9 +461,7 @@ fn const_array_sql_expansion_check_json_snapshot() {
             assert_eq!(v["status"], "abstain", "{abstain}: {v:?}");
         }
     }
-    let proof_rules = reports["recovery_proof"]["report"]["rules"]
-        .as_array()
-        .unwrap();
+    let proof_rules = recovery;
     assert_eq!(
         proof_rules.len(),
         5,

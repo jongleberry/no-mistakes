@@ -1,14 +1,12 @@
-use super::CheckResults;
+use super::{model::rows, CheckResults};
 use no_mistakes::codebase::rules::rule_skills::{skill_pointers, SkillPointer};
 
 /// The rules skills that cover this run's blocking and advisory rule findings.
 pub fn skills(results: &CheckResults) -> Vec<SkillPointer> {
     skill_pointers(
-        results
-            .rules
-            .iter()
-            .chain(&results.advisories)
-            .map(|finding| finding.rule.as_str()),
+        rows(&results.rules, &results.query_gaps.blocking)
+            .chain(rows(&results.advisories, &results.query_gaps.advising))
+            .flat_map(|finding| finding.rules().iter().map(String::as_str)),
     )
 }
 
@@ -29,7 +27,7 @@ pub fn json_value(results: &CheckResults) -> serde_json::Value {
         analysis_warning_count: _,
         analysis_fallbacks,
         advisories,
-        query_gaps: _,
+        query_gaps,
         template_hints: _,
         unprefixed_advisories: _,
         postgres_lock_inventory_configured_once: _,
@@ -49,11 +47,11 @@ pub fn json_value(results: &CheckResults) -> serde_json::Value {
     let mut value = serde_json::json!({
         "react": react,
         "queues": queues,
-        "rules": rules,
+        "rules": rows(rules, &query_gaps.blocking).collect::<Vec<_>>(),
         "integration": integration,
         "codebase": codebase,
         "warnings": warnings,
-        "advisories": advisories,
+        "advisories": rows(advisories, &query_gaps.advising).collect::<Vec<_>>(),
     });
     let skills = skills(results);
     if !skills.is_empty() {

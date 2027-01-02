@@ -18,7 +18,7 @@ fn postgres_closed_identifiers_frozen_followups_check_json_snapshot() {
         .expect("rule findings array");
     assert_eq!(
         findings.len(),
-        20,
+        10,
         "ten opaque queries, two rules: {findings:?}"
     );
     for file in [
@@ -39,8 +39,8 @@ fn postgres_closed_identifiers_frozen_followups_check_json_snapshot() {
             .iter()
             .filter(|finding| path_ends_with(finding, "tests/non-sync-helpers.test.ts"))
             .count(),
-        8,
-        "four non-sync helper queries should each produce one finding per rule: {findings:?}"
+        4,
+        "four non-sync helper queries should each produce one grouped finding: {findings:?}"
     );
     for file in [
         "tests/candidate-filtering.test.ts",
@@ -64,28 +64,15 @@ fn assert_opaque(findings: &[serde_json::Value], file: &str, line: Option<u64>) 
             path_ends_with(finding, file) && line.is_none_or(|line| finding["line"] == line)
         })
         .collect();
+    assert_eq!(matching.len(), 1, "{file} at {line:?}: {matching:?}");
+    assert_eq!(matching[0]["queryCause"], "opaque-sql-tail");
     assert_eq!(
-        matching.len(),
-        2,
-        "expected exactly one opaque finding per configured rule for {file} at {line:?}: {matching:?}"
+        matching[0]["affectedRules"],
+        serde_json::json!([
+            "postgres-bounded-statements",
+            "postgres-no-test-state-mutation"
+        ])
     );
-    for rule in [
-        "postgres-no-test-state-mutation",
-        "postgres-bounded-statements",
-    ] {
-        assert!(
-            matching.iter().any(|finding| {
-                finding["rule"] == rule
-                    && finding["target"]
-                        == if rule == "postgres-no-test-state-mutation" {
-                            "unanalyzable-sql"
-                        } else {
-                            "unanalyzable"
-                        }
-            }),
-            "expected {rule} unanalyzable finding for {file} at {line:?}: {matching:?}"
-        );
-    }
 }
 
 fn path_ends_with(finding: &serde_json::Value, suffix: &str) -> bool {

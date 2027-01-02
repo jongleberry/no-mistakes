@@ -84,9 +84,9 @@ pub(crate) fn check_with_files_sources_and_facts(
                         &rel,
                     )) {
                         let embedded = facts.embedded_sql(path, &compiled.embedded)?;
-                        for (span, finding) in unread_findings(&rel, embedded, &columns) {
+                        for (span, mut finding) in unread_findings(&rel, embedded, &columns) {
                             facts.record_query_gap(
-                                &finding,
+                                &mut finding,
                                 span,
                                 crate::postgres::SqlResidualReason::OpaqueSqlTail,
                                 &application,

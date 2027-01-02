@@ -14,7 +14,7 @@ const step = readWorkflow(path.resolve(import.meta.dirname, "../workflows/consum
   .jobs.check.steps.find(({ name }) => name === "Run no-mistakes check");
 const listed = [rules.lock, rules.unresolved, rules.statement, rules.catalog];
 
-function gate(t, findings, { known = listed, fields = {} } = {}) {
+function gate(t, findings, { known = listed, fields = {}, status = 1 } = {}) {
   const cwd = mkdtempSync(path.join(os.tmpdir(), "consumer-known-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   mkdirSync(path.join(cwd, "consumer"));
@@ -30,7 +30,7 @@ function gate(t, findings, { known = listed, fields = {} } = {}) {
       RUNNER_TEMP: path.join(import.meta.dirname, "fixtures/consumer-check"),
       GITHUB_STEP_SUMMARY: summary,
       KNOWN_FINDINGS: list,
-      CHECK_STATUS: "1",
+      CHECK_STATUS: String(status),
       REPORT: JSON.stringify({ ...report, rules: findings, ...fields }),
     },
   });
@@ -51,6 +51,19 @@ test("a known finding survives a moved line", (t) => {
   const result = gate(t, [{ ...rules.lock, line: 40 }]);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Known postgres-bounded-statements finding [0-9a-f]{12} is no longer reported/);
+});
+
+test("a clean check names every listed finding that is gone", (t) => {
+  const result = gate(t, [], { status: 0 });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.match(/is no longer reported/g)?.length, listed.length);
+  assert.equal(result.summary, "");
+});
+
+test("shared baseline shrinkage alone asks for a refresh", (t) => {
+  const result = gate(t, [], { fields: { baselineRatchet: { new: [], stale: [{ count: 1 }] } } });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.summary, /Consumer baseline shrank/);
 });
 
 test("anything that is not listed still fails", (t) => {

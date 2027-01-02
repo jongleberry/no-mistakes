@@ -288,7 +288,7 @@ jobs:
           if [[ -n "${SQL_BASELINE:-}" ]]; then extra=--include-sql-verdicts; fi
           "$RUNNER_TEMP/cli/no-mistakes" --timeout 0 --lock-timeout 0 check --root . --format json ${extra:+"$extra"} > "$report" || status=$?
           summarize "$report"
-          if [[ $status != 1 ]]; then exit "$status"; fi
+          if [[ $status -gt 1 ]]; then exit "$status"; fi
 
           # Correct findings that wait for the consumer's next upgrade. Any other finding still fails.
           gated=$report
@@ -296,6 +296,7 @@ jobs:
             gated=../reports/gated.json
             node ../tools/.github/scripts/consumer-known-findings.mts "$report" "$KNOWN_FINDINGS" "$gated"
           fi
+          if [[ $status == 0 ]]; then exit 0; fi
 
           # Mirror check.rs has_failures. Warnings can be fatal and JSON does
           # not distinguish them. A function name can also be a rule target.
@@ -345,7 +346,7 @@ jobs:
               "${command[@]}" > "$pinned" || { summarize "$pinned"; exit 1; }
               node ../tools/.github/scripts/consumer-catalog.mts "$gated" "$pinned" "$SQL_BASELINE"
               notice="Catalog growth newly resolved by main; refresh the baseline after upgrading no-mistakes."
-            elif [[ "$(jq '.rules | length' "$gated")" == 0 && "$gated" != "$report" ]]; then
+            elif [[ "$(jq '.rules | length' "$gated")" == 0 && "$(jq '.rules | length' "$report")" -gt 0 ]]; then
               notice="Only known findings remain. Upgrade no-mistakes in the consumer and remove the list."
             else
               notice="Consumer baseline shrank. Refresh it after upgrading no-mistakes. See the check log for removed entries."

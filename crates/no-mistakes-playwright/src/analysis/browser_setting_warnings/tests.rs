@@ -88,6 +88,17 @@ fn the_message_names_every_other_spec_and_the_file_that_holds_the_use() {
 }
 
 #[test]
+fn large_plans_count_additional_specs_and_coverage_keeps_the_evidence() {
+    let mut setting = warning("testIdAttribute", 5, "first.spec.ts");
+    setting.other_specs = (1..=4).map(|n| Arc::new(format!("{n}.spec.ts"))).collect();
+    let plan = setting.plan_message();
+    assert!(plan.contains("Also affected: 4 more specs"));
+    assert!(plan.contains("first.spec.ts"));
+    assert!(!plan.contains("4.spec.ts"));
+    assert!(setting.message(Path::new("/repo")).contains("4.spec.ts"));
+}
+
+#[test]
 fn a_call_that_one_app_matches_is_not_lost() {
     let pay = warning("testIdAttribute", 5, "e2e/cart.spec.ts");
     let later = BrowserSettingWarning {

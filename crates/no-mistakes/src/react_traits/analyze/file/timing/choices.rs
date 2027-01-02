@@ -6,9 +6,16 @@ use super::{
     Timing, When,
 };
 use oxc_ast::ast::{Argument, CallExpression, Expression};
-use oxc_span::Span;
+use oxc_span::{GetSpan, Span};
 
 pub(super) const MAX_CHOICES: usize = 1024;
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(super) enum BoundArg {
+    Known(Span),
+    Spread,
+    Missing,
+}
 
 #[derive(Clone)]
 pub(super) enum Step<'a> {
@@ -77,6 +84,41 @@ impl Timing<'_> {
         })
     }
 
+    pub(super) fn spread_or_missing(
+        &self,
+        expr: &Expression<'_>,
+        owner: Span,
+        args: &Arguments,
+    ) -> BoundArg {
+        if let Expression::Identifier(id) = expr.get_inner_expression() {
+            if self.binding_arg(id.name.as_str(), id.span, owner, args) == BoundArg::Spread {
+                return BoundArg::Spread;
+            }
+        }
+        BoundArg::Missing
+    }
+
+    // Keep an unread argument's source until a helper actually consumes it.
+    pub(super) fn argument_value(
+        &self,
+        expr: &Expression<'_>,
+        owner: Span,
+        args: &mut Arguments,
+    ) -> BoundArg {
+        if let Some(span) = self.resolve(expr, owner, args) {
+            return BoundArg::Known(span);
+        }
+        if self.spread_or_missing(expr, owner, args) == BoundArg::Spread {
+            return BoundArg::Spread;
+        }
+        let span = expr.span();
+        if self.argument_sources.contains_key(&span) {
+            BoundArg::Known(span)
+        } else {
+            BoundArg::Missing
+        }
+    }
+
     pub(super) fn bind_args(
         &self,
         local: Span,
@@ -85,9 +127,17 @@ impl Timing<'_> {
         outer: &Arguments,
     ) -> Arguments {
         let mut captured = outer.clone();
-        let values = call_args
+        let limit = call_args
             .iter()
-            .map(|a| self.argument_value(a.as_expression()?, caller, &mut captured))
+            .position(Argument::is_spread)
+            .unwrap_or(call_args.len());
+        let values = call_args[..limit]
+            .iter()
+            .map(|a| {
+                a.as_expression().map_or(BoundArg::Missing, |e| {
+                    self.argument_value(e, caller, &mut captured)
+                })
+            })
             .collect();
         self.arguments(local, call_args, &captured, values, 0)
     }
@@ -107,7 +157,9 @@ impl Timing<'_> {
             .iter()
             .enumerate()
             .map(|(i, arg)| {
-                let expr = arg.as_expression()?;
+                let Some(expr) = arg.as_expression() else {
+                    return BoundArg::Missing;
+                };
                 if !matches!(self.params[&target].get(i), Some(Some(_))) {
                     self.enqueue(expr, call_owner, call_args, target_when, pending);
                 }

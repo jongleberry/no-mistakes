@@ -248,3 +248,64 @@ fn review_edge_cases_preserve_captures_this_aliases_and_derived_fields() {
         ],
     );
 }
+
+#[test]
+fn constructor_spread_arguments_keep_post_spread_unknown_and_pre_spread_exact() {
+    assert_rows(
+        "ConstructorSpread.tsx",
+        &[
+            ("ParamSpreadBefore", &[], Some("missing-facts")),
+            ("ParamSpreadAt", &[], Some("missing-facts")),
+            ("ParamSpreadAfterFetch", &["GET /orders"], None),
+            ("ParamSpreadAfterSafe", &[], None),
+            ("ParamSpreadBeforeDeferred", &[], None),
+            ("AssignedSpreadBefore", &[], Some("missing-facts")),
+            ("AssignedSpreadAt", &[], Some("missing-facts")),
+            ("AssignedDefaultSpreadBefore", &[], Some("missing-facts")),
+            ("AssignedDefaultSpreadAfterSafe", &[], None),
+            ("AssignedClosureSpreadBefore", &[], Some("missing-facts")),
+            ("AssignedWrappedSpreadBefore", &[], Some("missing-facts")),
+            ("AssignedSpreadAfterFetch", &[], Some("missing-facts")),
+            ("AssignedSpreadAfterSafe", &[], None),
+            ("AssignedExtraParamSpreadAfterSafe", &[], None),
+            ("AssignedSpreadBeforeDeferred", &[], None),
+        ],
+    );
+}
+
+#[test]
+fn constructor_spread_check_fixture_matches_expected_results() {
+    assert_rows(
+        "ConstructorSpreadCheck.tsx",
+        &[
+            ("ParamBefore", &[], Some("missing-facts")),
+            ("ParamAfter", &["GET /orders"], None),
+            ("AssignedBefore", &[], Some("missing-facts")),
+            ("AssignedAfterSafe", &[], None),
+        ],
+    );
+}
+
+#[test]
+fn deep_path_drops_mark_callee_incomplete_while_seen_paths_stay_quiet() {
+    assert_rows(
+        "DeepPathTiming.tsx",
+        &[
+            ("DeepPathFallback", &[], Some("missing-facts")),
+            ("DeepPathDeferred", &[], None),
+            ("SeenPathStaysQuiet", &[], None),
+            ("SelfAssignedSeenStaysQuiet", &[], None),
+        ],
+    );
+}
+
+#[test]
+fn deferred_jsx_member_miss_keeps_deferred_timing() {
+    assert_rows(
+        "DeferredJsxMember.tsx",
+        &[
+            ("DeferredJsxMemberMiss", &[], None),
+            ("RenderJsxMemberMiss", &[], Some("missing-facts")),
+        ],
+    );
+}

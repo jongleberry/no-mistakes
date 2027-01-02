@@ -9,6 +9,12 @@ use super::{
 use oxc_ast::ast::CallExpression;
 use oxc_span::Span;
 
+enum MemberStep {
+    Continue(Span),
+    EmitCurrent,
+    Done,
+}
+
 impl Timing<'_> {
     pub(super) fn follow_candidate<'b>(
         &'b self,
@@ -22,15 +28,10 @@ impl Timing<'_> {
         while let Some(step) = steps.pop() {
             match step {
                 Step::Member(key) => {
-                    let Some(next) =
-                        self.follow_member(span, key, &mut captured, &steps, state, pending)?
-                    else {
-                        return Some(());
-                    };
-                    if let Some(target) = next {
-                        span = target;
-                    } else {
-                        break;
+                    match self.follow_member(span, key, &mut captured, &steps, state, pending)? {
+                        MemberStep::Continue(target) => span = target,
+                        MemberStep::EmitCurrent => break,
+                        MemberStep::Done => return Some(()),
                     }
                 }
                 Step::InitCall => {
@@ -79,19 +80,19 @@ impl Timing<'_> {
         steps: &[Step<'b>],
         state: &mut WalkState<'b>,
         pending: &mut Pending,
-    ) -> Option<Option<Option<Span>>> {
+    ) -> Option<MemberStep> {
         let site_class = self.instance_class(span, captured, 0);
         if let Some(class) =
             site_class.or_else(|| self.instances.classes.contains_key(&span).then_some(span))
         {
             let Some(name) = key else {
                 state.all_known = false;
-                return Some(Some(None));
+                return Some(MemberStep::EmitCurrent);
             };
             let method = self.class_member(class, name, captured, 0);
             if !self.has_assigned_member(class, name, captured, true) {
                 if let Some(method) = method {
-                    return Some(Some(Some(method)));
+                    return Some(MemberStep::Continue(method));
                 }
             } else {
                 if let Some(method) = method {
@@ -111,28 +112,28 @@ impl Timing<'_> {
                     for (scope, expr, bound) in sources {
                         state.schedule(Choice::Expr(expr, scope, steps.to_vec(), bound))?;
                     }
-                    return Some(None);
+                    return Some(MemberStep::Done);
                 }
             }
             state.all_known = false;
             if state.target_when != When::Deferred && self.selectable(class, Some(name), captured) {
                 pending.incomplete = true;
             }
-            return Some(None);
+            return Some(MemberStep::Done);
         }
         let Some(members) = self.members.get(&span) else {
             state.all_known = false;
-            return Some(Some(None));
+            return Some(MemberStep::EmitCurrent);
         };
         let Some(member) = key.and_then(|name| members.get(name)) else {
             state.all_known = false;
-            return Some(None);
+            return Some(MemberStep::Done);
         };
         if let Some(value) = self.resolve(member, span, captured) {
-            return Some(Some(Some(value)));
+            return Some(MemberStep::Continue(value));
         }
         state.schedule(Choice::Expr(member, span, steps.to_vec(), captured.clone()))?;
-        Some(None)
+        Some(MemberStep::Done)
     }
 
     fn emit_candidate<'b>(

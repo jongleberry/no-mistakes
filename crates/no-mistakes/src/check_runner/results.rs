@@ -182,7 +182,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> anyhow::Result<CheckR
         analysis_warning_count,
         analysis_fallbacks: config.analysis_fallbacks.clone(),
         advisories,
-        query_gaps: facts.take_query_gaps(),
+        query_gaps: facts.take_query_gaps(config),
         template_hints: directive_audit.template_hints,
         unprefixed_advisories,
         postgres_lock_inventory_configured_once: config.postgres_lock_inventory_configured_once,

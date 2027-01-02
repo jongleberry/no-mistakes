@@ -1,6 +1,7 @@
 effort: low
 rules:
   - rule: postgres-no-offset
+    name: pagination
     scope: repository
     options:
       importSpecifier: "@example/db"

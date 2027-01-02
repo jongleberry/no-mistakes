@@ -12,11 +12,13 @@ impl<'a> NavPass<'a, '_, '_> {
         let mut out = Vec::with_capacity(args.len());
         let mut total = NavCount::Exact(0);
         for arg in args {
-            if let Value::Callback(refs, usage) = arg {
-                let (value, _) = self.eval_callback(frame, refs, *usage).unwrap_or((
-                    NavValue::Callback(crate::test_flow::CallbackKind::ImmediateOp),
-                    NavCount::Exact(0),
-                ));
+            if let Value::Callback(refs, usage, definition) = arg {
+                let (value, _) = self
+                    .eval_callback(frame, refs, *usage, definition.as_ref())
+                    .unwrap_or((
+                        NavValue::Callback(crate::test_flow::CallbackKind::ImmediateOp),
+                        NavCount::Exact(0),
+                    ));
                 out.push(value);
                 continue;
             }
@@ -78,11 +80,21 @@ impl<'a> NavPass<'a, '_, '_> {
         value: &Value,
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
-        if let Value::Callback(references, usage) = value {
-            return Ok(self.eval_callback(frame, references, *usage).unwrap_or((
-                NavValue::Callback(crate::test_flow::CallbackKind::ImmediateOp),
-                NavCount::Exact(0),
-            )));
+        if let Value::Callback(references, usage, definition) = value {
+            return Ok(
+                match self.eval_callback(frame, references, *usage, definition.as_ref()) {
+                    Ok((NavValue::Closure(closure), nav)) if closure.unproven => (
+                        NavValue::Closure(crate::test_flow::evaluate::closure::bound_closure(
+                            &closure,
+                        )),
+                        nav,
+                    ),
+                    result => result.unwrap_or((
+                        NavValue::Callback(crate::test_flow::CallbackKind::ImmediateOp),
+                        NavCount::Exact(0),
+                    )),
+                },
+            );
         }
         let (result, mut total) = self.eval_value(frame, value, line)?;
         if let (BindingTarget::Object(_) | BindingTarget::Name(_), Value::Container(container)) =
@@ -95,6 +107,9 @@ impl<'a> NavPass<'a, '_, '_> {
                         total = total.add(nav);
                         Ok(val)
                     })?;
+                    if super::expr::has_unproven_closure(&record) {
+                        return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
+                    }
                     return Ok((record, total));
                 }
             }
@@ -113,6 +128,7 @@ pub(super) fn is_tracked(value: &NavValue<'_>) -> bool {
             | NavValue::Absent
             | NavValue::Registrar
             | NavValue::Callback(_)
+            | NavValue::Closure(_)
             | NavValue::PendingCallback
             | NavValue::CallbackContainer(_)
             | NavValue::OpaqueFixture

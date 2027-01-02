@@ -3,7 +3,7 @@ import { rest, restIndexed } from '../helpers/nav.mts';
 
 declare const unknownArgs: [string];
 
-test('mutable declaration', async ({ page }) => {
+test('never-written let declaration', async ({ page }) => {
   let url = '/a';
   await page.goto(url);
   await expect(page.locator('h1')).toBeVisible();

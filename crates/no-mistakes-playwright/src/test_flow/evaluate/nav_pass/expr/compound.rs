@@ -4,6 +4,7 @@ use crate::test_flow::evaluate::handles::INLINE_CALLBACK;
 use crate::test_flow::{
     CallbackKind, CallbackParamUse, ContainerFacts, ContainerReferences, Value,
 };
+use std::rc::Rc;
 
 impl<'a> NavPass<'a, '_, '_> {
     pub(super) fn eval_container(
@@ -15,6 +16,9 @@ impl<'a> NavPass<'a, '_, '_> {
         frame.check_container_operations(container)?;
         if let Some(elements) = &container.elements {
             let (values, nav) = self.eval_args(frame, elements, line)?;
+            if values.iter().any(super::has_unproven_closure) {
+                return Err(INLINE_CALLBACK);
+            }
             return Ok((NavValue::Sequence(values.into()), nav));
         }
         let tracked = frame.references_tracked(&container.references);
@@ -36,11 +40,41 @@ impl<'a> NavPass<'a, '_, '_> {
         frame: &NavFrame<'a>,
         references: &ContainerReferences,
         param_use: CallbackParamUse,
+        definition: Option<&std::sync::Arc<crate::test_flow::Function>>,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
         let captures = frame.references_callback_kind(references);
+        let captures_fixture = frame.references_fixture(references);
+        if let Some(function) =
+            definition.filter(|_| crate::test_flow::evaluate::closure::executable_refs(references))
+        {
+            return Ok((
+                NavValue::Closure(Rc::new(
+                    crate::test_flow::evaluate::closure::CallbackClosure {
+                        file: frame.file,
+                        function: function.clone(),
+                        kind: crate::test_flow::evaluate::closure::closure_kind(
+                            param_use,
+                            captures,
+                            captures_fixture,
+                        ),
+                        captures_fixture,
+                        unproven: crate::test_flow::evaluate::closure::unproven(
+                            param_use,
+                            captures,
+                            captures_fixture,
+                        ),
+                        captures: crate::test_flow::evaluate::closure::capture_values(
+                            &frame.bindings,
+                            references,
+                        ),
+                    },
+                )),
+                NavCount::Exact(0),
+            ));
+        }
         if param_use.unawaited
             || (param_use.is_async && captures != CallbackKind::Safe)
-            || frame.references_fixture(references)
+            || captures_fixture
         {
             return Err(INLINE_CALLBACK);
         }

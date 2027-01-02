@@ -48,6 +48,7 @@ pub struct FileFacts {
 }
 
 pub struct Function {
+    pub same_function_params: no_mistakes_ts_facts::fx::FxHashSet<SymbolId>,
     pub params: Vec<Param>,
     pub rest: Option<SymbolId>,
     pub body: Vec<Statement>,
@@ -176,7 +177,7 @@ pub enum Value {
     Call(Box<Value>, Vec<Value>, bool),
     Await(Box<Value>),
     Spread(Box<Value>),
-    Callback(ContainerReferences, CallbackParamUse),
+    Callback(ContainerReferences, CallbackParamUse, Option<Arc<Function>>),
     PromiseAll(Vec<Value>, bool),
     New(Box<Value>, Vec<Value>),
     Template(ContainerReferences, Vec<TemplatePart>),

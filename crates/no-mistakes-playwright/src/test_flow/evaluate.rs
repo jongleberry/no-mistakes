@@ -1,11 +1,12 @@
 use super::{Class, FileFacts, TestBody};
-use crate::schema::ImportRef;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_semantic::SymbolId;
 use std::{path::Path, rc::Rc};
 
+mod callback_proof;
 mod calls;
+mod closure;
 mod effects;
 mod expr_ops;
 use effects::Effects;
@@ -16,10 +17,13 @@ mod frame;
 pub(in crate::test_flow) mod handles;
 mod helpers;
 mod locator;
+mod modules;
+pub use modules::Modules;
 mod nav_pass;
 mod navigation;
 mod operations;
 mod policy;
+mod proof_uses;
 pub use policy::{DisallowedTargetPattern, FlowPolicy};
 mod runner;
 mod trial;
@@ -55,32 +59,6 @@ fn contains_pending_callback<T: helpers::HelperValue>(value: &T) -> bool {
             .is_some_and(|record| record.any(contains_pending_callback))
 }
 
-pub trait Modules<'a> {
-    fn expect(&self, importer: &'a Path, import: &ImportRef) -> bool;
-    fn class(&self, importer: &'a Path, import: &ImportRef) -> Option<(&'a Path, &'a Class)>;
-    fn registrar(&self, importer: &Path, import: &ImportRef) -> Result<bool, &'static str>;
-    fn file_facts(&self, _file: &'a Path) -> Option<&'a FileFacts> {
-        None
-    }
-    /// The file and local name an import resolves to.
-    fn export(&self, _importer: &'a Path, _import: &ImportRef) -> Option<(&'a Path, &'a str)> {
-        None
-    }
-    fn dynamic(
-        &self,
-        _file: &'a Path,
-        _import: &ImportRef,
-    ) -> Result<(&'a Path, &'a str), &'static str> {
-        Err("could not resolve the dynamic import")
-    }
-    fn const_strings(
-        &self,
-        _file: &'a Path,
-    ) -> Option<&'a FxHashMap<SymbolId, std::sync::Arc<str>>> {
-        None
-    }
-}
-
 const MAX_OBJECT_EXPANSIONS: usize = 256;
 
 #[derive(Clone)]
@@ -98,6 +76,7 @@ enum Runtime<'a> {
     Expect,
     Registrar,
     Callback(crate::test_flow::CallbackKind),
+    Closure(Rc<closure::CallbackClosure<'a, Runtime<'a>>>),
     PendingCallback,
     PendingAssertion,
     OpaqueFixture,

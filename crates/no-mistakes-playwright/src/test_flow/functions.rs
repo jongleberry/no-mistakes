@@ -4,7 +4,9 @@ use oxc_ast::ast::{
     ArrowFunctionBody, ArrowFunctionExpression, BindingPattern, Declaration,
     ExportDefaultDeclarationKind, Expression, Program, Statement, VariableDeclaration,
 };
+use std::sync::Arc;
 
+mod captures;
 mod hidden;
 pub(super) mod nested;
 mod params;
@@ -80,13 +82,22 @@ fn bound<'ast>(
     declaration: &VariableDeclaration<'ast>,
     facts: &mut FileFacts,
 ) {
-    if !declaration.kind.is_const() {
+    if !(declaration.kind.is_const()
+        || declaration.kind == oxc_ast::ast::VariableDeclarationKind::Let)
+    {
         return;
     }
     for item in &declaration.declarations {
         let BindingPattern::BindingIdentifier(id) = &item.id else {
             continue;
         };
+        if id
+            .symbol_id
+            .get()
+            .is_some_and(|symbol| syntax.semantic.scoping().symbol_is_mutated(symbol))
+        {
+            continue;
+        }
         if let Some(lowered) = item
             .init
             .as_ref()
@@ -95,6 +106,15 @@ fn bound<'ast>(
             facts.functions.insert(id.name.as_str().into(), lowered);
         }
     }
+}
+
+pub(super) fn lower_callback<'ast>(
+    syntax: &Syntax<'_, 'ast>,
+    expression: &Expression<'ast>,
+) -> Option<Arc<Function>> {
+    lower_expression(syntax, expression)
+        .and_then(Result::ok)
+        .map(Arc::new)
 }
 
 fn lower_expression<'ast>(
@@ -122,7 +142,14 @@ fn lower_arrow<'ast>(syntax: &Syntax<'_, 'ast>, arrow: &ArrowFunctionExpression<
             syntax.concise_body(expression).map_err(|_| UNSUPPORTED)?
         }
     };
-    Ok(Function { params, rest, body })
+    let same_function_params =
+        captures::same_function_params(syntax.semantic, arrow.node_id(), &params, rest);
+    Ok(Function {
+        same_function_params,
+        params,
+        rest,
+        body,
+    })
 }
 
 /// `None` for a signature without a body, such as a TypeScript overload.
@@ -137,7 +164,10 @@ fn lower_function<'ast>(
         }
         let (params, rest) = params(syntax, &function.params)?;
         reject_hidden_code(syntax, &body.statements)?;
+        let same_function_params =
+            captures::same_function_params(syntax.semantic, function.node_id(), &params, rest);
         Ok(Function {
+            same_function_params,
             params,
             rest,
             body: syntax

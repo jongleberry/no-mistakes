@@ -94,7 +94,8 @@ pub(in super::super) fn carries_fixture(value: &NavValue<'_>) -> bool {
             | NavValue::Context
             | NavValue::Object(_)
             | NavValue::ContainerWithFixture { .. }
-    ) || matches!(value, NavValue::Record(record) if record.any(carries_fixture))
+    ) || matches!(value, NavValue::Closure(closure) if closure.captures_fixture)
+        || matches!(value, NavValue::Record(record) if record.any(carries_fixture))
         || matches!(value, NavValue::Sequence(items) if items.iter().any(carries_fixture))
 }
 
@@ -105,6 +106,7 @@ fn tracked_fixture(value: &NavValue<'_>) -> bool {
 pub(in super::super) fn callback_kind(value: &NavValue<'_>) -> CallbackKind {
     match value {
         NavValue::Callback(kind) | NavValue::CallbackContainer(kind) => kind.without_event(),
+        NavValue::Closure(closure) => closure.kind.without_event(),
         NavValue::PendingCallback | NavValue::PendingAssertion => CallbackKind::PendingOp,
         NavValue::Sequence(items) => items
             .iter()

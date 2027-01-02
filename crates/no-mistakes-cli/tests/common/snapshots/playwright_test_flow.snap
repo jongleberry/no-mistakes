@@ -778,6 +778,239 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "callback_helpers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/immutable-lets.spec.mts",
+          "message": "test on line 27: could not lower a mutable variable declaration at the statement on line 28"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/immutable-lets.spec.mts",
+          "message": "test on line 35: could not lower a mutable variable declaration at the statement on line 36"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/immutable-lets.spec.mts",
+          "message": "test on line 43: could not lower a mutable variable declaration at the statement on line 44"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/immutable-lets.spec.mts",
+          "message": "test on line 51: could not lower a mutable variable declaration at the statement on line 52"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/immutable-lets.spec.mts",
+          "message": "test on line 59: could not lower a mutable variable declaration at the statement on line 60"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/immutable-lets.spec.mts",
+          "message": "test on line 67: could not lower a mutable variable declaration at the statement on line 68"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/immutable-lets.spec.mts",
+          "message": "test on line 78: could not lower a mutable variable declaration at the statement on line 79"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/immutable-lets.spec.mts",
+          "message": "test on line 86: could not lower a mutable variable declaration at the statement on line 87"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/inline-callbacks.spec.mts",
+          "message": "test on line 101: could not analyze Playwright operations inside an inline callback at the statement on line 104, in the call to `storeCallback`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/inline-callbacks.spec.mts",
+          "message": "test on line 109: could not analyze Playwright operations inside an inline callback at the statement on line 112, in the call to `loopCallback`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/inline-callbacks.spec.mts",
+          "message": "test on line 117: could not analyze Playwright operations inside an inline callback at the statement on line 120, in the call to `retryCallback`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/inline-callbacks.spec.mts",
+          "message": "test on line 125: could not analyze Playwright operations inside an inline callback at the statement on line 128, in the call to `raceCallback`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/inline-callbacks.spec.mts",
+          "message": "test on line 133: could not analyze Playwright operations inside an inline callback at the statement on line 136, in the call to `catchCallback`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/inline-callbacks.spec.mts",
+          "message": "test on line 141: could not analyze Playwright operations inside an inline callback at the statement on line 144, in the call to `conditionalCallback`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/inline-callbacks.spec.mts",
+          "message": "test on line 149: could not analyze Playwright operations inside an inline callback at the statement on line 152, in the call to `twiceCallback`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/inline-callbacks.spec.mts",
+          "message": "test on line 157: could not analyze Playwright operations inside an inline callback at the statement on line 160, in the call to `unawaitedCallback`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/inline-callbacks.spec.mts",
+          "message": "test on line 165: could not resolve a member of a container holding a Playwright fixture at the statement on line 168, in the call to `storeOptionCallback`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/inline-callbacks.spec.mts",
+          "message": "test on line 93: could not analyze Playwright operations inside an inline callback at the statement on line 96, in the call to `externalRun`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
+  "callback_helpers_nav": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/immutable-lets.spec.mts",
+          "message": "test on line 27: could not lower a mutable variable declaration at the statement on line 28"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/immutable-lets.spec.mts",
+          "message": "test on line 35: could not lower a mutable variable declaration at the statement on line 36"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/immutable-lets.spec.mts",
+          "message": "test on line 43: could not lower a mutable variable declaration at the statement on line 44"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/immutable-lets.spec.mts",
+          "message": "test on line 51: could not lower a mutable variable declaration at the statement on line 52"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/immutable-lets.spec.mts",
+          "message": "test on line 59: could not lower a mutable variable declaration at the statement on line 60"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/immutable-lets.spec.mts",
+          "message": "test on line 67: could not lower a mutable variable declaration at the statement on line 68"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/immutable-lets.spec.mts",
+          "message": "test on line 78: could not lower a mutable variable declaration at the statement on line 79"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/immutable-lets.spec.mts",
+          "message": "test on line 86: could not lower a mutable variable declaration at the statement on line 87"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/inline-callbacks.spec.mts",
+          "message": "test on line 101: could not analyze Playwright operations inside an inline callback at the statement on line 104, in the call to `storeCallback`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/inline-callbacks.spec.mts",
+          "message": "test on line 109: could not analyze Playwright operations inside an inline callback at the statement on line 112, in the call to `loopCallback`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/inline-callbacks.spec.mts",
+          "message": "test on line 117: could not analyze Playwright operations inside an inline callback at the statement on line 120, in the call to `retryCallback`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/inline-callbacks.spec.mts",
+          "message": "test on line 125: could not analyze Playwright operations inside an inline callback at the statement on line 128, in the call to `raceCallback`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/inline-callbacks.spec.mts",
+          "message": "test on line 133: could not analyze Playwright operations inside an inline callback at the statement on line 136, in the call to `catchCallback`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/inline-callbacks.spec.mts",
+          "message": "test on line 141: could not analyze Playwright operations inside an inline callback at the statement on line 144, in the call to `conditionalCallback`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/inline-callbacks.spec.mts",
+          "message": "test on line 149: could not analyze Playwright operations inside an inline callback at the statement on line 152, in the call to `twiceCallback`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/inline-callbacks.spec.mts",
+          "message": "test on line 157: could not analyze Playwright operations inside an inline callback at the statement on line 160, in the call to `unawaitedCallback`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/inline-callbacks.spec.mts",
+          "message": "test on line 165: could not resolve a member of a container holding a Playwright fixture at the statement on line 168, in the call to `storeOptionCallback`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/inline-callbacks.spec.mts",
+          "message": "test on line 93: could not analyze Playwright operations inside an inline callback at the statement on line 96, in the call to `externalRun`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "cases/immutable-lets.spec.mts",
+          "line": 94,
+          "message": "This test performs 3 programmatic navigations on a path, exceeding maxNavigationsPerTest (2).",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"immutable let alias navigations count toward the limit\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/inline-callbacks.spec.mts",
+          "line": 83,
+          "message": "This test performs 3 programmatic navigations on a path, exceeding maxNavigationsPerTest (2). Navigated by helper `runOnce`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"followed callback navigations count toward the limit\", async ({ page }) => {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "suppressed": [],
+      "warnings": []
+    }
+  },
   "common_statements": {
     "exitCode": 1,
     "report": {
@@ -933,11 +1166,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/unsupported.spec.mts",
           "message": "test on line 43: could not resolve spread arguments at the statement on line 44"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "playwright/tests/unsupported.spec.mts",
-          "message": "test on line 6: could not lower a mutable variable declaration at the statement on line 7"
         }
       ],
       "integration": [],
@@ -1252,11 +1480,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/unsupported.spec.mts",
           "message": "test on line 43: could not resolve spread arguments at the statement on line 44"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "playwright/tests/unsupported.spec.mts",
-          "message": "test on line 6: could not lower a mutable variable declaration at the statement on line 7"
         }
       ],
       "integration": [],
@@ -1466,11 +1689,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "playwright/tests/unsupported.spec.mts",
           "message": "test on line 43: could not resolve spread arguments at the statement on line 44"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "playwright/tests/unsupported.spec.mts",
-          "message": "test on line 6: could not lower a mutable variable declaration at the statement on line 7"
         }
       ],
       "integration": [],
@@ -2696,12 +2914,12 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 378: could not analyze Playwright operations inside an inline callback at the statement on line 379, in the call to `page_listener_arrow`"
+          "message": "test on line 378: the helper takes a page, frame, or locator the check does not track at the statement on line 379, in the call to `page_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 382: could not analyze Playwright operations inside an inline callback at the statement on line 383, in the call to `context_listener_arrow`"
+          "message": "test on line 382: the helper takes a page, frame, or locator the check does not track at the statement on line 383, in the call to `context_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -2956,11 +3174,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/unresolved.spec.ts",
-          "message": "test on line 21: the helper has a statement the check cannot follow at the statement on line 22, in the call to `mutable`"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/unresolved.spec.ts",
           "message": "test on line 25: the helper has a statement the check cannot follow at the statement on line 26, in the call to `hoisted`"
         },
         {
@@ -3042,11 +3255,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/unresolved.spec.ts",
           "message": "test on line 89: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 90, in the call to `run`"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/unresolved.spec.ts",
-          "message": "test on line 97: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 98, in the call to `replaceable`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -4453,6 +4661,20 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "e2e/unresolved.spec.ts",
+          "line": 21,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('never-written let in helper', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 22,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `mutable`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await mutable(page);"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
           "line": 30,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `recurse`.",
           "rule": "playwright-test-flow",
@@ -4485,6 +4707,20 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `unpacks`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await unpacks(page, { url: '/a' });"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 97,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('never-written exported let helper', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 98,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `replaceable`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await replaceable(page);"
         }
       ],
       "skills": [
@@ -4668,12 +4904,12 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 378: could not analyze Playwright operations inside an inline callback at the statement on line 379, in the call to `page_listener_arrow`"
+          "message": "test on line 378: the helper takes a page, frame, or locator the check does not track at the statement on line 379, in the call to `page_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 382: could not analyze Playwright operations inside an inline callback at the statement on line 383, in the call to `context_listener_arrow`"
+          "message": "test on line 382: the helper takes a page, frame, or locator the check does not track at the statement on line 383, in the call to `context_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -4903,11 +5139,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/unresolved.spec.ts",
-          "message": "test on line 21: the helper has a statement the check cannot follow at the statement on line 22, in the call to `mutable`"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/unresolved.spec.ts",
           "message": "test on line 25: the helper has a statement the check cannot follow at the statement on line 26, in the call to `hoisted`"
         },
         {
@@ -4984,11 +5215,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "consumer": "playwright-test-flow",
           "file": "e2e/unresolved.spec.ts",
           "message": "test on line 89: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 90, in the call to `run`"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/unresolved.spec.ts",
-          "message": "test on line 97: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 98, in the call to `replaceable`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -5779,6 +6005,20 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "e2e/unresolved.spec.ts",
+          "line": 21,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('never-written let in helper', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 22,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `mutable`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await mutable(page);"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
           "line": 30,
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `recurse`.",
           "rule": "playwright-test-flow",
@@ -5811,6 +6051,20 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `unpacks`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await unpacks(page, { url: '/a' });"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 97,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('never-written exported let helper', async ({ page }) => {"
+        },
+        {
+          "file": "e2e/unresolved.spec.ts",
+          "line": 98,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `replaceable`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await replaceable(page);"
         }
       ],
       "skills": [
@@ -6005,12 +6259,12 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 378: could not analyze Playwright operations inside an inline callback at the statement on line 379, in the call to `page_listener_arrow`"
+          "message": "test on line 378: the helper takes a page, frame, or locator the check does not track at the statement on line 379, in the call to `page_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/handles.spec.ts",
-          "message": "test on line 382: could not analyze Playwright operations inside an inline callback at the statement on line 383, in the call to `context_listener_arrow`"
+          "message": "test on line 382: the helper takes a page, frame, or locator the check does not track at the statement on line 383, in the call to `context_listener_arrow`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -7326,11 +7580,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/targets.spec.ts",
-          "message": "test on line 146: could not read the Playwright navigation target at the statement on line 147"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/targets.spec.ts",
           "message": "test on line 152: could not read the Playwright navigation target at the statement on line 153"
         },
         {
@@ -7439,6 +7688,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Navigation target `/top.json` matches disallowed pattern `/.json$`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.goto(TOP_LEVEL_JSON);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 147,
+          "message": "Navigation target `/top.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(MUTABLE_TARGET);"
         },
         {
           "file": "e2e/targets.spec.ts",
@@ -7751,11 +8007,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/targets.spec.ts",
-          "message": "test on line 146: could not read the Playwright navigation target at the statement on line 147"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/targets.spec.ts",
           "message": "test on line 152: could not read the Playwright navigation target at the statement on line 153"
         },
         {
@@ -8046,6 +8297,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Navigation target `/top.json` matches disallowed pattern `/.json$`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.goto(TOP_LEVEL_JSON);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 147,
+          "message": "Navigation target `/top.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(MUTABLE_TARGET);"
         },
         {
           "file": "e2e/targets.spec.ts",
@@ -9163,11 +9421,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/targets.spec.ts",
-          "message": "test on line 146: could not read the Playwright navigation target at the statement on line 147"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/targets.spec.ts",
           "message": "test on line 152: could not read the Playwright navigation target at the statement on line 153"
         },
         {
@@ -9458,6 +9711,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Navigation target `/top.json` matches disallowed pattern `/.json$`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.goto(TOP_LEVEL_JSON);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 147,
+          "message": "Navigation target `/top.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(MUTABLE_TARGET);"
         },
         {
           "file": "e2e/targets.spec.ts",
@@ -9833,11 +10093,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/targets.spec.ts",
-          "message": "test on line 146: could not read the Playwright navigation target at the statement on line 147"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/targets.spec.ts",
           "message": "test on line 152: could not read the Playwright navigation target at the statement on line 153"
         },
         {
@@ -10193,11 +10448,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/targets.spec.ts",
-          "message": "test on line 146: could not read the Playwright navigation target at the statement on line 147"
-        },
-        {
-          "consumer": "playwright-test-flow",
-          "file": "e2e/targets.spec.ts",
           "message": "test on line 152: could not read the Playwright navigation target at the statement on line 153"
         },
         {
@@ -10299,6 +10549,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Navigation target `/top.json` matches disallowed pattern `/.json$`.",
           "rule": "playwright-test-flow",
           "sourceLine": "await page.goto(TOP_LEVEL_JSON);"
+        },
+        {
+          "file": "e2e/targets.spec.ts",
+          "line": 147,
+          "message": "Navigation target `/top.json` matches disallowed pattern `/.json$`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(MUTABLE_TARGET);"
         },
         {
           "file": "e2e/targets.spec.ts",
@@ -10569,12 +10826,12 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/poll.spec.ts",
-          "message": "test on line 3: could not analyze Playwright operations inside an inline callback at the statement on line 6"
+          "message": "test on line 3: could not analyze Playwright operations inside an inline callback at the statement on line 6, in the call to `poll`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/poll.spec.ts",
-          "message": "test on line 9: could not analyze Playwright operations inside an inline callback at the statement on line 11"
+          "message": "test on line 9: could not analyze Playwright operations inside an inline callback at the statement on line 11, in the call to `poll`"
         },
         {
           "consumer": "playwright-test-flow",

@@ -7,8 +7,8 @@ use super::{Effects, Frame, Modules, Runtime};
 use crate::test_flow::Value;
 use callbacks::{bind_callback_kind, fallback_result, page_listener_callback};
 pub(super) use callbacks::{
-    callback_kind, has_awaited_callback, is_immediate_call, is_pending_call,
-    is_pending_or_awaited_callback,
+    callback_kind, has_awaited_callback, has_callback_effect, has_nested_callback_effect,
+    has_unproven_closure, is_immediate_call, is_pending_call, is_pending_or_awaited_callback,
 };
 pub(super) use values::{
     carries_fixture, check_thrown, has_opaque, is_keyboard_action, is_mouse_action, is_opaque,
@@ -116,6 +116,10 @@ impl<'a> Frame<'a> {
             Runtime::Callback(kind) if method == "bind" => {
                 unknown(args).inspect_err(|_| effects.note_call(Some(&method.into())))?;
                 return Ok(Runtime::Callback(bind_callback_kind(kind, args)));
+            }
+            Runtime::Closure(closure) if method == "bind" => {
+                unknown(args).inspect_err(|_| effects.note_call(Some(&method.into())))?;
+                return Ok(Runtime::Callback(bind_callback_kind(closure.kind, args)));
             }
             receiver if is_fixture_container(&receiver) => {
                 return Err("could not resolve a call on a container holding a Playwright fixture");

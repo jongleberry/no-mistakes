@@ -1,9 +1,11 @@
 use super::super::calls::{
-    callback_kind, is_opaque, is_pending_or_awaited_callback, tracked_container_fixture,
+    callback_kind, has_unproven_closure, is_opaque, is_pending_or_awaited_callback,
+    tracked_container_fixture,
 };
 use super::{Effects, Frame, Modules, Runtime};
 use crate::test_flow::{evaluate::helpers, BindingTarget, Value};
 use crate::test_flow::{CallbackKind, ContainerFacts, ContainerReferences};
+use std::rc::Rc;
 
 impl<'a> Frame<'a> {
     pub(super) fn check_container_operations(
@@ -70,11 +72,35 @@ impl<'a> Frame<'a> {
         &self,
         references: &ContainerReferences,
         param_use: crate::test_flow::CallbackParamUse,
+        definition: Option<&std::sync::Arc<crate::test_flow::Function>>,
     ) -> Result<Runtime<'a>, &'static str> {
         let captures = self.references_callback_kind(references);
+        let captures_fixture = self.references_fixture(references);
+        if let Some(function) =
+            definition.filter(|_| super::super::closure::executable_refs(references))
+        {
+            return Ok(Runtime::Closure(Rc::new(
+                super::super::closure::CallbackClosure {
+                    file: self.file,
+                    function: function.clone(),
+                    kind: super::super::closure::closure_kind(
+                        param_use,
+                        captures,
+                        captures_fixture,
+                    ),
+                    captures_fixture,
+                    unproven: super::super::closure::unproven(
+                        param_use,
+                        captures,
+                        captures_fixture,
+                    ),
+                    captures: super::super::closure::capture_values(&self.bindings, references),
+                },
+            )));
+        }
         if param_use.unawaited
             || (param_use.is_async && captures != CallbackKind::Safe)
-            || self.references_fixture(references)
+            || captures_fixture
         {
             return Err(super::super::handles::INLINE_CALLBACK);
         }
@@ -103,11 +129,16 @@ impl<'a> Frame<'a> {
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
-        if let Value::Callback(references, usage) = value {
+        if let Value::Callback(references, usage, definition) = value {
             // Binding a function defers its effects until invocation.
-            return Ok(self
-                .eval_callback(references, *usage)
-                .unwrap_or(Runtime::Callback(CallbackKind::ImmediateOp)));
+            return Ok(
+                match self.eval_callback(references, *usage, definition.as_ref()) {
+                    Ok(Runtime::Closure(closure)) if closure.unproven => {
+                        Runtime::Closure(super::super::closure::bound_closure(&closure))
+                    }
+                    result => result.unwrap_or(Runtime::Callback(CallbackKind::ImmediateOp)),
+                },
+            );
         }
         let result = self.value(value, Some(line), modules, effects)?;
         if let (BindingTarget::Object(_) | BindingTarget::Name(_), Value::Container(container)) =
@@ -115,9 +146,13 @@ impl<'a> Frame<'a> {
         {
             if !tracked_container_fixture(&result) {
                 if let Some(properties) = &container.record {
-                    return helpers::eval_record(properties, result, &mut |field| {
+                    let record = helpers::eval_record(properties, result, &mut |field| {
                         self.value(field, Some(line), modules, effects)
-                    });
+                    })?;
+                    if has_unproven_closure(&record) {
+                        return Err(super::super::handles::INLINE_CALLBACK);
+                    }
+                    return Ok(record);
                 }
             }
         }

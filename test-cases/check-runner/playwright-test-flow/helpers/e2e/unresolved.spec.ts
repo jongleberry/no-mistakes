@@ -18,7 +18,7 @@ test('rest parameters', async ({ page }) => {
   await rest(page, '/a');
 });
 
-test('unsupported statement', async ({ page }) => {
+test('never-written let in helper', async ({ page }) => {
   await mutable(page);
 });
 
@@ -94,7 +94,7 @@ test('destructuring declaration', async ({ page }) => {
   await unpacks(page, { url: '/a' });
 });
 
-test('let binding', async ({ page }) => {
+test('never-written exported let helper', async ({ page }) => {
   await replaceable(page);
 });
 

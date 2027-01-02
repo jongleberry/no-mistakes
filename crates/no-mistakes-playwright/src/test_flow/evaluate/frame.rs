@@ -85,7 +85,9 @@ impl<'a> Frame<'a> {
             Value::Container(container) => {
                 self.eval_container(container, line, modules, effects)?
             }
-            Value::Callback(references, param_use) => self.eval_callback(references, *param_use)?,
+            Value::Callback(references, param_use, definition) => {
+                self.eval_callback(references, *param_use, definition.as_ref())?
+            }
             Value::OpaqueFixture => Runtime::OpaqueFixture,
             Value::PromiseAll(elements, _) => {
                 self.eval_promise_all(elements, line, modules, effects)?
@@ -130,6 +132,9 @@ impl<'a> Frame<'a> {
                 .iter()
                 .map(|element| self.value(element, line, modules, effects))
                 .collect::<Result<Vec<_>, _>>()?;
+            if values.iter().any(super::calls::has_unproven_closure) {
+                return Err(super::handles::INLINE_CALLBACK);
+            }
             return Ok(Runtime::Sequence(values.into()));
         }
         let trial = super::trial::resolve_trial(&self.bindings, container.trial);
@@ -159,12 +164,17 @@ impl<'a> Frame<'a> {
         let values = elements
             .iter()
             .map(|element| {
-                if let Value::Callback(refs, usage) = element {
-                    return Ok(self
-                        .eval_callback(refs, *usage)
-                        .unwrap_or(Runtime::Callback(
-                            crate::test_flow::CallbackKind::ImmediateOp,
-                        )));
+                if let Value::Callback(refs, usage, definition) = element {
+                    return Ok(
+                        match self.eval_callback(refs, *usage, definition.as_ref()) {
+                            Ok(Runtime::Closure(closure)) if closure.unproven => {
+                                Runtime::Closure(super::closure::bound_closure(&closure))
+                            }
+                            result => result.unwrap_or(Runtime::Callback(
+                                crate::test_flow::CallbackKind::ImmediateOp,
+                            )),
+                        },
+                    );
                 }
                 self.value(element, line, modules, effects)
             })

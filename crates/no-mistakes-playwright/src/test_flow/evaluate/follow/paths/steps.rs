@@ -3,7 +3,7 @@ use crate::test_flow::evaluate::calls::{
     has_opaque, is_opaque, is_pending_or_awaited_callback, tracked_container_fixture,
 };
 use crate::test_flow::evaluate::helpers;
-use crate::test_flow::{BindingTarget, ContainerReferences, SwitchCase, Value};
+use crate::test_flow::{BindingTarget, ContainerReferences, Statement, SwitchCase, Value};
 
 impl<'a> Frame<'a> {
     pub(super) fn run_path_return(
@@ -27,6 +27,55 @@ impl<'a> Frame<'a> {
         Ok(())
     }
 
+    pub(super) fn run_path_if(
+        &mut self,
+        condition: &ContainerReferences,
+        consequent: &[Statement],
+        alternate: Option<&[Statement]>,
+        modules: &dyn Modules<'a>,
+        effects: &mut Effects,
+        returned_opaque: &mut bool,
+    ) -> Result<bool, &'static str> {
+        self.check_condition(condition)?;
+        let then_exit =
+            self.may_not_run()
+                .run_paths(consequent, modules, effects, returned_opaque)?;
+        let alt = alternate.unwrap_or_default();
+        let else_exit = self
+            .may_not_run()
+            .run_paths(alt, modules, effects, returned_opaque)?;
+        Ok(then_exit || else_exit)
+    }
+
+    pub(super) fn run_path_try(
+        &mut self,
+        block: &[Statement],
+        handler: Option<&[Statement]>,
+        finalizer: Option<&[Statement]>,
+        modules: &dyn Modules<'a>,
+        effects: &mut Effects,
+        returned_opaque: &mut bool,
+    ) -> Result<bool, &'static str> {
+        let mut exited = if let Some(handler) = handler {
+            let b = self
+                .may_not_run()
+                .run_paths(block, modules, effects, returned_opaque)?;
+            let h = self
+                .may_not_run()
+                .run_paths(handler, modules, effects, returned_opaque)?;
+            b || h
+        } else {
+            self.clone()
+                .run_paths(block, modules, effects, returned_opaque)?
+        };
+        if let Some(finalizer) = finalizer {
+            exited |= self
+                .clone()
+                .run_paths(finalizer, modules, effects, returned_opaque)?;
+        }
+        Ok(exited)
+    }
+
     pub(super) fn run_path_loop(
         &self,
         (header, source, binding): (
@@ -34,7 +83,7 @@ impl<'a> Frame<'a> {
             &ContainerReferences,
             Option<&BindingTarget>,
         ),
-        body: &[crate::test_flow::Statement],
+        body: &[Statement],
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
         returned_opaque: &mut bool,

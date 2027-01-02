@@ -57,8 +57,7 @@ impl<'a> NavPass<'a, '_, '_> {
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
         let (lv, ln) = self.eval_value(frame, left, line)?;
-        let rhs = frame.may_not_run();
-        let (rv, rn) = self.eval_value(&rhs, right, line)?;
+        let (rv, rn) = self.eval_value(frame, right, line)?;
         if is_pending_or_awaited_callback(&lv) || is_pending_or_awaited_callback(&rv) {
             return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
         }

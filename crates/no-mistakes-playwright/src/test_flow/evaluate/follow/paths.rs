@@ -85,20 +85,14 @@ impl<'a> Frame<'a> {
                     consequent,
                     alternate,
                     ..
-                } => {
-                    self.check_condition(condition)?;
-                    let then_exit = self.may_not_run().run_paths(
-                        consequent,
-                        modules,
-                        effects,
-                        returned_opaque,
-                    )?;
-                    let alt = alternate.as_deref().unwrap_or_default();
-                    let else_exit =
-                        self.may_not_run()
-                            .run_paths(alt, modules, effects, returned_opaque)?;
-                    then_exit || else_exit
-                }
+                } => self.run_path_if(
+                    condition,
+                    consequent,
+                    alternate.as_deref(),
+                    modules,
+                    effects,
+                    returned_opaque,
+                )?,
                 Statement::Loop {
                     header,
                     source,
@@ -124,32 +118,14 @@ impl<'a> Frame<'a> {
                     handler,
                     finalizer,
                     ..
-                } => {
-                    let mut exited = if let Some(handler) = handler {
-                        let b = self.may_not_run().run_paths(
-                            block,
-                            modules,
-                            effects,
-                            returned_opaque,
-                        )?;
-                        let h = self.may_not_run().run_paths(
-                            handler,
-                            modules,
-                            effects,
-                            returned_opaque,
-                        )?;
-                        b || h
-                    } else {
-                        self.clone()
-                            .run_paths(block, modules, effects, returned_opaque)?
-                    };
-                    if let Some(finalizer) = finalizer {
-                        exited |=
-                            self.clone()
-                                .run_paths(finalizer, modules, effects, returned_opaque)?;
-                    }
-                    exited
-                }
+                } => self.run_path_try(
+                    block,
+                    handler.as_deref(),
+                    finalizer.as_deref(),
+                    modules,
+                    effects,
+                    returned_opaque,
+                )?,
             };
             if exited {
                 may_exit = true;

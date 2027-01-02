@@ -76,11 +76,12 @@ const BENCH_ONLY: Outcome = Outcome {
     bench_only: true,
 };
 
-fn outcome(fixture: &str, bench: &str, broken: &str, defer: bool) -> Outcome {
+fn outcome(fixture: &str, seed: &str, bench: &str, broken: &str, defer: bool) -> Outcome {
     let root = fixture_root(fixture);
+    let seed = root.join(seed);
     let bench = root.join(bench);
     let broken = root.join(broken);
-    let graph = analyze(&root, defer, std::slice::from_ref(&bench));
+    let graph = analyze(&root, defer, std::slice::from_ref(&seed));
     let facts: &RustTestFacts = &graph.rust_test_facts;
     Outcome {
         failed: facts.failed.contains(&broken),
@@ -94,10 +95,28 @@ fn outcome(fixture: &str, bench: &str, broken: &str, defer: bool) -> Outcome {
 fn assert_outcome(fixture: &str, bench: &str, broken: &str, expected: Outcome) {
     for defer in [false, true] {
         assert_eq!(
-            outcome(fixture, bench, broken, defer),
+            outcome(fixture, bench, bench, broken, defer),
             expected,
             "{fixture} defer = {defer}"
         );
+    }
+}
+
+fn assert_outcome_for_changes(
+    fixture: &str,
+    source: &str,
+    bench: &str,
+    broken: &str,
+    expected: Outcome,
+) {
+    for changed in [source, bench] {
+        for defer in [false, true] {
+            assert_eq!(
+                outcome(fixture, changed, bench, broken, defer),
+                expected,
+                "{fixture} changed = {changed} defer = {defer}"
+            );
+        }
     }
 }
 
@@ -182,6 +201,28 @@ fn unparsed_nested_cfg_test_include_keeps_bench_files_in_scope() {
 }
 
 #[test]
+fn unparsed_cfg_test_expression_include_keeps_bench_files_in_scope() {
+    assert_outcome_for_changes(
+        "bench-unparsed-test-expr-include",
+        "exprparse/src/lib.rs",
+        "exprparse/benches/input.rs",
+        "exprparse/src/external_fragment.rs",
+        TEST_BUILD_READER,
+    );
+}
+
+#[test]
+fn unparsed_inline_cfg_test_expression_include_keeps_bench_files_in_scope() {
+    assert_outcome_for_changes(
+        "bench-unparsed-test-expr-include",
+        "exprparse/src/lib.rs",
+        "exprparse/benches/input.rs",
+        "exprparse/src/inline_fragment.rs",
+        TEST_BUILD_READER,
+    );
+}
+
+#[test]
 fn parsed_cfg_test_include_helper_stays_out_of_test_targets() {
     let root = fixture_root("bench-unparsed-test-include-nested");
     let bench = root.join("nestedparse/benches/input.rs");
@@ -200,7 +241,7 @@ fn parsed_cfg_test_include_helper_stays_out_of_test_targets() {
 #[test]
 fn unparsed_tested_bench_helper_keeps_bench_files_in_scope() {
     assert_outcome(
-        "bench-unparsed-tested-target-helper",
+        "bench-unparsed-tested-bench-helper",
         "benchhelper/benches/input.rs",
         "benchhelper/benches/tested/broken_helper.rs",
         TEST_BUILD_READER,
@@ -210,7 +251,7 @@ fn unparsed_tested_bench_helper_keeps_bench_files_in_scope() {
 #[test]
 fn unparsed_tested_example_helper_keeps_bench_files_in_scope() {
     assert_outcome(
-        "bench-unparsed-tested-target-helper",
+        "bench-unparsed-tested-example-helper",
         "examplehelper/benches/input.rs",
         "examplehelper/examples/tested/broken_helper.rs",
         TEST_BUILD_READER,

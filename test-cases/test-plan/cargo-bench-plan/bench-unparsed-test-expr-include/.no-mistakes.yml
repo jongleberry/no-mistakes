@@ -2,5 +2,4 @@ tests:
   rust:
     runner: nextest
     packages:
-      - benchhelper
-      - examplehelper
+      - exprparse

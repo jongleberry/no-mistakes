@@ -21,6 +21,7 @@ pub use targets::RustTestModuleTarget;
 use targets::{inferred_target_name, TargetWalkSeed};
 
 struct TargetWalkOut<'a> {
+    failed: &'a PathSet,
     disabled: &'a mut FxHashMap<PathBuf, String>,
     harness_containers: &'a mut PathSet,
     test_module_targets: &'a mut FxHashMap<PathBuf, Vec<RustTestModuleTarget>>,
@@ -140,6 +141,7 @@ fn collect_test_module_targets(
         }
         facts.compiled.record(&meta.targets, &seeds, modules);
         let mut out = TargetWalkOut {
+            failed: &facts.failed,
             disabled: &mut facts.disabled_features,
             harness_containers: &mut facts.harness_containers,
             test_module_targets: &mut facts.test_module_targets,

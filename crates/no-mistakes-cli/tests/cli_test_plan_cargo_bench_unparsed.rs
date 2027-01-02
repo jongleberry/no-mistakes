@@ -47,12 +47,12 @@ fn unparsed_test_readers_keep_bench_files_in_scope() {
             "nestedparse/tests/smoke.rs",
         ),
         (
-            "bench-unparsed-tested-target-helper",
+            "bench-unparsed-tested-bench-helper",
             "benchhelper/benches/input.rs",
             "benchhelper/tests/smoke.rs",
         ),
         (
-            "bench-unparsed-tested-target-helper",
+            "bench-unparsed-tested-example-helper",
             "examplehelper/benches/input.rs",
             "examplehelper/tests/smoke.rs",
         ),
@@ -63,6 +63,32 @@ fn unparsed_test_readers_keep_bench_files_in_scope() {
         assert!(!has_bench_skipped(&plan, bench), "{plan}");
         assert_eq!(plan["fallback_triggered"], true, "{plan}");
     }
+}
+
+#[test]
+fn unparsed_cfg_test_expression_includes_keep_bench_files_in_scope() {
+    let root = bench_fixture("bench-unparsed-test-expr-include");
+    let expected = [
+        "exprparse/src/external_tests.rs",
+        "exprparse/src/lib.rs",
+        "exprparse/tests/smoke.rs",
+    ];
+
+    let source = plan_cargo(&root, &["--changed-file", "exprparse/src/lib.rs"]);
+    assert_eq!(source["fallback_triggered"], true, "{source}");
+    assert!(
+        source["fallback_reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("external_fragment.rs")),
+        "{source}"
+    );
+    assert_eq!(selected_files(&source), expected, "{source}");
+
+    let bench = "exprparse/benches/input.rs";
+    let plan = plan_cargo(&root, &["--changed-file", bench]);
+    assert_eq!(plan["fallback_triggered"], true, "{plan}");
+    assert_eq!(selected_files(&plan), expected, "{plan}");
+    assert!(!has_bench_skipped(&plan, bench), "{plan}");
 }
 
 #[test]

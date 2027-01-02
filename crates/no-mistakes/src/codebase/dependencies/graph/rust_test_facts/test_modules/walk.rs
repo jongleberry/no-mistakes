@@ -28,7 +28,7 @@ pub(super) fn walk_target(
         let child_links = modules.child_file_links(file);
         let include_links = modules.includes_for_file(file);
         let has_children = !child_links.is_empty() || !include_links.is_empty();
-        if test_build && parsed.is_none() {
+        if test_build && out.failed.contains(file) {
             out.unparsed_test_readers.insert(file.to_path_buf());
         }
         if let Some(target) = target_for_node(&seed, file, &segs, in_test_mod, parsed) {
@@ -72,7 +72,7 @@ pub(super) fn walk_target(
             next_ancestors.push(child);
             let mut next_segs = segs.clone();
             next_segs.extend(scope.iter().cloned());
-            let include_test_build = !*expr_position && (test_build || in_test_mod || *test_only);
+            let include_test_build = test_build || in_test_mod || *test_only;
             queue.push_back((
                 child,
                 next_segs,

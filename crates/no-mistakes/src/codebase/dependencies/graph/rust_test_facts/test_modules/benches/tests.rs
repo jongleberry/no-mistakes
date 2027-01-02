@@ -182,6 +182,22 @@ fn unparsed_nested_cfg_test_include_keeps_bench_files_in_scope() {
 }
 
 #[test]
+fn parsed_cfg_test_include_helper_stays_out_of_test_targets() {
+    let root = fixture_root("bench-unparsed-test-include-nested");
+    let bench = root.join("nestedparse/benches/input.rs");
+    for defer in [false, true] {
+        let graph = analyze(&root, defer, std::slice::from_ref(&bench));
+        assert!(
+            !graph
+                .rust_test_facts
+                .test_module_targets
+                .contains_key(&root.join("nestedparse/src/helper.rs")),
+            "defer = {defer}"
+        );
+    }
+}
+
+#[test]
 fn unparsed_tested_bench_helper_keeps_bench_files_in_scope() {
     assert_outcome(
         "bench-unparsed-tested-target-helper",

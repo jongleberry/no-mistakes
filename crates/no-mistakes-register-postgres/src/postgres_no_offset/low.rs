@@ -75,10 +75,15 @@ pub(super) fn scan(
                 facts.record_low_sql_gap(path, call, &opts.embedded);
             }
             if outcome.unknown && opts.fail_unanalyzable {
+                let reason = if outcome.invalid {
+                    no_mistakes_postgres_engine::SqlResidualReason::InvalidSql
+                } else {
+                    no_mistakes_postgres_engine::SqlResidualReason::OpaqueSqlTail
+                };
                 findings.push(crate::query_gap::record(
                     context,
                     call.span,
-                    no_mistakes_postgres_engine::SqlResidualReason::OpaqueSqlTail,
+                    reason,
                     unknown(&rel, call.line),
                 ));
             }

@@ -76,6 +76,7 @@ fn findings(report: &Value, kind: &str) -> Vec<Value> {
                     "rule": rule,
                     "line": finding["line"],
                     "target": finding["target"],
+                    "queryCause": finding["queryCause"],
                     "message": finding["message"].as_str().unwrap()
                         .replace(&format!("{kind}.ts"), "query.ts"),
                 }));
@@ -99,7 +100,12 @@ fn numeric_and_string_ternaries_preserve_all_consumer_findings() {
         assert_eq!(rules, CONSUMERS.iter().copied().collect(), "{policy}");
         assert!(
             numeric.iter().any(|finding| {
-                finding["rule"] == "postgres-lock-ordering" && finding["target"] == "unparseable"
+                finding["rule"] == "postgres-lock-ordering"
+                    && if policy == "fail" {
+                        finding["queryCause"] == "invalid-sql" && finding["target"].is_null()
+                    } else {
+                        finding["target"] == "unparseable"
+                    }
             }),
             "invalid locking SQL stays reportable under {policy}: {numeric:?}"
         );

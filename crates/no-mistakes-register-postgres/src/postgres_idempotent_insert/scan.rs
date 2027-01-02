@@ -97,7 +97,20 @@ fn collect_findings<'a>(
         let source =
             no_mistakes_rule_kernel::source_access::read_language_source(sources, &file.path);
         evaluation.evaluate(&rel, file, |site, finding| {
+            use crate::postgres::statements::SqlFactSite;
+            let invalid = matches!(
+                site,
+                SqlFactSite::Origin
+                    | SqlFactSite::ParseFailure(_)
+                    | SqlFactSite::DynamicExecuteParseFailure(_)
+            );
+            let before = findings.len();
             dedup.push(&mut findings, file, site, source.as_deref(), finding);
+            if invalid {
+                if let Some(facts) = facts {
+                    crate::query_gap::invalid_since(facts, file, &rel, &mut findings, before);
+                }
+            }
         });
     }
     findings.sort();

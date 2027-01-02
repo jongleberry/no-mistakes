@@ -74,8 +74,8 @@ impl CheckResults {
             self.apply_custom_messages(&messages);
         }
         // Both baseline fingerprints and custom advisory routing use the original message.
-        self.apply_template_hints();
         self.group_queries(config);
+        self.apply_template_hints();
         Ok(())
     }
 
@@ -83,24 +83,39 @@ impl CheckResults {
         if self.template_hints.is_empty() {
             return;
         }
-        for finding in self.rules.iter_mut().chain(&mut self.advisories) {
-            if self.template_hints.contains(&(
-                finding.file.clone(),
-                finding.rule.clone(),
-                finding.line,
-            )) {
+        for (findings, groups) in [
+            (&mut self.rules, &self.query_gaps.blocking),
+            (&mut self.advisories, &self.query_gaps.advising),
+        ] {
+            for (index, finding) in findings.iter_mut().enumerate() {
                 let marker = if finding.file.ends_with(".py") {
                     "#"
                 } else {
                     "//"
                 };
-                finding.message.push_str(&format!(
-                    ". Trailing -- no-mistakes-disable-line is ignored in embedded SQL. \
-                     Put a comment on its own line directly above the reported line. \
-                     Inside the SQL string, use -- no-mistakes-disable-next-line {0}. \
-                     In host code, including above an opening quote, use {marker} no-mistakes-disable-next-line {0}.",
-                    finding.rule
-                ));
+                let rules = groups.get(index).map_or_else(
+                    || std::slice::from_ref(&finding.rule),
+                    |group| group.affected_rules.as_slice(),
+                );
+                for rule in rules {
+                    if self.template_hints.contains(&(
+                        finding.file.clone(),
+                        rule.clone(),
+                        finding.line,
+                    )) {
+                        let prefix = if finding.message.ends_with('.') {
+                            " "
+                        } else {
+                            ". "
+                        };
+                        finding.message.push_str(&format!(
+                            "{prefix}Trailing -- no-mistakes-disable-line is ignored in embedded SQL. \
+                             Put a comment on its own line directly above the reported line. \
+                             Inside the SQL string, use -- no-mistakes-disable-next-line {rule}. \
+                             In host code, including above an opening quote, use {marker} no-mistakes-disable-next-line {rule}."
+                        ));
+                    }
+                }
             }
         }
     }

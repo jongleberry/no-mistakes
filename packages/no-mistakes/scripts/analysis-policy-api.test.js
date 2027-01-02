@@ -322,3 +322,45 @@ test(
     }
   },
 );
+
+test(
+  "grouped query rows preserve embedded disable-line hints in check and analyzeProject",
+  { skip: !compiled },
+  async () => {
+    const { check, analyzeProject } = require("../index.js");
+    const root = join(__dirname, "../../../test-cases/check/postgres-query-groups/template-hint");
+    for (const [config, channel] of [
+      [".no-mistakes.yml", "rules"],
+      ["advise.yml", "advisories"],
+    ]) {
+      const configPath = join(root, config);
+      const direct = await check({ root, config: configPath });
+      const batch = await analyzeProject({
+        root,
+        config: configPath,
+        reports: [{ type: "check", id: "hint" }],
+      });
+      for (const report of [direct, batch.reports[0].result]) {
+        const rows = report[channel];
+        assert.equal(rows.length, 1);
+        assert.equal(rows[0].queryCause, "invalid-sql");
+        assert.deepEqual(rows[0].affectedRules, [
+          "postgres-no-duplicate-keyed-lookups",
+          "postgres-sql-statement-policy",
+        ]);
+        assert.match(
+          rows[0].message,
+          /Trailing -- no-mistakes-disable-line is ignored in embedded SQL\./,
+        );
+        assert.match(
+          rows[0].message,
+          /-- no-mistakes-disable-next-line postgres-sql-statement-policy/,
+        );
+        assert.match(
+          rows[0].message,
+          /\/\/ no-mistakes-disable-next-line postgres-sql-statement-policy/,
+        );
+      }
+    }
+  },
+);

@@ -85,7 +85,18 @@ pub(super) fn scan(
             file,
             source.as_deref().unwrap_or(""),
             |site, finding| {
+                use crate::postgres::statements::SqlFactSite;
+                let invalid = matches!(
+                    site,
+                    SqlFactSite::Origin
+                        | SqlFactSite::ParseFailure(_)
+                        | SqlFactSite::DynamicExecuteParseFailure(_)
+                );
+                let before = findings.len();
                 dedup.push(&mut findings, file, site, source.as_deref(), finding);
+                if invalid {
+                    crate::query_gap::invalid_since(context, file, &rel, &mut findings, before);
+                }
             },
             |advisory| context.record_sql_advisory(advisory),
         );

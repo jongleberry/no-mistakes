@@ -69,6 +69,60 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "affectedRules": [
             "postgres-no-duplicate-keyed-lookups",
             "postgres-no-test-state-mutation",
+            "postgres-no-transformed-uuid-predicates",
+            "postgres-sql-statement-policy"
+          ],
+          "file": "queries.test.ts",
+          "line": 29,
+          "message": "queries.test.ts:29 The SQL could not be parsed. Check the statement syntax; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL. Affected rules: postgres-no-duplicate-keyed-lookups, postgres-no-test-state-mutation, postgres-no-transformed-uuid-predicates, postgres-sql-statement-policy",
+          "queryCause": "invalid-sql",
+          "querySpan": [
+            1171,
+            1264
+          ],
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "await query(all ? sql`SELECT id FROM accounts` : sql`SELECT id FROM accounts WHERE id = ${id} AND`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-test-state-mutation",
+            "postgres-no-transformed-uuid-predicates",
+            "postgres-sql-statement-policy"
+          ],
+          "file": "queries.test.ts",
+          "line": 7,
+          "message": "queries.test.ts:7 The SQL could not be parsed. Check the statement syntax; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL. Affected rules: postgres-no-duplicate-keyed-lookups, postgres-no-test-state-mutation, postgres-no-transformed-uuid-predicates, postgres-sql-statement-policy",
+          "queryCause": "invalid-sql",
+          "querySpan": [
+            243,
+            281
+          ],
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "await query('SELECT id FROM accounts WHERE')"
+        },
+        {
+          "affectedRules": [
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-test-state-mutation",
+            "postgres-no-transformed-uuid-predicates",
+            "postgres-sql-statement-policy"
+          ],
+          "file": "queries.test.ts",
+          "line": 8,
+          "message": "queries.test.ts:8 The SQL could not be parsed. Check the statement syntax; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL. Affected rules: postgres-no-duplicate-keyed-lookups, postgres-no-test-state-mutation, postgres-no-transformed-uuid-predicates, postgres-sql-statement-policy",
+          "queryCause": "invalid-sql",
+          "querySpan": [
+            290,
+            346
+          ],
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "await query(sql`SELECT id FROM accounts WHERE id = ${id} AND`)"
+        },
+        {
+          "affectedRules": [
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-test-state-mutation",
             "postgres-sql-statement-policy"
           ],
           "file": "queries.test.ts",
@@ -89,23 +143,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
             "postgres-sql-statement-policy"
           ],
           "file": "queries.test.ts",
-          "line": 29,
-          "message": "queries.test.ts:29 The SQL could not be parsed. Check the statement syntax; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL. Affected rules: postgres-no-duplicate-keyed-lookups, postgres-no-test-state-mutation, postgres-sql-statement-policy",
-          "queryCause": "invalid-sql",
-          "querySpan": [
-            1171,
-            1264
-          ],
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "await query(all ? sql`SELECT id FROM accounts` : sql`SELECT id FROM accounts WHERE id = ${id} AND`)"
-        },
-        {
-          "affectedRules": [
-            "postgres-no-duplicate-keyed-lookups",
-            "postgres-no-test-state-mutation",
-            "postgres-sql-statement-policy"
-          ],
-          "file": "queries.test.ts",
           "line": 34,
           "message": "queries.test.ts:34 The SQL could not be parsed. Check the statement syntax; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL. Affected rules: postgres-no-duplicate-keyed-lookups, postgres-no-test-state-mutation, postgres-sql-statement-policy",
           "queryCause": "invalid-sql",
@@ -115,40 +152,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "return 'SELECT id FROM accounts WHERE'"
-        },
-        {
-          "affectedRules": [
-            "postgres-no-duplicate-keyed-lookups",
-            "postgres-no-test-state-mutation",
-            "postgres-sql-statement-policy"
-          ],
-          "file": "queries.test.ts",
-          "line": 7,
-          "message": "queries.test.ts:7 The SQL could not be parsed. Check the statement syntax; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL. Affected rules: postgres-no-duplicate-keyed-lookups, postgres-no-test-state-mutation, postgres-sql-statement-policy",
-          "queryCause": "invalid-sql",
-          "querySpan": [
-            243,
-            281
-          ],
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "await query('SELECT id FROM accounts WHERE')"
-        },
-        {
-          "affectedRules": [
-            "postgres-no-duplicate-keyed-lookups",
-            "postgres-no-test-state-mutation",
-            "postgres-sql-statement-policy"
-          ],
-          "file": "queries.test.ts",
-          "line": 8,
-          "message": "queries.test.ts:8 The SQL could not be parsed. Check the statement syntax; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL. Affected rules: postgres-no-duplicate-keyed-lookups, postgres-no-test-state-mutation, postgres-sql-statement-policy",
-          "queryCause": "invalid-sql",
-          "querySpan": [
-            290,
-            346
-          ],
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "await query(sql`SELECT id FROM accounts WHERE id = ${id} AND`)"
         },
         {
           "affectedRules": [
@@ -314,14 +317,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "queries.test.ts",
-          "line": 29,
-          "message": "queries.test.ts:29: SQL could not be parsed, so a predicate that transforms a UUID column cannot be ruled out; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-transformed-uuid-predicates",
-          "sourceLine": "await query(all ? sql`SELECT id FROM accounts` : sql`SELECT id FROM accounts WHERE id = ${id} AND`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "queries.test.ts",
           "line": 38,
           "message": "queries.test.ts:38: SQL could not be parsed, so a predicate that transforms a UUID column cannot be ruled out; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-no-transformed-uuid-predicates",
@@ -343,22 +338,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "await query(all ? sql`SELECT id FROM accounts WHERE` : filter)",
           "target": "unanalyzable-sql"
-        },
-        {
-          "file": "queries.test.ts",
-          "line": 7,
-          "message": "queries.test.ts:7: SQL could not be parsed, so a predicate that transforms a UUID column cannot be ruled out; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-transformed-uuid-predicates",
-          "sourceLine": "await query('SELECT id FROM accounts WHERE')",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "queries.test.ts",
-          "line": 8,
-          "message": "queries.test.ts:8: SQL could not be parsed, so a predicate that transforms a UUID column cannot be ruled out; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-transformed-uuid-predicates",
-          "sourceLine": "await query(sql`SELECT id FROM accounts WHERE id = ${id} AND`)",
-          "target": "unanalyzable"
         }
       ],
       "skills": [

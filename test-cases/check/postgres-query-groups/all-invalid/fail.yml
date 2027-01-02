@@ -1,0 +1,127 @@
+version: 2
+effort: max
+unanalyzable: report
+postgresCatalog:
+  schema: public
+  conflictTreatment: database
+projects:
+  app:
+    include:
+      - "query.ts"
+      - "schema.sql"
+      - "schema.json"
+      - "catalog-counts-baseline.json"
+      - "lock-inventory-baseline.json"
+    postgres:
+      schemaCatalogPath: schema.json
+      sqlInclude: ["schema.sql"]
+      executors:
+        importSpecifier: "@example/db"
+        executorNames: ["query"]
+rules:
+  - rule: postgres-bounded-statements
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-catalog-counts
+    projects: [app]
+    options:
+      baselineFile: catalog-counts-baseline.json
+      shapes:
+        - { name: distinct, select: { kind: sql-shape, shape: distinct } }
+  - rule: postgres-conflict-ordering
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-explain-write-rollback
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-explicit-columns
+    projects: [app]
+    options:
+      unanalyzable: report
+      maxColumns: 0
+  - rule: postgres-generated-column-predicates
+    projects: [app]
+    options:
+      unanalyzable: report
+      extraGeneratedColumns: [{ table: accounts, column: created_at, sourceColumn: id }]
+  - rule: postgres-grouping-not-aggregation
+    projects: [app]
+  - rule: postgres-idempotent-insert
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-indexed-predicates
+    projects: [app]
+    options:
+      tables: [accounts]
+  - rule: postgres-json-relation-ids
+    projects: [app]
+    options:
+      idKeyPattern: "Id$"
+      unanalyzable: report
+  - rule: postgres-lock-inventory
+    projects: [app]
+    options:
+      baselineFile: lock-inventory-baseline.json
+  - rule: postgres-lock-ordering
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-lock-reason
+    projects: [app]
+    severity: error
+    options:
+      unanalyzable: report
+  - rule: postgres-lock-written-rows-only
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-no-duplicate-keyed-lookups
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-no-generated-column-writes
+    projects: [app]
+    options:
+      unanalyzable: report
+      extraGeneratedColumns: [{ table: accounts, column: created_at }]
+  - rule: postgres-no-mutable-sql-registry
+    projects: [app]
+  - rule: postgres-no-offset
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-no-test-state-mutation
+    projects: [app]
+    options:
+      testGlobs: ["query.ts"]
+      unanalyzable: report
+  - rule: postgres-no-transformed-uuid-predicates
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-no-unbounded-sql-identifier
+    projects: [app]
+  - rule: postgres-require-query-annotation
+    projects: [app]
+    options:
+      unanalyzable: report
+  - rule: postgres-required-predicates
+    projects: [app]
+    options:
+      relations: [{ table: "accounts", requireColumns: ["tenant_id"] }]
+      partitionKeys: "off"
+      unanalyzable: report
+  - rule: postgres-sql-shape-policy
+    projects: [app]
+    options:
+      bannedShapes: [noop-upsert, literal-limit]
+      unanalyzable: report
+  - rule: postgres-sql-statement-policy
+    projects: [app]
+    options:
+      bannedStatements: [TRUNCATE]
+      unanalyzable: report

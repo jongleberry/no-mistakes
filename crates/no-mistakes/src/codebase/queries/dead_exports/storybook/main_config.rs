@@ -3,6 +3,7 @@ use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{relative_slash_path, unwrap_ts_wrappers};
 use crate::integration_tests::test_config::shared::{self, PropertyLookup};
 use crate::integration_tests::test_config::vitest::patterns::escape_literal;
+use no_mistakes_playwright::playwright_config::DeviceNames;
 use oxc_ast::ast::{Expression, Program};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -16,11 +17,12 @@ pub(super) fn extract_stories(
     root: &Path,
 ) -> (Vec<String>, bool) {
     let (bindings, written) = collect_bindings(program);
-    let Some(object) = default_export_object(program, &bindings, true) else {
+    let Some(object) = default_export_object(program, &bindings, &written, true) else {
         return (vec![], true);
     };
+    let devices = DeviceNames::default();
     let PropertyLookup::Value(stories) =
-        shared::property_lookup_deep(object, "stories", &bindings, &written)
+        shared::property_lookup_literal_deep(object, "stories", &bindings, &written, &devices)
     else {
         return (vec![], true);
     };
@@ -54,14 +56,17 @@ fn entry_pattern(
 ) -> Option<String> {
     let resolve = |e| unwrap_ts_wrappers(shared::expression_value(e, bindings));
     let value = resolve(expr);
+    let devices = DeviceNames::default();
     let glob = if let Expression::ObjectExpression(object) = value {
         let PropertyLookup::Value(dir_expr) =
-            shared::property_lookup_deep(object, "directory", bindings, written)
+            shared::property_lookup_literal_deep(object, "directory", bindings, written, &devices)
         else {
             return None;
         };
         let directory = shared::optional_string(resolve(dir_expr), source)?;
-        let files = match shared::property_lookup_deep(object, "files", bindings, written) {
+        let files = match shared::property_lookup_literal_deep(
+            object, "files", bindings, written, &devices,
+        ) {
             PropertyLookup::Missing => DEFAULT_FILES.to_owned(),
             PropertyLookup::Value(files) => shared::optional_string(resolve(files), source)?,
             PropertyLookup::Invalidated { .. } | PropertyLookup::OpaqueSpread { .. } => {
@@ -108,10 +113,16 @@ fn literal_directory(root: &Path, dir: &Path, files: &str) -> Option<String> {
 }
 
 fn string_pattern(root: &Path, mut dir: &Path, glob: &str) -> Option<String> {
-    let mut pattern = normalize_path(Path::new(glob));
-    if !glob.contains(['*', '?', '[', '{', '(']) && Path::new(glob).extension().is_none() {
-        pattern.push(DEFAULT_FILES);
+    let has_glob_meta = glob.contains(['*', '?', '[', '{', '(']);
+    let trailing_slash = glob.ends_with('/') || glob.ends_with('\\');
+    let resolved = normalize_path(&dir.join(glob));
+    if (!has_glob_meta && trailing_slash)
+        || (!glob.contains(['*', '?'])
+            && std::fs::symlink_metadata(&resolved).is_ok_and(|meta| meta.is_dir()))
+    {
+        return literal_directory(root, &resolved, DEFAULT_FILES);
     }
+    let pattern = normalize_path(Path::new(glob));
     if pattern.is_absolute() {
         pattern.strip_prefix(root).ok()?;
         return Some(relative_slash_path(root, &pattern));

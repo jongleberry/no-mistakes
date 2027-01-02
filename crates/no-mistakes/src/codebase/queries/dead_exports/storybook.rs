@@ -4,6 +4,7 @@ use super::next;
 use crate::codebase::ts_source::facts::TsFactMap;
 use crate::codebase::ts_symbols::{Export, FileSymbols};
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -16,7 +17,9 @@ pub(crate) use collector::StorybookCollector;
 use story_meta::{NamedVerdict, StoryMeta};
 
 enum Role<'a> {
-    Main,
+    Main {
+        cjs_exports: BTreeSet<String>,
+    },
     Preview {
         uncertain: bool,
     },
@@ -42,8 +45,23 @@ impl<'a> StorybookContext<'a> {
         let collector = collector?;
         let configs = collector.configs();
         if configs.contains(&target.abs_file) {
+            let cjs_exports = if symbols.commonjs_exports == 0
+                || symbols.listed_exports().any(next::is_default_value)
+            {
+                BTreeSet::new()
+            } else {
+                let start = symbols
+                    .exports
+                    .len()
+                    .saturating_sub(symbols.commonjs_exports);
+                symbols.exports[start..]
+                    .iter()
+                    .filter(|export| !export.is_type_only)
+                    .map(|export| export.name.clone())
+                    .collect()
+            };
             return Some(Self {
-                role: Role::Main,
+                role: Role::Main { cjs_exports },
                 gaps: Vec::new(),
             });
         }
@@ -64,8 +82,9 @@ impl<'a> StorybookContext<'a> {
             return (None, false);
         }
         match &self.role {
-            Role::Main => (
-                next::is_default_value(export).then_some("storybook-config"),
+            Role::Main { cjs_exports } => (
+                (next::is_default_value(export) || cjs_exports.contains(&export.name))
+                    .then_some("storybook-config"),
                 false,
             ),
             Role::Preview { uncertain } => {

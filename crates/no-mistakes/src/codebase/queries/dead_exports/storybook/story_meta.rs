@@ -71,7 +71,7 @@ impl StoryMeta {
 
 pub(super) fn parse(program: &Program<'_>, source: &str) -> StoryMeta {
     let (bindings, written) = collect_bindings(program);
-    let Some(object) = default_export_object(program, &bindings, false) else {
+    let Some(object) = default_export_object(program, &bindings, &written, false) else {
         return StoryMeta::opaque();
     };
     StoryMeta {

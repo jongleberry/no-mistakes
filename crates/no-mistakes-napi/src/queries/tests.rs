@@ -186,6 +186,42 @@ fn storybook_dead_exports_retains_configured_consumers_and_reports_gaps() {
             "Basic",
             None,
         ),
+        (
+            "storybook-cjs-main",
+            ".storybook/main.cjs",
+            "framework",
+            Some("storybook-config"),
+        ),
+        (
+            "storybook-define-main-cast",
+            "src/Button.tsx",
+            "Button",
+            None,
+        ),
+        (
+            "storybook-computed-keys",
+            "components/Card.stories.ts",
+            "Basic",
+            None,
+        ),
+        (
+            "storybook-computed-keys",
+            "b/New.stories.ts",
+            "Basic",
+            Some("storybook-story"),
+        ),
+        (
+            "storybook-dotted-dir",
+            "packages/ui.v2/Button.stories.ts",
+            "Basic",
+            Some("storybook-story"),
+        ),
+        (
+            "storybook-preview-mtsx",
+            ".storybook/preview.mtsx",
+            "decorators",
+            Some("storybook-preview"),
+        ),
     ] {
         let options = json!({
             "file": file,
@@ -197,5 +233,17 @@ fn storybook_dead_exports_retains_configured_consumers_and_reports_gaps() {
         let report: serde_json::Value = serde_json::from_str(&output).unwrap();
         assert_eq!(report["results"][0]["reason"].as_str(), reason, "{report}");
         assert_eq!(report["anyDead"], reason.is_none(), "{report}");
+    }
+    for (project, file) in [
+        ("storybook-main-assign-call", "b/New.stories.ts"),
+        ("storybook-main-cjs-mutated", "b/New.stories.ts"),
+    ] {
+        let options = json!({ "file": file, "root": retained.join(project) });
+        let output =
+            dead_exports_json_impl(crate::options::test_json_arg(options.to_string())).unwrap();
+        let report: serde_json::Value = serde_json::from_str(&output).unwrap();
+        assert_eq!(report["partial"], true, "{report}");
+        assert_eq!(report["anyDead"], false, "{report}");
+        assert_eq!(report["results"][0]["uncertain"], true, "{report}");
     }
 }

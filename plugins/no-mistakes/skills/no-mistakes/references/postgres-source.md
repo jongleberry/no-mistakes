@@ -1,5 +1,13 @@
 # Parse PostgreSQL source without a repository
 
+Use `await postgresTableInventory([{ fileName, sql }])` for explicit top-level
+CREATE TABLE declarations before replay. Each input returns `fileName`,
+`tables` and `diagnostics`. Inspect each table’s `span` and `columns` (including
+`span`, `dataType`, `default` and `generated`). A null column span means that
+the exact location is unknown. Preserve diagnostics when counting tables.
+For policies use [postgres-table-shape](rules/postgres-table-shape.md) with
+`mode: source`.
+
 Use `drop.names` for every domain named by DROP DOMAIN and `drop.table`
 for the table protected by a dropped policy. View check options, materialized
 view storage and function attributes without a dedicated field remain in
@@ -73,13 +81,18 @@ variant its own name. No file is opened. Use the same nonempty list of
 Select variants by `sqlOutputs.condition` before calling. Keep incomplete
 outputs unproven even when a recovered prefix would pass.
 
-Read `status` for each result. Only `valid` proves one or more protected reads
-and every required match. `noProtectedReads` means the count is zero.
-`violation` includes the line and check for each missing match.
-`incomplete` includes the reason in `incompleteReasons`. Inspect that array
-even on violations. Counts can be partial when a statement cannot be analyzed.
-`protectedReads` counts distinct read sites and `matchedReads` counts sites
-satisfying every applicable pair.
+Read `status` for each result. Each parsed statement is judged individually.
+Only `valid` proves one or more protected reads and every required match.
+`noProtectedReads` means every statement is either provably non-reading (such
+as `SET`, `COPY ... FROM`, or non-executing `EXPLAIN`) or a projected query
+with zero protected reads. `violation` includes the line and check for each
+missing match. `incomplete` includes the reason in `incompleteReasons`.
+`no-statement` applies only when no statement is parsed. Unprojected statements
+that can read a protected table (`COPY <table> TO`, `EXECUTE`, `CALL`, `DO`, or
+unknown `EXPLAIN` options) record `incomplete-query` even when other statements
+are present. Inspect `incompleteReasons` even on violations. Counts can be
+partial when a statement cannot be analyzed. `protectedReads` counts distinct
+read sites and `matchedReads` counts sites satisfying every applicable pair.
 
 Use the async Node `parsePostgresSql({ sql, fileName })` export for migration
 text and schema-authoring facts. Pass an array for a source batch. It needs no

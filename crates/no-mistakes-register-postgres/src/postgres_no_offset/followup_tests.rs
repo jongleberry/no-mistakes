@@ -2,6 +2,7 @@ use super::tests::{config_with_options, fixture};
 use super::*;
 use crate::postgres::{sql_offset_uses, OffsetUse};
 use crate::CheckFactMapPostgresExt as _;
+use no_mistakes_core::codebase::check_facts::SqlFactContext as _;
 
 // Output cases moved to cli_postgres_snapshot_no_offset. Keep private offset
 // classification, config errors, read reuse, and pre-suppression lines below.

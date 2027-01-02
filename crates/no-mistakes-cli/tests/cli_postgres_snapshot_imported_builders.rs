@@ -132,6 +132,36 @@ fn postgres_statement_inputs_check_json_snapshot() {
     let report = &reports["inputs"]["report"];
     let advisories = report["advisories"].as_array().unwrap();
     assert_eq!(advisories.len(), 10);
-    assert!(advisories.iter().all(|row| row["file"] == "src/controls.mts"));
+    assert!(advisories
+        .iter()
+        .all(|row| row["file"] == "src/controls.mts"));
     assert_eq!(report["rules"].as_array().unwrap().len(), 4);
+}
+
+#[test]
+fn postgres_bound_return_check_json_snapshot() {
+    let root = rules_path("postgres-no-offset", "fixture", "bound-return");
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_bound_return",
+        &[("max", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &reports["max"]["report"];
+    let rules = report["rules"].as_array().unwrap();
+    for file in ["controls.mts", "factory.mts", "run.mts"] {
+        assert!(rules.iter().any(|row| row["file"] == file), "{report}");
+    }
+    let unread = report["advisories"].as_array().unwrap();
+    assert_eq!(unread.len(), 10, "{report}");
+    assert!(unread.iter().all(|row| row["file"] == "controls.mts"));
+}
+
+#[test]
+fn postgres_bound_return_branches_check_json_snapshot() {
+    let root = rules_path("postgres-no-offset", "fixture", "bound-return-branches");
+    assert_saved_fixture(
+        "postgres_bound_return_branches",
+        &[("max", root.clone(), root.join(".no-mistakes.yml"))],
+    );
 }

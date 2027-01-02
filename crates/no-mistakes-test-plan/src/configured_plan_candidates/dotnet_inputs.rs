@@ -35,6 +35,9 @@ pub(super) fn input_projects(
     }
     let mut owners = BTreeSet::new();
     for (node, kind) in graph.dependents_of_node(&NodeId::file(changed))? {
+        if *kind == EdgeKind::Resource {
+            continue;
+        }
         let NodeId::File(path) = node else {
             return None;
         };

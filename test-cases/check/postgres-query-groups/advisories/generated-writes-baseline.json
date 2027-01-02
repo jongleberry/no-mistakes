@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:postgres-no-generated-column-writes",
+      "file": "writes.sql",
+      "fingerprint": "4b7544ede0acb1300a2412a6d6bac74f",
+      "count": 2
+    }
+  ]
+}

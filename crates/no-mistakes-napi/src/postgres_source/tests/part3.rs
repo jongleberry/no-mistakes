@@ -138,6 +138,22 @@ fn executed_source_conditional_executor_bindings_are_lexical() {
 }
 
 #[test]
+fn source_inventory_keeps_duplicate_declarations_and_excludes_generated_ddl() {
+    let sql = include_str!("../../../../../fixtures/postgres-facts/source/table-inventory.sql");
+    let output = super::super::postgres_table_inventory_json_impl(json!([
+        {"fileName":"changes.sql", "sql":sql},
+        {"sql":""}
+    ]))
+    .unwrap();
+    let files: Value = serde_json::from_str(&output).unwrap();
+    let tables = files[0]["tables"].as_array().unwrap();
+    assert_eq!(tables.len(), 2, "{files}");
+    assert_eq!(tables[0]["columns"][0]["name"]["identity"], "weight");
+    assert_eq!(tables[1]["columns"][0]["name"]["identity"], "label");
+    assert_eq!(files[1]["tables"], json!([]));
+}
+
+#[test]
 fn supplied_match_variants_keep_partial_diagnostics_and_counts() {
     let dir =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/napi/postgres-require-matches");
@@ -173,6 +189,64 @@ fn supplied_match_variants_keep_partial_diagnostics_and_counts() {
         json!(["incomplete-query"])
     );
     assert_eq!(reports[11]["incompleteReasons"], json!(["no-statement"]));
+    let mut stmt_request = read_json(&dir.join("matches.json"));
+    stmt_request["inputs"] = read_json(&dir.join("statements.json"));
+    let stmt_reports: Vec<Value> =
+        serde_json::from_str(&postgres_require_matches_json_impl(stmt_request.clone()).unwrap())
+            .unwrap();
+    let by_name = |name: &str| {
+        stmt_reports
+            .iter()
+            .find(|r| r["fileName"] == name)
+            .unwrap_or_else(|| panic!("missing {name}"))
+    };
+    assert_eq!(stmt_reports.len(), 27);
+    assert_eq!(by_name("set-local")["status"], "noProtectedReads");
+    assert_eq!(by_name("set-constraints")["status"], "noProtectedReads");
+    assert_eq!(by_name("copy-from")["status"], "noProtectedReads");
+    assert_eq!(by_name("explain-plan-only")["status"], "noProtectedReads");
+    assert_eq!(by_name("set-before-valid")["status"], "valid");
+    assert_eq!(by_name("copy-query-valid")["status"], "valid");
+    assert_eq!(by_name("explain-analyze-valid")["status"], "valid");
+    assert_eq!(by_name("explain-analyze-violation")["status"], "violation");
+    assert_eq!(by_name("explain-analyse-violation")["status"], "violation");
+    assert_eq!(by_name("violation-before-copy")["status"], "violation");
+    assert_eq!(
+        by_name("violation-before-copy")["incompleteReasons"],
+        json!(["incomplete-query"])
+    );
+    for name in [
+        "select-then-copy-table",
+        "copy-table-alone",
+        "execute-alone",
+        "call-alone",
+        "explain-unknown-option",
+        "explain-analyze-execute",
+        "do-empty",
+        "valid-before-copy",
+        "copy-before-valid",
+        "valid-before-execute",
+        "execute-before-valid",
+        "valid-before-call",
+        "call-before-valid",
+        "valid-before-do",
+        "do-before-valid",
+    ] {
+        assert_eq!(by_name(name)["status"], "incomplete", "{name}");
+        assert_eq!(
+            by_name(name)["incompleteReasons"],
+            json!(["incomplete-query"]),
+            "{name}"
+        );
+    }
+    assert_eq!(
+        by_name("do-perform-read")["incompleteReasons"],
+        json!(["parse-error"])
+    );
+    assert_eq!(
+        by_name("comment-only")["incompleteReasons"],
+        json!(["no-statement"])
+    );
     request["inputs"][0]["fileName"] = json!(" ");
     assert!(postgres_require_matches_json_impl(request)
         .unwrap_err()

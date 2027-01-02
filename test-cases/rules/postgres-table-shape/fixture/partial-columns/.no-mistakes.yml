@@ -1,0 +1,22 @@
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      mode: source
+      sqlInclude: [alter.sql, controls.sql, inherits.sql, rollback.sql, typed.sql]
+      shapes:
+        - name: companion
+          tablePattern: '^(child|t|copied|attached|typed|leaf)$'
+          matchColumns: [paused]
+          requiredColumns: [{name: resumed_on}]
+        - name: forbidden
+          tablePattern: '^restricted'
+          forbiddenColumns: [secret]
+        - name: selector
+          tablePattern: '^selected$'
+          matchColumns: [secret]
+          forbiddenColumns: [visible]
+        - name: amounts
+          tablePattern: '^(priced|typed|explicit_cost)$'
+          matchColumnPattern: '_cents$'
+          allowedTypes: [bigint]

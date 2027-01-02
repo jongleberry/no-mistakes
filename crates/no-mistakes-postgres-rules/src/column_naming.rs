@@ -12,6 +12,7 @@ mod reserved;
 mod scan;
 mod singular;
 mod types;
+pub(crate) use types::canonical_base_type;
 
 #[cfg(test)]
 mod tests;

@@ -1,0 +1,12 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: ["src/reexport-only.mts"]
+    options:
+      base: HEAD^
+      head: HEAD
+      min: 100
+      lcovFiles: ["bun.info"]
+      lcovProviders:
+        "bun.info": bun
+      lcovProviderMode: executable-lines

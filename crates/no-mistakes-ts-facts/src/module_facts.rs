@@ -9,6 +9,7 @@ mod manual;
 pub use manual::{ManualForward, ManualMock, ModuleMockCall};
 mod modules;
 pub(crate) use modules::qualifier_root;
+pub use modules::type_selection::picked_call_export;
 mod node_loaders;
 mod reads;
 mod receiver_safety;

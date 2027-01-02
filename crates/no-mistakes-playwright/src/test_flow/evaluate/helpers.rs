@@ -159,3 +159,17 @@ pub(super) use impl_helper_value;
 
 mod resolve;
 pub(super) use resolve::resolve;
+
+pub(super) fn navigation_status<T: HelperValue>(
+    bindings: &FxHashMap<oxc_semantic::SymbolId, T>,
+    page: oxc_semantic::SymbolId,
+    reply: oxc_semantic::SymbolId,
+) -> Result<T, &'static str> {
+    if bindings.get(&page).and_then(HelperValue::handle) == Some(super::handles::Handle::Page)
+        && bindings.contains_key(&reply)
+    {
+        Ok(T::unknown())
+    } else {
+        Err("could not prove the optional status receiver is a navigation response")
+    }
+}

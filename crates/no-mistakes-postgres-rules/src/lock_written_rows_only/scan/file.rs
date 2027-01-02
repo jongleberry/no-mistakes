@@ -56,7 +56,12 @@ pub fn evaluate<'a>(
             });
         let Some(versions) = versions.filter(|_| !recovery_gap) else {
             if !call.helper_definition {
-                output.unresolved_sql_recovery(&site, recovery_gap);
+                let span = embedded
+                    .call_spans
+                    .get(index)
+                    .copied()
+                    .unwrap_or(call.execution_range);
+                output.unresolved_sql_recovery(&site, span, recovery_gap);
             }
             continue;
         };
@@ -83,7 +88,10 @@ pub fn evaluate<'a>(
                     CHECKS[1],
                     relation.as_deref(),
                     None,
-                    "LOCK TABLE widens contention; lock only the row being written",
+                    &relation.as_deref().map_or_else(
+                        || "LOCK TABLE widens contention; lock only the row being written".to_owned(),
+                        |name| format!("LOCK TABLE widens contention on `{name}`; lock only the row being written"),
+                    ),
                 );
             }
             for keys in &access.advisory_keys {
@@ -151,7 +159,11 @@ fn scan_locks(
                 (written_by_trigger, lock_catalog),
             );
         } else if self_contained.is_none() {
-            output.emit(site, CHECKS[3], lock.relation.as_deref(), None, "row lock in autocommit is released immediately; move the lock and write into the same transaction");
+            let target = lock
+                .relation
+                .as_deref()
+                .map_or_else(String::new, |name| format!(" on `{name}`"));
+            output.emit(site, CHECKS[3], lock.relation.as_deref(), None, &format!("row lock in autocommit is released immediately; move the lock{target} and write into the same transaction"));
         }
     }
 }

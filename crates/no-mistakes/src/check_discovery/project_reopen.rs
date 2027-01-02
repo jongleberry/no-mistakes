@@ -1,3 +1,4 @@
+use super::preserved_roots::include_rules;
 use no_mistakes::config::v2::{schema::ProjectType, NoMistakesConfig};
 use std::path::{Path, PathBuf};
 
@@ -7,7 +8,7 @@ pub(super) fn explicit_reopened_roots(
     unique_exports_enabled: bool,
 ) -> Vec<PathBuf> {
     let mut roots = Vec::new();
-    for rule in config.rules.iter().filter(|rule| rule.enabled) {
+    for rule in include_rules(config, true) {
         let reopens_project = rule.rule
             == no_mistakes::codebase::rules::FORBIDDEN_WORKSPACE_CLOSURE
             || (unique_exports_enabled
@@ -47,11 +48,7 @@ pub(super) fn explicit_reopened_roots(
 
 pub(super) fn unresolved_typed_reopen_suffixes(config: &NoMistakesConfig) -> Vec<PathBuf> {
     let mut suffixes = Vec::new();
-    for rule in config
-        .rules
-        .iter()
-        .filter(|rule| rule.enabled && !rule.include.is_empty())
-    {
+    for rule in include_rules(config, true).filter(|rule| !rule.include.is_empty()) {
         for project in rule
             .projects
             .iter()

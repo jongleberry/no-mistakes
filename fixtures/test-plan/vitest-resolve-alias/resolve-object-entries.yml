@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: [vitest.resolve-object-entries.config.ts]

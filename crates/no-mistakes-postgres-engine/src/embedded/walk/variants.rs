@@ -58,6 +58,7 @@ pub(super) struct Recovered {
     pub append_decisions: Vec<u64>,
     pub decision_offs: Vec<(u64, u32, u32)>,
     pub variants_truncated: bool,
+    pub lookup: limit::Coverage,
 }
 
 impl Recovered {
@@ -78,6 +79,7 @@ impl Recovered {
             first_append_offset: None,
             append_decisions: Vec::new(),
             decision_offs: Vec::new(),
+            lookup: Default::default(),
             variants_truncated: false,
         }
     }
@@ -92,6 +94,7 @@ impl Recovered {
         (self.value != ValueKind::UnknownFalsy).then_some(self.value == ValueKind::Null)
     }
     pub(super) fn merge_append_sites(&mut self, other: &Self) {
+        self.lookup.merge(other);
         self.variants_truncated |= other.variants_truncated;
         self.append_decisions.extend(&other.append_decisions);
         self.append_decisions.sort_unstable();
@@ -148,6 +151,7 @@ impl Recovered {
             append_sites: self.append_sites,
             first_append_offset,
             variants_truncated: self.variants_truncated,
+            lookup_disjoint: self.lookup.disjoint,
             poisoned_member: false,
             poisoned_member_position: None,
             closed_domain: self.closed_domain,

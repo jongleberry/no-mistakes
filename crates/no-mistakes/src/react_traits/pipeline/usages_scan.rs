@@ -30,9 +30,9 @@ fn run_usages_from_visible(
     // declarations outside the scan. Other files need only usage facts.
     let selection = include.prop_types.then(|| {
         let details = |path: &Path| {
-            let read = reads.entry(path.to_owned()).or_insert_with(|| {
-                read::read_with_target(path, sources, session, Some(&root))
-            });
+            let read = reads
+                .entry(path.to_owned())
+                .or_insert_with(|| read::read_with_target(path, sources, session, Some(&root)));
             read::symbols(&read)
         };
         if symbol.is_none() {

@@ -156,17 +156,18 @@ fn select_route_targets<'a>(
     };
     use crate::codebase::ts_routes::matcher;
 
-    let serves =
-        |def: &RouteDef| call_method_matches_route(method, &def.method, def.implicit_head, false);
+    let serves = |def: &RouteDef, explicit_head| {
+        call_method_matches_route(method, &def.method, def.implicit_head, explicit_head)
+    };
     let mut matches: Vec<_> = candidates
-        .filter(|def| def.file != caller && (recall || serves(def)))
+        .filter(|def| def.file != caller && (recall || serves(def, false)))
         .collect();
 
     // Plans keep method alternatives, but only a proven match can hide a sibling.
     let Some(method) = method.filter(|verb| !is_wildcard_http_method(verb)) else {
         return matches;
     };
-    let prefer_plain = |targets: &mut Vec<&RouteDef>| {
+    let prefer_plain = |targets: &mut Vec<&RouteDef>, explicit_head: bool| {
         matcher::prefer_plain_siblings(
             path,
             targets,
@@ -176,24 +177,24 @@ fn select_route_targets<'a>(
                 !verb.is_empty()
                     && verb != "*"
                     && !verb.eq_ignore_ascii_case("UNKNOWN")
-                    && serves(def)
+                    && serves(def, explicit_head)
             },
         );
     };
-    // A plain GET can hide a suffixed HEAD only while it serves implicit HEAD.
-    // If another HEAD survives (e.g. a catch-all), compare the siblings again
-    // without GET so it cannot displace either explicit handler.
-    if !recall && method.trim().eq_ignore_ascii_case("HEAD") && matches.len() > 1 {
+    // If a HEAD survives sibling preference, GET is no longer an implicit
+    // handler. Plans keep GET as an alternative but it cannot hide siblings.
+    let head = method.trim().eq_ignore_ascii_case("HEAD") && matches.len() > 1;
+    if head {
         let mut provisional = matches.clone();
-        prefer_plain(&mut provisional);
+        prefer_plain(&mut provisional, false);
         if !provisional
             .iter()
             .any(|def| def.method.eq_ignore_ascii_case("HEAD"))
         {
             return provisional;
         }
-        matches.retain(|def| !def.method.eq_ignore_ascii_case("GET"));
+        matches.retain(|def| recall || !def.method.eq_ignore_ascii_case("GET"));
     }
-    prefer_plain(&mut matches);
+    prefer_plain(&mut matches, head);
     matches
 }

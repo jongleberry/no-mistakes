@@ -48,12 +48,13 @@ pub fn merge_sql(
             .push(verdict);
     }
     let added = !groups.is_empty();
-    let mut rule_counts = BTreeMap::new();
+    let mut applications = BTreeMap::new();
     // Equal display messages retain the group order used by the baseline digest queue.
     for rows in groups.into_values() {
-        let multiple = *rule_counts
+        let rules = applications
             .entry(rows[0].rule.as_str())
-            .or_insert_with(|| config.rule_applications(&rows[0].rule).len() > 1);
+            .or_insert_with(|| config.rule_applications(&rows[0].rule));
+        let multiple = rules.len() > 1;
         let (mut finding, legacy_message) = finding(root, sources, facts, &rows, multiple);
         let input = test_input::describe(root, sources, rows[0]);
         finding.message.push_str(&input);
@@ -61,16 +62,21 @@ pub fn merge_sql(
             baseline::record(root, facts, &rows, &finding, &legacy_message, baselines);
         }
         if let Some(reason) = query_reason(&finding, &rows) {
+            let helpers = message::format_helpers(&rows);
             facts.record_query_gap(
                 &finding,
                 rows[0].span,
                 reason,
                 &crate::codebase::check_facts::QueryApplication::verdict(
                     message::application_prefix(rows[0], multiple),
+                    rows[0]
+                        .application
+                        .as_ref()
+                        .filter(|_| multiple)
+                        .and_then(|app| rules.get(app.index))
+                        .map(|rule| rule.with_message(String::new())),
                 ),
-                message::format_known_prefix(&rows, true)
-                    + &message::format_helpers(&rows)
-                    + &input,
+                message::format_known_prefix(&rows, true) + &helpers + &input,
             );
         }
         advisories.push(finding);

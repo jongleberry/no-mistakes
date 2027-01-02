@@ -97,12 +97,18 @@ impl<'a> Groups<'a> {
             }
             let severity = if blocking { "" } else { "advisory " };
             let labels = group.labels();
-            let context = group.context.iter().copied().collect::<String>();
             let detail = if group.show_span {
                 format!(" (bytes {}..{})", span.0, span.1)
             } else {
                 String::new()
             };
+            // A test SQL excerpt already ends in its call span. When the
+            // location disambiguates calls on one line, print that span once.
+            let context = group
+                .context
+                .iter()
+                .map(|part| part.strip_suffix(&detail).unwrap_or(part))
+                .collect::<String>();
             diagnostic_line!(
                 "{severity}{}:{}{detail} {}{}. Affected rules: {}",
                 SafeText(file),
@@ -127,6 +133,7 @@ impl<'a> Group<'a> {
         } else {
             &mut self.advising
         };
+        let prefix = gap.application.prefix.as_deref().unwrap_or(prefix);
         labels.insert(format!("{prefix}{}{}", gap.application.label, row.rule));
     }
 

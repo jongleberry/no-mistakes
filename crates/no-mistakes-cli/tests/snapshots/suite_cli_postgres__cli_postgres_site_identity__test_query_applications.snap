@@ -1,0 +1,10 @@
+---
+source: crates/no-mistakes-cli/tests/cli_postgres_site_identity.rs
+expression: human
+---
+advisories (3):
+advisory query.ts:4 (bytes 85..96) The executor SQL could not be resolved. Pass a SQL literal; unproven SQL at `query(text)`. Affected rules: Check reads: application "reader" (#1): postgres-no-test-state-mutation, postgres-no-offset
+advisory query.ts:4 (bytes 98..109) The executor SQL could not be resolved. Pass a SQL literal; unproven SQL at `audit(text)`. Affected rules: Check audits: application "audit" (#2): postgres-no-test-state-mutation, postgres-no-offset
+advisory query.ts:5 The SQL could not be parsed. Check the statement syntax; unproven SQL at `query("EXPLAIN ANALYZE SELECT FROM")` (bytes 113..149). Affected rules: Check reads: application "reader" (#1): postgres-no-test-state-mutation, postgres-no-offset
+Rules skill for these findings: postgresql-rules — load it if you have it; otherwise run: no-mistakes skill postgresql-rules
+check passed: 0 blocking findings, 3 advisories

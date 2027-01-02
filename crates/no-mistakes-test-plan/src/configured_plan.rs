@@ -25,6 +25,7 @@ pub mod project_consumers;
 pub mod project_traversal;
 #[doc(hidden)]
 pub mod setup_projects;
+pub(crate) mod vitest_alias_fallback;
 pub mod vitest_setup_fallback;
 #[doc(hidden)]
 pub mod vitest_setup_groups;

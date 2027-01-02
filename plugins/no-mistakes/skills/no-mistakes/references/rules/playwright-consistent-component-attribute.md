@@ -96,8 +96,10 @@ cannot be resolved, import its implementation directly. If forwarding is
 unclear, destructure the fields the component needs and pass the canonical
 key directly to the DOM element.
 
-The rule recognizes fixed object patterns without rest in the parameter
-or in a local declaration, and simple property reads such as `title={bag.title}`.
+The rule follows object patterns in parameters, including a rest binding
+such as `function Button({ title, ...rest })`. In a local declaration it
+only follows patterns without rest. It also recognizes simple property
+reads such as `title={bag.title}`.
 Reading the legacy key under a different name still counts as reading it.
 Computed keys, whole-object aliases, method calls on the props object,
 `arguments` and direct `eval` can prevent this proof.

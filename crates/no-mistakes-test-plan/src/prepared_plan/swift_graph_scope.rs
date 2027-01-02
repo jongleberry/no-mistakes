@@ -60,7 +60,11 @@ pub(super) fn swift_only_seeds(
     {
         return None;
     }
-    let mut expansion: Vec<PathBuf> = request.swift_manifest_analysis.seeds.clone();
+    let mut expansion: Vec<PathBuf> = request
+        .swift_manifest_analysis
+        .all_seeds()
+        .cloned()
+        .collect();
     for (resolved, manifest) in &request.swift_resolved_analysis.seeds {
         expansion.extend([resolved.clone(), manifest.clone()]);
     }

@@ -136,6 +136,7 @@ pub(crate) fn collect_calls<'a>(
         imported_names,
         constant_namespaces,
         iife: None,
+        fixed_loop: None,
         imported_sites: Default::default(),
         pending_spans: BTreeMap::new(),
         diagnostic_member_queries: BTreeMap::new(),

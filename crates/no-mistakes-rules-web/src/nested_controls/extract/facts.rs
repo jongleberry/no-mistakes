@@ -1,5 +1,6 @@
 //! What one parsed file contributes to the nesting check.
 
+use super::interactive::{Interactive, UncertainInteractive};
 use super::props::{Kind, Location, UnanalyzableReason};
 use super::Render;
 use no_mistakes_core::fx::{FxHashMap, FxHashSet};
@@ -79,26 +80,48 @@ pub(crate) struct Use {
 pub(crate) enum Item {
     Rendered(Render, UnanalyzableReason),
     Control(&'static str),
+    Interactive(Interactive),
+    UncertainInteractive(UncertainInteractive),
     Unanalyzable(UnanalyzableReason),
+    UnanalyzableUnlessInteractive(UnanalyzableReason),
 }
 
 impl Item {
     /// The finding for this content inside a proven `outer` control.
-    pub(crate) fn inside(&self, outer: &'static str) -> Kind {
+    pub(crate) fn inside(&self, outer: &'static str, check_interactive: bool) -> Option<Kind> {
         match self {
-            Self::Control(inner) => Kind::Nested { inner, outer },
+            Self::Control(inner) => Some(Kind::Nested { inner, outer }),
+            Self::Interactive(inner) => check_interactive.then_some(Kind::NestedInteractive {
+                inner: *inner,
+                outer,
+            }),
+            Self::UncertainInteractive(u) => check_interactive.then_some(Kind::Unanalyzable(
+                UnanalyzableReason::UncertainInteractive(*u),
+            )),
+            Self::UnanalyzableUnlessInteractive(reason) => {
+                (!check_interactive).then(|| Kind::Unanalyzable(reason.clone()))
+            }
             Self::Rendered(_, reason) | Self::Unanalyzable(reason) => {
-                Kind::Unanalyzable(reason.clone())
+                Some(Kind::Unanalyzable(reason.clone()))
             }
         }
     }
 
     /// The advisory for this content inside a component that may render a control.
-    pub(crate) fn possible(&self) -> Kind {
+    pub(crate) fn possible(&self, check_interactive: bool) -> Option<Kind> {
         match self {
-            Self::Control(_) => Kind::Unanalyzable(UnanalyzableReason::UncertainPlacement),
+            Self::Control(_) => Some(Kind::Unanalyzable(UnanalyzableReason::UncertainPlacement)),
+            Self::Interactive(_) => check_interactive.then_some(Kind::Unanalyzable(
+                UnanalyzableReason::UncertainInteractivePlacement,
+            )),
+            Self::UncertainInteractive(u) => check_interactive.then_some(Kind::Unanalyzable(
+                UnanalyzableReason::UncertainInteractive(*u),
+            )),
+            Self::UnanalyzableUnlessInteractive(reason) => {
+                (!check_interactive).then(|| Kind::Unanalyzable(reason.clone()))
+            }
             Self::Rendered(_, reason) | Self::Unanalyzable(reason) => {
-                Kind::Unanalyzable(reason.clone())
+                Some(Kind::Unanalyzable(reason.clone()))
             }
         }
     }

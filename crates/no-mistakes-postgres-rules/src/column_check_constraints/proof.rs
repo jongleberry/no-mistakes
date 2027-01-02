@@ -19,7 +19,7 @@ fn expression_columns(expr: &Expr) -> BTreeSet<String> {
     columns
 }
 
-fn check_expression(definition: &str) -> Option<Expr> {
+pub(crate) fn check_expression(definition: &str) -> Option<Expr> {
     let mut parser = Parser::new(&PostgreSqlDialect {})
         .try_with_sql(definition)
         .ok()?;

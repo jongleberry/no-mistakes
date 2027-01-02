@@ -255,7 +255,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "locks.mts",
           "line": 35,
-          "message": "locks.mts:35: row-lock-outside-transaction: row lock in autocommit is released immediately; move the lock and write into the same transaction",
+          "message": "locks.mts:35: row-lock-outside-transaction: row lock in autocommit is released immediately; move the lock on `items` and write into the same transaction",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query('SELECT id FROM items WHERE id = 1 FOR UPDATE');",
           "target": "row-lock-outside-transaction"

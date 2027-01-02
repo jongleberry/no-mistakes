@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:postgres-explicit-columns",
+      "file": "queries.ts",
+      "fingerprint": "348f6b9457adfdfd8f8a3aba5edf84c4",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "queries.ts",
+      "fingerprint": "02ccaecb86623e781bfb5292c6b1ae0a",
+      "count": 1,
+      "analysisProfiles": [
+        "f34afa78ec1585f353c8d45748c1e739"
+      ]
+    }
+  ]
+}

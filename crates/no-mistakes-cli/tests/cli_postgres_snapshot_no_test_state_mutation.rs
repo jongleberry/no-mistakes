@@ -225,3 +225,48 @@ fn vitest_table_row_proofs() {
     });
     assert_saved_fixture("postgres_vitest_table_rows", &cases);
 }
+
+#[test]
+fn postgres_closed_batch_and_lookup_check_json_snapshot() {
+    let root = |name| rules_path("postgres-no-test-state-mutation", "closed", name);
+    let example = root("example");
+    let controls = root("controls");
+    let report = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_closed_batch_and_lookup",
+        &[
+            ("example", example.clone(), example.join(".no-mistakes.yml")),
+            (
+                "controls",
+                controls.clone(),
+                controls.join(".no-mistakes.yml"),
+            ),
+        ],
+        &[],
+        &[],
+    );
+    let clear = &report["example"]["report"];
+    assert_eq!(clear["rules"], serde_json::json!([]));
+    assert_eq!(clear["advisories"], serde_json::json!([]));
+    let controls = &report["controls"]["report"];
+    let targets: std::collections::BTreeSet<_> = controls["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["target"].as_str().unwrap())
+        .collect();
+    // The seventeenth lookup entry must still be checked.
+    assert_eq!(targets, ["DELETE", "DROP TABLE", "TRUNCATE"].into());
+    let unknown = controls["advisories"].as_array().unwrap();
+    for rule in [
+        "postgres-explain-write-rollback",
+        "postgres-no-test-state-mutation",
+    ] {
+        let mut lines: Vec<_> = unknown
+            .iter()
+            .filter(|row| row["file"] == "calls.test.mts" && row["rule"] == rule)
+            .map(|row| row["line"].as_u64().unwrap())
+            .collect();
+        lines.sort_unstable();
+        assert_eq!(lines, [8, 9, 10, 11, 12, 15, 17, 24]);
+    }
+}

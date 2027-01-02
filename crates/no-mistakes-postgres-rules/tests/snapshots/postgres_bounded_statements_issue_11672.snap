@@ -1,0 +1,196 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "issue_11672": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "escapes.ts",
+          "line": 10,
+          "message": "escapes.ts:10: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return r.query(sql`SELECT ${k}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "escapes.ts",
+          "line": 17,
+          "message": "escapes.ts:17: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return r.query(sql`SELECT ${k}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "escapes.ts",
+          "line": 23,
+          "message": "escapes.ts:23: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return r.query(sql`SELECT ${k}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "escapes.ts",
+          "line": 28,
+          "message": "escapes.ts:28: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return r.query(sql`SELECT ${k}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "escapes.ts",
+          "line": 33,
+          "message": "escapes.ts:33: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return r.query(sql`SELECT ${k}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "escapes.ts",
+          "line": 40,
+          "message": "escapes.ts:40: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return r.query(sql`SELECT ${k}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "escapes.ts",
+          "line": 45,
+          "message": "escapes.ts:45: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return r.query(sql`SELECT ${k}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "escapes.ts",
+          "line": 50,
+          "message": "escapes.ts:50: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return r.query(sql`SELECT ${value}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "escapes.ts",
+          "line": 55,
+          "message": "escapes.ts:55: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return r.query(sql`SELECT ${k}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.sql",
+          "line": 1,
+          "message": "open.sql:1: subquery can build an unbounded candidate pool from books; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT ARRAY(SELECT b.title FROM books b WHERE b.id = a.id OR b.title = $2)",
+          "target": "table:books"
+        },
+        {
+          "file": "open.sql",
+          "line": 10,
+          "message": "open.sql:10: subquery can build an unbounded candidate pool from books; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT ARRAY(SELECT a.title FROM books a WHERE a.id = a.author_id)",
+          "target": "table:books"
+        },
+        {
+          "file": "open.sql",
+          "line": 14,
+          "message": "open.sql:14: subquery can build an unbounded candidate pool from books; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "AND a.title NOT IN (SELECT b.title FROM books b);",
+          "target": "table:books"
+        },
+        {
+          "file": "open.sql",
+          "line": 16,
+          "message": "open.sql:16: subquery can build an unbounded candidate pool from books; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT ARRAY(SELECT b.title FROM books b WHERE b.id = missing.id)",
+          "target": "table:books"
+        },
+        {
+          "file": "open.sql",
+          "line": 19,
+          "message": "open.sql:19: subquery can build an unbounded candidate pool from books; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT ARRAY(SELECT b.title FROM books b WHERE b.id = a.id)",
+          "target": "table:books"
+        },
+        {
+          "file": "open.sql",
+          "line": 22,
+          "message": "open.sql:22: subquery can build an unbounded candidate pool from books; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT ARRAY(SELECT b.title FROM books b WHERE b.id = a.id)",
+          "target": "table:books"
+        },
+        {
+          "file": "open.sql",
+          "line": 4,
+          "message": "open.sql:4: subquery can build an unbounded candidate pool from editions; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT ARRAY(SELECT e.edition FROM editions e WHERE e.book_id = a.id)",
+          "target": "table:editions"
+        },
+        {
+          "file": "open.sql",
+          "line": 8,
+          "message": "open.sql:8: SELECT can return every row of books; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "AND a.title IN (SELECT b.title FROM books b WHERE b.author_id = a.id);",
+          "target": "table:books"
+        },
+        {
+          "file": "open.sql",
+          "line": 8,
+          "message": "open.sql:8: subquery can build an unbounded candidate pool from books; add a LIMIT inside the body or restrict each relation by a primary/unique key or a reviewed columnBounds key; an outer cap does not bound the body",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "AND a.title IN (SELECT b.title FROM books b WHERE b.author_id = a.id);",
+          "target": "table:books"
+        },
+        {
+          "file": "reads.ts",
+          "line": 14,
+          "message": "reads.ts:14: SELECT can return every row of books; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return r.query(sql`SELECT id FROM books WHERE title = ${title}`)",
+          "target": "table:books"
+        },
+        {
+          "file": "reads.ts",
+          "line": 18,
+          "message": "reads.ts:18: SELECT can return every row of books; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return r.query(sql`SELECT id FROM books WHERE title = ${r.k}`)",
+          "target": "table:books"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "missing.ts",
+          "line": 6,
+          "reason": "object is not a configured executor",
+          "receiver": "r",
+          "sourceLine": "return r.query(sql`SELECT ${k}`)"
+        }
+      ],
+      "unprovenMemberQuerySql": 1,
+      "warnings": []
+    }
+  }
+}

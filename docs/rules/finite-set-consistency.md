@@ -37,6 +37,15 @@ selects just the issue branch. A missing or ambiguous tag stops the comparison.
 For `{ tickets: { state: 'new' | 'ready' }[] }`, `tickets.[].state` selects
 the element field. Each selection detects an extra `done` in the selected
 field without collecting values from other branches.
+The same path works for built-in `Array<T>` and `ReadonlyArray<T>`. A local
+or imported type with either name can describe a different shape.
+
+For `type Row = Meta & { state: 'new' | 'ready' }`, the rule can compare
+`state` when `Meta` comes from a named relative import such as
+`import type { Meta } from './meta.mts'` and the direct export is
+`export type Meta = { id: string }`. A second `state`, even an optional
+one, could narrow the union. An unreadable file, a re-export or an open
+index signature also leaves the comparison unproven.
 
 ## Valid example
 
@@ -104,9 +113,9 @@ both sets even when the utilities are nested. For example,
 `Extract<Channel, string>` leaves the comparison unanalyzable because
 `string` does not list its members.
 
-An array nested under a registry key, such as `{ a: ['oak', 'ash'] }`, is
-unanalyzable for both property extractors. Neither can safely treat the list
-as an absent string. A computed registry key can replace a previous entry,
+For `const X = { a: ['oak', 'ash'] } as const`, the array extractor can
+compare the list at `X.a` directly. The two record property extractors still
+expect strings and cannot flatten a nested list. A computed registry key can replace a previous entry,
 so an unknown key also prevents comparison of the entries' properties.
 
 An SQL enum is found by name, quoted or not. If multiple schema-qualified

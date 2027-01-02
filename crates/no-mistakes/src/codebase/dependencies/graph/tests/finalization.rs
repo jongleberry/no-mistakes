@@ -176,6 +176,7 @@ fn with_materialized_vitest_cache(mut graph: DepGraph) -> DepGraph {
                 matcher_warnings: Vec::new(),
                 vitest_conditions: Default::default(),
                 runtime_aliases: Default::default(),
+                unread_vitest_aliases: Vec::new(),
                 additional_suites: Vec::new(),
                 vitest_concurrent: false,
                 playwright_storage_state: None,
@@ -195,6 +196,7 @@ fn with_materialized_vitest_cache(mut graph: DepGraph) -> DepGraph {
         needs_confirmation: false,
         setups: Vec::new(),
         module_name_mapper: Vec::new(),
+        alias_replacements: Vec::new(),
         linked_tests: Default::default(),
     }]);
     let _ = graph.dependents_of_node(&n("/repo/unused.ts"));

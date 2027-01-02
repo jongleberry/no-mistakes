@@ -1,7 +1,6 @@
 use super::path_filter::GlobMatcher;
 use crate::postgres::{EmbeddedSqlOptions, PostgresSchemaOptions};
 use anyhow::Result;
-use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_core::codebase::ts_source::{discover_files, relative_slash_path};
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_postgres_rules::no_generated_column_writes as evaluator;
@@ -63,7 +62,7 @@ pub(crate) fn check_with_files_sources_and_facts(
             compiled.allow_rust = config.requested_rule_analysis(rule)?.effort
                 != no_mistakes_core::config::v2::Effort::Low;
             compiled.delegate_sql_gaps = rule.delegate_sql_gaps;
-            let view = facts.for_sql_application(index, rule.name.as_deref());
+            let view = facts.for_sql_application_gaps(index, rule.name.as_deref());
             let anchor =
                 super::config_diagnostic::ConfigAnchor::resolve(root, config, Some(sources), rule);
             scan::scan(
@@ -71,8 +70,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                 &compiled,
                 &super::selected_rule_files(root, config, rule, all_files)?,
                 sources,
-                view.as_ref()
-                    .map_or(facts as &dyn SqlFactContext, |view| view),
+                &view,
                 &anchor,
             )
         })

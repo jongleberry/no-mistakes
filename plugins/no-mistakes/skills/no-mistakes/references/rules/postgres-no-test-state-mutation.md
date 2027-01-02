@@ -102,8 +102,12 @@ assertion with a literal allowlist.
 Complete literal-return switches and a module-private frozen literal record
 returned through an `Object.hasOwn` guard are supported, including a nested
 `Object.freeze` of literal fields. The guard may also test `typeof key !== 'string'`
-and may throw or return early. A string record with more than 16 entries stays
-opaque. A nested object record may hold up to 64 entries. A closed key
+and may throw or return early. For 17 to 64 string entries, use a single imported
+helper with one key parameter. Throw on `typeof key !== 'string'` and on
+`!Object.hasOwn(record, key)`, then return `record[key]`. Keep the lookup
+as the only varying fragment. A literal key selects its own entry. An
+unknown key checks every entry. A missing literal key, a fallback return,
+or more than 64 entries leaves the lookup unresolved. A nested object record may hold up to 64 entries. A closed key
 enumerates the entries it selects. An imported helper called with a dynamic
 key enumerates every nested-object entry and does not publish a shorter
 prefix. An imported record helper result is followed through a `const` alias.

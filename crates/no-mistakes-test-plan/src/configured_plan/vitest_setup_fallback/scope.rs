@@ -135,7 +135,7 @@ pub fn owner_tests(
         .collect()
 }
 
-fn unnamed_project_owns_target(
+pub(crate) fn unnamed_project_owns_target(
     project: &ConfigProject,
     targets: &[no_mistakes_core::codebase::test_discovery::TestExecutionTarget],
     runner_name: &str,
@@ -158,7 +158,7 @@ fn unnamed_project_owns_target(
     })
 }
 
-pub fn owner_is_known(project: &ConfigProject) -> bool {
+pub(crate) fn owner_is_known(project: &ConfigProject) -> bool {
     project.config.is_some()
         || project.runner_project_arg.is_some()
         || project.policy_name.is_some()

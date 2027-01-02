@@ -155,6 +155,8 @@ pub struct CheckFactPlan {
     /// Opted-in row-bound projection within the shared SQL statement fact pass.
     pub postgres_bounds: bool,
     pub postgres_lock_inventory: bool,
+    /// Exported-fragment reason syntax is needed only for this rule.
+    pub postgres_lock_reason: bool,
     /// Literal JSON relation keys, collected only for their configured consumer.
     pub postgres_json_writes: bool,
     /// Duplicate keyed lookup candidates from prepared PostgreSQL statements.

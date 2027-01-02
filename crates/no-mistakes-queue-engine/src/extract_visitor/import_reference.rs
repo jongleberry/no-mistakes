@@ -1,6 +1,5 @@
 //! A queue held as, or called directly on, a default import or a member of a namespace import.
 use super::QueueVisitor;
-use crate::extract_helpers::literal_expr;
 use crate::extract_model::{LocalQueue, ProducerBinding};
 use crate::facts::class_fields::BOUND_DEFAULT;
 use oxc_ast::ast::{Argument, Expression};
@@ -40,7 +39,10 @@ impl QueueVisitor<'_> {
         Some(LocalQueue::ImportedQueue(key))
     }
 
-    fn namespace_member(&self, value: &Expression<'_>) -> Option<(String, String, String)> {
+    pub(super) fn namespace_member(
+        &self,
+        value: &Expression<'_>,
+    ) -> Option<(String, String, String)> {
         use no_mistakes_ts_facts::ast::namespace_path::{receiver, through, COMPUTED};
         let (name, at, members) = receiver(value)?;
         if self.lexical_binding(name, at).is_some() || members.contains(COMPUTED) {
@@ -99,11 +101,23 @@ impl<'a> QueueVisitor<'a> {
         let Expression::NewExpression(queue) = value else {
             return;
         };
+        let at = queue.span.start;
         if !self.is_queue_constructor(&queue.callee) {
+            self.pending_stream(binding, at, queue);
+            self.publisher_value(at, value);
+            if self.facts.publishers.values.contains_key(&at) {
+                self.facts.publishers.exports.insert(binding.to_owned(), at);
+            }
             return;
         }
+        if self.is_broadcast_constructor(&queue.callee, "Broadcast") {
+            self.facts.broadcast_declarations.insert(at);
+            self.facts
+                .queue_declaration_libraries
+                .insert(at, crate::extract_model::QueueLibrary::GlideMq);
+        }
         let name = queue.arguments.first().and_then(Argument::as_expression);
-        if let Some(name) = name.and_then(|name| literal_expr(name, &self.const_strings)) {
+        if let Some(name) = name.and_then(|name| self.string_name(name).0) {
             self.fields.claimed.insert(queue.span.start);
             self.facts
                 .queue_declarations

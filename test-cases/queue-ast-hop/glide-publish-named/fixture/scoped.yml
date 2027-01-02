@@ -1,0 +1,8 @@
+version: 2
+projects:
+  service:
+    type: server
+    root: src
+    queues:
+      enqueues: ["publisher.ts"]
+      workers: ["publisher.ts"]

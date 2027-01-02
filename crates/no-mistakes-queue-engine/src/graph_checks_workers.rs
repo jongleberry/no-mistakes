@@ -29,6 +29,21 @@ pub(in crate::graph_build) fn unmatched_workers(
         {
             continue;
         }
+        // The edge index omits rejected handlers even when their job is produced.
+        if let Some(queue) = &worker.queue {
+            for job in &worker.site.jobs {
+                if !crate::broadcast::possibly_accepts_subject(&worker.site, job) {
+                    out.push(worker.unmatched(
+                        root,
+                        &JobKey {
+                            queue_file: queue.queue_file.clone(),
+                            queue_name: queue.queue_name.clone(),
+                            job: job.clone(),
+                        },
+                    ));
+                }
+            }
+        }
         let mut not_judged = None;
         for (job, _) in worker.job_keys() {
             if producers_for_job.contains_key(&job) {

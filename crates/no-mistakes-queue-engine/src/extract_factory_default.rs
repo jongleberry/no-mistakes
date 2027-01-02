@@ -33,6 +33,7 @@ pub(crate) fn note_export_default<'a>(
                         visitor.facts.has_default_function = true;
                         visitor.facts.tracked_default_job = default_input(visitor, params);
                     }
+                    visitor.export_publish_result("default", expr, false);
                     visitor.note_default_queue(expr);
                     visitor.facts.exported_values.insert("default".to_string());
                 }

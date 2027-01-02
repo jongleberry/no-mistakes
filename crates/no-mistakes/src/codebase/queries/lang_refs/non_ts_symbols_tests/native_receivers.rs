@@ -99,7 +99,9 @@ fn native_receiver_values_cover_class_interface_and_top_level_statements() {
         let report = impact_val(&root, file, symbol);
         let callers = &report["productionCallers"];
         let mut expected = vec!["Shop/IWorker.cs", "Shop/Worker.cs"];
-        if !matches!(symbol, "Instance" | "Same") {
+        if symbol == "Instance" {
+            expected.insert(0, "Shop/Glaze.Part.cs");
+        } else if symbol != "Same" {
             expected.insert(1, "Shop/Program.cs");
         }
         assert_eq!(caller_files(callers), expected, "{file} {symbol}");

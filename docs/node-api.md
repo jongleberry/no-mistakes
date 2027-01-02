@@ -125,6 +125,11 @@ A possible caller can add a test to
 Suggestions carry no `possible` flag. They identify tests worth running,
 even when the call binding is uncertain. See the [C# example](cli/symbols.md#c-extension-callers).
 
+For TypeScript, `callSites()` and batched `callSites` reports mark calls
+through a parameter's `Pick<typeof import("./ink"), "dye">` with
+`possible: true`. The call has arguments, but its implementation can vary.
+Call locations count literal U+2028 and U+2029 line breaks.
+
 Async [`symbols()`](cli/symbols.md) in signature-impact mode and
 [`callSites()`](cli/call-sites.md) accept Rust member names such as
 `Parser::parse`. When a bare name is ambiguous, both return `ambiguous: true`

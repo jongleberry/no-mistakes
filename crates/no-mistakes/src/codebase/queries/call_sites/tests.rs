@@ -12,7 +12,7 @@ fn fixture_root(name: &str) -> PathBuf {
     )
 }
 
-fn args(root: PathBuf, file: &str, export: &str) -> CallSitesArgs {
+pub(super) fn args(root: PathBuf, file: &str, export: &str) -> CallSitesArgs {
     CallSitesArgs {
         file: PathBuf::from(file),
         export_name: export.to_string(),

@@ -20,7 +20,7 @@ pub fn resolve_source(
         let manifest = sources
             .parse_json_path(&RepoPath::resolve_os_path(&root, "package.json"))
             .ok()?;
-        manifest.get("exports")?;
+        let exports = manifest.get("exports").filter(|value| !value.is_null())?;
         if let Some(path) = entry(
             &root,
             &subpath,
@@ -34,7 +34,7 @@ pub fn resolve_source(
             return Some(path);
         }
         let targets = exports::source_targets(
-            manifest.get("exports")?,
+            exports,
             &subpath,
             mode::ConditionMode::for_importer(&importer),
         )

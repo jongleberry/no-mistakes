@@ -44,15 +44,18 @@ impl Imports {
     }
 
     // Sibling namespaces can bind the same alias to different types.
-    pub fn expand(&self, receiver: Node<'_>, name: String) -> String {
-        let root = name.split('.').next().unwrap_or_default();
-        let binding = self
-            .aliases
+    pub fn alias(&self, receiver: Node<'_>, root: &str) -> Option<&str> {
+        self.aliases
             .iter()
             .filter(|(scope, alias, _)| alias == root && scope.contains(&receiver.start_byte()))
-            .min_by_key(|(scope, _, _)| scope.len());
-        match binding {
-            Some((_, _, target)) => format!("{target}{}", &name[root.len()..]),
+            .min_by_key(|(scope, _, _)| scope.len())
+            .map(|(_, _, target)| target.as_str())
+    }
+
+    pub fn expand(&self, receiver: Node<'_>, name: String) -> String {
+        let root = name.split('.').next().unwrap_or_default();
+        match self.alias(receiver, root) {
+            Some(target) => format!("{target}{}", &name[root.len()..]),
             None => name,
         }
     }

@@ -16,6 +16,23 @@ use receiver_shape::{receiver_shape, ReceiverShape};
 use std::collections::BTreeSet;
 use tree_sitter::{Node, Tree};
 
+// Keep the declaration walk and the receiver scan on the same set of bindings.
+pub(super) fn is_typed_declaration(kind: &str) -> bool {
+    matches!(
+        kind,
+        "parameter"
+            | "receiver_parameter"
+            // The C# grammar puts a params array's name and type on the list.
+            | "parameter_list"
+            | "bracketed_parameter_list"
+            | "property_declaration"
+            | "declaration_pattern"
+            | "recursive_pattern"
+            | "catch_declaration"
+            | "declaration_expression"
+    )
+}
+
 pub(super) fn extract_csharp_member_refs<'tree>(
     tree: &'tree Tree,
     source: &'tree str,
@@ -41,9 +58,10 @@ pub(super) fn extract_csharp_member_refs<'tree>(
                         &mut typed_bindings,
                     );
                 }
-                "parameter" | "property_declaration" | "declaration_pattern" => {
+                kind if is_typed_declaration(kind) => {
                     typed_bindings.record_typed_name(node, source);
                 }
+                "query_expression" => typed_bindings.record_query(node, source),
                 "foreach_statement" => typed_bindings.push_foreach(node),
                 "using_directive" => imports.record(node, source, visibility),
                 _ => {}
@@ -96,7 +114,8 @@ pub(super) fn extract_csharp_member_refs<'tree>(
                         member: member.to_string(),
                         receiver: DotnetReceiver::Member {
                             owner,
-                            member: imports.expand(expr, receiver_member),
+                            alias: imports.alias(expr, &receiver_member).map(str::to_owned),
+                            member: receiver_member,
                             path,
                         },
                     });

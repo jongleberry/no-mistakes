@@ -100,12 +100,14 @@ fn match_receiver_with_targets(
         DotnetReceiver::Member {
             owner,
             member,
+            alias,
             path,
         } => {
             let enclosing = owner
                 .and_then(|id| source.type_identities.get(&id))
                 .map(String::as_str);
-            let resolved = chain::resolve_identifier(facts, source, enclosing, member, path);
+            let resolved =
+                chain::resolve_identifier(facts, source, enclosing, member, alias.as_deref(), path);
             match_resolution(targets, &resolved)
         }
     }

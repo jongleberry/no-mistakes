@@ -18,6 +18,7 @@ pub(super) fn resolve_identifier(
     source: &DotnetFileFacts,
     enclosing: Option<&str>,
     root: &str,
+    alias: Option<&str>,
     path: &[String],
 ) -> TypeResolution {
     if let Some(initial) =
@@ -25,6 +26,7 @@ pub(super) fn resolve_identifier(
     {
         return resolve_path(facts, (*initial).clone(), path);
     }
+    let root = alias.unwrap_or(root);
     let mut prefix = root.to_string();
     let mut rest = path;
     loop {

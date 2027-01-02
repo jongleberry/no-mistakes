@@ -31,7 +31,7 @@ fn collect_remaining_edges(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     playwright_snapshot: Option<&crate::codebase::ts_source::VisiblePathSnapshot>,
     facts: Option<&dyn TsFactLookup>,
-    resolution: EdgeResolutionContext<'_>,
+    (resolution, generated_lookup): (EdgeResolutionContext<'_>, &GeneratedSourceLookup<'_>),
     maps: EdgeMaps<'_>,
 ) -> Result<Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>> {
     let EdgeMaps {
@@ -96,6 +96,7 @@ fn collect_remaining_edges(
                         root,
                         &options.generated_sources,
                         graph_files,
+                        Some(generated_lookup),
                         &edge_inputs.interner,
                     ),
                 );

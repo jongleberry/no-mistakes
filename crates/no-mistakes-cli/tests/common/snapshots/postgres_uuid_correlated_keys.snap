@@ -1,0 +1,59 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "max": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "queries.sql",
+          "line": 15,
+          "message": "queries.sql:15: a table's runtime index inventory is missing from the schema catalog; supply a complete schemaCatalogPath snapshot including indexes",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT 1 FROM public.parcels_203002 p WHERE p.depot = d.id AND eligible(p.id)",
+          "target": "uuid-predicates"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.sql",
+          "line": 11,
+          "message": "queries.sql:11: WHERE applies eligible to UUID column parcels.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT 1 FROM parcels d WHERE depot = d.id AND eligible(d.id)",
+          "target": "parcels.id"
+        },
+        {
+          "file": "queries.sql",
+          "line": 19,
+          "message": "queries.sql:19: WHERE applies eligible to UUID column parcels_203001.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT 1 FROM public.parcels_203001 WHERE depot = d.id AND eligible(id)",
+          "target": "parcels_203001.id"
+        },
+        {
+          "file": "queries.sql",
+          "line": 7,
+          "message": "queries.sql:7: WHERE applies eligible to UUID column parcels.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT 1 FROM parcels p CROSS JOIN parcels q WHERE depot = d.id AND eligible(p.id)",
+          "target": "parcels.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

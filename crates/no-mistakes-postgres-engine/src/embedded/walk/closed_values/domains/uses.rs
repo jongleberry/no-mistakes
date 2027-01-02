@@ -3,7 +3,6 @@ use super::{
     FxHashMap, FxHashSet, IdentifierReference, Statement, TSTypeQuery, TemplateLiteral,
 };
 use finish::Element;
-use oxc_ast::ast::BinaryExpression;
 use oxc_ast_visit::{walk, Visit};
 mod arguments;
 mod callbacks;
@@ -39,14 +38,18 @@ impl<'a> Visit<'a> for Uses {
         self.mapped.enter(kind);
         self.arguments.enter(kind);
         self.shadows.enter(kind);
+        if let oxc_ast::AstKind::FunctionBody(body) = kind {
+            self.note_choice(body);
+        }
         self.callbacks.enter(kind);
     }
-    fn visit_binary_expression(&mut self, expression: &BinaryExpression<'a>) {
+    fn visit_binary_expression(&mut self, expression: &oxc_ast::ast::BinaryExpression<'a>) {
         self.allow_binary(expression);
         walk::walk_binary_expression(self, expression);
     }
     fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
         self.mapped.reference(id);
+        self.arguments.reference(id);
         self.note_projection_use(id);
         if !self.safe.contains(&id.span.start) {
             if !self.shadows.contains(id) {

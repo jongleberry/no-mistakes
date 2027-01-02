@@ -6,18 +6,20 @@ struct SwiftSeededState<'a> {
 }
 
 fn collect_swift_seeded_edges<'a>(
-    root: &Path,
+    root: &'a Path,
     facts: &'a crate::codebase::swift::SwiftFactMap,
     all_files: &'a [PathBuf],
     config_options: &GraphConfigOptions,
     seeds: &SwiftReverseSeeds,
-    edges: &mut Vec<Edge>,
+    resource_candidates: Option<&'a [PathBuf]>,
     interner: &PathInterner,
-) {
+) -> Vec<Edge> {
+    let mut edges = Vec::new();
     if seeds.inputs.is_empty() && seeds.expansion.is_empty() {
-        return;
+        return edges;
     }
-    let index = SwiftReverseIndex::build(root, facts, all_files, config_options);
+    let index =
+        SwiftReverseIndex::build(root, facts, all_files, config_options, resource_candidates);
     // Every seed — input or expansion — keeps its own traversal with its own
     // state. The plan reports one reason per input, so every input needs its
     // own complete reverse tree, and a shared traversal would drop the paths
@@ -30,8 +32,9 @@ fn collect_swift_seeded_edges<'a>(
     // behind it. The cost of one traversal per seed is bounded by the seed cap
     // in `swift_only_seeds`, past which the whole graph is kept instead.
     for seed in seeds.inputs.iter().chain(&seeds.expansion) {
-        expand_swift_seeds(&index, seed.as_path(), edges, interner);
+        expand_swift_seeds(&index, seed.as_path(), &mut edges, interner);
     }
+    edges
 }
 
 fn expand_swift_seeds<'a>(
@@ -56,6 +59,9 @@ fn expand_swift_seeds<'a>(
         collect_swift_import_candidates(index, curr, &mut state, &mut candidates);
         collect_swift_decl_candidates(index, curr, &mut state, &mut candidates);
         collect_swift_package_candidates(index, curr, &state, &mut candidates);
+        if let Some(readers) = index.reverse_resource_edges.get(curr) {
+            out_resources(readers, curr, &state, &mut candidates);
+        }
         if candidates.is_empty() {
             continue;
         }

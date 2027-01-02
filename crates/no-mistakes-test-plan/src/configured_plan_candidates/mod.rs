@@ -2,6 +2,7 @@
 pub mod dotnet_inputs;
 mod dotnet_links;
 mod kotlin_extensions;
+pub mod vitest_mocks;
 use crate::plan::{
     impact_reason_label, path_confidence, relative_path, slash_node_name, PathParents,
     ReachableTestPaths,
@@ -26,6 +27,7 @@ mod tests;
 #[derive(Clone, Copy)]
 pub struct CandidateContext<'a> {
     pub dotnet: Option<dotnet_inputs::Projects<'a>>,
+    pub vitest_mocks: Option<&'a vitest_mocks::VitestMockFilter<'a>>,
     pub reason_limit: usize,
     pub root: &'a Path,
     pub changed_files: &'a [PathBuf],

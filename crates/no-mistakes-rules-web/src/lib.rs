@@ -17,6 +17,7 @@ use no_mistakes_core::codebase::rules::rule_set::WebRules;
 pub static RULES: WebRules = WebRules {
     nested_controls_collect_program: nested_controls::collect_program_opaque,
     nested_controls_diagnostics_with_graph: nested_controls::diagnostics_with_graph,
+    nested_controls_validate_options: nested_controls::validate_options,
     shared_pending_id_collect_program: shared_pending_id::collect_program_opaque,
     shared_pending_id_diagnostics_with_graph: shared_pending_id::diagnostics_with_graph,
     storybook_validate_options: require_storybook_stories::validate_options,

@@ -7,7 +7,6 @@ use super::{
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::shared_project_arrays::TestScope;
 use anyhow::Result;
-use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 use oxc_ast::ast::{Expression, ObjectPropertyKind};
 use oxc_span::GetSpan;
 pub(super) fn merge_property(
@@ -32,13 +31,16 @@ pub(super) fn merge_property(
         }
         Some("alias") if ctx.test_scope.is_nested() => {
             options.test_alias_sources.clear();
-            options.test_aliases = aliases::read_map(value, ctx, &mut options.test_alias_sources)
-                .map_or(RuntimeAliases::Unknown, RuntimeAliases::Vite);
+            let (aliases, site) =
+                aliases::read_map(value, "test.alias", ctx, &mut options.test_alias_sources);
+            options.test_aliases = aliases;
+            options.test_alias_site = site;
         }
         Some("resolve") if !ctx.test_scope.is_nested() => {
             options.alias_sources.clear();
-            options.aliases = aliases::read(value, ctx, &mut options.alias_sources)
-                .map_or(RuntimeAliases::Unknown, RuntimeAliases::Vite);
+            let (aliases, site) = aliases::read(value, ctx, &mut options.alias_sources);
+            options.aliases = aliases;
+            options.alias_site = site;
         }
         Some("name") => options.name = static_project_name(resolved, ctx.source),
         Some("dir") if ctx.test_scope == TestScope::Test => {

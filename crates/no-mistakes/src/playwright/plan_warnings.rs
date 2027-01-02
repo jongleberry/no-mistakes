@@ -1,4 +1,4 @@
-use crate::codebase::dependencies::graph::{EdgeKind, NodeId};
+use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
 use crate::tests::{plan, ImpactEdgeDetail, Warning};
 use std::collections::HashSet;
 use std::path::Path;
@@ -64,6 +64,7 @@ pub fn untraceable_package_dependency_warning(lockfile: &str, package_name: &str
 /// Add the stable warning projection for graph edges whose targets may be
 /// unresolved at analysis time.
 pub fn push_edge_warning(
+    graph: &DepGraph,
     root: &Path,
     curr: &NodeId,
     parent: &NodeId,
@@ -72,9 +73,15 @@ pub fn push_edge_warning(
     warnings_seen: &mut HashSet<WarningKey>,
 ) {
     let (warning_type, message, file) = match kind {
+        EdgeKind::DynamicImport
+            if curr.as_file().zip(parent.as_file()).is_some_and(|(file, target)| {
+                graph.parse_error(file).is_none()
+                    && graph.import_targets.get(file)
+                        .is_some_and(|imports| imports.proves_dynamic_target(target))
+            }) => return,
         EdgeKind::DynamicImport | EdgeKind::ConditionalDynamicImport => (
             "dynamic-import",
-            "Dynamic import might not be fully resolved.".into(),
+            "Cannot prove every import() target and call path in this file. Use a literal module path for each import(), check that each file exists, and run tests for branches called only at runtime.".into(),
             plan::slash_node_name(curr, root),
         ),
         EdgeKind::HttpCall => {

@@ -66,13 +66,13 @@ fn check_site<'a>(
     file: &'a FileFacts,
     site: &'a Site,
 ) {
-    let mut uncertain = false;
+    let mut uncertain = None;
     for name in options
         .selector_attributes
         .iter()
         .filter(|name| **name != options.canonical_attribute)
     {
-        let incoming = flow::site_input(file, site, name, modules, reporter.path);
+        let (incoming, value) = flow::site_input(file, site, name, modules, reporter.path);
         if incoming == Field::Absent {
             continue;
         }
@@ -83,19 +83,41 @@ fn check_site<'a>(
             (Field::Replaced, _) if !flow.through_component => {}
             (Field::Present | Field::Replaced, Sink::Intrinsic(path, tag, line)) => {
                 let destination = relative_slash_path(reporter.root, path);
-                reporter.emit(output, site.line, Some(name), format!(
-                    "Use '{}' instead of '{}' for test IDs. This spread forwards the attribute to <{}> at {}:{}.",
-                    options.canonical_attribute, name, tag, destination, line
-                ));
+                let source = if incoming == Field::Replaced {
+                    "This explicit attribute reaches"
+                } else {
+                    "This spread forwards the attribute to"
+                };
+                reporter.emit(
+                    output,
+                    site.line,
+                    Some(name),
+                    format!(
+                        "Use '{}' instead of '{}' for test IDs. {source} <{}> at {}:{}.",
+                        options.canonical_attribute, name, tag, destination, line
+                    ),
+                );
             }
             (Field::Replaced, _) => {}
-            _ => uncertain = true,
+            _ => {
+                uncertain.get_or_insert((name, sink, value));
+            }
         }
     }
-    if uncertain {
-        reporter.emit(output, site.line, None, format!(
-            "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit '{}' attribute.",
-            options.canonical_attribute
-        ));
+    if let Some((name, sink, value)) = uncertain {
+        let tag = &site.name;
+        let canonical = &options.canonical_attribute;
+        let message = match sink {
+            Sink::Unresolved => format!(
+                "Cannot resolve <{tag}> to check whether spreading `{value}` forwards '{name}'. Use a direct import of its implementation or pass only named props, using '{canonical}' for test IDs."
+            ),
+            Sink::Unknown => format!(
+                "Cannot prove where <{tag}> forwards '{name}' from `{value}`. Destructure only the props it needs or pass '{canonical}' directly to the DOM element."
+            ),
+            _ => format!(
+                "Cannot prove whether `{value}` spread on <{tag}> contains '{name}'. List the props explicitly or destructure '{name}' out before spreading and use '{canonical}' for test IDs."
+            ),
+        };
+        reporter.emit(output, site.line, None, message);
     }
 }

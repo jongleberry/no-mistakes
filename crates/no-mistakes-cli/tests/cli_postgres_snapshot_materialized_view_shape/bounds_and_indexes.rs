@@ -42,12 +42,11 @@ fn materialized_view_missing_index_data_requires_one_catalog_regeneration_findin
 fn materialized_view_unbounded_reads_retain_each_referenced_view_path() {
     let checked = report("view-read-path", "advisory.yml");
     let findings = checked["advisories"].as_array().unwrap();
-    assert_eq!(findings.len(), 6, "{checked}");
+    assert_eq!(findings.len(), 5, "{checked}");
     assert!(findings.iter().any(|finding| {
         finding["rule"] == "unused-allow-entry" && finding["target"] == "countries"
     }));
     for (target, expected) in [
-        ("nested_read", "records via view some_view;"),
         (
             "nested_chain",
             "records via view wrapper_view -> view some_view;",
@@ -65,6 +64,7 @@ fn materialized_view_unbounded_reads_retain_each_referenced_view_path() {
         );
     }
     assert!(!targets(&checked).contains("materialized-view:bounded_direct"));
+    assert!(!targets(&checked).contains("materialized-view:nested_read"));
 }
 
 #[test]

@@ -3,6 +3,11 @@
 Unresolved imports can make downstream impact reports incomplete. The result
 identifies imports whose targets could not be resolved.
 
+A dangling link in a project or its `typeRoots` supplies no declarations.
+It leaves a missing installed subpath unresolved. Other walk failures still
+warn because an unread declaration could supply the module. A package with
+`"exports": null` can still supply declarations through its legacy entries.
+
 A React Native or Expo app can import `./Button` while keeping separate
 implementations for each platform. For local source files and directory
 indexes, TypeScript's `moduleSuffixes` determines which sibling the selected
@@ -90,8 +95,11 @@ of `./shimmer.css` resolves to `shimmer.css.js` through bundler suffix lookup.
 A child config that explicitly selects bundler resolution still enables it.
 
 A generated file that Git ignores is not a missing import, so it does not fail the
-check. It is reported apart, with the ignore rule, because a broad rule can also
-hide a real mistake.
+check. On a fresh checkout before code generation runs, a missing Git-ignored target whose
+loadable candidate path matches a declared `generatedSources[].outputs` pattern is
+also reported as `ignored` with its ignore rule, while broad rules outside
+declared outputs still catch typos. It is reported apart, with the ignore rule,
+because a broad rule can also hide a real mistake.
 
 A single `resolved` path cannot separate what the TypeScript compiler reads from
 what executes at runtime. Each import row keeps `resolved` and adds

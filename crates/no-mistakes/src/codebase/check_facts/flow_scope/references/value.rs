@@ -2,7 +2,9 @@ use super::{import, Emit, Role, SymbolId, Value};
 
 pub(super) fn value(v: &Value, emit: &mut Emit<'_>, callees: &mut Vec<SymbolId>) {
     match v {
-        Value::Import(reference) | Value::Dynamic(Some(reference)) => {
+        Value::Import(reference)
+        | Value::UrlPredicate(_, reference)
+        | Value::Dynamic(Some(reference)) => {
             import(reference, Role::Assertion, emit);
         }
         Value::Fallback(_, owner)
@@ -39,6 +41,7 @@ pub(super) fn value(v: &Value, emit: &mut Emit<'_>, callees: &mut Vec<SymbolId>)
         }
         Value::Dynamic(None)
         | Value::Binding(_)
+        | Value::NavigationStatus(..)
         | Value::RestItem(..)
         | Value::This
         | Value::Boolean(_)

@@ -1,13 +1,9 @@
 use super::QueueVisitor;
-use crate::extract_helpers::literal_expr;
 use crate::extract_model::{LocalQueue, ProducerBinding};
 use no_mistakes_ts_analysis::ts_queues::object_bindings::ObjectBinding;
 use oxc_ast::ast::{Argument, Expression};
 
-#[path = "field_name.rs"]
-mod field_name;
-
-impl QueueVisitor<'_> {
+impl<'a> QueueVisitor<'a> {
     pub(crate) fn resolve_queue_name_arg(
         &mut self,
         arg: &Argument<'_>,
@@ -21,16 +17,8 @@ impl QueueVisitor<'_> {
         &mut self,
         expr: &Expression<'_>,
     ) -> (Option<String>, Option<String>) {
-        if let Some(value) = literal_expr(expr, &self.const_strings) {
-            return (Some(value), None);
-        }
-        if let Expression::Identifier(id) = expr {
-            if self.facts.string_imports.contains_key(id.name.as_str()) {
-                return (None, Some(id.name.to_string()));
-            }
-        }
         let Expression::StaticMemberExpression(member) = expr.get_inner_expression() else {
-            return (None, None);
+            return self.string_name(expr);
         };
         let Expression::Identifier(object) = member.object.get_inner_expression() else {
             return (None, None);
@@ -43,6 +31,12 @@ impl QueueVisitor<'_> {
                 }
                 None => {}
             }
+        }
+        if self
+            .lexical_binding(&object.name, object.span.start)
+            .is_some()
+        {
+            return (None, None);
         }
         if let Some(specifier) = self.namespace_imports.get(object.name.as_str()).cloned() {
             let member_name = member.property.name.as_str();
@@ -73,7 +67,7 @@ impl QueueVisitor<'_> {
         }
     }
 
-    pub(super) fn lexical_binding(&self, name: &str, at: u32) -> Option<&ObjectBinding<'_>> {
+    pub(crate) fn lexical_binding(&self, name: &str, at: u32) -> Option<&ObjectBinding<'a>> {
         ObjectBinding::in_scope(self.object_bindings.named(name), name, at)
     }
 

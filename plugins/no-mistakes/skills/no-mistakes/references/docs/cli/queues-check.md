@@ -2,6 +2,24 @@
 
 Check queue producers, workers, and the enqueue calls those workers make.
 
+For a glide-mq `unmatched-producer`, check that the analyzed files include a
+subscriber on the same stream whose filter and processor accept the subject.
+Subscribers in a different repository are invisible. When the processor names
+the job but the filter is unreadable, inspect the warning at the publish site
+and make the subscription subjects static. Check that the worker factory
+implementation resolves, even when worker globs exclude its caller. For a
+dynamic producer warning, check the relative factory import and its re-exports.
+Use a direct constructor to make the stream visible. Configured `check` also
+includes these warnings.
+
+If a registry send is unresolved, check whether a later spread or computed
+key can overwrite the field. Put the explicit queue last and avoid
+reassigning the owner or a destructured queue. Prefer a direct constructor
+when an imported factory hides the registry. Check relative imports and
+tsconfig path aliases throughout the wrapper chain, including namespace
+imports. An unreadable local module keeps the send unresolved. A non-queue
+package without source alone does not trigger that warning.
+
 For job options, a static path such as `all.jobs.mail.add("send", {})`
 resolves through namespace imports and exports. Replace a dynamic key with
 the queue name to check its options. A CommonJS barrel can expose a queue
@@ -111,21 +129,27 @@ holds the field, also through `?.`, `!`, and `as`.
 - **Ignored:** any other field, such as a `Set` or a repository, and `this`
   inside a nested `function`.
 
-Not followed: fields inherited from a base class, getters, and a
-queue reached from outside its class (`service.queue.add()`, `Holder.queue.add()`).
-Also not followed: `this.queue.name`, destructuring (`const { queue } = this`),
-and a queue that is a property of an imported object (`import { queues }`,
-then `queues.orders`).
+For external reads, keep the owner and its field stable. The queue graph
+follows `Jobs.q.add(...)`, `const jobs = new Jobs(); jobs.q.add(...)` and
+`const queues = { mail: new Queue("mail", {}) }; queues.mail.add(...)`.
+This includes `FlowProducer.add`, `Broadcast.publish`, and workers that
+read the field's name, such as `new Worker(jobs.q.name, handler)`.
+Named, renamed, default and namespace imports can reach the owner through
+a barrel. A reassigned instance or field cannot prove an external link.
+A literal key such as `queues["mail"]` and a direct binding such as
+`const { mail } = queues` work with a stable owner. A dynamic key,
+unreadable import or changed owner leaves a possible queue call unresolved.
+Inherited fields and getters remain unsupported.
+
 `no-mistakes dependents` and `tests plan` do not yet follow a queue that a class
 field holds (`this.queue.add()`), an enqueue through a namespace import
 (`queues.orders.add()`), or a worker class. `queues edges` follows all three.
 
-**Workers of a field-only queue.** A queue is field-only when a class field (or
-a flow producer held in one) declares it and no variable, or other producer the
+**Workers of a field-only queue.** A queue is field-only when a class field, object property
+or a flow producer held in one declares it and no variable, or other producer the
 checks read, names it. A worker on such a queue with a job that has no producer
 gets neither `unmatched-worker` nor `unmatched-worker-unresolved-producers`.
-It gets one `unmatched-worker was not judged because only a class field declares
-this queue` diagnostic instead, which `queues check --include-diagnostics`
+It gets a diagnostic about unresolved callers instead, which `queues check --include-diagnostics`
 prints. Do not delete such a worker on the strength of a clean check.
 
 **Worker classes.** Two class forms declare a worker, held queues or not:
@@ -151,9 +175,16 @@ is never judged as `unmatched-worker` or
 part of a larger expression, a `process` inherited from a base class, and a
 class that extends another class that extends `Worker`.
 
-The `defaultJobOptions` of a queue are checked wherever it is constructed, also
-in an object literal, an `export default`, or an argument. Such a queue has no
-name a producer can reach it by, so its defaults never apply to a producer.
+The check sees writes in the declaring file and the file that reads the
+field. A third file can replace an exported object's property or a class's
+static or instance field without invalidating the original queue link.
+The check can then apply the original queue's defaults to the send.
+
+The check evaluates `defaultJobOptions` wherever a queue is constructed.
+A producer such as `queues.mail.add("send", {})` inherits those defaults
+when `mail` is a stable field of a `const` object literal. An unbound
+construction, such as a queue passed directly as an argument, supplies
+no defaults to a producer.
 
 Use this before finishing queue edits so every configured enqueue/worker path is
 connected. `check` is empty when the graph is consistent. For explicitly configured enqueue wrappers, object-argument selectors,

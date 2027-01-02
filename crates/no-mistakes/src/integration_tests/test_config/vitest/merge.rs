@@ -1,6 +1,5 @@
 use super::merge_setups::inherit_setup_files;
 use super::{Extends, Options};
-use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 pub(super) fn projects(root: &Options, entries: Vec<Options>, modern: bool) -> Vec<Options> {
     entries
         .into_iter()
@@ -45,10 +44,16 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
             _ => root.concurrent,
         });
     let moves_with_config = project.moves_with_config();
-    let inherit = |local, parent: &RuntimeAliases| match project.extends {
-        Some(Extends::True) => super::options::combined_aliases(local, parent.clone()),
-        Some(Extends::Unknown { .. }) => RuntimeAliases::Unknown,
-        _ => local,
+    let inherit = |local: super::options::VitestAliases, parent: &super::options::VitestAliases| {
+        match project.extends {
+            Some(Extends::True) => super::options::combined_vitest_aliases(local, parent.clone()),
+            Some(Extends::Unknown { .. }) => {
+                let mut combined = super::options::combined_vitest_aliases(local, parent.clone());
+                combined.obscure();
+                combined
+            }
+            _ => local,
+        }
     };
     // The project may use root dependencies even when the condition is unreadable.
     let may_inherit = matches!(
@@ -97,6 +102,12 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
         },
         test_aliases: inherit(project.test_aliases, &root.test_aliases),
         aliases: inherit(project.aliases, &root.aliases),
+        alias_site: project
+            .alias_site
+            .or_else(|| may_inherit.then(|| root.alias_site.clone()).flatten()),
+        test_alias_site: project
+            .test_alias_site
+            .or_else(|| may_inherit.then(|| root.test_alias_site.clone()).flatten()),
         hidden_fields: root.hidden_fields || project.hidden_fields,
         hidden_root: project.hidden_root,
         moved_root: root.can_hide_root() && moves_with_config,

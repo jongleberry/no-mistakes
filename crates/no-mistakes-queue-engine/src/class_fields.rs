@@ -10,6 +10,7 @@ use oxc_span::GetSpan;
 use oxc_syntax::operator::AssignmentOperator;
 use std::collections::BTreeMap;
 
+mod owners;
 #[path = "class_fields/plan.rs"]
 mod plan;
 #[path = "class_fields/record.rs"]
@@ -43,6 +44,8 @@ struct Frame {
 
 #[derive(Default)]
 pub(crate) struct ClassFields<'a> {
+    pub owners: owners::Owners,
+    pub annotations: Vec<(u32, &'a TSType<'a>)>,
     pub classes: Vec<Fields<'a>>,
     /// The class and staticness behind each `this`, by its offset.
     pub this_classes: FxHashMap<u32, (usize, bool)>,
@@ -59,8 +62,15 @@ pub(crate) struct ClassFields<'a> {
 
 impl<'a> ClassFields<'a> {
     pub fn enter_node(&mut self, kind: AstKind<'a>) {
+        self.note_annotation(kind);
         match kind {
-            AstKind::Class(_) => {
+            AstKind::VariableDeclaration(vars) => {
+                for decl in &vars.declarations {
+                    self.object(decl, vars.kind);
+                }
+            }
+            AstKind::Class(class) => {
+                self.class_owner(class);
                 self.open.push(self.classes.len());
                 self.classes.push(Fields::new());
             }

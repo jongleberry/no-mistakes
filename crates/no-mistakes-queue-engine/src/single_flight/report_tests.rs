@@ -1,4 +1,4 @@
-use super::{findings, producer_supports_ordering};
+use super::findings;
 use crate::boundary::EmptyTestScope;
 use crate::extract_model::{
     EnqueuePriority, OrderingKey, ProducerBinding, ProducerSite, QueueLibrary, SweepCall,
@@ -26,22 +26,12 @@ fn base_producer(library: Option<QueueLibrary>) -> InternalProducer {
             dedup_case: None,
             self_dedup: false,
             glide_only: false,
+            broadcast_publish: false,
             priority: EnqueuePriority::Unprioritized,
         },
         queue: None,
         library,
     }
-}
-
-#[test]
-fn only_proven_bullmq_producers_skip_ordering_lanes() {
-    assert!(!producer_supports_ordering(&base_producer(Some(
-        QueueLibrary::BullMq
-    ))));
-    assert!(producer_supports_ordering(&base_producer(Some(
-        QueueLibrary::GlideMq
-    ))));
-    assert!(producer_supports_ordering(&base_producer(None)));
 }
 
 fn producer(root: &Path, job: &str, key: &str, line: usize) -> InternalProducer {
@@ -62,6 +52,13 @@ fn worker_with_sweep(root: &Path, queue: &QueueKey, job: &str, sweep: SweepCall)
             line: 1,
             queue_name: Some(queue.queue_name.clone()),
             queue_name_import: None,
+            broadcast: false,
+            broadcast_uncertain: false,
+            worker_factory: None,
+            broadcast_options_parameter: None,
+            subjects: Vec::new(),
+            subject_imports: Vec::new(),
+            subjects_unreadable: false,
             jobs: vec![job.to_string()],
             job_imports: Vec::new(),
             dynamic_dispatch: false,

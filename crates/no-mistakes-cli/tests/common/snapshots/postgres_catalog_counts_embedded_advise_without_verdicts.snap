@@ -9,7 +9,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/embedded.ts",
           "line": 38,
-          "message": "src/embedded.ts:38: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; known SQL prefix \"SELECT id FROM orders ${…}\"",
+          "message": "src/embedded.ts:38: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; known SQL prefix \"SELECT id FROM orders ${…}\"; cannot determine SQL from `userInput`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-catalog-counts",
           "sourceLine": "await query(`SELECT id FROM orders ${userInput()}`);",
           "target": "sql-counts"

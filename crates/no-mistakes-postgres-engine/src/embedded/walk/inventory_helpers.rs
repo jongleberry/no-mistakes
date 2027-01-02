@@ -115,6 +115,8 @@ pub struct InventoryHelpers {
     pub identity_stores: FxHashSet<(u32, u32)>,
     /// Top-level `const` bindings initialized to unshadowed `Map`/`WeakMap`/`Set`/`WeakSet`.
     pub collections: FxHashSet<String>,
+    /// Keep the callee even when a transaction has no separate executor row.
+    pub call_names: FxHashMap<(u32, u32), String>,
     /// Line of each followed call and of each other place of its gaps, by span.
     pub call_lines: FxHashMap<(u32, u32), u32>,
     pub queries: std::collections::BTreeMap<(u32, u32), EmbeddedSqlCall>,

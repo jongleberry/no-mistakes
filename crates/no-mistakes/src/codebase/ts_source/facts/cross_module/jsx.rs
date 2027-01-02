@@ -1,6 +1,8 @@
+mod constants;
 mod factory;
 mod inputs;
 mod render;
+mod selection;
 mod syntax;
 
 use crate::fx::FxHashMap;
@@ -39,7 +41,11 @@ pub enum Shape {
 #[derive(Clone, Debug)]
 pub enum Attribute {
     Key(String),
-    Spread { offset: u32, shape: Shape },
+    Spread {
+        offset: u32,
+        shape: Shape,
+        value: String,
+    },
     Unknown,
 }
 
@@ -52,6 +58,7 @@ pub enum Tag {
 
 #[derive(Clone, Debug)]
 pub struct Site {
+    pub name: String,
     pub tag: Tag,
     pub line: u32,
     pub attrs: Vec<Attribute>,
@@ -65,6 +72,7 @@ pub struct Parameter {
 
 #[derive(Clone, Debug)]
 pub struct Component {
+    pub selected_keys: Option<Vec<String>>,
     pub parameter: Option<Parameter>,
     pub sites: Vec<Site>,
     pub complete: bool,
@@ -160,35 +168,5 @@ impl<'a> Visit<'a> for Collector<'_, 'a> {
             }),
         };
         walk::walk_export_default_declaration(self, export);
-    }
-}
-
-impl<'a> Collector<'_, 'a> {
-    fn record_const(&mut self, binding: SymbolId, init: &Expression<'a>, exported: bool) {
-        let component = match init {
-            Expression::ArrowFunctionExpression(arrow) => {
-                Some((self.arrow_component(arrow), &arrow.params))
-            }
-            Expression::FunctionExpression(function) => {
-                Some((self.function_component(function), &function.params))
-            }
-            _ => None,
-        };
-        if let Some((component, params)) = component {
-            self.record_component(binding, component, params, exported);
-        } else if !exported
-            && matches!(
-                init,
-                Expression::ObjectExpression(_)
-                    | Expression::CallExpression(_)
-                    | Expression::ConditionalExpression(_)
-                    | Expression::LogicalExpression(_)
-            )
-            && (self.stable_object(binding)
-                || (matches!(init, Expression::ObjectExpression(_))
-                    && self.spread_only_binding(binding, false)))
-        {
-            self.facts.objects.insert(binding, self.jsx_spread(init));
-        }
     }
 }

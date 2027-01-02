@@ -1,6 +1,5 @@
 use super::super::frames::merge_nounset_effect;
 use super::{ArrayState, State, UnanalyzableReason};
-use rustc_hash::FxHashSet;
 
 impl State {
     pub fn merge_into(slot: &mut Option<Self>, state: &Self) {
@@ -20,6 +19,7 @@ impl State {
         }
         self.conditional.clear();
         self.derived_from.clear();
+        self.static_elements.clear();
     }
 
     pub fn record_dynamic_unset(&mut self) {
@@ -37,6 +37,7 @@ impl State {
         }
         self.conditional.clear();
         self.derived_from.clear();
+        self.static_elements.clear();
     }
 
     pub fn record_mapfile_callback(&mut self) {
@@ -59,21 +60,8 @@ impl State {
         }
         self.conditional.clear();
         self.derived_from.clear();
+        self.static_elements.clear();
         self.guarded_maybe.clear();
-    }
-
-    pub fn widen_unanalyzable(&mut self, empties: &FxHashSet<String>, touches: &FxHashSet<String>) {
-        for name in empties {
-            if self.arrays.get(name) == Some(&ArrayState::Nonempty) {
-                self.arrays.remove(name);
-                self.unanalyzable
-                    .insert(name.clone(), UnanalyzableReason::LoopWidening);
-            }
-            self.conditional.remove(name);
-        }
-        for name in touches {
-            self.invalidate_condition_var(name);
-        }
     }
 
     pub fn weakened_by(&self, next: &Self) -> bool {
@@ -92,6 +80,10 @@ impl State {
             .derived_from
             .iter()
             .any(|(k, v)| next.derived_from.get(k) != Some(v));
+        let static_lost = self
+            .static_elements
+            .iter()
+            .any(|(k, v)| next.static_elements.get(k) != Some(v));
         let local_changed = self
             .must_locals
             .iter()
@@ -102,9 +94,12 @@ impl State {
                 .any(|name| !self.may_locals.contains(name));
         (!self.active && next.active)
             || (!self.nocasematch && next.nocasematch)
+            || (!self.nameref_seen && next.nameref_seen)
+            || !next.static_blocked.is_subset(&self.static_blocked)
             || array
             || guard_lost
             || deriv_lost
+            || static_lost
             || local_changed
             || self.conditional.iter().any(|(name, conds)| {
                 next.arrays.get(name) != Some(&ArrayState::Nonempty)
@@ -125,6 +120,11 @@ impl State {
         self.merge_conditional(other);
         self.derived_from
             .retain(|k, v| other.derived_from.get(k) == Some(v));
+        self.static_elements
+            .retain(|k, v| other.static_elements.get(k) == Some(v));
+        self.static_blocked
+            .extend(other.static_blocked.iter().cloned());
+        self.nameref_seen |= other.nameref_seen;
         let prev_arrays = self.arrays.clone();
         let prev_guarded = std::mem::take(&mut self.guarded_maybe);
         self.arrays.retain(

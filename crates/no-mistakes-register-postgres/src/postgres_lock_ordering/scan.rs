@@ -66,7 +66,7 @@ pub(super) fn scan_with_sources(
             catalog,
             statements,
             &mut dedup,
-            prepared,
+            facts,
         )?);
     }
     findings.sort();

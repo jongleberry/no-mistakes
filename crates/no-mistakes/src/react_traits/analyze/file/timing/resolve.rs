@@ -24,7 +24,9 @@ impl Timing<'_> {
                 .is_none_or(|arg| arg.as_expression().is_some_and(Expression::is_undefined))
             {
                 if let Some(default) = self.defaults.get(&(local, i)) {
-                    *value = self.value(default, local, &mut args, depth + 1);
+                    // Retain an unresolved default until the parameter is consumed.
+                    let resolved = self.value(default, local, &mut args, depth + 1);
+                    *value = resolved.or(Some(default.span()));
                 }
             }
         }
@@ -43,6 +45,19 @@ impl Timing<'_> {
         self.value(expr, owner, args, 0)
     }
 
+    // Keep an unread argument's source until a helper actually consumes it.
+    pub(super) fn argument_value(
+        &self,
+        expr: &Expression<'_>,
+        owner: Span,
+        args: &mut Arguments,
+    ) -> Option<Span> {
+        self.resolve(expr, owner, args).or_else(|| {
+            let span = expr.span();
+            self.argument_sources.contains_key(&span).then_some(span)
+        })
+    }
+
     pub(super) fn lookup(
         &self,
         name: &str,
@@ -52,15 +67,26 @@ impl Timing<'_> {
         depth: usize,
     ) -> Option<Span> {
         let value = self.binding(name, site, owner, args)?;
-        let resolved = self.initial(value, owner, args, depth)?;
-        // A later assignment need not run. Do not dispatch on just its value.
-        if self.ambiguous.contains_key(&value)
-            && (self.instances.classes.contains_key(&resolved)
-                || self.instances.sites.contains_key(&resolved))
-        {
+        // A useRef call is itself a resolved object with a known current member.
+        if self.argument_sources.contains_key(&value) && !self.members.contains_key(&value) {
             return None;
         }
-        Some(resolved)
+        // Only preserve a shared fact across writes. Arrays all iterate eagerly,
+        // and direct functions have their own call traversal in trace.
+        if self.ambiguous.contains_key(&value) {
+            let mut writes = std::iter::successors(Some(value), |span| {
+                self.ambiguous.get(span)?.first().copied()
+            });
+            if !writes.clone().all(|v| self.arrays.contains(&v))
+                && !writes.all(|v| self.params.contains_key(&v))
+            {
+                return None;
+            }
+        }
+        match self.initializers.get(&value) {
+            Some(expr) => self.value(expr, owner, args, depth + 1),
+            None => Some(value),
+        }
     }
 
     pub(super) fn binding(
@@ -167,13 +193,6 @@ impl Timing<'_> {
             | Expression::ArrayExpression(_)
             | Expression::ObjectExpression(_) => Some(expr.span()),
             _ => None,
-        }
-    }
-
-    fn initial(&self, span: Span, owner: Span, args: &mut Arguments, depth: usize) -> Option<Span> {
-        match self.initializers.get(&span) {
-            Some(expr) => self.value(expr, owner, args, depth + 1),
-            None => Some(span),
         }
     }
 }

@@ -1,6 +1,6 @@
-//! A local template's `name` and `priority` mean what they meant where the template was
-//! declared, so a same-named constant inside the scheduling function cannot change them.
-use crate::extract_helpers::literal_or_import;
+//! A local template's `priority` keeps its meaning where the template was
+//! declared, so a same-named constant inside the scheduling function cannot change it.
+
 use crate::extract_model::{EnqueuePriority, ProducerSite};
 use crate::extract_record::effective_member;
 use no_mistakes_ts_analysis::ts_queues::object_bindings::ObjectBindings;
@@ -39,16 +39,8 @@ pub(super) fn apply<'a>(
     site: &mut ProducerSite,
     object: &ObjectExpression<'a>,
     bindings: &ObjectBindings<'a>,
-    consts: &HashMap<String, String>,
-    imports: &HashMap<String, (String, String)>,
     numbers: &HashMap<String, f64>,
 ) {
-    if let Some(name) = effective_member(object, "name") {
-        (site.job, site.job_import) = match resolve(name, bindings) {
-            Scoped::Expr(name) => literal_or_import(name, consts, imports),
-            Scoped::Unreadable => (None, None),
-        };
-    }
     let priority =
         effective_member(object, "opts").and_then(|opts| match opts.get_inner_expression() {
             Expression::ObjectExpression(opts) => effective_member(opts, "priority"),

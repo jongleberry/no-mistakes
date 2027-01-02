@@ -95,6 +95,7 @@ pub fn run_prepared_resolve_check(fixture: &PreparedResolveCheckFixture) -> usiz
             explicit_tsconfig: None,
             session: &session,
             workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap::default(),
+            generated_sources: &[],
         },
     )
     .expect("prepared resolve-check benchmark should succeed");

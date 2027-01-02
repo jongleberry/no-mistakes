@@ -2,6 +2,11 @@
 
 A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
+When an advisory names an unresolved input, replace the named fragment with
+literal SQL or branch between complete queries and bind data separately.
+Use an imported tagged `const` only as a direct append to a fresh builder.
+An alias or a mutation in another file can leave all uses unproven.
+
 ## Why and when
 
 Use a checked-in baseline to review changes in catalog counts. Configure which
@@ -40,6 +45,12 @@ The rule counts objects in the live schema produced by migration replay. SQL
 shape selectors count both standalone SQL files and statically recoverable SQL
 embedded in configured TypeScript or JavaScript executor calls; unresolvable
 embedded SQL follows the configured PostgreSQL unanalyzable-SQL policy.
+
+For a fixed sequence of appends, use a single call such as
+`for (const part of [' WHERE active', ' FOR UPDATE']) appendPart(q, part)`.
+The helper can be local or imported. Use a direct array of up to 16 literals
+and a `const` loop variable. A runtime list or a helper that saves the
+statement for later use can leave the SQL unproven.
 
 ## Valid example
 

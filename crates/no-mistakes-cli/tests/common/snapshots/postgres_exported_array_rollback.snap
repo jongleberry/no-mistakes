@@ -9,7 +9,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "choice.ts",
           "line": 7,
-          "message": "choice.ts:7: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "message": "choice.ts:7: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Write the EXPLAIN options and the whole planned statement together as literal SQL. Bind runtime values separately. Suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason` or set options.unanalyzable to advise or ignore.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "await direct(known ? { text: \"EXPLAIN ANALYZE DELETE FROM orders\" } : { text: sql });",
           "target": "unanalyzable"
@@ -17,7 +17,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "choice.ts",
           "line": 8,
-          "message": "choice.ts:8: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "message": "choice.ts:8: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Write the EXPLAIN options and the whole planned statement together as literal SQL. Bind runtime values separately. Suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason` or set options.unanalyzable to advise or ignore.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "await indirect(known ? { text: \"EXPLAIN ANALYZE DELETE FROM orders\" } : { text: sql });",
           "target": "unanalyzable"

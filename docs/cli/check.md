@@ -39,8 +39,9 @@ separate entry.
 
 When several PostgreSQL rules cannot read the same executor call, human
 output shows one explanation with the affected rules. The summary counts
-the call once. A blocking rule puts it under blocking findings and the
-other rules that only advise are marked as advisory. Calls on the same
+the call once, even when several rules use the default `report` policy.
+If any rule blocks, the call appears under blocking findings and the
+rules that only advise are marked as advisory. Calls on the same
 line have separate byte ranges. A proven violation still has its own row.
 Each rule keeps its own [SQL verdict](../postgres-sql-verdicts.md),
 suppression and exit behavior.

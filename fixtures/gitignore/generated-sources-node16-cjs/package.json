@@ -1,0 +1,5 @@
+{
+  "name": "generated-sources-node16-cjs",
+  "private": true,
+  "workspaces": ["packages/*"]
+}

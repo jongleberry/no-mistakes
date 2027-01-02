@@ -80,6 +80,9 @@ impl Machine<'_> {
                 };
                 path.push_scope();
                 path.bind(name, item.clone());
+                if !known_inputs(body, &path) {
+                    return None;
+                }
                 for (mut path, value) in self.eval(body, path)? {
                     path.pop_scope();
                     let Val::Str(text) = value else { return None };
@@ -116,6 +119,18 @@ impl Machine<'_> {
             *value = Val::Arr(items.iter().map(text).collect());
         }
     }
+}
+
+// An indirect formatter must only receive literal strings, even when
+// its helper body ignores an argument or passes it to another helper.
+fn known_inputs(body: &Expr, path: &Path) -> bool {
+    let Expr::Call(_, args, _) = body else {
+        return true;
+    };
+    args.iter().all(|arg| match arg {
+        Expr::Ident(id) => matches!(path.lookup(id), Some(Val::Str(_))),
+        _ => true, // Lowering only admits string literals beside identifiers.
+    })
 }
 
 #[cfg(test)]

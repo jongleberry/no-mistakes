@@ -88,16 +88,29 @@ does not establish the concurrent-refresh requirement. The refresh index must be
 
 Every base table is presumed growing unless `allowBaseTables` names it with
 a reason. The defining query must constrain each read through either a range
-on an indexed column or a comparison on the leading column of a primary or unique key
-using a configured `windowFunctions` function (including equality). A predicate
+on an indexed column (including a range with a configured `windowFunctions`
+call on any usable nonpartial B-tree index, or on a partial B-tree index whose
+predicate terms are all explicitly present as unconditional conjuncts) or an
+equality comparison on the leading column of a primary or unique key using a
+configured `windowFunctions` function. A predicate
 on a bounded driver also bounds a lookup joined through its full primary key
-or a nonpartial unique key, using the key proof shared with
+or a nonpartial unique key, including correlated `EXISTS`, `NOT EXISTS`, and
+scalar subqueries, positive `IN (SELECT pk FROM t)` semi-joins that appear as
+top-level `AND` conjuncts of `WHERE` or an inner join's `ON` over a bounded
+outer expression (not inside `OR`, `NOT`, or the `SELECT` list), and
+plain-`SELECT` ordinary views whose pushed equality columns cover a complete
+primary or nonpartial unique key of a non-nullable base table (refusing views
+whose `SELECT` list contains a window, set-returning, or volatile/unproven
+function). Each view reference is judged at its own position, so a pushed key
+on one reference (including through a reused CTE) never exempts another
+reference. Using the key proof shared with
 `postgres-bounded-statements`: a join on `lower(n.name)` counts too when
 `CHECK (name = lower(name))` keeps the unique column in lower case. Every column of a composite lookup key must be
 equated to bounded inputs or scalar constants in every predicate alternative,
 with at least one key column supplied by a bounded driver. Constants can
 complete a composite lookup key; they do not establish a window alone.
-A bounded CTE or
+A bounded CTE (including a CTE with non-empty `GROUP BY` over bounded `FROM`
+items) or
 derived SELECT can also drive these lookups; aggregate and LIMIT output caps
 do not establish bounded base-table reads. An incomplete key,
 a join without a unique key, or an unbounded driver still leaves the lookup
@@ -110,19 +123,23 @@ an arbitrary function name does not establish a window. Plain time ranges may
 use `now`, `current_timestamp`, `current_date`, or `localtimestamp`. Definitions use the existing SQL view parser and
 required-predicate analysis; the request catalog shares parsed definitions with other view checks. Unsupported definitions are reported for review.
 
-Range proofs require the leading column of a valid, ready, live, nonpartial
-B-tree index (primary and unique constraints also establish their backing
-index). The bound belongs in the SELECT that reads the base table; predicates
-on an outer CTE or referenced view are not pushed into its definition. Flatten
+Range proofs require the leading column of a valid, ready, live B-tree index
+(primary and unique constraints also establish their backing index). A partial
+index counts only when every term of its predicate is also an unconditional
+conjunct of the query. The bound belongs in the SELECT that reads the base
+table; predicates on an outer CTE are not pushed into its definition. For a
+referenced view, only equality on a complete primary or nonpartial unique key
+of a plain-`SELECT` view is pushed in. Flatten
 parenthesized joins into explicit joins with base-table WHERE bounds when a
 definition needs review.
 
-A qualified column of a single-row `VALUES` CTE or a constant `SELECT` CTE
+A qualified column of a constant `VALUES` CTE (single-row or multi-row,
+including `SELECT ... FROM (VALUES ...)`) or a constant `SELECT` CTE
 without recursion can supply the same window as its inline scalar expression.
 CTE column names
 and aliases are respected, including `column1` for unnamed `VALUES` outputs.
-Multiple-row CTEs, relation-reading CTEs, subquery-valued bounds, and arbitrary
-functions do not establish constant window values.
+Non-scalar `VALUES` rows, relation-reading CTEs, subquery-valued bounds, and
+arbitrary functions do not establish constant window values.
 
 Supported `FROM` sources are plain tables, catalog views, CTE references,
 and derived `SELECT` subqueries, with ordinary alias names and explicit joins.
@@ -146,7 +163,9 @@ reads, when that rewrite preserves the query's semantics.
 Findings identify the materialized view and the missing index or unbounded
 base table. A read inside a referenced view includes its path, for example
 `unbounded base table records via view some_view`. A direct unbounded read
-has no `via view` suffix. Separate direct and referenced reads remain separate
+has no `via view` suffix. The suggested bound belongs inside the
+named definition, in the SELECT that reads the table. An outer filter can
+leave that inner scan unbounded. Separate direct and referenced reads remain separate
 findings, even when they read the same table. Findings use the view definition's
 migration file and line where available, so SQL suppression comments apply.
 

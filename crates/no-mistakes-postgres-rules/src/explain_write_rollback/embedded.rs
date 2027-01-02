@@ -55,18 +55,12 @@ impl EmitSink<'_> {
                     uncovered_lines: Vec::new(),
                 });
             }
-            EmbeddedSqlExplainOutcome::Unanalyzable(reason) => {
+            EmbeddedSqlExplainOutcome::Unanalyzable { message, reason } => {
                 if !self.reported_unanalyzable {
                     self.reported_unanalyzable = true;
-                    let finding = unanalyzable_finding(self.file, self.line, reason);
-                    match reason {
-                        "SQL query could not be parsed completely" => {
-                            (self.record_gap)(&finding, SqlResidualReason::InvalidSql);
-                        }
-                        "EXPLAIN SQL text could not be statically resolved" => {
-                            (self.record_gap)(&finding, SqlResidualReason::OpaqueSqlTail);
-                        }
-                        _ => {} // Uncertain EXPLAIN options are a separate question.
+                    let finding = unanalyzable_finding(self.file, self.line, message);
+                    if let Some(reason) = reason {
+                        (self.record_gap)(&finding, reason);
                     }
                     self.unanalyzable.push(finding);
                 }
@@ -169,13 +163,16 @@ fn unread_reason(
 }
 
 fn unanalyzable_finding(file: &str, line: usize, reason: &str) -> RuleFinding {
+    let fix = match reason {
+        "executor SQL could not be resolved" => "Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately.",
+        "EXPLAIN SQL text could not be statically resolved" => "Write the EXPLAIN options and the whole planned statement together as literal SQL. Bind runtime values separately.",
+        _ => "Rewrite the query so its SQL can be statically analyzed.",
+    };
     RuleFinding {
         rule: RULE_ID.to_owned(),
         file: file.to_owned(),
         line,
-        message: format!(
-            "{file}:{line}: cannot verify {RULE_ID} ({reason}). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line {RULE_ID}: reason`, or set options.unanalyzable to advise or ignore."
-        ),
+        message: format!("{file}:{line}: cannot verify {RULE_ID} ({reason}). {fix} Suppress with `// no-mistakes-disable-next-line {RULE_ID}: reason` or set options.unanalyzable to advise or ignore."),
         import: None,
         target: Some("unanalyzable".to_owned()),
         causes: Vec::new(),

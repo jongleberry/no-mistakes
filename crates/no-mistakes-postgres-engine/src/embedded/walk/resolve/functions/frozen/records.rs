@@ -11,12 +11,18 @@ pub(super) enum Values {
     Objects(Vec<FrozenEntry>),
 }
 
-/// String records share the 16-variant budget. Nested object records may be
-/// larger; an imported dynamic key publishes every entry.
-const MAX_FROZEN_STRING_ENTRIES: usize = 16;
+/// Only a frozen literal may use the larger record budget.
 const MAX_FROZEN_OBJECT_ENTRIES: usize = crate::MAX_FROZEN_OBJECT_SQL_VARIANTS;
 
 pub(super) fn record_values(object: &ObjectExpression<'_>, source: &str) -> Option<Values> {
+    read(object, source, crate::embedded::MAX_EMBEDDED_SQL_VARIANTS)
+}
+
+pub(super) fn frozen_values(object: &ObjectExpression<'_>, source: &str) -> Option<Values> {
+    read(object, source, MAX_FROZEN_OBJECT_ENTRIES)
+}
+
+fn read(object: &ObjectExpression<'_>, source: &str, string_limit: usize) -> Option<Values> {
     if object.properties.is_empty() {
         return None;
     }
@@ -34,7 +40,7 @@ pub(super) fn record_values(object: &ObjectExpression<'_>, source: &str) -> Opti
         return None;
     }
     if !strings.is_empty() {
-        if strings.len() > MAX_FROZEN_STRING_ENTRIES {
+        if strings.len() > string_limit {
             return None;
         }
         return unique_keys(&strings).then_some(Values::Strings(strings));

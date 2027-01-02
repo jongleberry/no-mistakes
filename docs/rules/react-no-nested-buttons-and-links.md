@@ -21,10 +21,25 @@ literal `href` preserves the literal, and `href={null}` clears a preceding
 through fragments and standard HTML elements. For example, a paragraph passes
 on its own, but a link inside the paragraph still counts.
 
-Only a nested button or linked anchor is a finding. Other native elements
+By default, only a nested button or linked anchor is a finding. Other native elements
 such as `input`, `label` and `span` pass on their own, including those with
 `role`, `tabIndex` or `contentEditable`. The check still follows their children,
 so `<button><label><a href="/">Home</a></label></button>` reports the link.
+
+Set `options.checkInteractiveDescendants: true` to also report other
+interactive, focusable, and editable descendants inside buttons and linked
+anchors. That opt-in mode covers interactive form and disclosure elements
+(`input` other than `type="hidden"`, `select`, `textarea`, `details`,
+`summary`, `label`, `embed`, `iframe`, `audio`/`video` with `controls`,
+`area` with `href`, and `img`/`object` with `useMap`), interactive ARIA roles
+(such as `button`, `link`, and `checkbox`), `tabIndex`, and `contentEditable`.
+Dynamic or spread-overwritten values for those attributes follow the
+`unanalyzable` policy. Non-interactive values such as `<input type="hidden" />`,
+`<audio controls={false} />`, and `<span role="img">` pass.
+
+A spread on an element that writes none of those attributes, such as
+`<span {...props}>text</span>`, is not checked, although `props` could supply
+one. Reporting every ordinary wrapper would hide the useful advisories.
 
 The check follows simple function components through stable bindings,
 imports and explicit re-exports. It looks at the returned markup, including
@@ -42,12 +57,45 @@ const nested = <button><Frame><More /></Frame></button>;
 
 Primitive literals, template strings, stable constants derived from them and
 primitive operator results cannot render controls. The check uses explicit
-TypeScript string and number parameter contracts for stable bindings, including
-destructured fields. It still checks the caller's `children`. It can follow
-a JSX constant read once and inspect inline arrow returns in `.map()` on
-array literals and single-use local arrays of primitives. Conditional children
-pass when each possible value passes. A proven control in one branch remains
-a finding even if a different branch is unknown.
+TypeScript scalar types for stable parameters and record fields. Strings,
+numbers, `bigint` values, booleans, null, undefined, literals and unions of
+these types cannot supply a nested control. The check follows local type aliases,
+interfaces and destructured fields with scalar defaults. A field
+such as `row.title` can be read more than once when each use of the object
+is a field read. Assigning the field or handing the object to another
+function prevents that proof. The check still follows the caller's `children`.
+
+A direct call to a stable function declaration can supply a text label when
+the check can prove every argument and return value is primitive. This also
+works through a static import. A helper that returns its input can pass a
+nested control straight through, so `label(props.icon)` keeps an advisory
+when `props` is untyped or `icon` has type `any`.
+
+```tsx
+type Entry = { title: string | null };
+function label(value: string | null) { return value ?? "Open"; }
+function Row({ entry }: { entry: Entry }) {
+  return <button title={entry.title}>{label(entry.title)}</button>;
+}
+```
+
+A typed array can establish the item type inside a direct `.map()`
+callback. A length comparison before the call preserves the field proof.
+The result of a call on an arbitrary receiver still needs its own proof.
+The check follows JSX constants read once and inline arrow returns in
+`.map()` on array literals and single-use local arrays of primitives.
+Conditional children pass when each possible value passes. A proven control
+in one branch remains a finding even if a different branch is unknown.
+
+A label such as `rows.map(row => <button>{row.caption}</button>)` can be
+checked when a stable array parameter declares the field as text. The field
+can come from a directly imported record. A missing declaration or a field whose
+type permits JSX leaves the label unproven. A literal list of strings also
+proves the callback parameter is text. These proofs apply to the label
+inside the callback, independently of what the map call itself returns.
+
+When the check cannot prove a child expression is safe, the advisory names
+the expression and suggests a rewrite for that kind of label.
 
 The `unanalyzable` policy (`advise` by default, or `report` / `ignore`) applies
 when the check cannot establish what renders. This includes the following cases.
@@ -161,9 +209,15 @@ possibly inside a component that renders its children there. Class components,
 arbitrary props and opaque factories cannot prove a safe return. A type
 assertion alone cannot establish what a child renders.
 
+A callback with callers the rule cannot trace keeps an advisory when it
+renders their `children` inside a control. Any caller could supply another
+button or link. An icon name alone also says nothing about the returned JSX.
+
 Static SVG icons can use sprites (`<use>`), text, gradients and masks.
-The check still inspects their JSX children for controls. Unsupported
-namespaces and dynamic render paths inside controls remain unproven.
+The check still inspects their JSX children for controls. With
+`options.checkInteractiveDescendants: true`, interactive ARIA roles,
+`tabIndex`, and `contentEditable` on `<svg>` elements are reported as well.
+Unsupported namespaces and dynamic render paths inside controls remain unproven.
 
 ## Related rules
 

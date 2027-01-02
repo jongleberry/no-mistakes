@@ -17,6 +17,7 @@ include!("tests_planning/vitest_barrel.rs");
 include!("tests_planning/vitest_setup_fallback.rs");
 include!("tests_planning/cargo_workspace.rs");
 include!("tests_planning/unread_backend.rs");
+include!("tests_planning/playwright_missing_project.rs");
 
 #[test]
 fn tests_plan_why_comment_and_graph_exports_return_reports() {

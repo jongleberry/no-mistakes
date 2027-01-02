@@ -43,6 +43,11 @@ definite mutation. This differs from an imported helper function whose literal
 SQL return value can be recovered. The `unanalyzable` policy described above
 controls that report.
 
+When a query takes a table name from an imported helper, the rule can
+check every possible name in a private frozen string record. Throwing on
+non-string and missing keys keeps the choices finite. Returning arbitrary
+text for a missing key leaves the query unproven.
+
 ## Counterexample
 
 ```ts

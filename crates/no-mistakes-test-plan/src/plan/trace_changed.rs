@@ -35,7 +35,6 @@ pub fn trace_changed_files(context: TraceChangedContext<'_>, state: TraceChanged
         warnings,
         warnings_seen,
     } = state;
-    // 4. Trace each changed file
     for changed in changed_files {
         crate::storage_candidates::select(root, graph, test_filter, changed, selected_map);
         let basename = changed.file_name().and_then(|n| n.to_str()).unwrap_or("");
@@ -112,6 +111,7 @@ pub fn trace_changed_files(context: TraceChangedContext<'_>, state: TraceChanged
                     reverse_details.push(resource_edge_detail(graph, &curr, parent, *kind, root));
 
                     no_mistakes_core::tests::push_edge_warning(
+                        graph,
                         root,
                         &curr,
                         parent,
@@ -189,7 +189,9 @@ pub(crate) fn collect_path_warnings_for_framework<'a>(
         if let Some(file) = current.as_file() {
             push_resource_diagnostics_for_framework(graph, root, file, framework, warnings, seen);
         }
-        no_mistakes_core::tests::push_edge_warning(root, current, parent, *kind, warnings, seen);
+        no_mistakes_core::tests::push_edge_warning(
+            graph, root, current, parent, *kind, warnings, seen,
+        );
         current = parent;
     }
     if let Some(file) = current.as_file() {

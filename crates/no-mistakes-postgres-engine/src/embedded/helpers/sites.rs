@@ -6,7 +6,10 @@ use super::{sentinel, GivenStep};
 /// distinct shape at one source offset is interned to a single hole index.
 #[derive(Default)]
 pub struct Sites {
-    list: Vec<ImportedSite>,
+    pub(super) list: Vec<ImportedSite>,
+    /// If projection cannot fill one of these appends, the guarded walk
+    /// only proved the statement preceding it.
+    pub(super) guarded_appends: crate::fx::FxHashSet<usize>,
     starts: Vec<u32>,
     /// The site of the same helper call before any other call got its statement.
     origins: Vec<usize>,
@@ -92,8 +95,29 @@ impl Sites {
     /// The site, when it is a helper call that can return a statement.
     pub(crate) fn returns_statement(&self, index: usize) -> bool {
         self.list.get(index).is_some_and(|site| {
-            site.kind == SiteKind::Sql && site.member.is_none() && site.constant.is_none()
+            matches!(site.kind, SiteKind::Sql | SiteKind::BoundReturn)
+                && site.member.is_none()
+                && site.constant.is_none()
         })
+    }
+
+    /// An append can use a returned statement as a builder only if projection
+    /// proves it fresh. Keep the original hole for uses before the append.
+    pub(crate) fn fresh_builder(&mut self, text: &str) -> Option<(String, u32)> {
+        let holes = sentinel::find_all(text);
+        let [(range, index)] = holes.as_slice() else {
+            return None;
+        };
+        if range.len() != text.len() || !self.returns_statement(*index) {
+            return None;
+        }
+        let mut site = self.list[*index].clone();
+        if !site.args.is_empty() || !site.given.is_empty() || !site.value_used {
+            return None;
+        }
+        site.kind = SiteKind::BoundReturn;
+        let start = self.starts[*index];
+        Some((sentinel::encode(self.intern(start, site)), start))
     }
 
     fn push(&mut self, start: u32, site: ImportedSite) -> usize {
@@ -111,7 +135,15 @@ impl Sites {
         self.list.is_empty()
     }
 
-    pub(crate) fn into_list(self) -> Vec<ImportedSite> {
-        self.list
+    pub(crate) fn note_guarded_append(&mut self, text: &str) {
+        for (_, index) in sentinel::find_all(text) {
+            if self
+                .list
+                .get(index)
+                .is_some_and(|site| site.kind == SiteKind::Sql && site.constant == Some(true))
+            {
+                self.guarded_appends.insert(index);
+            }
+        }
     }
 }

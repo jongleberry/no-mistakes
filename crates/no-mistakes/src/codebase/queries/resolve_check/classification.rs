@@ -127,6 +127,7 @@ pub(super) fn classify(
                 importer.root,
                 workspace,
                 visible,
+                importer.declared_outputs,
             ));
         }
     }

@@ -87,3 +87,51 @@ impl Module {
         }
     }
 }
+
+impl Module {
+    /// A driver may publish an executor defined in a dependency. Only follow
+    /// explicit forwarding (or a single star), never a same-named sibling.
+    pub fn configure_forwarded(
+        &mut self,
+        options: &super::EmbeddedSqlOptions,
+        entry: &std::path::Path,
+        target: &std::path::Path,
+        resolve: &impl Fn(&str, &std::path::Path) -> Option<std::path::PathBuf>,
+        lookup: &impl Fn(&std::path::Path) -> Option<Module>,
+    ) {
+        for name in &options.executor_type_names {
+            if self.exports.get(name) != Some(name)
+                || !matches!(self.names.get(name), Some(Type::Object(..)))
+            {
+                continue;
+            }
+            let mut at = entry.to_path_buf();
+            for _ in 0..16 {
+                if at == target {
+                    self.executors.insert(name.clone());
+                    break;
+                }
+                let Some(module) = lookup(&at) else { break };
+                let source =
+                    match module.exports.get(name) {
+                        Some(local) => match module.names.get(local) {
+                            Some(
+                                Type::Import(source, imported) | Type::Executor(source, imported),
+                            ) if imported == name => source,
+                            _ => break,
+                        },
+                        None => {
+                            let [source] = module.stars.as_slice() else {
+                                break;
+                            };
+                            source
+                        }
+                    };
+                let Some(next) = resolve(source, &at) else {
+                    break;
+                };
+                at = next;
+            }
+        }
+    }
+}

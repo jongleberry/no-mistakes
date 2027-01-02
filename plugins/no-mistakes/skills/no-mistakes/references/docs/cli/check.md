@@ -23,7 +23,8 @@ and `--skip` selectors further restrict the run. Baseline writes are unavailable
 For unreadable embedded PostgreSQL queries, human output groups affected
 rules by file and executor call. If calls share a line, `bytes start..end`
 gives the zero-based byte offsets, excluding the end. A shared query counts
-once, under blocking findings if any rule blocks. Use `--format json` to
+once, even if multiple rules use the default `report` policy. If any rule
+blocks, look under blocking findings. Use `--format json` to
 inspect the individual `rules` and `advisories` rows, including known SQL
 prefixes and helper lines. Use `--only` or a rule-specific suppression to
 limit the rules in a group. See [SQL verdicts](../postgres-sql-verdicts.md).
@@ -456,6 +457,8 @@ normalized absolute path for specs in an external `testDir`. In both cases,
 
 Enable [`react-no-nested-buttons-and-links`](../../rules/react-no-nested-buttons-and-links.md) to check native HTML buttons and links in selected JSX and TSX files. The finding points to the inner control.
 Enable [`react-no-shared-pending-id`](../../rules/react-no-shared-pending-id.md) to report React lists that guard concurrent row mutations with one shared scalar `useState` value. The finding reports the guard line and cites the unconditional release site.
+
+Enable [`no-fresh-idempotency-key-in-retry`](../../rules/no-fresh-idempotency-key-in-retry.md) to report fresh idempotency keys generated inside configured retry callbacks. Findings name the producer, key field or header sink, retry call, and fix suggestion.
 Configure [`swift-max-lines-per-file`](../../rules/swift-max-lines-per-file.md)
 to cap Swift source and test files by `tree-sitter-swift` code-line count.
 Configure [`swift-no-unguarded-darwin-import`](../../rules/swift-no-unguarded-darwin-import.md)

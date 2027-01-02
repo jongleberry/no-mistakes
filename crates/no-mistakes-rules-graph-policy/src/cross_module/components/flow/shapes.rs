@@ -7,29 +7,41 @@ use no_mistakes_core::fx::{fx_map, FxHashMap};
 use oxc_semantic::SymbolId;
 use std::path::Path;
 
-pub(in crate::cross_module::components) fn site_input(
+pub(in crate::cross_module::components) fn site_input<'s>(
     file: &FileFacts,
-    site: &Site,
+    site: &'s Site,
     name: &str,
     modules: &Modules,
     path: &Path,
-) -> Field {
-    site.attrs
-        .iter()
-        .fold(Field::Absent, |field, attr| match attr {
-            Attribute::Key(key) if key == name => Field::Replaced,
-            Attribute::Spread { offset, shape } => Shapes::new(
-                file,
-                name,
-                None,
-                file.forwarding_spreads.get(offset).copied(),
-                modules,
-                path,
-            )
-            .evaluate(shape)
-            .over(field, true),
-            _ => field,
-        })
+) -> (Field, &'s str) {
+    let mut field = Field::Absent;
+    let mut source = "";
+    for attr in &site.attrs {
+        match attr {
+            Attribute::Key(key) if key == name => field = Field::Replaced,
+            Attribute::Spread {
+                offset,
+                shape,
+                value,
+            } => {
+                let input = Shapes::new(
+                    file,
+                    name,
+                    None,
+                    file.forwarding_spreads.get(offset).copied(),
+                    modules,
+                    path,
+                )
+                .evaluate(shape);
+                if input == Field::Present || (input == Field::Unknown && field != Field::Present) {
+                    source = value;
+                }
+                field = input.over(field, true);
+            }
+            _ => {}
+        }
+    }
+    (field, source)
 }
 
 pub(super) struct Shapes<'a> {

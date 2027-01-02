@@ -71,6 +71,9 @@ pub(super) fn detect(target: &Target, analysis: &ReverseAnalysis) -> Option<App>
 }
 
 pub(super) fn matches_flat(target: &Target, app: &Path, flat: &Flat) -> Option<bool> {
+    if flat.root_unknown {
+        return None;
+    }
     let root = normalize_path(&app.join(flat.root.as_deref().unwrap_or("routes")));
     let file = &target.abs_file;
     let Ok(rel) = file.strip_prefix(&root) else {
@@ -99,6 +102,9 @@ pub(super) fn matches_flat(target: &Target, app: &Path, flat: &Flat) -> Option<b
     };
     if entry.file_name()?.as_encoded_bytes().starts_with(b".") {
         return Some(false);
+    }
+    if flat.ignored_unknown {
+        return None;
     }
     // fs-routes checks the immediate directory entry relative to the app.
     let path = entry.strip_prefix(app).ok()?;

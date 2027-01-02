@@ -1,4 +1,5 @@
 use super::columns;
+use super::values::ColumnValue;
 use sqlparser::ast::Statement;
 
 #[test]
@@ -15,8 +16,9 @@ fn a_cte_constant_needs_an_unambiguous_local_projection() {
                 panic!("expected a saved query");
             };
             let cte = &query.with.as_ref().unwrap().cte_tables[0];
-            columns(&cte.query, &[], &cte.alias.columns)
-                .map(|columns| columns["ceiling"].to_string())
+            columns(&cte.query, &[], &cte.alias.columns).map(|columns| match &columns["ceiling"] {
+                ColumnValue::Single(expr) | ColumnValue::Multi(expr) => expr.to_string(),
+            })
         })
         .collect::<Vec<_>>();
 

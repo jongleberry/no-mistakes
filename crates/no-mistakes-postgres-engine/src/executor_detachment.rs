@@ -56,6 +56,19 @@ pub fn bind_callee<'e, 'a>(callee: &'e Expression<'a>) -> Option<&'e Expression<
     (name == "bind").then_some(method)
 }
 
+/// A flat binding reads fields just like member access. Rest can carry the
+/// executor away, and computed keys, defaults or nested patterns can run code.
+pub(crate) fn plain_field_reads(pattern: &BindingPattern<'_>) -> bool {
+    let BindingPattern::ObjectPattern(pattern) = pattern else {
+        return false;
+    };
+    pattern.rest.is_none()
+        && pattern.properties.iter().all(|property| {
+            !property.key.is_computed()
+                && matches!(property.value, BindingPattern::BindingIdentifier(_))
+        })
+}
+
 pub fn executor_bindings<'e, 'a>(
     pattern: &'e BindingPattern<'a>,
     names: &[String],

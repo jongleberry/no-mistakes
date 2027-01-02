@@ -1,0 +1,6 @@
+tests:
+  playwright:
+    configs: alias-spread.config.ts
+    projects:
+      obsolete:
+        include: ['spec/**/*.spec.ts']

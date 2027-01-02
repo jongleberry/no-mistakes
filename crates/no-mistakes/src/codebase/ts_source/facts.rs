@@ -22,11 +22,9 @@ mod call_demand_injected;
 mod demand_vec;
 mod import_erasure;
 pub(crate) mod router;
-pub use call_demand::VitestReceiverRef;
 pub(crate) use call_demand::{
     classify_vitest_receiver_ref, ImportReachability, VitestImportReceiver,
 };
-pub use demand_vec::DemandVec;
 #[doc(hidden)]
 pub mod literal_sets;
 pub(crate) mod sql_relations;
@@ -37,39 +35,29 @@ use cache_types::{
     RouteReachableFilesCache,
 };
 pub(crate) use no_mistakes_ts_analysis::call_sites;
-pub use sql_relations::SqlRelationTargets;
 pub(crate) use string_literals::collect as collect_string_literals;
-pub use string_literals::StringLiteralFact;
 pub(crate) mod collect;
 pub mod cross_module;
 pub(crate) mod domain;
 mod map;
 mod map_iter;
 mod node_require;
-pub use map_iter::{TsFactMapIntoIter, TsFactMapIter, TsFactMapIterMut};
 pub(crate) use no_mistakes_queue_engine::facts as queue_facts;
 mod plan;
-pub use plan::TsFactPlan;
 #[doc(hidden)]
 pub mod react_analysis;
-pub use call_sites::CallSiteFact;
+mod reexports;
 #[doc(hidden)]
 pub use collect::collect_file_facts_from_program;
 pub(crate) use collect::collect_file_facts_from_program_with_semantic;
-pub use collect::{
-    collect_ts_facts, collect_ts_facts_with_context, collect_ts_facts_with_context_and_sources,
-    collect_ts_facts_with_context_sources_and_session,
-    collect_ts_facts_with_context_sources_and_session_serializing_paths,
-    collect_ts_facts_with_session_and_context,
-};
-pub use domain::{
-    BackendRouteFact, CallOwnerFact, EffectCallFact, RscEnvironmentFact, TsFactContext,
-};
+pub use reexports::*;
 #[derive(Debug, Clone, Default)]
 pub struct TsFileFacts {
     /// Type imports, symbol uses, and unreadable gaps collected from JavaScript JSDoc.
     #[doc(hidden)]
     pub jsdoc: collect::JsdocFacts,
+    #[doc(hidden)]
+    pub literal_shapes: Option<Arc<literal_sets::imports::Shapes>>,
     #[doc(hidden)]
     pub literal_sets: Option<Arc<literal_sets::Sets>>,
     /// Call start offsets whose receiver is a provable built-in value.
@@ -78,6 +66,7 @@ pub struct TsFileFacts {
     pub builtin_callback_calls: FxHashMap<(u32, u32), Option<&'static [usize]>>,
     pub known_nonbuiltin_receiver_calls: FxHashSet<(u32, u32)>,
     pub module_bindings: Option<Arc<super::module_facts::TypeScriptModuleFacts>>,
+    pub vitest_mock_plan: Option<no_mistakes_ts_facts::vitest_mock_plan::VitestMockPlanFacts>,
     pub module_reads: Vec<super::module_facts::ModuleRead>,
     /// A source read or collector failure. Consumers that need a complete answer
     /// must surface this instead of treating the empty facts as a successful result.

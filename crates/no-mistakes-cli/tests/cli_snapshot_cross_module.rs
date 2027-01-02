@@ -112,3 +112,11 @@ fn component_spread_sources_check_json_snapshot() {
     let config = root.join("cases.yml");
     assert_saved_fixture("component_spread_sources", &[("sources", root, config)]);
 }
+
+#[test]
+fn jsx_proof_cases() {
+    let root = rules_path("cross-module", "jsx-proofs", "");
+    let cases =
+        ["example", "uncertain"].map(|case| (case, root.join(case), root.join("rules.yml")));
+    assert_saved_fixture("jsx_proof_cases", &cases);
+}

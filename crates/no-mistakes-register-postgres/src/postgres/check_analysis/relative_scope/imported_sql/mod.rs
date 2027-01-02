@@ -65,7 +65,7 @@ type Completed = (
 type LockCompleted = (PathBuf, usize, (u32, u32), Vec<EmbeddedSqlCall>);
 type CompletedBatch = (
     Vec<Completed>,
-    Vec<(PathBuf, usize, (u32, u32))>,
+    complete_call::Gaps,
     Vec<(PathBuf, SqlSourcePrerequisites)>,
     Vec<LockCompleted>,
     lock_helpers::Definitions,
@@ -77,14 +77,9 @@ pub(super) fn project(
     mut resolve: impl FnMut(&str, &Path) -> Option<PathBuf>,
 ) {
     members::project(files, &mut resolve);
-    let (completed, limited_spans, prerequisites, locks, definitions, invalidations) =
+    let (completed, gaps, prerequisites, locks, definitions, invalidations) =
         complete(files, &mut resolve);
-    for (path, profile, span) in limited_spans {
-        let embedded = files.get_mut(&path).unwrap().embedded_mut(profile);
-        for (call, call_span) in embedded.calls.iter_mut().zip(&embedded.call_spans) {
-            call.forms_limit_exceeded |= *call_span == span;
-        }
-    }
+    gaps.apply(files);
     for ((path, profile), spans) in definitions {
         let embedded = files.get_mut(&path).unwrap().embedded_mut(profile);
         for (call, span) in embedded.calls.iter_mut().zip(&embedded.call_spans) {
@@ -136,7 +131,7 @@ fn complete(
     let mut shared = Shared::new(files, Locator::new(&bindings, resolve));
     constants::collect_poisoned_records(&mut shared);
     let mut completed = Vec::new();
-    let mut limited_spans = Vec::new();
+    let mut gaps = complete_call::Gaps::default();
     let mut prerequisites = Vec::new();
     let mut locks = Vec::new();
     let mut definitions = lock_helpers::Definitions::default();
@@ -169,7 +164,8 @@ fn complete(
             for pending in &embedded.pending_imported {
                 shared.failures.clear();
                 no_mistakes_postgres_engine::embedded::forms_limit::clear();
-                let call = complete_call(&mut shared, path, profile, options, pending);
+                let mut failed = None;
+                let call = complete_call(&mut shared, path, profile, options, pending, &mut failed);
                 let limited = no_mistakes_postgres_engine::embedded::forms_limit::hit();
                 let failures = std::mem::take(&mut shared.failures);
                 // The shared call of an object query was not read with or without this.
@@ -180,8 +176,8 @@ fn complete(
                 if let Some((call, lines)) = call {
                     let (span, arm) = (pending.span, pending.arm);
                     completed.push((path.clone(), profile, span, arm, call, lines));
-                } else if limited && pending.arm.is_none() {
-                    limited_spans.push((path.clone(), profile, pending.span));
+                } else if pending.arm.is_none() {
+                    gaps.record(path, profile, pending.span, limited, failed);
                 }
             }
         }
@@ -191,7 +187,7 @@ fn complete(
     }
     (
         completed,
-        limited_spans,
+        gaps,
         prerequisites,
         locks,
         definitions,

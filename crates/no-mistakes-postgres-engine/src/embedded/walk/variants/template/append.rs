@@ -21,12 +21,10 @@ pub(super) fn recover(
         base = inner_base;
     }
     let mut versions = expression::recover(visitor, base, depth, constraints)?;
-    if !versions.iter().all(|value| value.fragment) {
-        return None;
-    }
+    visitor.prepare_append(&mut versions)?;
     for link in links.into_iter().rev() {
         let arg = first_call_argument(link)?;
-        let mut suffix = expression::recover(visitor, arg, depth, constraints)
+        let Some(mut suffix) = expression::recover(visitor, arg, depth, constraints)
             .or_else(|| {
                 let Expression::TemplateLiteral(template) = unwrap_ts_wrappers(arg) else {
                     return None;
@@ -40,7 +38,11 @@ pub(super) fn recover(
                 )
             })
             .or_else(|| super::relation_name(visitor, arg, &versions))
-            .or_else(|| imported_text(visitor, arg))?;
+            .or_else(|| imported_text(visitor, arg))
+        else {
+            visitor.unread_link(call, arg);
+            return None;
+        };
         visitor.mark_append_call(&mut suffix, link);
         versions = combine(versions, suffix)?;
     }

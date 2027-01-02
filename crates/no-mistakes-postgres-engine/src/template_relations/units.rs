@@ -1,7 +1,7 @@
 //! Each trusted template, and each string appended to one, is read on its own.
 use super::tags::{Bindings, Trust};
+use super::TemplateRelationOptions;
 use super::Unresolved;
-use crate::embedded::TrustedSqlTag;
 use no_mistakes_postgres_sql::template_relations::{RenderedTemplate, SqlTemplateRelation};
 use oxc_ast::{ast, AstKind};
 use oxc_semantic::SemanticBuilder;
@@ -14,6 +14,7 @@ mod copied;
 mod dynamic;
 mod edges;
 mod fragments;
+mod identifiers;
 mod pieces;
 mod read;
 mod receivers;
@@ -74,13 +75,15 @@ pub(super) fn line(source: &str, offset: usize) -> u32 {
 pub(super) fn collect<'a>(
     program: &'a ast::Program<'a>,
     source: &str,
-    tags: &[TrustedSqlTag],
+    options: &TemplateRelationOptions,
     constants: Option<&BTreeSet<String>>,
     executor_call_starts: &HashSet<u32>,
     unresolved: &mut BTreeSet<(u32, Unresolved)>,
 ) -> Units {
     let built = SemanticBuilder::new().with_build_nodes(true).build(program);
+    let tags = &options.tags;
     let bindings = Bindings {
+        identifier_helpers: &options.identifier_helpers,
         semantic: &built.semantic,
         tags,
         imports: OnceCell::new(),

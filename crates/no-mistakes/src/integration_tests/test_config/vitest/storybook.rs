@@ -3,9 +3,10 @@ use super::{shared, Options};
 use crate::codebase::ts_resolver::{normalize_path, ImportResolution};
 use crate::integration_tests::{
     runner_config::{read_request_source, record_vitest_pattern_gap, with_program},
-    types::{VitestSetupDependency, VitestSetupField},
+    types::{ModuleNameMapping, VitestSetupDependency, VitestSetupField},
 };
 use std::path::{Path, PathBuf};
+mod aliases;
 mod stories;
 mod tags;
 
@@ -50,11 +51,11 @@ impl Plugin {
         root: &Path,
         discovery: Option<&Path>,
         resolver: &dyn ImportResolution,
-    ) -> (Vec<String>, bool) {
+    ) -> (Vec<String>, bool, Vec<ModuleNameMapping>) {
         let gap = || record_vitest_pattern_gap(&self.config, "Storybook stories");
         let Some(directory) = &self.directory else {
             gap();
-            return (vec![], true);
+            return (vec![], true, vec![]);
         };
         let dir = normalize_path(&match directory {
             Directory::Config(path) => base.join(path),
@@ -62,7 +63,7 @@ impl Plugin {
         });
         if !dir.starts_with(root) {
             gap();
-            return (vec![], true);
+            return (vec![], true, vec![]);
         }
         let entry = |stem| {
             ["ts", "tsx", "js", "jsx", "mts", "mjs", "cts", "cjs"]
@@ -77,16 +78,18 @@ impl Plugin {
         };
         let Some(main) = entry("main") else {
             gap();
-            return (vec![], true);
+            return (vec![], true, vec![]);
         };
         let preview = entry("preview");
-        let (patterns, incomplete) = read_request_source(&main)
+        let (patterns, incomplete, aliases) = read_request_source(&main)
             .and_then(|source| {
                 with_program(&main, &source, |program, source| {
-                    stories::patterns(program, source, &dir, root)
+                    let (patterns, incomplete) = stories::patterns(program, source, &dir, root);
+                    let aliases = aliases::extract(program, source, &main, resolver);
+                    (patterns, incomplete, aliases)
                 })
             })
-            .unwrap_or_else(|_| (vec![], true));
+            .unwrap_or_else(|_| (vec![], true, vec![]));
         if incomplete {
             gap();
         }
@@ -99,7 +102,7 @@ impl Plugin {
         for path in std::iter::once(main).chain(preview) {
             setups.push(self.setup(&path, base));
         }
-        (patterns, incomplete)
+        (patterns, incomplete, aliases)
     }
 
     // Both entries are loaded by the addon before the project runs its stories.

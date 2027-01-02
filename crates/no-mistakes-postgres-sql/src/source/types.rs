@@ -5,6 +5,7 @@ mod ddl;
 mod expressions;
 mod indexes;
 mod insert;
+mod inventory;
 mod metadata;
 mod procedural;
 mod query;
@@ -139,6 +140,8 @@ pub enum PostgresSqlStatementKind {
         query: PostgresSqlQuery,
     },
     CreateTable {
+        #[serde(skip)]
+        as_query: bool,
         table: PostgresSqlName,
         columns: Vec<PostgresSqlColumn>,
         constraints: Vec<PostgresSqlConstraint>,

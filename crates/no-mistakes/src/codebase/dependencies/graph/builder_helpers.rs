@@ -44,10 +44,13 @@ include!("builder_snapshot_requirement.rs");
 
 fn parsed_imports_for_plan<'a>(
     plan: GraphBuildPlan,
+    config_options: Option<&GraphConfigOptions>,
     files: &'a [PathBuf],
     facts: Option<&'a dyn TsFactLookup>,
 ) -> Result<ParsedImports<'a>> {
-    if !(plan.imports || plan.resources || plan.workspace || plan.assets) {
+    let has_generated_sources = plan.generated_sources
+        && config_options.is_some_and(|options| !options.generated_sources.is_empty());
+    if !(plan.imports || plan.resources || plan.workspace || plan.assets || has_generated_sources) {
         return Ok(Vec::new());
     }
     let Some(facts) = facts else {
@@ -103,6 +106,7 @@ fn collect_swift_edges_for_plan(
             tsconfig_catalog: inputs.tsconfig_catalog,
             all_files: inputs.graph_files.all(),
             resource_candidates: inputs.graph_files.resource_candidates(),
+            include_resources: inputs.plan.resources,
             config_options: inputs.config_options,
             ts_facts,
             prepared_facts: inputs.swift_facts,
@@ -117,20 +121,14 @@ fn collect_swift_edges_for_plan(
 fn collect_dotnet_edges_for_plan(
     inputs: &GraphEdgeBuildInputs<'_>,
     sources: &crate::codebase::ts_source::SourceStore,
-) -> (
-    Vec<Edge>,
-    Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
-) {
+) -> (Vec<Edge>, Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>) {
     if !inputs.plan.dotnet {
         return (Vec::new(), Vec::new());
     }
     collect_dotnet_edges_with_diagnostics(
-        inputs.root,
-        inputs.graph_files.all(),
-        inputs.config_options,
-        inputs.dotnet_facts,
-        Some(sources),
-        &inputs.interner,
+        inputs.root, inputs.graph_files.all(),
+        inputs.plan.resources.then_some(inputs.graph_files.resource_candidates()),
+        inputs.config_options, inputs.dotnet_facts, Some(sources), &inputs.interner,
     )
 }
 

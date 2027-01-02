@@ -53,3 +53,16 @@ fn collect_swift_package_candidates<'a>(
         }
     }
 }
+
+fn out_resources<'a>(
+    readers: &[&'a Path],
+    curr: &'a Path,
+    state: &SwiftSeededState<'a>,
+    out: &mut Vec<(&'a Path, EdgeKind)>,
+) {
+    for &from in readers {
+        if from != curr && !state.visited.contains(from) {
+            out.push((from, EdgeKind::Resource));
+        }
+    }
+}

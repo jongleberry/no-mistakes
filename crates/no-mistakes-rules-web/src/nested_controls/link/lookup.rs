@@ -8,6 +8,21 @@ use no_mistakes_core::fx::FxHashSet;
 use std::path::{Path, PathBuf};
 
 impl Link<'_> {
+    pub(super) fn scalar_field(&self, path: &Path, local: &str, field: &str) -> Option<bool> {
+        let (specifier, name) = self.file(path)?.imports.get(local)?;
+        let ImportTarget::File(target) =
+            self.graph?
+                .import_target_for_kind(path, specifier, ImportKind::Type)?
+        else {
+            return None;
+        };
+        let ts = &self.facts.ts.get(target)?.ts;
+        if ts.parse_error.is_some() || ts.operational_error.is_some() {
+            return None;
+        }
+        Some(self.file(target)?.label_fields.get(name)?.contains(field))
+    }
+
     fn source(&self, file: &Path, specifier: &str, render: bool) -> Option<PathBuf> {
         if !render {
             return self.resolve(file, specifier);
@@ -22,7 +37,7 @@ impl Link<'_> {
         }
     }
 
-    /// The component behind a top-level binding of `file`.
+    /// Resolve a top-level binding to a component or, for render proofs, a formatter.
     pub(super) fn local(
         &self,
         file: &Path,
@@ -34,7 +49,7 @@ impl Link<'_> {
         if render && (facts.opaque.contains(name) || seen.len() > 48) {
             return None;
         }
-        if facts.components.contains_key(name) {
+        if facts.components.contains_key(name) || (render && facts.formatters.contains(name)) {
             return Some((file.to_path_buf(), name.to_owned()));
         }
         if let Some((specifier, imported)) = facts.imports.get(name) {

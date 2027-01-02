@@ -57,6 +57,13 @@ pub(super) fn annotation(ty: &TSType<'_>) -> Type {
                     _ => Type::Generic("generic or qualified type"),
                 }
             }
+            TSTypeName::QualifiedName(member) if reference.type_arguments.is_none() => {
+                if let TSTypeName::IdentifierReference(base) = &member.left {
+                    Type::Qualified(base.name.to_string(), member.right.name.to_string())
+                } else {
+                    Type::Generic("generic or qualified type")
+                }
+            }
             TSTypeName::IdentifierReference(name) => Type::Applied(name.name.to_string()),
             _ => Type::Generic("generic or qualified type"),
         },
@@ -81,16 +88,33 @@ pub(super) fn function(params: &oxc_ast::ast::FormalParameters<'_>, result: Type
 }
 
 pub(super) fn signature(f: &oxc_ast::ast::Function<'_>, overloaded: bool) -> Type {
-    let result = f
-        .return_type
-        .as_ref()
-        .map_or(Type::Gap("undeclared return type"), |ty| {
-            annotation(&ty.type_annotation)
-        });
+    let result = f.return_type.as_ref().map_or(
+        Type::Gap("undeclared return type; annotate the returned executor"),
+        |ty| annotation(&ty.type_annotation),
+    );
     if overloaded {
         Type::Gap("overloaded function")
-    } else if f.type_parameters.is_some() {
-        Type::Generic("generic function")
+    } else if let Some(generics) = &f.type_parameters {
+        // A generic result does not change the type passed to an independent
+        // callback. Keep only explicit, non-shadowed callback parameter names.
+        let gap = Type::Generic("generic function; declare a concrete executor type");
+        let mut signature = function(&f.params, gap.clone());
+        if let Type::Function(args, _) = &mut signature {
+            for arg in args {
+                if let Type::Function(params, result) = arg {
+                    **result = gap.clone();
+                    for ty in params {
+                        if !matches!(ty, Type::Name(name) if !generics.params.iter().any(|p| p.name.name.as_str() == name.as_str()))
+                        {
+                            *ty = gap.clone();
+                        }
+                    }
+                } else {
+                    *arg = gap.clone();
+                }
+            }
+        }
+        signature
     } else {
         function(&f.params, result)
     }

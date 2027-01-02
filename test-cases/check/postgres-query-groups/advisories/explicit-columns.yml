@@ -1,0 +1,21 @@
+rules:
+  - rule: postgres-explicit-columns
+    name: primary
+    scope: repository
+    options:
+      include: [queries.ts]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      schemaCatalogPath: schema.json
+      maxColumns: 33
+      unanalyzable: ignore
+  - rule: postgres-explicit-columns
+    name: secondary
+    scope: repository
+    options:
+      include: [queries.ts]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      schemaCatalogPath: schema.json
+      maxColumns: 33
+      unanalyzable: ignore

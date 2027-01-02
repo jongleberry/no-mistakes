@@ -64,10 +64,7 @@ pub fn generate_configured_plan_with_prepared(
     let global_limit = limit_count(effective_limit.as_ref(), all_tests.len()).unwrap_or(all_tests.len());
     let all_test_set = cargo_view.as_ref()
         .map_or(all_test_set, |view| view.candidate_test_set.clone());
-    let (
-        native_dependency_candidates, native_semantic_seeds, lockfile_seed_result,
-        vitest_setup_fallback, selection,
-    ) = no_mistakes_core::perf_trace::trace("tests_plan.select", || -> Result<_> {
+        let (native_dependency_candidates, native_semantic_seeds, lockfile_seed_result, vitest_setup_fallback, selection) = no_mistakes_core::perf_trace::trace("tests_plan.select", || -> Result<_> {
         let changed_files = roots.as_ref();
         let test_filter = prepared.test_filter().clone();
         let coverage_hints = build_coverage_hints_from_prepared(prepared, config, framework, diff_files, &all_tests, graph);
@@ -98,10 +95,11 @@ pub fn generate_configured_plan_with_prepared(
         warnings.extend(vitest_setup_warnings.into_iter().chain(dependency_triggers.warnings));
         let warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
         let dotnet = prepared.dotnet_facts().map(|facts| (facts, discovered_tests));
+        let vitest_mocks = crate::configured_plan_candidates::vitest_mocks::VitestMockFilter::for_plan(framework, root, graph, discovered_tests, changed_files, deleted_files, &warnings, prepared.setup_projects(framework).unwrap_or(&[]));
         let native_dependency_candidates = native_dependency_candidates(
             framework,
             CandidateContext {
-                dotnet, reason_limit: usize::MAX,
+                dotnet, vitest_mocks: None, reason_limit: usize::MAX,
                 root, changed_files, graph, all_tests: &all_tests, support: &discovered_tests.support, all_test_set: &all_test_set,
                 test_filter: &test_filter, used: &HashSet::new(), hints: &coverage_hints,
             },
@@ -149,7 +147,7 @@ pub fn generate_configured_plan_with_prepared(
             discovered: discovered_tests, has_global_limit, all_test_count: all_tests.len(),
         });
         let mut selection = select_configured_groups(GroupSelectionInputs {
-            dotnet, reason_limit: prepared.output.limit(),
+            dotnet, vitest_mocks: vitest_mocks.as_ref(), reason_limit: prepared.output.limit(),
             framework, root, changed_files: &graph::selection_changes(prepared, graph, framework, changed_files), graph, all_tests: &all_tests,
             support: &discovered_tests.support, all_test_set: &all_test_set, test_filter: &test_filter,
             coverage_hints: &coverage_hints, groups: &groups, target_only_group_index,

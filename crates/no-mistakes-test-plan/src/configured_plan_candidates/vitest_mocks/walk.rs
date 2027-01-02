@@ -1,0 +1,127 @@
+use super::{is_mocked_module_edge, node_file, MockPathDecision, VitestMockFilter};
+use no_mistakes_core::codebase::dependencies::graph::{EdgeKind, NodeId, VitestSetupField};
+use no_mistakes_core::fx::{fx_map, fx_set, FxHashMap, FxHashSet};
+use std::collections::VecDeque;
+use std::path::Path;
+use std::path::PathBuf;
+
+pub(super) enum ReachResult {
+    /// A global bypass was reached; keep every candidate for this test.
+    Unproven,
+    /// Map from reachable changed file to a forward parent table path (test -> changed).
+    Reachable(FxHashMap<PathBuf, Vec<(NodeId, EdgeKind)>>),
+}
+
+impl VitestMockFilter<'_> {
+    pub(super) fn slow_check(
+        &self,
+        test: &Path,
+        changed: &Path,
+        blocked: FxHashSet<PathBuf>,
+    ) -> MockPathDecision {
+        let mut cache = self.reach_cache.borrow_mut();
+        let entry = cache
+            .entry(test.to_path_buf())
+            .or_insert_with(|| self.forward_reach(test, blocked));
+        match entry {
+            ReachResult::Unproven => MockPathDecision::KeepOriginal,
+            ReachResult::Reachable(map) => match map.get(changed) {
+                Some(path) => MockPathDecision::KeepAlternate(path.clone()),
+                None => MockPathDecision::Drop,
+            },
+        }
+    }
+
+    fn forward_reach(&self, test: &Path, mut active_blocked: FxHashSet<PathBuf>) -> ReachResult {
+        let start = NodeId::file(test);
+        let mut visited: FxHashSet<(NodeId, bool)> = fx_set();
+        let mut parents: FxHashMap<(NodeId, bool), ((NodeId, bool), EdgeKind)> = fx_map();
+        let mut queue: VecDeque<(NodeId, bool)> = VecDeque::new();
+        let mut deferred: FxHashMap<PathBuf, Vec<((NodeId, bool), (NodeId, bool), EdgeKind)>> =
+            fx_map();
+        let mut reached: FxHashMap<PathBuf, Vec<(NodeId, EdgeKind)>> = fx_map();
+
+        visited.insert((start.clone(), false));
+        queue.push_back((start, false));
+
+        while let Some((curr, in_global)) = queue.pop_front() {
+            if let Some(file) = node_file(&curr) {
+                if self.changed_set.contains(file) && !reached.contains_key(file) {
+                    reached.insert(file.to_path_buf(), reconstruct(&(curr.clone(), in_global), &parents));
+                }
+                if !in_global {
+                    if let Some(facts) = self.graph.vitest_mock_facts(file) {
+                        if facts.has_global_bypass {
+                            return ReachResult::Unproven;
+                        }
+                        for bypassed in &facts.bypassed {
+                            if active_blocked.remove(bypassed) {
+                                if let Some(pending) = deferred.remove(bypassed) {
+                                    for (from, to, kind) in pending {
+                                        if visited.insert(to.clone()) {
+                                            parents.insert(to.clone(), (from, kind));
+                                            queue.push_back(to);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            let Some(neighbors) = self.graph.dependencies_of_node(&curr) else {
+                continue;
+            };
+            for (next, kind) in neighbors {
+                if matches!(kind, EdgeKind::SymbolImportUnknown | EdgeKind::RustMod) {
+                    continue;
+                }
+                let next_global = in_global
+                    || matches!(
+                        kind,
+                        EdgeKind::VitestSetup(
+                            VitestSetupField::GlobalSetup | VitestSetupField::GlobalTeardown
+                        )
+                    );
+                if !next_global && is_mocked_module_edge(*kind) {
+                    if let (Some(importer), Some(target)) = (node_file(&curr), node_file(next)) {
+                        if self.graph.is_erased_vitest_mock_edge(importer, target) {
+                            continue;
+                        }
+                        if active_blocked.contains(target) {
+                            deferred.entry(target.to_path_buf()).or_default().push((
+                                (curr.clone(), in_global),
+                                (next.clone(), false),
+                                *kind,
+                            ));
+                            continue;
+                        }
+                    }
+                }
+                let key = (next.clone(), next_global);
+                if visited.insert(key.clone()) {
+                    parents.insert(key.clone(), ((curr.clone(), in_global), *kind));
+                    queue.push_back(key);
+                }
+            }
+        }
+        ReachResult::Reachable(reached)
+    }
+}
+
+/// Returns `(parent_node, edge_kind)` steps ordered from `test` back to `changed`,
+/// matching `reason_from_path`'s convention.
+fn reconstruct(
+    hit: &(NodeId, bool),
+    parents: &FxHashMap<(NodeId, bool), ((NodeId, bool), EdgeKind)>,
+) -> Vec<(NodeId, EdgeKind)> {
+    let mut steps = Vec::new();
+    let mut curr = hit;
+    while let Some((prev, kind)) = parents.get(curr) {
+        steps.push((curr.0.clone(), *kind));
+        curr = prev;
+    }
+    steps.reverse();
+    steps
+}

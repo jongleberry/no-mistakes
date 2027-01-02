@@ -53,6 +53,14 @@ fn direct_candidates(
             if used.contains(&rel_test) {
                 continue;
             }
+            if let Some(filter) = context.vitest_mocks {
+                if matches!(
+                    filter.check_path(test_path.as_ref(), changed, &[(start.clone(), *kind)]),
+                    vitest_mocks::MockPathDecision::Drop
+                ) {
+                    continue;
+                }
+            }
             push_resource_diagnostics_for_framework(graph, root, test_path.as_ref(), Some(framework), warnings, warnings_seen);
             no_mistakes_core::tests::push_edge_warning(
                 root,

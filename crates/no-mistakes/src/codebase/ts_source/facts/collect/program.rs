@@ -50,6 +50,7 @@ pub fn collect_file_facts_from_program_with_semantic(
         program.source_type.is_typescript() && context.vitest_diff_files.contains(path);
     let full = plan.source_facts || plan.module_bindings || plan.call_arguments || compare_imports;
     let (module_bindings, module_reads) = modules::collect(program, semantic, plan, full, parsed);
+    let vitest_mock_plan = modules::vitest_mock_plan(plan, program, semantic, parsed);
     let import_facts = imports::collect(
         program,
         source,
@@ -119,6 +120,7 @@ pub fn collect_file_facts_from_program_with_semantic(
         manual_mock_specifiers: mocks,
         manual_forwards: manual_mocks::forwards(program, &import_facts, plan.resources),
         module_bindings,
+        vitest_mock_plan,
         module_reads: modules::with_loader_reads(module_reads, &import_facts, plan),
         operational_error: None,
         parse_error,

@@ -116,6 +116,12 @@ fn graph_candidates(
             if used.contains(&rel_test) {
                 continue;
             }
+            let path = match context.vitest_mocks.map(|f| f.check_path(test_path.as_ref(), changed, &path)) {
+                Some(vitest_mocks::MockPathDecision::Drop) => continue,
+                Some(vitest_mocks::MockPathDecision::KeepAlternate(replacement)) => std::borrow::Cow::Owned(replacement),
+                Some(vitest_mocks::MockPathDecision::KeepOriginal) | None => std::borrow::Cow::Borrowed(path.as_slice()),
+            };
+            let edge_path: Vec<_> = path.iter().map(|(_, kind)| *kind).collect();
             if selected.len() > context.reason_limit {
                 crate::plan::trace_changed::collect_path_warnings_for_framework(
                     graph, root, Some(framework), &test_node, path.iter(), warnings, warnings_seen,

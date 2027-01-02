@@ -149,6 +149,7 @@ pub(super) fn framework_graph_plan(framework: TestFramework) -> GraphBuildPlan {
         TestFramework::Java | TestFramework::Kotlin | TestFramework::Php
     );
     plan.swift = framework == TestFramework::Swift;
+    plan.vitest_mock_boundaries = framework == TestFramework::Vitest;
     let playwright = framework == TestFramework::Playwright;
     plan.playwright_routes = playwright;
     plan.playwright_selectors = playwright;

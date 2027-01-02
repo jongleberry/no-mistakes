@@ -79,6 +79,17 @@ If the planner cannot resolve a package's typecheck settings, it reports
 fail the plan even for an unrelated change. This applies to inferred and
 explicitly listed package configs.
 
+Vitest plans exclude a test only when every module path from that test (and its
+guaranteed `setupFiles`) to a changed file is blocked by a proven top-level
+hoisted `vi.mock` replacement with an isolated factory, or comes solely from a
+compile-time-erased `vi.mock(import(...), factory)` reference. Tests remain
+selected when a path uses `vi.unmock`, `vi.doMock`, `vi.importActual`,
+`vi.resetModules`, a partial mock factory, a shadowed or non-`vitest` `vi`
+binding, a conditional or nested mock call, a `globalSetup` dependency, a
+resource read, a deleted file, a typecheck test, or an unmocked project sharing
+the same test file. When an alternate unmocked path exists, the plan keeps the
+test and reports that unmocked path.
+
 A Vitest project that calls Storybook’s `storybookTest` plugin runs the
 stories listed by its Storybook main file within the configured `test.dir`.
 Literal exclusions still apply when another entry is computed, and the plan

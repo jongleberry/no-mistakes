@@ -1,6 +1,6 @@
 use oxc_ast::ast::{
     BindingPattern, ExportAllDeclaration, ExportFromDeclaration, ImportDeclaration, Program,
-    TSImportTypeQualifier, TSInterfaceDeclaration, TSLiteral, TSPropertySignature, TSType,
+    TSImportTypeQualifier, TSInterfaceDeclaration, TSLiteral, TSSignature, TSType,
     TSTypeAnnotation, TSTypeQueryExprName, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
@@ -59,15 +59,16 @@ impl<'a> Visit<'a> for Declarations {
     }
     fn visit_ts_interface_declaration(&mut self, node: &TSInterfaceDeclaration<'a>) {
         if node.id.name == "GlobalComponents" {
-            walk::walk_ts_interface_declaration(self, node);
-        }
-    }
-    fn visit_ts_property_signature(&mut self, node: &TSPropertySignature<'a>) {
-        if let Some(name) = node.key.static_name() {
-            self.annotation(
-                name.as_str().unwrap_or_default(),
-                node.type_annotation.as_deref(),
-            );
+            for sig in &node.body.body {
+                if let TSSignature::TSPropertySignature(prop) = sig {
+                    if let Some(name) = prop.key.static_name() {
+                        self.annotation(
+                            name.as_str().unwrap_or_default(),
+                            prop.type_annotation.as_deref(),
+                        );
+                    }
+                }
+            }
         }
     }
 }
@@ -90,6 +91,7 @@ impl Declarations {
 
 fn binding<'a>(ty: &'a TSType<'_>, index: Option<&'a str>) -> Option<(&'a str, &'a str)> {
     match ty {
+        TSType::TSParenthesizedType(paren) => binding(&paren.type_annotation, index),
         TSType::TSTypeReference(wrapper) => {
             binding(wrapper.type_arguments.as_ref()?.params.first()?, index)
         }
@@ -108,7 +110,8 @@ fn binding<'a>(ty: &'a TSType<'_>, index: Option<&'a str>) -> Option<(&'a str, &
             };
             let export = match &import.qualifier {
                 Some(TSImportTypeQualifier::Identifier(id)) => id.name.as_str(),
-                _ => index?,
+                None => index?,
+                Some(_) => return None,
             };
             Some((import.source.value.as_str()?, export))
         }
@@ -141,10 +144,22 @@ pub(super) fn read(
 }
 
 pub(super) fn reference(dir: &Path, spec: &str) -> Option<PathBuf> {
-    use crate::codebase::ts_resolver::{is_declaration_path, ImportResolver};
+    use crate::codebase::ts_resolver::{
+        has_explicit_non_source_extension, is_declaration_path, ImportResolver,
+    };
+    use no_mistakes_ts_facts::extract::is_indexable;
     let next = normalize_path(&dir.join(spec));
-    if next.extension().is_none() {
-        return Some(next.with_extension("d.ts"));
+    if is_declaration_path(&next) {
+        return Some(next);
     }
-    ImportResolver::resolve_explicit_file(&next, is_declaration_path)
+    if let Some(decl) = ImportResolver::resolve_explicit_file(&next, is_declaration_path) {
+        return Some(decl);
+    }
+    if !is_indexable(&next)
+        && !has_explicit_non_source_extension(&next)
+        && !crate::codebase::ts_source::is_component(&next)
+    {
+        return Some(next.with_added_extension("d.ts"));
+    }
+    None
 }

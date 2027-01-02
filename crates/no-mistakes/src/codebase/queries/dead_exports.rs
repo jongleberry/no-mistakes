@@ -35,8 +35,8 @@ fn compute_with_config(args: &DeadExportsArgs, config: Option<&Path>) -> Result<
         args.tsconfig.as_deref(),
         config,
     )?;
-    framework::validate_component(&target)?;
     let v2_config = target.config(target.explicit_config.as_deref())?;
+    framework::validate_component(&target)?;
     let source = target
         .sources
         .read_source_path(&target.abs_file)

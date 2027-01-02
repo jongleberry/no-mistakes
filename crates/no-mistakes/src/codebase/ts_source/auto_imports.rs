@@ -8,7 +8,7 @@ use crate::codebase::rules::{path_filter::GlobMatcher, target_roots::target_proj
 use crate::codebase::ts_resolver::{normalize_path, ImportResolver};
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::NoMistakesConfig;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use warnings::Warnings;
 
@@ -49,6 +49,14 @@ impl SourceStore {
         let mut warnings = Warnings::default();
         for (name, project) in configured {
             let Some(base) = target_project_root(root, project, &mut inferred) else {
+                for file in &project.auto_import_declarations {
+                    warnings.insert(
+                        &root.join(file),
+                        format!(
+                            "Cannot infer root for project `{name}` to locate autoImportDeclarations `{file}`. Set `projects.{name}.root`. Results may be incomplete."
+                        ),
+                    );
+                }
                 continue;
             };
             let base = normalize_path(&base);
@@ -58,9 +66,9 @@ impl SourceStore {
                 exclude: GlobMatcher::new(&project.exclude, &format!("project `{name}` exclude"))?,
                 names: HashMap::new(),
             };
-            let mut pending = project.declaration_paths(root, name, &base)?;
+            let mut pending = VecDeque::from(project.declaration_paths(root, name, &base)?);
             let mut seen = BTreeSet::new();
-            while let Some(path) = pending.pop() {
+            while let Some(path) = pending.pop_front() {
                 if !seen.insert(path.clone()) {
                     continue;
                 }
@@ -109,6 +117,10 @@ impl SourceStore {
             }
         }
         None
+    }
+
+    pub(crate) fn is_auto_import_declaration(&self, path: &Path) -> bool {
+        self.auto_imports.get().is_some_and(|c| c.declaration(path))
     }
 
     pub(crate) fn auto_vue(&self, path: &Path) -> bool {

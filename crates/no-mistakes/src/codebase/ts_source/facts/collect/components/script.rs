@@ -151,7 +151,7 @@ pub(crate) fn project_with_tags(
             EventKind::Token(TokenKind::TagName) if !state.in_script => {
                 if let Some(tags) = tags.as_deref_mut() {
                     if state.depth > 1
-                        && (text.contains('-') || text.starts_with(char::is_uppercase))
+                        && (text.contains('-') || text.chars().any(char::is_uppercase))
                     {
                         tags.push((text.to_owned(), event.span.start));
                     }

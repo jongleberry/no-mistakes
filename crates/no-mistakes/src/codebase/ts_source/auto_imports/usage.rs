@@ -47,25 +47,34 @@ impl Catalog {
                 uses.insert(name.to_string(), start);
             }
         }
-        let registered =
-            (!tags.is_empty()).then(|| super::registrations::local_components(semantic));
+        let registered = (!tags.is_empty()).then(|| {
+            let raw = super::registrations::local_components(semantic);
+            let mut normalized = std::collections::BTreeSet::new();
+            for key in raw {
+                normalized.insert(pascal_case(&key));
+                normalized.insert(key);
+            }
+            normalized
+        });
         for (tag, start) in tags {
-            let name = tag
-                .split('-')
-                .map(|part| {
-                    let mut chars = part.chars();
-                    chars
-                        .next()
-                        .map(|c| format!("{}{}", c.to_ascii_uppercase(), chars.as_str()))
-                        .unwrap_or_default()
-                })
-                .collect::<String>();
-            if scope.get_root_binding(name.as_str().into()).is_none()
+            let name = pascal_case(tag);
+            let camel = camel_case(&name);
+            let bound = scope.get_root_binding(tag.as_str().into()).is_some()
+                || scope.get_root_binding(name.as_str().into()).is_some()
+                || scope.get_root_binding(camel.as_str().into()).is_some();
+            if !bound
                 && !registered
                     .as_ref()
                     .is_some_and(|keys| keys.contains(tag) || keys.contains(&name))
             {
-                uses.entry(name).or_insert(*start);
+                let key = if !project.names.contains_key(&name)
+                    && project.names.contains_key(tag.as_str())
+                {
+                    tag.clone()
+                } else {
+                    name
+                };
+                uses.entry(key).or_insert(*start);
             }
         }
         for (local, start) in uses {
@@ -80,6 +89,26 @@ impl Catalog {
             add_import(path, target, export, local, line, facts);
         }
     }
+}
+
+fn pascal_case(name: &str) -> String {
+    name.split('-')
+        .map(|part| {
+            let mut chars = part.chars();
+            chars
+                .next()
+                .map(|c| format!("{}{}", c.to_ascii_uppercase(), chars.as_str()))
+                .unwrap_or_default()
+        })
+        .collect()
+}
+
+fn camel_case(pascal: &str) -> String {
+    let mut chars = pascal.chars();
+    chars
+        .next()
+        .map(|c| format!("{}{}", c.to_ascii_lowercase(), chars.as_str()))
+        .unwrap_or_default()
 }
 
 fn component_export(path: &Path, facts: &mut TsFileFacts) {

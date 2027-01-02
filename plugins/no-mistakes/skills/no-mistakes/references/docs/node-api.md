@@ -1,5 +1,14 @@
 # Node/N-API Guide
 
+Project auto-import declarations also supply import edges to `testsPlan()`,
+`dependents()`, `dependencies()`, `impactedChecks()`, and `deadExports()`. The
+declared configuration exposes `DeclaredProject.autoImportDeclarations`.
+Missing or invalid declarations, stale targets, and framework projects whose
+root cannot be inferred appear as `auto-import-declaration` in `testsPlan()` and
+`impactedChecks()` warnings, and in `dependents()` and `dependencies()`
+diagnostics. `deadExports()` sets `partial` and identifies the declaration in
+`incompleteFiles` so callers can defer removal decisions.
+
 `check()` and `analyzeProject()` share the CLI's grouped PostgreSQL
 executor findings. On a grouped `RuleFinding`, `affectedRules` contains
 the sorted, unique IDs in that severity, `rule` is the first ID,

@@ -1,42 +1,72 @@
-use oxc_ast::ast::{Argument, ExportDefaultDeclarationKind, Expression, ObjectPropertyKind};
+use oxc_ast::ast::{Argument, Expression, ObjectExpression, ObjectPropertyKind};
 use oxc_ast::AstKind;
 use oxc_semantic::Semantic;
 use std::collections::BTreeSet;
 
+fn unwrap_expression<'a>(mut expr: &'a Expression<'a>) -> &'a Expression<'a> {
+    loop {
+        match expr {
+            Expression::ParenthesizedExpression(inner) => expr = &inner.expression,
+            Expression::TSAsExpression(inner) => expr = &inner.expression,
+            Expression::TSSatisfiesExpression(inner) => expr = &inner.expression,
+            _ => return expr,
+        }
+    }
+}
+
+fn options_object<'a>(expr: &'a Expression<'a>) -> Option<&'a ObjectExpression<'a>> {
+    match unwrap_expression(expr) {
+        Expression::ObjectExpression(object) => Some(object),
+        Expression::CallExpression(call) if call.callee.is_specific_id("defineComponent") => {
+            match unwrap_expression(call.arguments.first()?.as_expression()?) {
+                Expression::ObjectExpression(object) => Some(object),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+fn extend_from_options(options: &ObjectExpression<'_>, names: &mut BTreeSet<String>) {
+    for property in &options.properties {
+        let ObjectPropertyKind::ObjectProperty(option) = property else {
+            continue;
+        };
+        if !option.key.is_specific_static_name("components") {
+            continue;
+        }
+        let Expression::ObjectExpression(components) = unwrap_expression(&option.value) else {
+            continue;
+        };
+        names.extend(components.properties.iter().filter_map(|entry| {
+            let ObjectPropertyKind::ObjectProperty(component) = entry else {
+                return None;
+            };
+            Some(component.key.static_name()?.as_str()?.to_owned())
+        }));
+    }
+}
+
 pub(super) fn local_components(semantic: &Semantic<'_>) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
     for node in semantic.nodes().iter() {
-        let AstKind::ExportDefaultDeclaration(export) = node.kind() else {
-            continue;
-        };
-        let options = match &export.declaration {
-            ExportDefaultDeclarationKind::ObjectExpression(object) => object,
-            ExportDefaultDeclarationKind::CallExpression(call)
-                if call.callee.is_specific_id("defineComponent") =>
-            {
-                let Some(Argument::ObjectExpression(object)) = call.arguments.first() else {
+        match node.kind() {
+            AstKind::ExportDefaultDeclaration(export) => {
+                let Some(expr) = export.declaration.as_expression() else {
                     continue;
                 };
-                object
+                if let Some(options) = options_object(expr) {
+                    extend_from_options(options, &mut names);
+                }
             }
-            _ => continue,
-        };
-        for property in &options.properties {
-            let ObjectPropertyKind::ObjectProperty(option) = property else {
-                continue;
-            };
-            if !option.key.is_specific_static_name("components") {
-                continue;
+            AstKind::CallExpression(call) if call.callee.is_specific_id("defineOptions") => {
+                if let Some(expr) = call.arguments.first().and_then(Argument::as_expression) {
+                    if let Expression::ObjectExpression(options) = unwrap_expression(expr) {
+                        extend_from_options(options, &mut names);
+                    }
+                }
             }
-            let Expression::ObjectExpression(components) = &option.value else {
-                continue;
-            };
-            names.extend(components.properties.iter().filter_map(|entry| {
-                let ObjectPropertyKind::ObjectProperty(component) = entry else {
-                    return None;
-                };
-                Some(component.key.static_name()?.as_str()?.to_owned())
-            }));
+            _ => {}
         }
     }
     names

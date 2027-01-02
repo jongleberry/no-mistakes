@@ -177,11 +177,17 @@ fn invalid_declaration_warns_only_when_enabled() {
             String::from_utf8_lossy(&out.stderr)
         );
         let report: Value = serde_json::from_slice(&out.stdout).unwrap();
-        assert_eq!(
-            report["warnings"].as_array().unwrap().len(),
-            count,
-            "{report}"
-        );
+        let warnings = report["warnings"].as_array().unwrap();
+        assert_eq!(warnings.len(), count, "{report}");
+        if count == 1 {
+            assert_eq!(warnings[0]["type"], "auto-import-declaration", "{report}");
+            assert_eq!(
+                warnings[0]["file"], "web/generated/invalid.d.ts",
+                "{report}"
+            );
+        } else {
+            assert_eq!(report["selected_tests"], json!([]), "{report}");
+        }
     }
 }
 
@@ -216,6 +222,7 @@ fn vitest_checks_follow_unbound_typescript_calls_with_a_missing_sibling_declarat
         json!(["web/src/page.test.ts"]),
         "{checks}"
     );
+    assert_eq!(checks["warnings"][0]["type"], "auto-import-declaration");
     assert_eq!(checks["warnings"][0]["file"], "web/.nuxt/gone.d.ts");
     let dead = query_in(name, &["dead-exports", file]);
     assert_eq!(dead["anyDead"], false, "{dead}");
@@ -224,6 +231,10 @@ fn vitest_checks_follow_unbound_typescript_calls_with_a_missing_sibling_declarat
     let missing = query_config(name, &["dead-exports", file], Some("missing.yml"));
     assert_eq!(missing["anyDead"], true, "{missing}");
     assert_eq!(missing["partial"], true, "{missing}");
+    assert_eq!(
+        missing["incompleteFiles"][0]["reason"],
+        "auto-import-declaration"
+    );
     assert_eq!(missing["incompleteFiles"][0]["file"], "web/.nuxt/gone.d.ts");
 }
 
@@ -287,6 +298,20 @@ fn inferred_auto_import_scope_respects_both_repository_globs_and_js_substitution
         !report.to_string().contains("auto-import-declaration"),
         "{report}"
     );
+    let dotted = query_in(
+        "auto-import-scope",
+        &["dependents", "apps/web/src/dotted.ts"],
+    );
+    assert_eq!(
+        dotted["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| &entry["path"])
+            .collect::<Vec<_>>(),
+        ["apps/web/src/dotted-consumer.ts"],
+        "{dotted}"
+    );
 }
 
 #[test]
@@ -302,7 +327,7 @@ fn inferred_auto_import_scope_honors_local_component_aliases() {
             .iter()
             .map(|entry| &entry["path"])
             .collect::<Vec<_>>(),
-        ["apps/web/src/Automatic.vue"],
+        ["apps/web/src/Automatic.vue", "apps/web/src/CamelAuto.vue"],
         "{report}"
     );
     let local = query_in(
@@ -310,8 +335,86 @@ fn inferred_auto_import_scope_honors_local_component_aliases() {
         &["dependents", "apps/web/src/Local.vue"],
     );
     assert_eq!(
-        local["files"][0]["path"], "apps/web/src/Registered.vue",
+        local["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| &entry["path"])
+            .collect::<Vec<_>>(),
+        [
+            "apps/web/src/CamelLocal.vue",
+            "apps/web/src/KebabRegistered.vue",
+            "apps/web/src/Registered.vue",
+            "apps/web/src/SetupOptions.vue",
+            "apps/web/src/Wrapped.vue",
+        ],
         "{local}"
+    );
+}
+
+#[test]
+fn visible_declaration_is_skipped_under_explicit_vitest_config_dead_exports() {
+    let helpers = query_config(
+        "auto-import-declarations",
+        &["dead-exports", HELPERS],
+        Some("vitest-explicit.yml"),
+    );
+    assert_eq!(helpers["partial"], true, "{helpers}");
+    assert_eq!(
+        helpers["results"],
+        json!([
+            {"name":"label","referenced":true,"importerCount":2},
+            {"name":"unused","referenced":false,"importerCount":0},
+            {"name":"format","referenced":true,"importerCount":1},
+            {"name":"UnusedType","referenced":false,"importerCount":0},
+            {"name":"other","referenced":true,"importerCount":1}
+        ])
+    );
+    let badge = query_config(
+        "auto-import-declarations",
+        &["dead-exports", BADGE],
+        Some("vitest-explicit.yml"),
+    );
+    assert_eq!(badge["partial"], true, "{badge}");
+    assert_eq!(
+        badge["results"],
+        json!([{"name":"default","referenced":true,"importerCount":3}])
+    );
+}
+
+#[test]
+fn missing_inferred_project_root_warns_as_auto_import_declaration_gap() {
+    let dead = query_config(
+        "auto-import-declarations",
+        &["dead-exports", HELPERS],
+        Some("missing-root.yml"),
+    );
+    assert_eq!(dead["partial"], true, "{dead}");
+    let gaps = dead["incompleteFiles"].as_array().unwrap();
+    assert_eq!(gaps.len(), 1, "{dead}");
+    assert_eq!(gaps[0]["reason"], "auto-import-declaration", "{dead}");
+    let message = gaps[0]["message"].as_str().unwrap();
+    assert!(
+        message.contains("Cannot infer root") && message.contains("projects.web.root"),
+        "{message}"
+    );
+    let out = configured_plan("missing-root.yml");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let plan: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(
+        plan["warnings"][0]["type"], "auto-import-declaration",
+        "{plan}"
+    );
+    assert!(
+        plan["warnings"][0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("Cannot infer root"),
+        "{plan}"
     );
 }
 

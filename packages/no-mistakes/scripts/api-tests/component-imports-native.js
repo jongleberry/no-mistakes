@@ -154,14 +154,16 @@ test(
     try {
       await cp(fixture, directory, { recursive: true });
       await cp(join(fixture, ".gitignore.fixture"), join(directory, ".gitignore"));
-      const options = {
-        root: directory,
-        changedFiles: ["web/src/helpers.ts"],
-      };
-      for (const report of [
-        await testsPlan({ ...options, framework: "vitest" }),
-        await impactedChecks(options),
-      ]) {
+      const options = { root: directory, changedFiles: ["web/src/helpers.ts"] };
+      const plan = await testsPlan({ ...options, framework: "vitest" });
+      assert.equal(plan.fallbackTriggered, false);
+      assert.deepEqual(
+        plan.selectedTests.map((t) => t.testFile),
+        ["web/src/page.test.ts"],
+      );
+      const checks = await impactedChecks(options);
+      assert.deepEqual(checks.checks[0].files, ["web/src/page.test.ts"]);
+      for (const report of [plan, checks]) {
         const warnings = report.warnings.filter((item) => item.type === "auto-import-declaration");
         assert.equal(warnings.length, 2);
         const missing = warnings.find((item) => item.file === "web/.nuxt/imports.d.ts");
@@ -170,6 +172,16 @@ test(
       }
       const dead = await deadExports({ root: directory, file: "web/src/helpers.ts" });
       assert.equal(dead.partial, true);
+      assert.deepEqual(
+        dead.results.map((r) => [r.name, r.referenced, r.importerCount]),
+        [
+          ["label", true, 2],
+          ["unused", false, 0],
+          ["format", true, 1],
+          ["UnusedType", false, 0],
+          ["other", true, 1],
+        ],
+      );
       assert.deepEqual(
         dead.incompleteFiles.map(({ file, reason }) => [file, reason]),
         [
@@ -183,6 +195,7 @@ test(
         framework: "vitest",
         config: join(directory, "disabled.yml"),
       });
+      assert.deepEqual(disabled.selectedTests, []);
       assert.deepEqual(disabled.warnings, []);
     } finally {
       await rm(directory, { recursive: true, force: true });

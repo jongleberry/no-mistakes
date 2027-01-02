@@ -20,7 +20,7 @@ impl_expr_value!(
     }
 );
 
-fn effects_changed(before: &Effects, after: &Effects) -> Option<&'static str> {
+pub(super) fn effects_changed(before: &Effects, after: &Effects) -> Option<&'static str> {
     if after.navigations != before.navigations
         || after.confirmations != before.confirmations
         || after.pending != before.pending
@@ -59,8 +59,8 @@ impl<'a> Frame<'a> {
             Value::ComputedMember(owner, key) => {
                 self.eval_computed(owner, key, line, modules, effects)
             }
-            Value::OptionalMember(owner, name) => {
-                self.eval_optional(owner, name, line, modules, effects)
+            Value::OptionalChain(base, hops) => {
+                self.eval_optional_chain(base, hops, line, modules, effects)
             }
             _ => Ok(crate::test_flow::evaluate::helpers::HelperValue::literal(
                 value,

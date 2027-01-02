@@ -14,6 +14,7 @@ impl<'a> Frame<'a> {
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
         Ok(match receiver {
+            Runtime::Absent => return Err(super::super::expr_ops::ABSENT_MEMBER),
             Runtime::Object(object) => {
                 return self.object_member(object, name, line, modules, effects);
             }

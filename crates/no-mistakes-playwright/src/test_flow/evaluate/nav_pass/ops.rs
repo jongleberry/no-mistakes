@@ -26,7 +26,7 @@ impl<'a> NavPass<'a, '_, '_> {
             } => self.eval_conditional(frame, (test, consequent, alternate), line),
             Value::Logical { op, left, right } => self.eval_logical(frame, *op, left, right, line),
             Value::ComputedMember(owner, key) => self.eval_computed(frame, owner, key, line),
-            Value::OptionalMember(owner, name) => self.eval_optional(frame, owner, name, line),
+            Value::OptionalChain(base, hops) => self.eval_optional_chain(frame, base, hops, line),
             _ => Ok((
                 crate::test_flow::evaluate::helpers::HelperValue::literal(value),
                 NavCount::Exact(0),

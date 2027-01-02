@@ -73,12 +73,6 @@ pub trait Modules<'a> {
     ) -> Result<(&'a Path, &'a str), &'static str> {
         Err("could not resolve the dynamic import")
     }
-    fn const_strings(
-        &self,
-        _file: &'a Path,
-    ) -> Option<&'a FxHashMap<SymbolId, std::sync::Arc<str>>> {
-        None
-    }
 }
 
 const MAX_OBJECT_EXPANSIONS: usize = 256;

@@ -4,7 +4,6 @@ use super::{
 use crate::test_flow::evaluate::helpers::{self, MAX_DEPTH};
 use crate::test_flow::evaluate::MAX_OBJECT_EXPANSIONS;
 use crate::test_flow::Value;
-use no_mistakes_ts_facts::fx::FxHashMap;
 use std::rc::Rc;
 
 impl<'a> NavPass<'a, '_, '_> {
@@ -16,6 +15,7 @@ impl<'a> NavPass<'a, '_, '_> {
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
         Ok(match receiver {
+            NavValue::Absent => return Err(crate::test_flow::evaluate::expr_ops::ABSENT_MEMBER),
             NavValue::Object(object) => {
                 if let Some(value) = object.properties.borrow().get(name) {
                     return Ok((value.clone(), NavCount::Exact(0)));
@@ -130,14 +130,14 @@ impl<'a> NavPass<'a, '_, '_> {
             return Err("exceeded the page-object expansion limit");
         }
         self.object_expansions += 1;
-        let mut bindings = FxHashMap::default();
-        if let Some(const_strings) = self.modules.const_strings(object.file) {
-            bindings.extend(
-                const_strings
-                    .iter()
-                    .map(|(&id, text)| (id, NavValue::Text(text.clone()))),
-            );
-        }
+        let bindings = self
+            .modules
+            .file_facts(object.file)
+            .map(|facts| &facts.static_values)
+            .into_iter()
+            .flatten()
+            .map(|(&id, val)| (id, helpers::static_to_value(val)))
+            .collect();
         Ok(NavFrame {
             file: object.file,
             bindings,

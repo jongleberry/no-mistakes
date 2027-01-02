@@ -58,18 +58,26 @@ impl FileImportTargets {
     /// The warning is per importer. Require evidence for the traversed edge
     /// and reject a partial answer even when another specifier reaches it.
     pub(crate) fn proves_dynamic_target(&self, parent: &Path) -> bool {
-        if !self.literal_dynamic_imports {
+        // A single resolved file can still have runtime alternatives, e.g. moduleSuffixes.
+        if !self.literal_dynamic_imports || self.extras().is_some_and(|extras| {
+            extras.possible_edges.iter().any(|(_, _, kind)| {
+                matches!(kind, EdgeKind::DynamicImport | EdgeKind::ConditionalDynamicImport)
+            })
+        }) {
             return false;
         }
         let mut found = false;
         for record in self.records.values().filter_map(|r| r.get_kind(ImportKind::Dynamic)) {
-            let ImportTarget::File(target) = &record.target else {
-                return false;
-            };
-            if record.workspace_entry.is_some() || record.graph_edges != import_edge_bit(EdgeKind::DynamicImport) {
+            if record.workspace_entry.is_some() {
                 return false;
             }
-            found |= target.as_ref() == parent;
+            match &record.target {
+                ImportTarget::External => continue,
+                ImportTarget::File(target) if record.graph_edges == import_edge_bit(EdgeKind::DynamicImport) => {
+                    found |= target.as_ref() == parent;
+                }
+                ImportTarget::File(_) | ImportTarget::Unresolved | ImportTarget::Ambiguous => return false,
+            }
         }
         found
     }

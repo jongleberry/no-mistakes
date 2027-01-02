@@ -55,7 +55,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/default-binding.test.ts",
           "line": 8,
-          "message": "cannot analyze production export importers: symbol consumers of `beta` include an unknown import selector: tests/default-binding.test.ts:8 `../src/api` (dynamic or require selector), tests/import-options-cast.test.ts:4 `../src/api` (dynamic or require selector), tests/import-options-cast.test.ts:8 `../src/api` (type import selector), tests/import-original.test.ts:4 `../src/api` (dynamic or require selector), tests/missing-prop.test.ts:8 `../src/api` (dynamic or require selector), tests/non-inert.test.ts:8 `../src/api` (dynamic or require selector), tests/reassigned.test.ts:9 `../src/api` (dynamic or require selector), tests/rest-binding.test.ts:8 `../src/api` (dynamic or require selector), tests/shadow-vi.test.ts:13 `../src/api` (dynamic or require selector), tests/wrong-type-cast.test.ts:5 `../src/api` (type import selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: symbol consumers of `beta` include an unknown import selector: tests/default-binding.test.ts:8 `../src/api` (dynamic or require selector), tests/import-options-cast.test.ts:4 `../src/api` (dynamic or require selector), tests/import-options-cast.test.ts:8 `../src/api` (type import selector), tests/import-original.test.ts:4 `../src/api` (dynamic or require selector), tests/missing-prop.test.ts:8 `../src/api` (dynamic or require selector), tests/non-inert.test.ts:8 `../src/api` (dynamic or require selector), tests/reassigned.test.ts:9 `../src/api` (dynamic or require selector), tests/rest-binding.test.ts:8 `../src/api` (dynamic or require selector), tests/shadow-vi.test.ts:13 `../src/api` (dynamic or require selector), tests/wrong-type-cast.test.ts:5 `../src/api` (type import selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "vi.mock(import('../src/api'), () => ({",
           "target": "unanalyzable"
@@ -63,7 +63,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/default-binding.test.ts",
           "line": 8,
-          "message": "cannot analyze production export importers: symbol consumers of `gamma` include an unknown import selector: tests/default-binding.test.ts:8 `../src/api` (dynamic or require selector), tests/import-options-cast.test.ts:4 `../src/api` (dynamic or require selector), tests/import-options-cast.test.ts:8 `../src/api` (type import selector), tests/import-original.test.ts:4 `../src/api` (dynamic or require selector), tests/missing-prop.test.ts:8 `../src/api` (dynamic or require selector), tests/non-inert.test.ts:8 `../src/api` (dynamic or require selector), tests/reassigned.test.ts:9 `../src/api` (dynamic or require selector), tests/rest-binding.test.ts:8 `../src/api` (dynamic or require selector), tests/shadow-vi.test.ts:13 `../src/api` (dynamic or require selector), tests/wrong-type-cast.test.ts:5 `../src/api` (type import selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: symbol consumers of `gamma` include an unknown import selector: tests/default-binding.test.ts:8 `../src/api` (dynamic or require selector), tests/import-options-cast.test.ts:4 `../src/api` (dynamic or require selector), tests/import-options-cast.test.ts:8 `../src/api` (type import selector), tests/import-original.test.ts:4 `../src/api` (dynamic or require selector), tests/missing-prop.test.ts:8 `../src/api` (dynamic or require selector), tests/non-inert.test.ts:8 `../src/api` (dynamic or require selector), tests/reassigned.test.ts:9 `../src/api` (dynamic or require selector), tests/rest-binding.test.ts:8 `../src/api` (dynamic or require selector), tests/shadow-vi.test.ts:13 `../src/api` (dynamic or require selector), tests/wrong-type-cast.test.ts:5 `../src/api` (type import selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "vi.mock(import('../src/api'), () => ({",
           "target": "unanalyzable"
@@ -71,7 +71,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/wrong-type-cast.test.ts",
           "line": 5,
-          "message": "cannot analyze production export importers: symbol consumers of `alpha` include an unknown import selector: tests/wrong-type-cast.test.ts:5 `../src/api` (type import selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: symbol consumers of `alpha` include an unknown import selector: tests/wrong-type-cast.test.ts:5 `../src/api` (type import selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "() => ({}) as unknown as typeof import('../src/api'),",
           "target": "unanalyzable"
@@ -79,7 +79,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/wrong-type-cast.test.ts",
           "line": 5,
-          "message": "cannot analyze production export importers: symbol consumers of `testOnly` include an unknown import selector: tests/wrong-type-cast.test.ts:5 `../src/api` (type import selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: symbol consumers of `testOnly` include an unknown import selector: tests/wrong-type-cast.test.ts:5 `../src/api` (type import selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "() => ({}) as unknown as typeof import('../src/api'),",
           "target": "unanalyzable"

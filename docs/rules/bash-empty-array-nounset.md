@@ -32,7 +32,10 @@ targets, are tracked as possibly empty arrays because the input can be empty.
 Expanding one of those arrays inside a guarding condition the rule does not
 model is unanalyzable; expanding it with no guard stays a definite finding.
 `mapfile -O` keeps the elements the array already had. Replacing it with a list that may be empty or using `unset` on the
-array or a literal indexed operand removes that guarantee. The rule treats
+array or a literal indexed operand removes that guarantee. When an array holds
+only known static identifier or safe numeric/wildcard indexed elements,
+`unset "${names[@]}"` resolves those names directly instead of marking other
+arrays uncertain as a dynamic `unset`. The rule treats
 any element removal as potentially empty because it tracks whether an array
 has elements without counting them.
 

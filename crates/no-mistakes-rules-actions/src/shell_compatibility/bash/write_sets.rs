@@ -5,10 +5,11 @@ use super::{
     state::State,
 };
 use boundaries::extend_scope_writes;
-use case_stack::{is_function_header, WriteCaseStack};
+use case_stack::{invalidate_static, is_function_header, WriteCaseStack};
 use functions::FunctionIndex;
 use rustc_hash::{FxHashMap, FxHashSet};
-use scope::{record_global_writes, track_loop, Scope};
+use scope::{record_global_writes, Scope};
+use track::track_loop;
 
 mod boundaries;
 mod case_stack;
@@ -16,6 +17,7 @@ mod command_facts;
 mod functions;
 mod query;
 mod scope;
+mod track;
 pub(super) struct Command<'a> {
     pub words: Vec<Word<'a>>,
     pub scope: usize,
@@ -64,19 +66,31 @@ impl WriteSets {
         let mut functions = FunctionIndex::default();
         let mut cases = WriteCaseStack::default();
         let mut incoming = Boundary::End;
+        let mut top_cond = 0usize;
         for (index, command) in commands.iter().enumerate() {
-            if summary.handle_scope_boundary(index, command, &mut stack, &mut functions, &mut cases)
-            {
+            // The lexer emits an empty End before a group. Preserve a pending && or ||.
+            if command.words.is_empty() && command.boundary == Boundary::End {
+                continue;
+            }
+            if summary.handle_scope_boundary(
+                index,
+                command,
+                incoming,
+                &mut stack,
+                &mut functions,
+                &mut cases,
+            ) {
                 incoming = Boundary::End;
                 continue;
             }
-            cases.track_command(&command.words);
-            let loop_var = track_loop(index, &command.words, &mut stack, &mut summary);
+            let words = &command.words;
+            cases.track_command(words);
+            let loop_var = track_loop(index, words, &mut stack, &mut top_cond, &mut summary);
             let dynamic =
                 command.scope > 0 || stack.iter().any(|w| matches!(w.scope, Scope::Repeat));
             let pos = if dynamic { usize::MAX } else { index };
             let called = (!is_function_header(commands, index))
-                .then(|| summary.resolve_call(&command.words, &functions))
+                .then(|| summary.resolve_call(words, &functions))
                 .flatten();
             let callback_known = called.as_ref().is_some_and(|(_, _, is_cb)| *is_cb);
             if let Some((fn_idx, name, is_cb)) = called {
@@ -87,11 +101,17 @@ impl WriteSets {
                     .and_modify(|existing| *existing = (*existing).max(pos))
                     .or_insert(pos);
             }
-            let mut state = State::collect_writes();
-            state.derived_from = std::mem::take(&mut cases.derived);
-            state.nocasematch = cases.nocasematch;
+            let uncond = incoming == Boundary::End
+                && command.boundary != Boundary::Other
+                && !words.iter().any(|w| w.redirect);
+            let uncond_top = uncond
+                && top_cond == 0
+                && !stack
+                    .iter()
+                    .any(|w| matches!(w.scope, Scope::Repeat) || w.cond_depth > 0);
+            let mut state = cases.command_state(uncond_top);
             remember_command(
-                &command.words,
+                words,
                 command.scope > 0,
                 callback_known,
                 &summary.arithmetic_dependencies,
@@ -104,7 +124,20 @@ impl WriteSets {
             }
             cases.derived = std::mem::take(&mut state.derived_from);
             cases.nocasematch = state.nocasematch;
+            cases.static_blocked = std::mem::take(&mut state.static_blocked);
+            let next_static = std::mem::take(&mut state.static_elements);
             let mut cmd = state.into_writes();
+            if uncond_top {
+                cases.static_elements = next_static;
+            } else {
+                invalidate_static(
+                    &mut cases.static_elements,
+                    &cmd.touches,
+                    &cmd.empties,
+                    &cmd.ci_empties,
+                    cmd.dynamic_unset || cmd.dynamic_scalar,
+                );
+            }
             for name in summary.call_touches(index) {
                 cases.invalidate(name);
             }
@@ -120,22 +153,22 @@ impl WriteSets {
                 cases.invalidate_arithmetic(None);
             }
             cmd.dynamic_unset |= summary.call_dynamic_unset(index);
-            let uncond_local = incoming == Boundary::End
-                && command.boundary != Boundary::Other
-                && !command.words.iter().any(|w| w.redirect);
+            invalidate_static(
+                &mut cases.static_elements,
+                summary.call_touches(index),
+                summary.call_empties(index),
+                summary.call_ci_empties(index),
+                summary.call_dynamic_unset(index) || summary.call_dynamic_scalar(index),
+            );
             if let Some(scope) = stack.last_mut() {
                 scope.locals.extend(cmd.locals.iter().cloned());
-                if uncond_local
-                    && scope.cond_depth == 0
-                    && matches!(
-                        scope.scope,
-                        Scope::Group {
-                            function: Some(_),
-                            ..
-                        }
-                    )
-                {
-                    scope.must_locals.extend(cmd.locals.iter().cloned());
+                if uncond && scope.cond_depth == 0 {
+                    if let Scope::Group {
+                        function: Some(_), ..
+                    } = scope.scope
+                    {
+                        scope.must_locals.extend(cmd.locals.iter().cloned());
+                    }
                 }
             }
             record_global_writes(&mut summary, &stack, &cmd, (index, pos, dynamic));

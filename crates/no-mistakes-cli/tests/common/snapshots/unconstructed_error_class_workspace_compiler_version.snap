@@ -1,0 +1,64 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "corrupt": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "packages/corrupt/src/views.ts",
+          "line": 3,
+          "message": "Cannot determine whether exported class `CorruptPanel` is an error class because its base is outside the analyzed graph. Use an analyzable local error base or include the base's repository source, then rerun the check.",
+          "rule": "unconstructed-error-class",
+          "sourceLine": "export class CorruptPanel extends Panel {}",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "workspace": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "packages/legacy/src/views.ts",
+          "line": 3,
+          "message": "Cannot determine whether exported class `LegacyPanelError` is an error class because its base is outside the analyzed graph. Use an analyzable local error base or include the base's repository source, then rerun the check.",
+          "rule": "unconstructed-error-class",
+          "sourceLine": "export class LegacyPanelError extends Panel {}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/no-ts/src/views.ts",
+          "line": 3,
+          "message": "Cannot determine whether exported class `UnknownPanel` is an error class because its base is outside the analyzed graph. Use an analyzable local error base or include the base's repository source, then rerun the check.",
+          "rule": "unconstructed-error-class",
+          "sourceLine": "export class UnknownPanel extends Panel {}",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/ui/src/views.ts",
+          "line": 4,
+          "message": "exported error class `DeadWidgetError` is never constructed or subclassed in non-test source",
+          "rule": "unconstructed-error-class",
+          "sourceLine": "export class DeadWidgetError extends WidgetError {}",
+          "target": "DeadWidgetError"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

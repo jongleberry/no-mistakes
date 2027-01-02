@@ -63,6 +63,7 @@ pub(super) fn scan(
         facts.statements.iter(),
         sources,
         &evaluation,
+        None,
     ))
 }
 
@@ -73,13 +74,19 @@ fn collect_findings<'a>(
     statements: impl IntoIterator<Item = &'a SqlStatementFileFacts>,
     sources: &no_mistakes_core::codebase::ts_source::SourceStore,
     evaluation: &Evaluation<'_>,
+    facts: Option<&dyn no_mistakes_core::codebase::check_facts::SqlFactContext>,
 ) -> no_mistakes_core::codebase::rules::PostgresFindings {
     let mut findings = no_mistakes_core::codebase::rules::PostgresFindings::default();
     let mut dedup = no_mistakes_core::codebase::rules::VariantFindingDedup::for_root(root, sources);
     if opts.policy.scans_embedded() {
         for file in embedded {
             let rel = relative_slash_path(root, &file.path);
-            evaluation.unrecoverable(&rel, file, |finding| findings.push(finding));
+            evaluation.unrecoverable(&rel, file, |index, finding| {
+                findings.push(match facts {
+                    Some(facts) => crate::query_gap::unread(facts, file, index, finding),
+                    None => finding,
+                });
+            });
         }
     }
     for file in statements {

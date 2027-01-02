@@ -1,0 +1,16 @@
+export const changed = [{ id: "a", name: "books" }] as const;
+export const escaped = [{ id: "a", name: "books" }] as const;
+export const optional = [{ id: "a", name: "books" }] as const;
+export const viaChoice = [{ id: "a", name: "books" }] as const;
+export const mutable = [{ id: "a", name: "books" }] as const;
+export const shadowed = [{ id: "a", name: "books" }] as const;
+export const third = [{ id: "a", name: "books" }] as const;
+export const opaque = [{ id: "a", name: "books" }] as const;
+export const published = [{ id: "a", name: "books" }] as const;
+export const wrong = [{ id: "a", name: "books" }] as const;
+export const callback = [{ id: "a", name: "books" }] as const;
+export const asyncFilter = [{ id: "a", name: "books" }] as const;
+export const computed = [{ id: "a", name: "books" }] as const;
+export const defaulted = [{ id: "a", name: "books" }] as const;
+export const optionalTest = [{ id: "a", name: "books" }] as const;
+export const otherMethod = [{ id: "a", name: "books" }] as const;

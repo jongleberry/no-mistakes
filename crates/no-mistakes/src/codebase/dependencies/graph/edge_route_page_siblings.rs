@@ -1,45 +1,47 @@
-// Without a route-consistency frontendRoot, only project pages that
-// compete with a suffixed server route. Other pages stay out of scope.
+// Without a route-consistency frontendRoot, only project pages that compete
+// with a server route with an affix or converter. Other pages stay out of scope.
 fn add_page_siblings(
     defs: &mut Vec<RouteDef>,
     apps: &[crate::server_routes::next_metadata::MetadataApp],
     files: &[PathBuf],
     facts: Option<&dyn TsFactLookup>,
 ) {
-    use crate::codebase::ts_routes::{defs_frontend, matcher::dynamic_route_variant};
-    use crate::server_routes::{next_metadata::metadata_mount, normalize::join_paths_for_matching};
+    use crate::codebase::ts_routes::matcher::{
+        has_affix_or_converter, is_dynamic_definition_segment, match_certainty, MatchCertainty,
+    };
 
-    let stems: rustc_hash::FxHashSet<_> = defs
+    let probes: rustc_hash::FxHashSet<String> = defs
         .iter()
-        .filter_map(|def| dynamic_route_variant(&def.pattern))
-        .filter(|(_, suffix)| !suffix.is_empty())
-        .map(|(stem, _)| stem.to_owned())
+        .filter(|def| !def.is_page)
+        .filter(|def| def.pattern.split('/').any(has_affix_or_converter))
+        .map(|def| {
+            def.pattern
+                .split('/')
+                .map(|seg| {
+                    if is_dynamic_definition_segment(seg) {
+                        "*"
+                    } else {
+                        seg
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join("/")
+        })
         .collect();
-    if stems.is_empty() {
+    if probes.is_empty() {
         return;
     }
-    for app in apps {
-        let Ok(mount) = metadata_mount(app, files, &|config| {
+    for (file, pattern) in
+        crate::server_routes::next_metadata::collect_metadata_app_pages(apps, files, &|config| {
             let file = facts?.get_ts_facts(config)?;
             file.parse_error.is_none().then(|| file.next_mount.clone())
-        }) else {
-            continue;
-        };
-        for (file, route) in
-            defs_frontend::collect_frontend_routes_from_files(&app.route_root, files)
+        })
+    {
+        if probes
+            .iter()
+            .any(|probe| match_certainty(probe, &pattern) == Some(MatchCertainty::Certain))
         {
-            let pattern = join_paths_for_matching(&mount, &route);
-            if dynamic_route_variant(&pattern)
-                .is_some_and(|(stem, suffix)| suffix.is_empty() && stems.contains(stem))
-                && file.strip_prefix(&app.route_root).is_ok_and(|relative| {
-                    !relative
-                        .iter()
-                        .any(|part| part.as_encoded_bytes().starts_with(b"_"))
-                        && defs_frontend::intercepting_owner_dir(relative).is_none()
-                })
-            {
-                defs.push(RouteDef::page(file, pattern));
-            }
+            defs.push(RouteDef::page(file, pattern));
         }
     }
 }

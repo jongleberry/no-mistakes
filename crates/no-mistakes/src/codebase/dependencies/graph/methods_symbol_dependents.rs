@@ -41,7 +41,7 @@ impl DepGraph {
             if max_depth.is_some_and(|max| depth > max) { continue; }
             for (node, via) in starts {
                 let roles = direct.roles.get(node).copied().unwrap_or_default();
-                merge_symbol_dependent(&mut entries, NodeEntry { node: node.clone(), depth, via: via.clone(), roles });
+                merge_symbol_dependent(&mut entries, NodeEntry { node: node.clone(), depth, via: via.clone(), roles, uncertain: false });
             }
         }
         for (starts, depth) in [(&direct.users, 1), (&onward, 2)] {

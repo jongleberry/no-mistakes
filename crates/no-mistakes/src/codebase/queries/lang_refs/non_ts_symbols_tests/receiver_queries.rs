@@ -169,7 +169,8 @@ fn native_receiver_queries_linked_compilations() {
         let calls = super::call_val(&root, file, name);
         for rows in [&impact["productionCallers"], &calls["callSites"]] {
             if name == "Wrapped" {
-                assert!(caller_files(rows).is_empty(), "{rows}");
+                assert_eq!(caller_files(rows), ["West/Use.cs"], "{rows}");
+                assert_eq!(rows[0]["possible"], true, "{name}: {rows}");
                 continue;
             }
             assert_eq!(
@@ -180,12 +181,12 @@ fn native_receiver_queries_linked_compilations() {
             for row in rows.as_array().unwrap() {
                 assert_eq!(
                     row["possible"] == true,
-                    name != "Parameter",
+                    !matches!(name, "Parameter" | "Field"),
                     "{name}: {row}"
                 );
             }
         }
-        let status = if name == "Parameter" {
+        let status = if matches!(name, "Parameter" | "Field") {
             "referenced"
         } else {
             "uncertain"

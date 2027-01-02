@@ -12,164 +12,164 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-no-test-state-mutation"
+          ],
           "file": "tests/caller-mutation.test.ts",
           "line": 13,
-          "message": "tests/caller-mutation.test.ts:13: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "message": "tests/caller-mutation.test.ts:13 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-bounded-statements, postgres-no-test-state-mutation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            396,
+            441
+          ],
           "rule": "postgres-bounded-statements",
-          "sourceLine": "return query(rawSql`SELECT id FROM ${config.table}`);",
-          "target": "unanalyzable"
+          "sourceLine": "return query(rawSql`SELECT id FROM ${config.table}`);"
         },
         {
-          "file": "tests/caller-mutation.test.ts",
-          "line": 13,
-          "message": "tests/caller-mutation.test.ts:13: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "return query(rawSql`SELECT id FROM ${config.table}`);",
-          "target": "unanalyzable-sql"
-        },
-        {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-no-test-state-mutation"
+          ],
           "file": "tests/helper-extra-read.test.ts",
           "line": 12,
-          "message": "tests/helper-extra-read.test.ts:12: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "message": "tests/helper-extra-read.test.ts:12 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-bounded-statements, postgres-no-test-state-mutation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            451,
+            496
+          ],
           "rule": "postgres-bounded-statements",
-          "sourceLine": "return query(rawSql`SELECT id FROM ${config.table}`);",
-          "target": "unanalyzable"
+          "sourceLine": "return query(rawSql`SELECT id FROM ${config.table}`);"
         },
         {
-          "file": "tests/helper-extra-read.test.ts",
-          "line": 12,
-          "message": "tests/helper-extra-read.test.ts:12: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "return query(rawSql`SELECT id FROM ${config.table}`);",
-          "target": "unanalyzable-sql"
-        },
-        {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-no-test-state-mutation"
+          ],
           "file": "tests/imported-mutator.test.ts",
           "line": 8,
-          "message": "tests/imported-mutator.test.ts:8: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "message": "tests/imported-mutator.test.ts:8 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-bounded-statements, postgres-no-test-state-mutation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            246,
+            291
+          ],
           "rule": "postgres-bounded-statements",
-          "sourceLine": "return query(rawSql`SELECT id FROM ${config.table}`);",
-          "target": "unanalyzable"
+          "sourceLine": "return query(rawSql`SELECT id FROM ${config.table}`);"
         },
         {
-          "file": "tests/imported-mutator.test.ts",
-          "line": 8,
-          "message": "tests/imported-mutator.test.ts:8: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "return query(rawSql`SELECT id FROM ${config.table}`);",
-          "target": "unanalyzable-sql"
-        },
-        {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-no-test-state-mutation"
+          ],
           "file": "tests/non-sync-helpers.test.ts",
           "line": 30,
-          "message": "tests/non-sync-helpers.test.ts:30: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "message": "tests/non-sync-helpers.test.ts:30 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-bounded-statements, postgres-no-test-state-mutation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1143,
+            1209
+          ],
           "rule": "postgres-bounded-statements",
-          "sourceLine": "query(rawSql`SELECT id FROM ${asyncHelper(\"vote\")} WHERE id = $1`);",
-          "target": "unanalyzable"
+          "sourceLine": "query(rawSql`SELECT id FROM ${asyncHelper(\"vote\")} WHERE id = $1`);"
         },
         {
-          "file": "tests/non-sync-helpers.test.ts",
-          "line": 30,
-          "message": "tests/non-sync-helpers.test.ts:30: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "query(rawSql`SELECT id FROM ${asyncHelper(\"vote\")} WHERE id = $1`);",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "tests/non-sync-helpers.test.ts",
-          "line": 31,
-          "message": "tests/non-sync-helpers.test.ts:31: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "query(rawSql`SELECT id FROM ${generatorHelper(\"vote\")} WHERE id = $1`);",
-          "target": "unanalyzable"
-        },
-        {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-no-test-state-mutation"
+          ],
           "file": "tests/non-sync-helpers.test.ts",
           "line": 31,
-          "message": "tests/non-sync-helpers.test.ts:31: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "query(rawSql`SELECT id FROM ${generatorHelper(\"vote\")} WHERE id = $1`);",
-          "target": "unanalyzable-sql"
+          "message": "tests/non-sync-helpers.test.ts:31 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-bounded-statements, postgres-no-test-state-mutation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1213,
+            1283
+          ],
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(rawSql`SELECT id FROM ${generatorHelper(\"vote\")} WHERE id = $1`);"
         },
         {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-no-test-state-mutation"
+          ],
           "file": "tests/non-sync-helpers.test.ts",
           "line": 32,
-          "message": "tests/non-sync-helpers.test.ts:32: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "message": "tests/non-sync-helpers.test.ts:32 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-bounded-statements, postgres-no-test-state-mutation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1287,
+            1352
+          ],
           "rule": "postgres-bounded-statements",
-          "sourceLine": "query(rawSql`SELECT id FROM ${asyncArrow(\"vote\")} WHERE id = $1`);",
-          "target": "unanalyzable"
+          "sourceLine": "query(rawSql`SELECT id FROM ${asyncArrow(\"vote\")} WHERE id = $1`);"
         },
         {
-          "file": "tests/non-sync-helpers.test.ts",
-          "line": 32,
-          "message": "tests/non-sync-helpers.test.ts:32: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "query(rawSql`SELECT id FROM ${asyncArrow(\"vote\")} WHERE id = $1`);",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "tests/non-sync-helpers.test.ts",
-          "line": 33,
-          "message": "tests/non-sync-helpers.test.ts:33: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "return query(rawSql`SELECT id FROM ${asyncFunctionExpression(\"vote\")} WHERE id = $1`);",
-          "target": "unanalyzable"
-        },
-        {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-no-test-state-mutation"
+          ],
           "file": "tests/non-sync-helpers.test.ts",
           "line": 33,
-          "message": "tests/non-sync-helpers.test.ts:33: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "return query(rawSql`SELECT id FROM ${asyncFunctionExpression(\"vote\")} WHERE id = $1`);",
-          "target": "unanalyzable-sql"
+          "message": "tests/non-sync-helpers.test.ts:33 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-bounded-statements, postgres-no-test-state-mutation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1363,
+            1441
+          ],
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "return query(rawSql`SELECT id FROM ${asyncFunctionExpression(\"vote\")} WHERE id = $1`);"
         },
         {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-no-test-state-mutation"
+          ],
           "file": "tests/selection-budget.test.ts",
           "line": 27,
-          "message": "tests/selection-budget.test.ts:27: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "message": "tests/selection-budget.test.ts:27 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-bounded-statements, postgres-no-test-state-mutation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            982,
+            1077
+          ],
           "rule": "postgres-bounded-statements",
-          "sourceLine": "return query(rawSql`SELECT '${group}' AS cohort, id FROM ${config.table} WHERE ${config.column} = $1`);",
-          "target": "unanalyzable"
+          "sourceLine": "return query(rawSql`SELECT '${group}' AS cohort, id FROM ${config.table} WHERE ${config.column} = $1`);"
         },
         {
-          "file": "tests/selection-budget.test.ts",
-          "line": 27,
-          "message": "tests/selection-budget.test.ts:27: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "return query(rawSql`SELECT '${group}' AS cohort, id FROM ${config.table} WHERE ${config.column} = $1`);",
-          "target": "unanalyzable-sql"
-        },
-        {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-no-test-state-mutation"
+          ],
           "file": "tests/shadowed-helper.test.ts",
           "line": 12,
-          "message": "tests/shadowed-helper.test.ts:12: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "message": "tests/shadowed-helper.test.ts:12 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-bounded-statements, postgres-no-test-state-mutation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            416,
+            469
+          ],
           "rule": "postgres-bounded-statements",
-          "sourceLine": "return query(rawSql`SELECT id FROM ${select(source, kind)}`);",
-          "target": "unanalyzable"
+          "sourceLine": "return query(rawSql`SELECT id FROM ${select(source, kind)}`);"
         },
         {
-          "file": "tests/shadowed-helper.test.ts",
-          "line": 12,
-          "message": "tests/shadowed-helper.test.ts:12: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "return query(rawSql`SELECT id FROM ${select(source, kind)}`);",
-          "target": "unanalyzable-sql"
-        },
-        {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-no-test-state-mutation"
+          ],
           "file": "tests/shallow-mutation.test.ts",
           "line": 15,
-          "message": "tests/shallow-mutation.test.ts:15: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "message": "tests/shallow-mutation.test.ts:15 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-bounded-statements, postgres-no-test-state-mutation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            367,
+            462
+          ],
           "rule": "postgres-bounded-statements",
-          "sourceLine": "return query(rawSql`SELECT id FROM ${getConfig(\"vote\").table} WHERE ${getConfig(\"vote\").column} = $1`);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "tests/shallow-mutation.test.ts",
-          "line": 15,
-          "message": "tests/shallow-mutation.test.ts:15: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out; pass a SQL literal or trusted tagged template",
-          "rule": "postgres-no-test-state-mutation",
-          "sourceLine": "return query(rawSql`SELECT id FROM ${getConfig(\"vote\").table} WHERE ${getConfig(\"vote\").column} = $1`);",
-          "target": "unanalyzable-sql"
+          "sourceLine": "return query(rawSql`SELECT id FROM ${getConfig(\"vote\").table} WHERE ${getConfig(\"vote\").column} = $1`);"
         }
       ],
       "skills": [

@@ -67,14 +67,20 @@ fn findings(report: &Value, kind: &str) -> Vec<Value> {
             if finding["file"].as_str() != Some(expected_file.as_str()) {
                 continue;
             }
-            findings.push(serde_json::json!({
-                "category": category,
-                "rule": finding["rule"],
-                "line": finding["line"],
-                "target": finding["target"],
-                "message": finding["message"].as_str().unwrap()
-                    .replace(&format!("{kind}.ts"), "query.ts"),
-            }));
+            for rule in finding["affectedRules"]
+                .as_array()
+                .map_or_else(|| std::slice::from_ref(&finding["rule"]), Vec::as_slice)
+            {
+                findings.push(serde_json::json!({
+                    "category": category,
+                    "rule": rule,
+                    "line": finding["line"],
+                    "target": finding["target"],
+                    "queryCause": finding["queryCause"],
+                    "message": finding["message"].as_str().unwrap()
+                        .replace(&format!("{kind}.ts"), "query.ts"),
+                }));
+            }
         }
     }
     findings.sort_by_key(Value::to_string);
@@ -94,7 +100,12 @@ fn numeric_and_string_ternaries_preserve_all_consumer_findings() {
         assert_eq!(rules, CONSUMERS.iter().copied().collect(), "{policy}");
         assert!(
             numeric.iter().any(|finding| {
-                finding["rule"] == "postgres-lock-ordering" && finding["target"] == "unparseable"
+                finding["rule"] == "postgres-lock-ordering"
+                    && if policy == "fail" {
+                        finding["queryCause"] == "invalid-sql" && finding["target"].is_null()
+                    } else {
+                        finding["target"] == "unparseable"
+                    }
             }),
             "invalid locking SQL stays reportable under {policy}: {numeric:?}"
         );

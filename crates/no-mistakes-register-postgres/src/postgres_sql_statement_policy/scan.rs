@@ -1,3 +1,4 @@
+use crate::postgres::statements::SqlFactSite;
 mod plan_evidence;
 
 use super::{sql_rel, CompiledOptions, RULE_ID};
@@ -146,7 +147,12 @@ pub(super) fn scan(
                 if policy.report_raw_sql_literals {
                     covered_executor_sites.record(root, &rel, embedded, file, site.clone());
                 }
+                let invalid = matches!(site, SqlFactSite::ParseFailure(_) | SqlFactSite::Origin);
+                let before = findings.len();
                 dedup.push(&mut findings, file, site, source.as_deref(), finding);
+                if invalid {
+                    crate::query_gap::invalid_since(facts, file, &rel, &mut findings, before);
+                }
             }
         }
     }

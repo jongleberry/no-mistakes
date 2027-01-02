@@ -6,6 +6,13 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 /// inserted text, or zeros. Two equal findings are one only when these are
 /// equal too.
 pub fn report_findings(report: LockInventoryReport) -> Vec<((usize, usize), RuleFinding)> {
+    with_query_gaps(report, |_, _| {})
+}
+
+pub fn with_query_gaps(
+    report: LockInventoryReport,
+    mut record: impl FnMut(&mut RuleFinding, no_mistakes_postgres_engine::lock_inventory::QueryGap),
+) -> Vec<((usize, usize), RuleFinding)> {
     let mut findings = Vec::new();
     let mut rows = Vec::new();
     for site in report.unmarked {
@@ -65,14 +72,18 @@ pub fn report_findings(report: LockInventoryReport) -> Vec<((usize, usize), Rule
                 } else {
                     format!("{}, occurrence {} of {}", gap.reason, index + 1, gaps.len())
                 };
-                findings.push(finding(
+                let mut row = finding(
                     gap.file.clone(),
                     gap.line,
                     format!(
                         "incomplete PostgreSQL lock inventory ({reason}). Make the configured SQL or helper call statically analyzable"
                     ),
                     "unanalyzable".into(),
-                ));
+                );
+                if let Some(&query) = gap.key.as_ref().and_then(|key| report.query_gaps.get(key)) {
+                    record(&mut row, query);
+                }
+                findings.push(row);
             }
         }
     }
@@ -123,68 +134,5 @@ pub fn finding(file: String, line: usize, message: String, target: String) -> Ru
         uncovered_lines: Vec::new(),
     }
 }
-use anyhow::{ensure, Result};
-use no_mistakes_postgres_engine::lock_inventory::{baseline_site_identity, LockInventoryBaseline};
-use std::collections::BTreeSet;
-pub fn validate(baseline: &LockInventoryBaseline) -> Result<()> {
-    let mut keys = BTreeSet::new();
-    for site in &baseline.sites {
-        ensure!(
-            !site.file.is_empty() && !site.category.is_empty() && !site.key.is_empty(),
-            "empty baseline site identity"
-        );
-        ensure!(
-            keys.insert(baseline_site_identity(site)),
-            "duplicate baseline site {} ({})",
-            site.key,
-            site.file
-        );
-    }
-    let mut unanalyzed_keys = BTreeSet::new();
-    let mut unanalyzed_fingerprints = BTreeSet::new();
-    for entry in &baseline.unanalyzed {
-        ensure!(
-            !entry.file.is_empty() && !entry.reason.is_empty(),
-            "empty baseline unanalyzed identity"
-        );
-        ensure!(
-            entry.count > 0,
-            "baseline unanalyzed count must be positive ({}, {})",
-            entry.file,
-            entry.reason
-        );
-        if let Some(key) = entry.key.as_deref() {
-            ensure!(!key.is_empty(), "empty baseline unanalyzed identity");
-            ensure!(
-                entry.line.is_none(),
-                "keyed baseline unanalyzed entry cannot specify a line ({}, {})",
-                entry.file,
-                key
-            );
-            ensure!(
-                entry.count == 1,
-                "keyed baseline unanalyzed count must be 1 ({}, {})",
-                entry.file,
-                key
-            );
-            ensure!(
-                unanalyzed_fingerprints.insert((entry.file.as_str(), key)),
-                "duplicate baseline unanalyzed entry {} ({})",
-                entry.file,
-                key
-            );
-        } else {
-            ensure!(
-                entry.line != Some(0),
-                "baseline unanalyzed line must be positive"
-            );
-            ensure!(
-                unanalyzed_keys.insert((entry.file.as_str(), entry.line, entry.reason.as_str())),
-                "duplicate baseline unanalyzed entry {} ({})",
-                entry.file,
-                entry.reason
-            );
-        }
-    }
-    Ok(())
-}
+mod validate;
+pub use validate::validate;

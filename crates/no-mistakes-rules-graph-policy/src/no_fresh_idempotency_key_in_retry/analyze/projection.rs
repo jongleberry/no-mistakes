@@ -68,6 +68,7 @@ pub(super) enum Selection {
 impl Selection {
     fn for_input(input: &ExprFact) -> Self {
         match input {
+            ExprFact::CallbackArg { value, .. } => Self::for_input(value),
             ExprFact::Undefined => Self::Selected,
             ExprFact::Falsy
             | ExprFact::Defined
@@ -87,12 +88,22 @@ impl super::env::Env {
         arguments: Option<(&[ExprFact], Option<usize>)>,
     ) {
         for site in &func.defaults {
-            let input = match (&site.local, arguments) {
-                (Some(value), _) => value,
-                (_, Some((args, spread))) if spread.is_none_or(|start| site.index < start) => {
-                    args.get(site.index).unwrap_or(&ExprFact::Undefined)
+            let owned = match (&site.local, arguments) {
+                (None, Some((args, None))) if site.rest => Some(rest_args_object(args, site.index)),
+                _ => None,
+            };
+            let input = if let Some(ref obj) = owned {
+                obj
+            } else {
+                match (&site.local, arguments) {
+                    (Some(value), _) => value,
+                    (_, Some((args, spread)))
+                        if !site.rest && spread.is_none_or(|start| site.index < start) =>
+                    {
+                        args.get(site.index).unwrap_or(&ExprFact::Undefined)
+                    }
+                    _ => &ExprFact::Unknown,
                 }
-                _ => &ExprFact::Unknown,
             };
             let selection = site
                 .projection
@@ -117,4 +128,15 @@ impl super::env::Env {
         }
         result
     }
+}
+
+pub(super) fn rest_args_object(args: &[ExprFact], start: usize) -> ExprFact {
+    ExprFact::Object(
+        args.get(start..)
+            .unwrap_or(&[])
+            .iter()
+            .enumerate()
+            .map(|(i, expr)| (i.to_string(), expr.clone()))
+            .collect(),
+    )
 }

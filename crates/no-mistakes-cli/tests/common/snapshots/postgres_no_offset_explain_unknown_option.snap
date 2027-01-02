@@ -1,0 +1,58 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "on": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "q.ts",
+          "line": 2,
+          "message": "q.ts:2: SQL could not be analyzed for OFFSET; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(\"EXPLAIN (ANALYZE, RANGE_TABLE) SELECT id FROM posts OFFSET 1\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "q.ts",
+          "line": 3,
+          "message": "q.ts:3: SQL could not be analyzed for OFFSET; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(\"EXPLAIN (ANALYSE, RANGE_TABLE) SELECT id FROM posts OFFSET 1\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries.sql",
+          "line": 1,
+          "message": "queries.sql:1: SQL could not be analyzed for OFFSET; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "EXPLAIN (ANALYZE, RANGE_TABLE) SELECT id FROM posts OFFSET 1;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "queries.sql",
+          "line": 2,
+          "message": "queries.sql:2: SQL could not be analyzed for OFFSET; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "EXPLAIN (ANALYSE, RANGE_TABLE) SELECT id FROM posts OFFSET 1;",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

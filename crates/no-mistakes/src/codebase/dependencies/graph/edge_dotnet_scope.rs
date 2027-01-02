@@ -168,20 +168,7 @@ fn scoped_dotnet_target_files(
         .iter()
         .filter(|target| {
             allowed_projects.iter().any(|project| {
-                facts.projects.get(project).is_some_and(|project_facts| {
-                    project_facts.uncertain_removed_files.contains(*target)
-                        || (project_facts.compile_files.contains(*target)
-                            && (!project_facts.speculative_files.contains(*target)
-                                // MSBuild evaluated this project but no one
-                                // framework of it, so a doubt about a file must
-                                // not cut its own link to it.
-                                || project_facts.without_framework
-                                || facts
-                                    .files
-                                    .get(*target)
-                                    .and_then(|file| file.project.as_ref())
-                                    == Some(project)))
-                })
+                crate::codebase::dotnet::project_compiles_file(facts, project, target)
             })
         })
         .cloned()

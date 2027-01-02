@@ -7,7 +7,9 @@ use self::scope::Scope;
 use super::PreparedStatements;
 use crate::erased_visit::VisitErased;
 use crate::statement_facts::{SqlQueryShape, SqlQueryShapeFact};
-use crate::statements::{bounds::TemporaryRelations, value::PlaceholderPositions, walk_executed};
+use crate::statements::{
+    bounds::TemporaryRelations, value::PlaceholderPositions, walk_executed, ExecutedWalk,
+};
 use sqlparser::ast::{Expr, OrderBy, Query, Select, Spanned, Statement, Visitor};
 use sqlparser::tokenizer::{Location, Token, TokenWithSpan};
 use std::ops::ControlFlow;
@@ -69,7 +71,11 @@ pub(super) fn collect(
         let has_shape =
             source_has_shape || recovered.is_some_and(|tokens| candidate_tokens(tokens));
         let mut executed = Vec::new();
-        walk_executed(statement, &mut executed);
+        match walk_executed(statement, &mut executed) {
+            ExecutedWalk::Executed => {}
+            ExecutedWalk::NotExecuted => {}
+            ExecutedWalk::Unknown => temporary.mark_ddl_gap(),
+        }
         for executed in executed {
             if has_shape {
                 let _ = executed.visit_erased(&mut Collector {

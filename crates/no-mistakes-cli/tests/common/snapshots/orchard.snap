@@ -12,28 +12,28 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-catalog-counts",
+            "postgres-lock-inventory"
+          ],
+          "file": "picking.ts",
+          "line": 11,
+          "message": "picking.ts:11 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-catalog-counts, postgres-lock-inventory",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            345,
+            355
+          ],
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "return query(raw);"
+        },
+        {
           "file": "harvest.sql",
           "line": 7,
           "message": "harvest.sql:7: SELECT can return every row of vines; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
           "rule": "postgres-bounded-statements",
           "sourceLine": "LEFT JOIN vines r ON r.stock = COALESCE(t.stock, t.tag)",
           "target": "table:vines"
-        },
-        {
-          "file": "picking.ts",
-          "line": 11,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "return query(raw);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "picking.ts",
-          "line": 11,
-          "message": "picking.ts:11: executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-catalog-counts",
-          "sourceLine": "return query(raw);",
-          "target": "unanalyzable"
         },
         {
           "file": "picking.ts",

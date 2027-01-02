@@ -52,6 +52,10 @@ no-mistakes resolve-check <file...> --format json
 no-mistakes check --format json
 ```
 
+For per-rule counts or filters in `check` reports, iterate
+`row.affectedRules ?? [row.rule]` in both `rules` and `advisories`.
+Unreadable PostgreSQL calls group by cause within each severity.
+
 Read [check](references/docs/cli/check.md) before using a `check` option:
 [`baselineRatchet`](references/docs/configuration/baseline-ratchet.md) and `--write-baseline`, `--only` / `--skip` selectors,
 `--effort low`, and `--include-sql-verdicts` (grouped residual advice is in

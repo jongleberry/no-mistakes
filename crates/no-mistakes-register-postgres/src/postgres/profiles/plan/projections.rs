@@ -20,6 +20,7 @@ pub(super) fn configure(
     plan.postgres_sql_include.extend(trigger_patterns);
     plan.postgres_lock_inventory |= config.rule_configured("postgres-lock-inventory")
         || config.rule_configured("postgres-lock-reason");
+    plan.postgres_lock_reason |= config.rule_configured("postgres-lock-reason");
     if catalog_sql_requested(config) {
         plan.postgres_schema = true;
         plan.postgres_sql_include

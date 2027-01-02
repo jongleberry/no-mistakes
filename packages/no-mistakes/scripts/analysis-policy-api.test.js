@@ -89,6 +89,7 @@ for (const [policy, failures, advisories] of [
       assert.equal(batch.reports.length, request.reports.length);
       for (const report of batch.reports) {
         const effort = request.reports[Number(report.id)].effort || "max";
+        for (const row of report.result.rules) assert.equal(row.causes, undefined);
         assert.deepEqual(report.result, expectedByEffort[effort]);
       }
       assert.deepEqual(await esm.analyzeProject(request), batch);
@@ -260,3 +261,106 @@ test("empty DynamoDB reports identify the first metrics source", { skip: !compil
   }
   await assert.rejects(dynamodbBudgets({ root, budgetConfig: "budget.yml" }), /requires --metrics/);
 });
+
+test(
+  "parallel blocking checks retain their own grouped query evidence",
+  { skip: !compiled },
+  async () => {
+    const { check, analyzeProject } = require("../index.js");
+    const root = join(__dirname, "../../../test-cases/check/postgres-query-groups/report");
+    const expected = await check({ root });
+    assert.equal(expected.rules.length, 1);
+    assert.deepEqual(expected.rules[0].affectedRules, [
+      "postgres-no-duplicate-keyed-lookups",
+      "postgres-no-offset",
+    ]);
+    const reports = Array.from({ length: 8 }, (_, id) => ({ type: "check", id: String(id) }));
+    const batch = await analyzeProject({ root, reports });
+    assert.equal(batch.reports.length, reports.length);
+    for (const { result } of batch.reports) assert.deepEqual(result, expected);
+  },
+);
+
+test(
+  "scoped and invalid query groups agree with and without SQL verdicts",
+  { skip: !compiled },
+  async () => {
+    const { check, analyzeProject } = require("../index.js");
+    for (const fixture of ["scope", "invalid"]) {
+      const root = join(__dirname, "../../../test-cases/check/postgres-query-groups", fixture);
+      const reports = [false, true].map((includeSqlVerdicts) => ({
+        type: "check",
+        id: String(includeSqlVerdicts),
+        includeSqlVerdicts,
+      }));
+      const batch = await analyzeProject({ root, reports });
+      const { rules } = await check({ root });
+      assert.deepEqual((await check({ root, includeSqlVerdicts: true })).rules, rules);
+      for (const { result } of batch.reports) assert.deepEqual(result.rules, rules);
+      if (fixture === "scope") {
+        assert.match(
+          rules[0].message,
+          /Only query: application "query" \(#2\): postgres-no-offset/,
+        );
+        assert.doesNotMatch(rules[0].message, /Other file/);
+      } else {
+        assert.deepEqual(
+          rules.map((row) => row.querySpan),
+          [
+            [37, 57],
+            [59, 79],
+          ],
+        );
+        for (const row of rules) {
+          assert.equal(row.queryCause, "invalid-sql");
+          assert.deepEqual(row.affectedRules, [
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-sql-statement-policy",
+          ]);
+        }
+      }
+    }
+  },
+);
+
+test(
+  "grouped query rows preserve embedded disable-line hints in check and analyzeProject",
+  { skip: !compiled },
+  async () => {
+    const { check, analyzeProject } = require("../index.js");
+    const root = join(__dirname, "../../../test-cases/check/postgres-query-groups/template-hint");
+    for (const [config, channel] of [
+      [".no-mistakes.yml", "rules"],
+      ["advise.yml", "advisories"],
+    ]) {
+      const configPath = join(root, config);
+      const direct = await check({ root, config: configPath });
+      const batch = await analyzeProject({
+        root,
+        config: configPath,
+        reports: [{ type: "check", id: "hint" }],
+      });
+      for (const report of [direct, batch.reports[0].result]) {
+        const rows = report[channel];
+        assert.equal(rows.length, 1);
+        assert.equal(rows[0].queryCause, "invalid-sql");
+        assert.deepEqual(rows[0].affectedRules, [
+          "postgres-no-duplicate-keyed-lookups",
+          "postgres-sql-statement-policy",
+        ]);
+        assert.match(
+          rows[0].message,
+          /Trailing -- no-mistakes-disable-line is ignored in embedded SQL\./,
+        );
+        assert.match(
+          rows[0].message,
+          /-- no-mistakes-disable-next-line postgres-sql-statement-policy/,
+        );
+        assert.match(
+          rows[0].message,
+          /\/\/ no-mistakes-disable-next-line postgres-sql-statement-policy/,
+        );
+      }
+    }
+  },
+);

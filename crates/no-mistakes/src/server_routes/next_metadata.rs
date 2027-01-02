@@ -181,6 +181,8 @@ pub(crate) fn metadata_mount(
     }
 }
 
+include!("next_metadata_pages.rs");
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "next_metadata_tests.rs"]
 mod tests;

@@ -138,9 +138,12 @@ fn low_typed_executors_keep_statement_lines_in_the_public_check_api() {
         "postgres-no-transformed-uuid-predicates",
     ] {
         for (index, line) in source.lines().enumerate() {
-            let found = rows
-                .iter()
-                .any(|row| row["rule"] == rule && row["line"] == index + 1);
+            let found = rows.iter().any(|row| {
+                row["affectedRules"].as_array().map_or_else(
+                    || row["rule"] == rule,
+                    |ids| ids.iter().any(|id| id == rule),
+                ) && row["line"] == index + 1
+            });
             if line.contains("// UNKNOWN")
                 || (matches!(
                     rule,

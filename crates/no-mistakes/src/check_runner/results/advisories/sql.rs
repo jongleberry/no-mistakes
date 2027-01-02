@@ -1,6 +1,7 @@
 mod baseline;
 mod inputs;
 mod message;
+mod test_input;
 pub(crate) use message::rule_text::unparsed_sql;
 
 use no_mistakes::check_ratchet::advisories::SqlFingerprints;
@@ -57,32 +58,37 @@ pub fn merge_sql(
             .or_insert_with(|| config.rule_applications(&rows[0].rule));
         let multiple = rules.len() > 1;
         let (mut finding, legacy_message) = finding(root, sources, facts, &rows, multiple);
-        let reason = inputs::query_reason(&finding, &rows);
-        let mut context = String::new();
+        let reason = inputs::query_reason(facts, &finding, &rows);
+        let mut advice = String::new();
         if reason == Some(SqlResidualReason::OpaqueSqlTail) {
-            context = inputs.advice(root, facts, rows[0]);
-            finding.message.push_str(&context);
+            advice = inputs.advice(root, facts, rows[0]);
+            finding.message.push_str(&advice);
         }
+        let input = test_input::describe(root, sources, rows[0]);
+        finding.message.push_str(&input);
         if let Some(baselines) = baselines.as_deref_mut() {
             baseline::record(root, facts, &rows, &finding, &legacy_message, baselines);
         }
         if let Some(reason) = reason {
+            let helpers = message::format_helpers(&rows);
             facts.record_query_context(
-                &finding,
+                &mut finding,
                 rows[0].span,
                 reason,
                 &crate::codebase::check_facts::QueryApplication::verdict(
-                    message::application_prefix(rows[0], multiple),
+                    rows[0].application.as_ref().map_or(0, |app| app.index),
                     rows[0]
                         .application
                         .as_ref()
-                        .filter(|_| multiple)
-                        .and_then(|app| rules.get(app.index))
-                        .map(|rule| rule.with_message(String::new())),
+                        .and_then(|app| rules.get(app.index).copied())
+                        .map_or_else(String::new, |rule| {
+                            rule.with_message(message::application_prefix(rows[0], multiple))
+                        }),
                 ),
                 [
-                    context,
-                    message::format_known_prefix(&rows, true) + &message::format_helpers(&rows),
+                    advice,
+                    message::format_known_prefix(&rows, true) + &helpers,
+                    input,
                 ],
             );
         }

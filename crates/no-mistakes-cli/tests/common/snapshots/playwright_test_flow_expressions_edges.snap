@@ -1,0 +1,64 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "edges": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/edges.spec.mts",
+          "message": "test on line 101: the helper destructures a parameter the check cannot follow at the statement on line 102, in the call to `helperBadObjDefault`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/edges.spec.mts",
+          "message": "test on line 105: could not resolve a computed member expression at the statement on line 106, in the call to `helperReadDeep`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/edges.spec.mts",
+          "message": "test on line 109: could not resolve a computed member expression at the statement on line 110, in the call to `helperReadProto`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/edges.spec.mts",
+          "message": "test on line 72: could not prove the computed property key is a primitive without conversion hooks at the statement on line 73"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/edges.spec.mts",
+          "message": "test on line 76: could not prove binary operands are primitives without conversion hooks at the statement on line 77"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/edges.spec.mts",
+          "message": "test on line 81: could not lower a unary expression at the statement on line 82"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/edges.spec.mts",
+          "message": "test on line 86: could not follow a navigation or assertion inside a conditional expression at the statement on line 87"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/edges.spec.mts",
+          "message": "test on line 91: could not lower an optional chaining expression at the statement on line 93"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/edges.spec.mts",
+          "message": "test on line 97: could not lower an optional chaining expression at the statement on line 98, in the call to `helperOptionalOnBox`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

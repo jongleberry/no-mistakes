@@ -61,6 +61,7 @@ pub(super) fn scan(
         let source = no_mistakes_rule_kernel::source_access::read_language_source(sources, path);
         for statement in statements {
             if options.policy.fail_unanalyzable && !violates(statement) {
+                let before = findings.len();
                 for (site, line) in statement.parse_failure_sites() {
                     dedup.push(
                         &mut findings,
@@ -70,6 +71,7 @@ pub(super) fn scan(
                         unparsed(&rel, line),
                     );
                 }
+                crate::query_gap::invalid_since(facts, statement, &rel, &mut findings, before);
             }
             evaluate(&rel, statement, |site, finding| {
                 dedup.push(&mut findings, statement, site, source.as_deref(), finding);

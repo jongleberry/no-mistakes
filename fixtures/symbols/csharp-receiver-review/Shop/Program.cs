@@ -1,0 +1,1 @@
+Review.Core.Tools.Close();

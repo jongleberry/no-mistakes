@@ -1,0 +1,3 @@
+[workspace]
+members = ["benchhelper"]
+resolver = "2"

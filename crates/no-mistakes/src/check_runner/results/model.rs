@@ -1,8 +1,9 @@
-use no_mistakes::codebase::rules::RuleFinding;
+use super::RuleFinding;
 use no_mistakes::codebase::unique_exports::UniqueExportFinding;
 use no_mistakes::integration_tests::IntegrationFinding;
 use no_mistakes::queue::CheckFinding;
 use no_mistakes::react_traits;
+use serde::Serialize;
 use std::time::Duration;
 
 mod messages;
@@ -47,7 +48,7 @@ pub struct CheckResults {
     pub analysis_warning_count: usize,
     pub analysis_fallbacks: Vec<no_mistakes::config::v2::AnalysisFallback>,
     pub advisories: Vec<RuleFinding>,
-    pub(crate) query_gaps: Vec<crate::codebase::check_facts::QueryGap>,
+    pub(crate) query_gaps: QueryGaps,
     pub(super) template_hints: std::collections::BTreeSet<(String, String, usize)>,
     pub(super) unprefixed_advisories: std::collections::BTreeSet<(String, String, usize, String)>,
     pub postgres_lock_inventory_configured_once: bool,
@@ -66,7 +67,90 @@ pub struct CheckResults {
 }
 
 impl CheckResults {
+    pub(crate) fn blocking_parts(&self) -> (&[RuleFinding], &[RuleFinding]) {
+        self.rules.split_at(self.query_gaps.blocking.len())
+    }
+
+    pub(crate) fn advisory_parts(&self) -> (&[RuleFinding], &[RuleFinding]) {
+        self.advisories.split_at(self.query_gaps.advising.len())
+    }
+
+    /// Filter by any affected ID while keeping one finding per group.
+    pub fn blocking_for_rule<'a>(&'a self, rule: &'a str) -> impl Iterator<Item = &'a RuleFinding> {
+        rows(&self.rules, &self.query_gaps.blocking).filter_map(move |row| {
+            let finding = row.finding;
+            row.rules().iter().any(|id| id == rule).then_some(finding)
+        })
+    }
+
+    /// Filter advisory rows by any affected ID, including secondary rules.
+    pub fn advisories_for_rule<'a>(
+        &'a self,
+        rule: &'a str,
+    ) -> impl Iterator<Item = &'a RuleFinding> {
+        rows(&self.advisories, &self.query_gaps.advising).filter_map(move |row| {
+            let finding = row.finding;
+            row.rules().iter().any(|id| id == rule).then_some(finding)
+        })
+    }
+
     pub fn has_blocking_incomplete(&self) -> bool {
         self.incomplete.iter().any(|failure| failure.is_blocking())
     }
+}
+
+/// Each channel emits the grouped calls first. Keep their metadata in that
+/// order so the remaining standalone findings need no per-row allocation.
+#[derive(Default)]
+pub(crate) struct QueryGaps {
+    pub pending: Vec<crate::codebase::check_facts::QueryGap>,
+    pub blocking: Vec<QueryGroup>,
+    pub advising: Vec<QueryGroup>,
+}
+
+impl QueryGaps {
+    pub(super) fn new(pending: Vec<crate::codebase::check_facts::QueryGap>) -> Self {
+        Self {
+            pending,
+            ..Self::default()
+        }
+    }
+}
+
+#[derive(Serialize)]
+pub(super) struct ReportFinding<'a> {
+    #[serde(flatten)]
+    finding: &'a RuleFinding,
+    #[serde(flatten)]
+    query: Option<&'a QueryGroup>,
+}
+
+impl<'a> ReportFinding<'a> {
+    pub(super) fn rules(self) -> &'a [String] {
+        self.query.map_or_else(
+            || std::slice::from_ref(&self.finding.rule),
+            |query| &query.affected_rules,
+        )
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct QueryGroup {
+    pub affected_rules: Vec<String>,
+    pub query_span: (u32, u32),
+    pub query_cause: &'static str,
+}
+
+pub(super) fn rows<'a>(
+    findings: &'a [RuleFinding],
+    groups: &'a [QueryGroup],
+) -> impl Iterator<Item = ReportFinding<'a>> {
+    findings
+        .iter()
+        .enumerate()
+        .map(|(index, finding)| ReportFinding {
+            finding,
+            query: groups.get(index),
+        })
 }

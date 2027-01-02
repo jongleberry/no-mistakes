@@ -1,4 +1,22 @@
 impl QueryDiagnostics {
+    pub(crate) fn record_gap_once(
+        &mut self,
+        file: &Path,
+        root: &Path,
+        reason: Reason,
+        message: String,
+    ) {
+        let rel = rel_str(file, root);
+        if self
+            .incomplete_files
+            .iter()
+            .any(|entry| entry.file == rel && entry.reason == reason)
+        {
+            return;
+        }
+        self.record_gap(file, root, reason, message);
+    }
+
     pub(crate) fn record_graphql_gaps(
         &mut self,
         index: &crate::codebase::dependencies::graph::SymbolIndex,

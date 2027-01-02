@@ -1,0 +1,14 @@
+[package]
+name = "examplehelper"
+version = "0.1.0"
+edition = "2021"
+
+[[bench]]
+name = "input"
+path = "benches/input.rs"
+test = false
+
+[[example]]
+name = "tested"
+path = "examples/tested.rs"
+test = true

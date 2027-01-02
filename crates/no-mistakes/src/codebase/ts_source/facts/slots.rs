@@ -66,16 +66,17 @@ impl TsFileFacts {
     pub fn has_jsdoc_imports(&self) -> bool {
         !self.jsdoc.imports.is_empty()
     }
+
+    pub fn cached_dynamic_import_reachers(&self) -> Option<&std::collections::HashSet<CallableId>> {
+        self.call_demand
+            .import_reachability
+            .as_ref()
+            .map(|r| &r.dynamic_import_reachers)
+    }
 }
 
 impl std::fmt::Debug for TsFactMap {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter.debug_map().entries(self.iter()).finish()
-    }
-}
-impl TsFileFacts {
-    pub fn cached_dynamic_import_reachers(&self) -> Option<&std::collections::HashSet<CallableId>> {
-        let reachability = self.call_demand.import_reachability.as_ref()?;
-        Some(&reachability.dynamic_import_reachers)
     }
 }

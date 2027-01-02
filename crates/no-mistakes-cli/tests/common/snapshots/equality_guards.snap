@@ -12,6 +12,134 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-no-offset"
+          ],
+          "file": "sites.ts",
+          "line": 139,
+          "message": "sites.ts:139 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-bounded-statements, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            7693,
+            7838
+          ],
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT old.id FROM ${config.table} old WHERE old.id = $1"
+        },
+        {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-no-offset"
+          ],
+          "file": "sites.ts",
+          "line": 167,
+          "message": "sites.ts:167 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-bounded-statements, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            8938,
+            9081
+          ],
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT old.id FROM ${voteTable} old WHERE old.id = $1"
+        },
+        {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-no-offset"
+          ],
+          "file": "sites.ts",
+          "line": 41,
+          "message": "sites.ts:41 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-bounded-statements, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1722,
+            1875
+          ],
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT old.id FROM ${rewrittenTable} old WHERE old.id = $1"
+        },
+        {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-no-offset"
+          ],
+          "file": "sites.ts",
+          "line": 48,
+          "message": "sites.ts:48 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-bounded-statements, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2049,
+            2192
+          ],
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT old.id FROM ${voteTable} old WHERE old.id = $1"
+        },
+        {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-no-offset"
+          ],
+          "file": "sites.ts",
+          "line": 56,
+          "message": "sites.ts:56 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-bounded-statements, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2454,
+            2599
+          ],
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT old.id FROM ${voteTable} old WHERE old.id = $1"
+        },
+        {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-no-offset"
+          ],
+          "file": "sites.ts",
+          "line": 76,
+          "message": "sites.ts:76 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-bounded-statements, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            3301,
+            3444
+          ],
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT old.id FROM ${voteTable} old WHERE old.id = $1"
+        },
+        {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-no-offset"
+          ],
+          "file": "sites.ts",
+          "line": 87,
+          "message": "sites.ts:87 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-bounded-statements, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            3744,
+            3887
+          ],
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT old.id FROM ${voteTable} old WHERE old.id = $1"
+        },
+        {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-no-offset"
+          ],
+          "file": "sites.ts",
+          "line": 94,
+          "message": "sites.ts:94 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-bounded-statements, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            5551,
+            5694
+          ],
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "await query(`SELECT old.id FROM ${wideTable} old WHERE old.id = $1"
+        },
+        {
           "file": "sites.ts",
           "line": 103,
           "message": "sites.ts:103: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (config.table = 'a_votes')",
@@ -53,22 +181,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "sites.ts",
-          "line": 139,
-          "message": "sites.ts:139: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "await query(`SELECT old.id FROM ${config.table} old WHERE old.id = $1",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "sites.ts",
-          "line": 139,
-          "message": "sites.ts:139: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`SELECT old.id FROM ${config.table} old WHERE old.id = $1",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "sites.ts",
           "line": 14,
           "message": "sites.ts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (voteTable = 'a_votes')",
           "rule": "postgres-no-offset",
@@ -82,22 +194,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "ORDER BY old.id LIMIT 10 ${voteTable === 'a_votes' ? 'OFFSET 1' : ''}`, [id])",
           "target": "offset#7"
-        },
-        {
-          "file": "sites.ts",
-          "line": 167,
-          "message": "sites.ts:167: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "await query(`SELECT old.id FROM ${voteTable} old WHERE old.id = $1",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "sites.ts",
-          "line": 167,
-          "message": "sites.ts:167: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`SELECT old.id FROM ${voteTable} old WHERE old.id = $1",
-          "target": "unanalyzable"
         },
         {
           "file": "sites.ts",
@@ -133,107 +229,11 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "sites.ts",
-          "line": 41,
-          "message": "sites.ts:41: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "await query(`SELECT old.id FROM ${rewrittenTable} old WHERE old.id = $1",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "sites.ts",
-          "line": 41,
-          "message": "sites.ts:41: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`SELECT old.id FROM ${rewrittenTable} old WHERE old.id = $1",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "sites.ts",
-          "line": 48,
-          "message": "sites.ts:48: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "await query(`SELECT old.id FROM ${voteTable} old WHERE old.id = $1",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "sites.ts",
-          "line": 48,
-          "message": "sites.ts:48: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`SELECT old.id FROM ${voteTable} old WHERE old.id = $1",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "sites.ts",
-          "line": 56,
-          "message": "sites.ts:56: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "query(`SELECT old.id FROM ${voteTable} old WHERE old.id = $1",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "sites.ts",
-          "line": 56,
-          "message": "sites.ts:56: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "query(`SELECT old.id FROM ${voteTable} old WHERE old.id = $1",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "sites.ts",
           "line": 67,
           "message": "sites.ts:67: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (voteTable = 'c_votes')",
           "rule": "postgres-no-offset",
           "sourceLine": "ORDER BY old.id LIMIT 10 ${voteTable === 'c_votes' ? 'OFFSET 1' : ''}`, [id])",
           "target": "offset#4"
-        },
-        {
-          "file": "sites.ts",
-          "line": 76,
-          "message": "sites.ts:76: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "await query(`SELECT old.id FROM ${voteTable} old WHERE old.id = $1",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "sites.ts",
-          "line": 76,
-          "message": "sites.ts:76: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`SELECT old.id FROM ${voteTable} old WHERE old.id = $1",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "sites.ts",
-          "line": 87,
-          "message": "sites.ts:87: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "await query(`SELECT old.id FROM ${voteTable} old WHERE old.id = $1",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "sites.ts",
-          "line": 87,
-          "message": "sites.ts:87: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`SELECT old.id FROM ${voteTable} old WHERE old.id = $1",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "sites.ts",
-          "line": 94,
-          "message": "sites.ts:94: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-bounded-statements",
-          "sourceLine": "await query(`SELECT old.id FROM ${wideTable} old WHERE old.id = $1",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "sites.ts",
-          "line": 94,
-          "message": "sites.ts:94: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await query(`SELECT old.id FROM ${wideTable} old WHERE old.id = $1",
-          "target": "unanalyzable"
         }
       ],
       "skills": [

@@ -91,3 +91,22 @@ fn prepared_statement_execution_tracks_body_isolation_effects() {
         );
     }
 }
+
+#[test]
+fn unknown_explain_preserves_isolation_uncertainty_without_affecting_non_executing() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-lock-reason/fixture/isolation/facts/explain-isolation.sql"
+    ));
+    let mut locations = Vec::new();
+    let prepared = PreparedSql::new(sql);
+    let statements = prepared
+        .parse_policy_with_locations(Some(&mut locations))
+        .unwrap();
+    let changes =
+        SqlIsolationChanges::collect(&statements, Some(&locations), prepared.tokens(), false);
+    assert_eq!(changes.at(4, 1, None), SqlIsolation::Serializable);
+    assert_eq!(changes.at(7, 1, None), SqlIsolation::Unknown);
+    assert_eq!(changes.at(11, 1, None), SqlIsolation::Other);
+    assert_eq!(changes.at(14, 1, None), SqlIsolation::Other);
+}

@@ -136,7 +136,8 @@ fn dotnet_name_files(
             if file.path == declaration || !file.references.iter().any(|item| item == name) {
                 continue;
             }
-            let allowed = dotnet_file_scope(facts, file);
+            let allowed =
+                crate::codebase::dotnet::receiver_resolution::cached_file_scope(facts, file);
             if scoped_dotnet_target_files(facts, targets, &allowed).contains(declaration) {
                 sources.insert(file.path.clone());
             }
@@ -150,16 +151,23 @@ fn dotnet_name_files(
     else {
         return sources;
     };
-    for file in facts.files.values() {
+    use crate::codebase::dotnet::receiver_resolution::{
+        candidate_files, has_match, target_identities, ReceiverMatch,
+    };
+    let receiver_targets = target_identities(facts, declaration, owners);
+    for file in candidate_files(facts, name) {
         if file.path == declaration
-            || !owners.iter().any(|owner| {
-                file.member_refs
-                    .contains(&(owner.clone(), name.to_string()))
-            })
+            || !has_match(
+                facts,
+                file,
+                name,
+                &receiver_targets,
+                ReceiverMatch::Definite,
+            )
         {
             continue;
         }
-        let allowed = dotnet_file_scope(facts, file);
+        let allowed = crate::codebase::dotnet::receiver_resolution::cached_file_scope(facts, file);
         if scoped_dotnet_target_files(facts, targets, &allowed).contains(declaration) {
             sources.insert(file.path.clone());
         }

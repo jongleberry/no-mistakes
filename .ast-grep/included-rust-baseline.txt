@@ -499,7 +499,6 @@ crates/no-mistakes/src/codebase/dependencies/graph/tests/call_site_index.rs
 crates/no-mistakes/src/codebase/dependencies/graph/tests/call_traversal.rs
 crates/no-mistakes/src/codebase/dependencies/graph/tests/call_traversal_decorators.rs
 crates/no-mistakes/src/codebase/dependencies/graph/tests/call_traversal_tagged_templates.rs
-crates/no-mistakes/src/codebase/dependencies/graph/tests/config_route_helpers_unresolved_namespace.rs
 crates/no-mistakes/src/codebase/dependencies/graph/tests/core.rs
 crates/no-mistakes/src/codebase/dependencies/graph/tests/core_resolution.rs
 crates/no-mistakes/src/codebase/dependencies/graph/tests/extra_defensive.rs
@@ -607,14 +606,12 @@ crates/no-mistakes/src/codebase/ts_source/discovery/skip_components.rs
 crates/no-mistakes/src/codebase/ts_source/discovery/skipped_candidates.rs
 crates/no-mistakes/src/codebase/ts_source/discovery/visible.rs
 crates/no-mistakes/src/codebase/ts_source/discovery_preserve.rs
-crates/no-mistakes/src/codebase/ts_source/facts/domain_visible.rs
 crates/no-mistakes/src/codebase/ts_source/visible_snapshot.rs
 crates/no-mistakes/src/codebase/workspaces/loading.rs
 crates/no-mistakes/src/codebase/workspaces/package.rs
 crates/no-mistakes/src/effects_query/prepared.rs
 crates/no-mistakes/src/effects_query/selection.rs
 crates/no-mistakes/src/playwright/graph/edge_playwright_selector_collect_text.rs
-crates/no-mistakes/src/server_routes/graph_client_calls.rs
 crates/no-mistakes/src/server_routes/graph_client_relationships.rs
 crates/no-mistakes/src/server_routes/graph_report.rs
 crates/no-mistakes/src/server_routes/tests/mounts.rs

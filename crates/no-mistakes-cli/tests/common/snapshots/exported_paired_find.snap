@@ -12,20 +12,20 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
           "file": "cast-written.mts",
           "line": 14,
-          "message": "cast-written.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "cast-written.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "cast-written.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            465,
+            672
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
+          "sourceLine": "await write("
         },
         {
           "file": "independent.mts",
@@ -365,180 +365,404 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
           "file": "aliased.mts",
           "line": 14,
-          "message": "aliased.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "aliased.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "aliased.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            465,
+            672
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
+          "sourceLine": "await write("
         },
         {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
           "file": "annotated.mts",
           "line": 14,
-          "message": "annotated.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "annotated.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "annotated.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            502,
+            709
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
+          "sourceLine": "await write("
         },
         {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
           "file": "callback-cast.mts",
           "line": 14,
-          "message": "callback-cast.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "callback-cast.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "callback-cast.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            465,
+            672
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
+          "sourceLine": "await write("
         },
         {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
           "file": "cast-target.mts",
           "line": 14,
-          "message": "cast-target.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "cast-target.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "cast-target.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            465,
+            672
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
+          "sourceLine": "await write("
         },
         {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
           "file": "cast-written.mts",
           "line": 14,
-          "message": "cast-written.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "cast-written.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "cast-written.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            465,
+            672
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
+          "sourceLine": "await write("
         },
         {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
           "file": "computed.mts",
           "line": 14,
-          "message": "computed.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "computed.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "computed.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            465,
+            672
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
+          "sourceLine": "await write("
         },
         {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
           "file": "defaulted.mts",
           "line": 14,
-          "message": "defaulted.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "defaulted.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "defaulted.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            465,
+            672
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
+          "sourceLine": "await write("
         },
         {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
           "file": "destructured-param.mts",
           "line": 14,
-          "message": "destructured-param.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "destructured-param.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "destructured-param.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            465,
+            672
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
+          "sourceLine": "await write("
         },
         {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
           "file": "equals.mts",
           "line": 14,
-          "message": "equals.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "equals.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "equals.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            465,
+            672
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
+          "sourceLine": "await write("
         },
         {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
           "file": "excluded.mts",
           "line": 14,
-          "message": "excluded.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "excluded.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "excluded.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            465,
+            672
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
+          "sourceLine": "await write("
         },
         {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
           "file": "filtered.mts",
           "line": 14,
-          "message": "filtered.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
+          "message": "filtered.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            465,
+            672
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write("
         },
         {
-          "file": "filtered.mts",
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
+          "file": "loaded.mts",
           "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "loaded.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            465,
+            672
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
+          "sourceLine": "await write("
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
+          "file": "looped.mts",
+          "line": 14,
+          "message": "looped.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            465,
+            672
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write("
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
+          "file": "mutable.mts",
+          "line": 14,
+          "message": "mutable.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            456,
+            663
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write("
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
+          "file": "namespaced.mts",
+          "line": 14,
+          "message": "namespaced.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            465,
+            672
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write("
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
+          "file": "own-write.mts",
+          "line": 18,
+          "message": "own-write.mts:18 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            547,
+            754
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write("
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
+          "file": "passed.mts",
+          "line": 14,
+          "message": "passed.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            465,
+            672
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write("
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
+          "file": "referenced.mts",
+          "line": 14,
+          "message": "referenced.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            465,
+            672
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write("
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
+          "file": "required.mts",
+          "line": 14,
+          "message": "required.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            465,
+            672
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write("
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
+          "file": "returned.mts",
+          "line": 14,
+          "message": "returned.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            465,
+            672
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write("
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
+          "file": "row-method.mts",
+          "line": 14,
+          "message": "row-method.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            465,
+            672
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write("
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
+          "file": "spaced.mts",
+          "line": 14,
+          "message": "spaced.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            465,
+            672
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write("
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
+          "file": "spread.mts",
+          "line": 17,
+          "message": "spread.mts:17 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            538,
+            745
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write("
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
+          "file": "starred.mts",
+          "line": 14,
+          "message": "starred.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            465,
+            672
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write("
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
+          "file": "templated.mts",
+          "line": 14,
+          "message": "templated.mts:14 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            465,
+            672
+          ],
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await write("
         },
         {
           "file": "independent.mts",
@@ -613,86 +837,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "offset"
         },
         {
-          "file": "loaded.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "loaded.mts",
-          "line": 14,
-          "message": "loaded.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "looped.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "looped.mts",
-          "line": 14,
-          "message": "looped.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "mutable.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "mutable.mts",
-          "line": 14,
-          "message": "mutable.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "namespaced.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "namespaced.mts",
-          "line": 14,
-          "message": "namespaced.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "own-write.mts",
-          "line": 18,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "own-write.mts",
-          "line": 18,
-          "message": "own-write.mts:18: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
           "file": "pairs.mts",
           "line": 14,
           "message": "pairs.mts:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead (target.column = 'alpha_id', target.table = 'alpha_rows')",
@@ -715,150 +859,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "await query(`SELECT ${target.column} FROM ${target.table} LIMIT 1 OFFSET 1`)",
           "target": "offset"
-        },
-        {
-          "file": "passed.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "passed.mts",
-          "line": 14,
-          "message": "passed.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "referenced.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "referenced.mts",
-          "line": 14,
-          "message": "referenced.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "required.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "required.mts",
-          "line": 14,
-          "message": "required.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "returned.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "returned.mts",
-          "line": 14,
-          "message": "returned.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "row-method.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "row-method.mts",
-          "line": 14,
-          "message": "row-method.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "spaced.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "spaced.mts",
-          "line": 14,
-          "message": "spaced.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "spread.mts",
-          "line": 17,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "spread.mts",
-          "line": 17,
-          "message": "spread.mts:17: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "starred.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "starred.mts",
-          "line": 14,
-          "message": "starred.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "templated.mts",
-          "line": 14,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
-          "rule": "postgres-lock-inventory",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "templated.mts",
-          "line": 14,
-          "message": "templated.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "await write(",
-          "target": "unanalyzable"
         }
       ],
       "skills": [

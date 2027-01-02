@@ -205,6 +205,7 @@ fn replay_limits_unsupported_trigger_and_policy_recovery_to_their_categories() {
                     drop_routine: false,
                     restricted_routine_schemas: None,
                     preserves_table_presence: false,
+                    unknown_explain_may_write: None,
                     column_scope: Default::default(),
                 }),
         );

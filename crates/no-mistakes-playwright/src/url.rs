@@ -148,7 +148,10 @@ pub fn is_local_origin(origin: &str) -> bool {
 }
 
 pub fn is_dynamic_pattern_segment(segment: &str) -> bool {
-    segment.starts_with(':') || segment == "*" || segment == "**"
+    segment.starts_with(':')
+        || segment == "*"
+        || segment == "**"
+        || matcher::has_inline_param(segment)
 }
 
 pub fn is_ignored(route: &str, ignored: &[String]) -> bool {

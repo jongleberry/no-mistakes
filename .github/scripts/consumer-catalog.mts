@@ -82,7 +82,8 @@ function missedArm(file: string, line: number, target: string) {
 }
 
 for (const finding of main.rules) {
-  if (finding.rule !== rule) continue;
+  if (!(finding.affectedRules ?? [finding.rule]).includes(rule)) continue;
+  if (finding.affectedRules) throw new Error("An unreadable query cannot prove catalog growth");
   const { target, message } = finding;
   const prefix = `${target}: count increased from `;
   const growth = /^(\d+) to (\d+); (.+)$/.exec(message.slice(prefix.length));

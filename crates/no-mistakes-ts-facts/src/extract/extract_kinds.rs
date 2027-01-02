@@ -20,11 +20,11 @@ pub enum CallTargetIdentity {
     Unknown,
 }
 
-/// Returns `true` for `.tsx` / `.jsx` files (which need the TSX grammar).
+/// Returns `true` for `.tsx` / `.jsx` / `.mtsx` / `.ctsx` files (which need the TSX grammar).
 pub fn is_tsx_file(path: &Path) -> bool {
     matches!(
         path.extension().and_then(|e| e.to_str()),
-        Some("tsx" | "jsx")
+        Some("tsx" | "jsx" | "mtsx" | "ctsx")
     )
 }
 

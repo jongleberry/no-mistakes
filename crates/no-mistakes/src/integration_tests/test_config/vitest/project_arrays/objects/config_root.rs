@@ -23,7 +23,10 @@ pub(in crate::integration_tests::test_config::vitest) fn config_root(
         .ok_or(())
 }
 
-pub(super) fn is_undefined(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
+pub(in crate::integration_tests::test_config::vitest) fn is_undefined(
+    value: &Expression<'_>,
+    ctx: &Ctx<'_, '_>,
+) -> bool {
     matches!(unwrap_ts_wrappers(value), Expression::Identifier(name)
         if name.name == "undefined" && is_global("undefined", ctx))
 }
@@ -133,7 +136,7 @@ pub(in super::super) fn node_module(import: &ImportBinding) -> &str {
 }
 
 /// The function of Node's `path` or `url` module that a callee names.
-pub(in super::super) fn node_function<'a>(
+pub(in crate::integration_tests::test_config::vitest) fn node_function<'a>(
     callee: &'a Expression<'_>,
     ctx: &'a Ctx<'_, '_>,
 ) -> Option<(&'a str, &'a str)> {

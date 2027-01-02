@@ -7,7 +7,7 @@ use oxc_ast::{
         ArrowFunctionExpression, AssignmentExpression, BindingPattern, CallExpression,
         ConditionalExpression, ExportDefaultDeclaration, Function, FunctionBody, FunctionType,
         IfStatement, LogicalExpression, NewExpression, ObjectExpression, ReturnStatement,
-        VariableDeclaration, VariableDeclarationKind,
+        TaggedTemplateExpression, VariableDeclaration, VariableDeclarationKind,
     },
     AstKind,
 };
@@ -159,6 +159,11 @@ impl<'a> Visit<'a> for ExtractCtx<'_, '_> {
         let previous = std::mem::replace(&mut self.frame.sink, sink);
         walk::walk_call_expression(self, call);
         self.frame.sink = previous;
+    }
+
+    fn visit_tagged_template_expression(&mut self, tagged: &TaggedTemplateExpression<'a>) {
+        self.record_tagged_template(self.frame.id, tagged);
+        walk::walk_tagged_template_expression(self, tagged);
     }
 
     fn visit_new_expression(&mut self, new: &NewExpression<'a>) {

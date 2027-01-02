@@ -142,6 +142,7 @@ fn native_parse_failure_without_occurrences_uses_statement_origin() {
     assert_eq!(
         row.gaps,
         [Gap {
+            query: None,
             line: 4,
             reason: PARSE_GAP,
             fingerprint: String::new(),

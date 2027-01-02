@@ -1,0 +1,3 @@
+[workspace]
+members = ["modparse"]
+resolver = "2"

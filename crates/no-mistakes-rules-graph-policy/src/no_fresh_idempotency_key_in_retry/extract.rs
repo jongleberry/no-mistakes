@@ -16,6 +16,9 @@ mod module;
 mod patterns;
 mod walk;
 
+#[cfg(test)]
+mod tests;
+
 use super::facts::{FileFacts, FnFacts, SymId, Target};
 use no_mistakes_core::fx::FxHashMap;
 use oxc_ast::ast::Program;

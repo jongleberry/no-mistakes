@@ -14,12 +14,35 @@ use std::ops::ControlFlow;
 
 pub(super) fn extract_ops(statement: &Statement) -> Vec<SearchPathOpKind> {
     if let Statement::Explain {
-        analyze: true,
+        analyze,
+        query_plan,
+        estimate,
+        format,
+        options,
         statement: inner,
         ..
     } = statement
     {
-        return extract_ops(inner);
+        return match crate::source::explain_execution(
+            *analyze,
+            *query_plan,
+            *estimate,
+            *format,
+            options.as_deref(),
+        ) {
+            crate::source::PostgresSqlExecution::ExecutesForAnalysis => extract_ops(inner),
+            crate::source::PostgresSqlExecution::NonExecuting => Vec::new(),
+            crate::source::PostgresSqlExecution::Unknown => extract_ops(inner)
+                .into_iter()
+                .map(|op| match op {
+                    SearchPathOpKind::Assign { local, .. } => SearchPathOpKind::Assign {
+                        schema: SqlCreationNamespace::Unresolved,
+                        local,
+                    },
+                    other => other,
+                })
+                .collect(),
+        };
     }
     if let Statement::Query(query) = statement {
         if let Some(event) = extract_set_config_search_path(query) {
@@ -69,8 +92,7 @@ fn from_event(schemas: Vec<String>, default: bool) -> SqlCreationNamespace {
 fn extract_nested_set_config(statement: &Statement) -> Vec<SearchPathOpKind> {
     if matches!(
         statement,
-        Statement::Explain { analyze: false, .. }
-            | Statement::CreateView(_)
+        Statement::CreateView(_)
             | Statement::Prepare { .. }
             | Statement::CreateFunction(_)
             | Statement::CreateProcedure { .. }

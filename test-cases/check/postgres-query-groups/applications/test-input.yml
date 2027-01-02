@@ -1,0 +1,26 @@
+rules:
+  - rule: postgres-no-test-state-mutation
+    name: reader
+    message: Check reads
+    scope: repository
+    options:
+      testGlobs: [query.ts]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      unanalyzable: advise
+  - rule: postgres-no-test-state-mutation
+    name: audit
+    message: Check audits
+    scope: repository
+    options:
+      testGlobs: [query.ts]
+      importSpecifier: "@example/db"
+      executorNames: [audit]
+      excludeExecutorNames: [query]
+      unanalyzable: advise
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query, audit]
+      unanalyzable: advise

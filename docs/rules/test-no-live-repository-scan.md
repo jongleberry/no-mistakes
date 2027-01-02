@@ -437,3 +437,16 @@ A direct `new Bun.Glob("*.ts").scanSync()` reads the working tree. Passing
 `"."` or `{ cwd: "." }` has the same effect. Constructing the glob alone
 reads nothing. The pattern `"*.ts"` stays within `{ cwd: "./fixtures" }`,
 but `"../*.ts"` reaches the parent and scans live files.
+
+## Unproven scan inputs
+
+When the rule cannot establish where a scan runs, the diagnostic includes
+the argument of the scan itself. For example,
+`require("node:fs").readdirSync("src")` scans `"src"`. If multiple calls
+share a location and the rule cannot distinguish them, the diagnostic
+shows the source at that location. This context cannot prove ownership.
+
+For a glob such as `globSync(pattern, { cwd: base })`,
+both the pattern and the working directory matter. A dynamic pattern can
+leave a bounded directory, and a literal pattern alone cannot establish
+that `base` belongs to the test.

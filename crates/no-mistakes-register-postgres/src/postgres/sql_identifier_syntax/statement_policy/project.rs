@@ -129,6 +129,11 @@ pub(super) fn build(
             }
             _ => calls::unknown(call),
         };
+        for statement in &mut out.statements[first_statement..] {
+            if statement.parse_failed {
+                statement.parse_failure_call = Some(call.span);
+            }
+        }
         if matches!(call.input, Input::Recovered(_)) {
             let lines = calls::helper_lines(file, call);
             for statement in &mut out.statements[first_statement..] {

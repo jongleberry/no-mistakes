@@ -28,6 +28,7 @@ impl VisiblePathSnapshot {
             scoped_views: Mutex::default(),
             scope_roots: Mutex::default(),
             projected_paths: Mutex::default(),
+            sveltekit_workspaces: Mutex::default(),
             observer: self.observer.clone(),
         }
     }
@@ -51,6 +52,7 @@ impl VisiblePathSnapshot {
             scoped_views: Mutex::new(HashMap::new()),
             scope_roots: Mutex::new(HashMap::new()),
             projected_paths: Mutex::new(HashMap::new()),
+            sveltekit_workspaces: Mutex::new(HashMap::new()),
             observer: None,
         }
     }
@@ -96,6 +98,7 @@ impl VisiblePathSnapshot {
             scoped_views: Mutex::new(HashMap::new()),
             scope_roots: Mutex::new(HashMap::new()),
             projected_paths: Mutex::new(HashMap::new()),
+            sveltekit_workspaces: Mutex::new(HashMap::new()),
             observer: self.observer.clone(),
         }
     }

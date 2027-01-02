@@ -1,6 +1,7 @@
 [
   "AcceptedStatementBound",
   "ActiveTimingSpan",
+  "AffectedRules",
   "AnalysisFallback",
   "AnalyzeProjectOptions",
   "AnalyzeProjectReport",
@@ -625,6 +626,7 @@
   "ProjectScopeOptions",
   "PythonTestConfig",
   "PythonTestRunner",
+  "QueryCause",
   "QueryDiagnostics",
   "QueryFileOptions",
   "QueryIncompleteFile",

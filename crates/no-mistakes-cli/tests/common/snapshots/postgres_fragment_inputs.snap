@@ -7,20 +7,20 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ],
           "file": "read.mts",
           "line": 12,
-          "message": "read.mts:12: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `clause`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "message": "read.mts:12 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `clause`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM books ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            373,
+            412
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "return query(`SELECT id FROM books ${clause}`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "read.mts",
-          "line": 12,
-          "message": "read.mts:12: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM books ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return query(`SELECT id FROM books ${clause}`)",
-          "target": "offset"
+          "sourceLine": "return query(`SELECT id FROM books ${clause}`)"
         }
       ],
       "codebase": [],
@@ -54,436 +54,310 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-offset"
+          ],
           "file": "run.mts",
           "line": 12,
-          "message": "run.mts:12: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `aliased`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "message": "run.mts:12 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `aliased`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT 1 \". Affected rules: postgres-lock-reason, postgres-no-duplicate-keyed-lookups, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            347,
+            395
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "query(sql`SELECT 1`.append(' ').append(aliased))",
-          "target": "unanalyzable"
+          "sourceLine": "query(sql`SELECT 1`.append(' ').append(aliased))"
         },
         {
-          "file": "run.mts",
-          "line": 12,
-          "message": "run.mts:12: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 \"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "query(sql`SELECT 1`.append(' ').append(aliased))",
-          "target": "offset"
-        },
-        {
-          "file": "run.mts",
-          "line": 12,
-          "message": "run.mts:12: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 \"; cannot determine SQL from `aliased`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "query(sql`SELECT 1`.append(' ').append(aliased))",
-          "target": "duplicate-keyed-lookups"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-offset"
+          ],
           "file": "run.mts",
           "line": 16,
-          "message": "run.mts:16: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `optional`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "message": "run.mts:16 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `optional`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT 2${…}\". Affected rules: postgres-lock-reason, postgres-no-duplicate-keyed-lookups, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            450,
+            462
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "query(maybe)",
-          "target": "unanalyzable"
+          "sourceLine": "query(maybe)"
         },
         {
-          "file": "run.mts",
-          "line": 16,
-          "message": "run.mts:16: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 2${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "query(maybe)",
-          "target": "offset"
-        },
-        {
-          "file": "run.mts",
-          "line": 16,
-          "message": "run.mts:16: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 2${…}\"; cannot determine SQL from `optional`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "query(maybe)",
-          "target": "duplicate-keyed-lookups"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-offset"
+          ],
           "file": "run.mts",
           "line": 20,
-          "message": "run.mts:20: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `choice`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "message": "run.mts:20 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `choice`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT 3\". Affected rules: postgres-lock-reason, postgres-no-duplicate-keyed-lookups, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            525,
+            538
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "query(choice)",
-          "target": "unanalyzable"
+          "sourceLine": "query(choice)"
         },
         {
-          "file": "run.mts",
-          "line": 20,
-          "message": "run.mts:20: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 3\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "query(choice)",
-          "target": "offset"
-        },
-        {
-          "file": "run.mts",
-          "line": 20,
-          "message": "run.mts:20: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 3\"; cannot determine SQL from `choice`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "query(choice)",
-          "target": "duplicate-keyed-lookups"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-offset"
+          ],
           "file": "run.mts",
           "line": 25,
-          "message": "run.mts:25: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `target`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "message": "run.mts:25 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `target`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason, postgres-no-duplicate-keyed-lookups, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            612,
+            625
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "query(target)",
-          "target": "unanalyzable"
+          "sourceLine": "query(target)"
         },
         {
-          "file": "run.mts",
-          "line": 25,
-          "message": "run.mts:25: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "query(target)",
-          "target": "offset"
-        },
-        {
-          "file": "run.mts",
-          "line": 25,
-          "message": "run.mts:25: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; cannot determine SQL from `target`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "query(target)",
-          "target": "duplicate-keyed-lookups"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-offset"
+          ],
           "file": "run.mts",
           "line": 30,
-          "message": "run.mts:30: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `local`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "message": "run.mts:30 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `local`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT 5\". Affected rules: postgres-lock-reason, postgres-no-duplicate-keyed-lookups, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            717,
+            729
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "query(local)",
-          "target": "unanalyzable"
+          "sourceLine": "query(local)"
         },
         {
-          "file": "run.mts",
-          "line": 30,
-          "message": "run.mts:30: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 5\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "query(local)",
-          "target": "offset"
-        },
-        {
-          "file": "run.mts",
-          "line": 30,
-          "message": "run.mts:30: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 5\"; cannot determine SQL from `local`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "query(local)",
-          "target": "duplicate-keyed-lookups"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-offset"
+          ],
           "file": "run.mts",
           "line": 36,
-          "message": "run.mts:36: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `replaced`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "message": "run.mts:36 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `replaced`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT 6\". Affected rules: postgres-lock-reason, postgres-no-duplicate-keyed-lookups, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            815,
+            830
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "query(replaced)",
-          "target": "unanalyzable"
+          "sourceLine": "query(replaced)"
         },
         {
-          "file": "run.mts",
-          "line": 36,
-          "message": "run.mts:36: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 6\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "query(replaced)",
-          "target": "offset"
-        },
-        {
-          "file": "run.mts",
-          "line": 36,
-          "message": "run.mts:36: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 6\"; cannot determine SQL from `replaced`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "query(replaced)",
-          "target": "duplicate-keyed-lookups"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-offset"
+          ],
           "file": "run.mts",
           "line": 41,
-          "message": "run.mts:41: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `original`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "message": "run.mts:41 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `original`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT 7\". Affected rules: postgres-lock-reason, postgres-no-duplicate-keyed-lookups, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            906,
+            921
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "query(original)",
-          "target": "unanalyzable"
+          "sourceLine": "query(original)"
         },
         {
-          "file": "run.mts",
-          "line": 41,
-          "message": "run.mts:41: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 7\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "query(original)",
-          "target": "offset"
-        },
-        {
-          "file": "run.mts",
-          "line": 41,
-          "message": "run.mts:41: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 7\"; cannot determine SQL from `original`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "query(original)",
-          "target": "duplicate-keyed-lookups"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-offset"
+          ],
           "file": "run.mts",
           "line": 43,
-          "message": "run.mts:43: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `unavailable`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "message": "run.mts:43 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `unavailable`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT 8\". Affected rules: postgres-lock-reason, postgres-no-duplicate-keyed-lookups, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            923,
+            963
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "query(sql`SELECT 8`.append(unavailable))",
-          "target": "unanalyzable"
+          "sourceLine": "query(sql`SELECT 8`.append(unavailable))"
         },
         {
-          "file": "run.mts",
-          "line": 43,
-          "message": "run.mts:43: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 8\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "query(sql`SELECT 8`.append(unavailable))",
-          "target": "offset"
-        },
-        {
-          "file": "run.mts",
-          "line": 43,
-          "message": "run.mts:43: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 8\"; cannot determine SQL from `unavailable`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "query(sql`SELECT 8`.append(unavailable))",
-          "target": "duplicate-keyed-lookups"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-offset"
+          ],
           "file": "run.mts",
           "line": 44,
-          "message": "run.mts:44: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `makeFilter`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "message": "run.mts:44 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `makeFilter`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT 9 ${…}\". Affected rules: postgres-lock-reason, postgres-no-duplicate-keyed-lookups, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            964,
+            997
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "query(`SELECT 9 ${makeFilter()}`)",
-          "target": "unanalyzable"
+          "sourceLine": "query(`SELECT 9 ${makeFilter()}`)"
         },
         {
-          "file": "run.mts",
-          "line": 44,
-          "message": "run.mts:44: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 9 ${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "query(`SELECT 9 ${makeFilter()}`)",
-          "target": "offset"
-        },
-        {
-          "file": "run.mts",
-          "line": 44,
-          "message": "run.mts:44: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 9 ${…}\"; cannot determine SQL from `makeFilter`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "query(`SELECT 9 ${makeFilter()}`)",
-          "target": "duplicate-keyed-lookups"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-offset"
+          ],
           "file": "run.mts",
           "line": 45,
-          "message": "run.mts:45: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `dynamic`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "message": "run.mts:45 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `dynamic`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason, postgres-no-duplicate-keyed-lookups, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            998,
+            1012
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "query(dynamic)",
-          "target": "unanalyzable"
+          "sourceLine": "query(dynamic)"
         },
         {
-          "file": "run.mts",
-          "line": 45,
-          "message": "run.mts:45: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "query(dynamic)",
-          "target": "offset"
-        },
-        {
-          "file": "run.mts",
-          "line": 45,
-          "message": "run.mts:45: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; cannot determine SQL from `dynamic`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "query(dynamic)",
-          "target": "duplicate-keyed-lookups"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-offset"
+          ],
           "file": "run.mts",
           "line": 49,
-          "message": "run.mts:49: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `makeFilter`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "message": "run.mts:49 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `makeFilter`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT 10\". Affected rules: postgres-lock-reason, postgres-no-duplicate-keyed-lookups, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1076,
+            1091
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "query(indirect)",
-          "target": "unanalyzable"
+          "sourceLine": "query(indirect)"
         },
         {
-          "file": "run.mts",
-          "line": 49,
-          "message": "run.mts:49: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 10\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "query(indirect)",
-          "target": "offset"
-        },
-        {
-          "file": "run.mts",
-          "line": 49,
-          "message": "run.mts:49: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 10\"; cannot determine SQL from `makeFilter`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "query(indirect)",
-          "target": "duplicate-keyed-lookups"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-offset"
+          ],
           "file": "run.mts",
           "line": 52,
-          "message": "run.mts:52: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `shared`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "message": "run.mts:52 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `shared`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT 11 \". Affected rules: postgres-lock-reason, postgres-no-duplicate-keyed-lookups, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1147,
+            1195
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "query(sql`SELECT 11`.append(' ').append(shared))",
-          "target": "unanalyzable"
+          "sourceLine": "query(sql`SELECT 11`.append(' ').append(shared))"
         },
         {
-          "file": "run.mts",
-          "line": 52,
-          "message": "run.mts:52: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 11 \"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "query(sql`SELECT 11`.append(' ').append(shared))",
-          "target": "offset"
-        },
-        {
-          "file": "run.mts",
-          "line": 52,
-          "message": "run.mts:52: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 11 \"; cannot determine SQL from `shared`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "query(sql`SELECT 11`.append(' ').append(shared))",
-          "target": "duplicate-keyed-lookups"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-offset"
+          ],
           "file": "run.mts",
           "line": 57,
-          "message": "run.mts:57: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `nested`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "message": "run.mts:57 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `nested`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT 12\". Affected rules: postgres-lock-reason, postgres-no-duplicate-keyed-lookups, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1293,
+            1307
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "query(builder)",
-          "target": "unanalyzable"
+          "sourceLine": "query(builder)"
         },
         {
-          "file": "run.mts",
-          "line": 57,
-          "message": "run.mts:57: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 12\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "query(builder)",
-          "target": "offset"
-        },
-        {
-          "file": "run.mts",
-          "line": 57,
-          "message": "run.mts:57: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 12\"; cannot determine SQL from `nested`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "query(builder)",
-          "target": "duplicate-keyed-lookups"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-offset"
+          ],
           "file": "run.mts",
           "line": 59,
-          "message": "run.mts:59: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `nested`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "message": "run.mts:59 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `nested`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT 13\". Affected rules: postgres-lock-reason, postgres-no-duplicate-keyed-lookups, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1310,
+            1346
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "query(sql`SELECT 13`.append(nested))",
-          "target": "unanalyzable"
+          "sourceLine": "query(sql`SELECT 13`.append(nested))"
         },
         {
-          "file": "run.mts",
-          "line": 59,
-          "message": "run.mts:59: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 13\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "query(sql`SELECT 13`.append(nested))",
-          "target": "offset"
-        },
-        {
-          "file": "run.mts",
-          "line": 59,
-          "message": "run.mts:59: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 13\"; cannot determine SQL from `nested`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "query(sql`SELECT 13`.append(nested))",
-          "target": "duplicate-keyed-lookups"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-offset"
+          ],
           "file": "run.mts",
           "line": 63,
-          "message": "run.mts:63: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `makeFilter`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "message": "run.mts:63 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `makeFilter`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT 14\". Affected rules: postgres-lock-reason, postgres-no-duplicate-keyed-lookups, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1432,
+            1450
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "query(afterEffect)",
-          "target": "unanalyzable"
+          "sourceLine": "query(afterEffect)"
         },
         {
-          "file": "run.mts",
-          "line": 63,
-          "message": "run.mts:63: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 14\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "query(afterEffect)",
-          "target": "offset"
-        },
-        {
-          "file": "run.mts",
-          "line": 63,
-          "message": "run.mts:63: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 14\"; cannot determine SQL from `makeFilter`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "query(afterEffect)",
-          "target": "duplicate-keyed-lookups"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-offset"
+          ],
           "file": "run.mts",
           "line": 66,
-          "message": "run.mts:66: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `edited`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "message": "run.mts:66 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `edited`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT 15\". Affected rules: postgres-lock-reason, postgres-no-duplicate-keyed-lookups, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1489,
+            1525
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "query(sql`SELECT 15`.append(edited))",
-          "target": "unanalyzable"
+          "sourceLine": "query(sql`SELECT 15`.append(edited))"
         },
         {
-          "file": "run.mts",
-          "line": 66,
-          "message": "run.mts:66: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 15\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "query(sql`SELECT 15`.append(edited))",
-          "target": "offset"
-        },
-        {
-          "file": "run.mts",
-          "line": 66,
-          "message": "run.mts:66: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 15\"; cannot determine SQL from `edited`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "query(sql`SELECT 15`.append(edited))",
-          "target": "duplicate-keyed-lookups"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-offset"
+          ],
           "file": "run.mts",
           "line": 69,
-          "message": "run.mts:69: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `makeFilter`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "message": "run.mts:69 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `makeFilter`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT 16 \". Affected rules: postgres-lock-reason, postgres-no-duplicate-keyed-lookups, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1545,
+            1601
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "query(sql`SELECT 16`.append(known).append(makeFilter()))",
-          "target": "unanalyzable"
+          "sourceLine": "query(sql`SELECT 16`.append(known).append(makeFilter()))"
         },
         {
-          "file": "run.mts",
-          "line": 69,
-          "message": "run.mts:69: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 16 \"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "query(sql`SELECT 16`.append(known).append(makeFilter()))",
-          "target": "offset"
-        },
-        {
-          "file": "run.mts",
-          "line": 69,
-          "message": "run.mts:69: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 16 \"; cannot determine SQL from `makeFilter`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "query(sql`SELECT 16`.append(known).append(makeFilter()))",
-          "target": "duplicate-keyed-lookups"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-reason",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-offset"
+          ],
           "file": "run.mts",
           "line": 83,
-          "message": "run.mts:83: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `firstPart, nextPart`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "message": "run.mts:83 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `firstPart, nextPart`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT 17${…}\". Affected rules: postgres-lock-reason, postgres-no-duplicate-keyed-lookups, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            1929,
+            2027
+          ],
           "rule": "postgres-lock-reason",
-          "sourceLine": "query(sql`SELECT 17`.append(firstPart()).append(nextPart()).append(flag ? sql` AND true` : sql``))",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "run.mts",
-          "line": 83,
-          "message": "run.mts:83: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 17${…}\"",
-          "rule": "postgres-no-offset",
-          "sourceLine": "query(sql`SELECT 17`.append(firstPart()).append(nextPart()).append(flag ? sql` AND true` : sql``))",
-          "target": "offset"
-        },
-        {
-          "file": "run.mts",
-          "line": 83,
-          "message": "run.mts:83: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 17${…}\"; cannot determine SQL from `firstPart, nextPart`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "query(sql`SELECT 17`.append(firstPart()).append(nextPart()).append(flag ? sql` AND true` : sql``))",
-          "target": "duplicate-keyed-lookups"
+          "sourceLine": "query(sql`SELECT 17`.append(firstPart()).append(nextPart()).append(flag ? sql` AND true` : sql``))"
         }
       ],
       "codebase": [],

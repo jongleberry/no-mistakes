@@ -49,7 +49,16 @@ impl<'a> Frame<'a> {
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
-        let bindings = bind(&function.params, function.rest, &args.evaluated)?;
+        let params = bind(&function.params, function.rest, &args.evaluated)?;
+        let static_vals = modules
+            .file_facts(file)
+            .map(|facts| &facts.static_values)
+            .into_iter()
+            .flatten();
+        let bindings = static_vals
+            .map(|(&id, val)| (id, helpers::static_to_value(val)))
+            .chain(params)
+            .collect();
         if self.depth >= MAX_DEPTH {
             return Err("exceeded the helper nesting limit");
         }
@@ -67,6 +76,7 @@ impl<'a> Frame<'a> {
             call_line: line,
             depth: self.depth + 1,
             helper: Some(name.clone()),
+            execution: self.execution,
         };
         let result = frame
             .run_helper(&function.body, modules, effects)

@@ -47,6 +47,7 @@ fn check_call_for_route_ref<'a>(
                             file: file.to_string(),
                             line,
                             method: Some("GET".to_string()),
+                            kind: RouteRefKind::Navigation,
                         });
                     }
                 }
@@ -64,13 +65,16 @@ fn check_call_for_route_ref<'a>(
                     file: file.to_string(),
                     line,
                     method: Some("GET".to_string()),
+                    kind: RouteRefKind::Navigation,
                 });
             }
         }
     }
 
     let is_fetch = match &call.callee {
-        Expression::Identifier(id) => id.name.as_str() == "fetch",
+        Expression::Identifier(id) => {
+            id.name.as_str() == "fetch" && !router_bindings.fetch_shadowed
+        }
         other => other
             .as_member_expression()
             .and_then(|m| no_mistakes_ts_facts::ast::member_property_name(m))
@@ -84,6 +88,7 @@ fn check_call_for_route_ref<'a>(
             method: Some(method),
             file: file.to_string(),
             line: byte_offset_to_line(source, call.span.start as usize),
+            kind: RouteRefKind::Request,
         });
     }
     if is_fetch {
@@ -100,6 +105,7 @@ fn check_call_for_route_ref<'a>(
                     file: file.to_string(),
                     line,
                     method: crate::fetch_method::extract_fetch_method(&call.arguments, fetch_env),
+                    kind: RouteRefKind::Request,
                 });
             }
         }

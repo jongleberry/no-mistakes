@@ -53,44 +53,23 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-conflict-ordering",
+            "postgres-explicit-columns",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy"
+          ],
           "file": "query.ts",
           "line": 2,
-          "message": "query.ts:2: SQL could not be parsed for bounded statements; rewrite it as parseable SQL, or set unanalyzable: ignore",
+          "message": "query.ts:2 The SQL could not be parsed. Check the statement syntax. Affected rules: postgres-bounded-statements, postgres-conflict-ordering, postgres-explicit-columns, postgres-required-predicates, postgres-sql-shape-policy",
+          "queryCause": "invalid-sql",
+          "querySpan": [
+            37,
+            106
+          ],
           "rule": "postgres-bounded-statements",
-          "sourceLine": "query(\"INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;\");",
-          "target": "select"
-        },
-        {
-          "file": "query.ts",
-          "line": 2,
-          "message": "query.ts:2: SQL could not be parsed for explicit columns; rewrite it as parseable SQL, or set unanalyzable: ignore",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "query(\"INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;\");",
-          "target": "returning-star, select-star"
-        },
-        {
-          "file": "query.ts",
-          "line": 2,
-          "message": "query.ts:2: SQL could not be parsed for required predicates; rewrite it as parseable SQL, or set unanalyzable: ignore",
-          "rule": "postgres-required-predicates",
-          "sourceLine": "query(\"INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;\");",
-          "target": "relation:items:column:active"
-        },
-        {
-          "file": "query.ts",
-          "line": 2,
-          "message": "query.ts:2: SQL could not be parsed for shape policy; rewrite it as parseable SQL, or set unanalyzable: ignore",
-          "rule": "postgres-sql-shape-policy",
-          "sourceLine": "query(\"INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;\");",
-          "target": "not-in-subquery"
-        },
-        {
-          "file": "query.ts",
-          "line": 2,
-          "message": "query.ts:2: keep INSERT ... ON CONFLICT SQL statically parseable so canonical ordering can be checked, or set unanalyzable: ignore",
-          "rule": "postgres-conflict-ordering",
-          "sourceLine": "query(\"INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;\");",
-          "target": "canonical-conflict-order"
+          "sourceLine": "query(\"INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;\");"
         }
       ],
       "codebase": [],
@@ -123,44 +102,23 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-bounded-statements",
+            "postgres-conflict-ordering",
+            "postgres-explicit-columns",
+            "postgres-required-predicates",
+            "postgres-sql-shape-policy"
+          ],
           "file": "query.ts",
           "line": 2,
-          "message": "keep INSERT ... ON CONFLICT SQL statically parseable so canonical ordering can be checked",
-          "rule": "postgres-conflict-ordering",
-          "sourceLine": "query(\"INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;\");",
-          "target": "unanalyzable-sql"
-        },
-        {
-          "file": "query.ts",
-          "line": 2,
-          "message": "query.ts:2: SQL could not be analyzed for bounded statements",
+          "message": "query.ts:2 The SQL could not be parsed. Check the statement syntax. Affected rules: postgres-bounded-statements, postgres-conflict-ordering, postgres-explicit-columns, postgres-required-predicates, postgres-sql-shape-policy",
+          "queryCause": "invalid-sql",
+          "querySpan": [
+            37,
+            106
+          ],
           "rule": "postgres-bounded-statements",
-          "sourceLine": "query(\"INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;\");",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "query.ts",
-          "line": 2,
-          "message": "query.ts:2: SQL could not be analyzed for explicit columns",
-          "rule": "postgres-explicit-columns",
-          "sourceLine": "query(\"INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;\");",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "query.ts",
-          "line": 2,
-          "message": "query.ts:2: SQL could not be analyzed for required predicates",
-          "rule": "postgres-required-predicates",
-          "sourceLine": "query(\"INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;\");",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "query.ts",
-          "line": 2,
-          "message": "query.ts:2: SQL could not be analyzed for shape policy",
-          "rule": "postgres-sql-shape-policy",
-          "sourceLine": "query(\"INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;\");",
-          "target": "not-in-subquery"
+          "sourceLine": "query(\"INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;\");"
         }
       ],
       "skills": [

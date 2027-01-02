@@ -84,3 +84,25 @@ Configuration, options, fix steps, suppression syntax, and effort behavior live 
 ## Rust SQLx
 
 At max effort, configured Rust SQLx calls use the same prepared statement facts. Dynamic SQL cannot establish a violation.
+
+## Literal rows shared with parameterized tests
+
+A guarded lookup such as `const book = books.find(b => b.code === key)`
+followed by `if (!book) throw new Error()` can supply a table name for a
+query. A second test that reads the same literal rows with
+`describe.each(books)("book", ({ code }) => check(code))` does not expose
+the rows for mutation. The rule can still distinguish a read from a
+`TRUNCATE` on the selected table.
+
+A filter copies the list but shares the rows. A second test can select
+cases by a destructured field and keep the result in a local constant.
+
+```ts
+const visible = books.filter(({ genre }) => !hidden.includes(genre));
+it.each(visible)("read", ({ code }) => check(code));
+```
+
+The lookup still covers every original row, including rows the filter
+excludes. A writer such as `it.each(visible)("change", book => save(book))`
+can expose a row to mutation. The lookup then stays unproven. A known
+`TRUNCATE` still produces a finding even if its table name is uncertain.

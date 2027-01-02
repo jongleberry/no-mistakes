@@ -395,7 +395,7 @@ fn inherited_project_report_overrides_repository_ignore() {
         .as_array()
         .unwrap()
         .iter()
-        .map(|finding| finding["rule"].as_str().unwrap())
+        .flat_map(no_mistakes_core::test_support::check_rule_ids)
         .collect();
     assert_eq!(
         findings,

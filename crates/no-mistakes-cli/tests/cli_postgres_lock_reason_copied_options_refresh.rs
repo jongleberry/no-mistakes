@@ -25,7 +25,11 @@ fn tuples(entries: &serde_json::Value) -> Vec<(String, u64, String)> {
             (
                 f["file"].as_str().unwrap().to_owned(),
                 f["line"].as_u64().unwrap(),
-                f["target"].as_str().unwrap_or("").to_owned(),
+                f["target"]
+                    .as_str()
+                    .or_else(|| f["queryCause"].as_str())
+                    .unwrap()
+                    .to_owned(),
             )
         })
         .collect();
@@ -41,8 +45,8 @@ fn postgres_lock_reason_copied_options_refresh_and_twins() {
         ("src/twins.mts".to_owned(), 26, "unanalyzable".to_owned()),
         ("src/twins.mts".to_owned(), 36, "unanalyzable".to_owned()),
         ("src/twins.mts".to_owned(), 46, "unanalyzable".to_owned()),
-        ("src/twins.mts".to_owned(), 57, "unanalyzable".to_owned()),
-        ("src/twins.mts".to_owned(), 57, "unanalyzable".to_owned()),
+        ("src/twins.mts".to_owned(), 57, "opaque-sql-tail".to_owned()),
+        ("src/twins.mts".to_owned(), 57, "opaque-sql-tail".to_owned()),
         ("src/twins.mts".to_owned(), 65, "unanalyzable".to_owned()),
         ("src/twins.mts".to_owned(), 73, "unanalyzable".to_owned()),
         ("src/twins.mts".to_owned(), 81, "unanalyzable".to_owned()),
@@ -64,6 +68,20 @@ fn postgres_lock_reason_copied_options_refresh_and_twins() {
     .collect();
 
     let inv = check_report(&root, "inventory.yml");
+    let spans: Vec<_> = inv["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|row| row["line"] == 57)
+        .map(|row| row["querySpan"].clone())
+        .collect();
+    assert_eq!(
+        spans,
+        [
+            serde_json::json!([1742, 1792]),
+            serde_json::json!([1765, 1772])
+        ]
+    );
     assert_eq!(tuples(&inv["rules"]), expected_inv, "{inv:#?}");
     assert!(inv["advisories"].as_array().unwrap().is_empty(), "{inv:#?}");
 

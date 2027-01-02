@@ -1,7 +1,5 @@
-use super::check_json_snapshot::{
-    assert_saved_fixture, assert_saved_fixture_report, rules_path,
-};
 use super::check_json_batch::assert_saved_fixture_batched;
+use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_report, rules_path};
 use std::path::Path;
 
 #[test]
@@ -162,7 +160,11 @@ fn postgres_unparsed_and_partly_read_sql_check_json_snapshot() {
         .unwrap()
         .iter()
         .filter(|row| {
-            row["rule"] == "postgres-no-transformed-uuid-predicates"
+            row["affectedRules"]
+                .as_array()
+                .map_or_else(|| std::slice::from_ref(&row["rule"]), Vec::as_slice)
+                .iter()
+                .any(|rule| rule == "postgres-no-transformed-uuid-predicates")
                 && row["file"] == "queries.test.ts"
                 && row["line"] == partial_line
         })
@@ -214,7 +216,7 @@ fn postgres_unparsed_and_partly_read_sql_all_rules_snapshot() {
         advisories.iter().any(|row| row["rule"] == "postgres-lock-reason"
             && row["file"] == "for-update-ternary.test.ts"
             && row["line"] == 9
-            && row["target"] == "unanalyzable"),
+            && row["queryCause"] == "sql-variants-truncated"),
         "expected postgres-lock-reason advisory on for-update-ternary.test.ts:9, got {advisories:#?}"
     );
     for rule in [
@@ -237,7 +239,10 @@ fn postgres_unparsed_and_partly_read_sql_all_rules_snapshot() {
         "postgres-require-query-annotation",
     ] {
         assert!(
-            rules.iter().any(|row| row["rule"] == rule
+            rules.iter().any(|row| (row["rule"] == rule
+                || row["affectedRules"]
+                    .as_array()
+                    .is_some_and(|ids| ids.iter().any(|id| id == rule)))
                 && row["file"] == "for-update-ternary.test.ts"
                 && row["line"] == 9),
             "expected {rule} to report for-update-ternary.test.ts:9, got {rules:#?}"
@@ -258,7 +263,9 @@ fn postgres_unparsed_and_partly_read_sql_all_rules_snapshot() {
                 && row["kind"] == "unanalyzable"),
         "expected baseline SQL gap on for-update-ternary.test.ts:9, got {baseline_report:#?}"
     );
-    let baseline_new = baseline_report["baselineRatchet"]["new"].as_array().unwrap();
+    let baseline_new = baseline_report["baselineRatchet"]["new"]
+        .as_array()
+        .unwrap();
     let case_source = std::fs::read_to_string(root.join("lock-ordering-cases.test.ts")).unwrap();
     let case_line = |needle: &str| {
         case_source
@@ -279,9 +286,11 @@ fn postgres_unparsed_and_partly_read_sql_all_rules_snapshot() {
         "expected unparseable on twoStatementsQuietLockAndUnread ({quiet_lock_line}), got {rules:#?}"
     );
     assert!(
-        baseline_new.iter().any(|row| row["file"] == "lock-ordering-cases.test.ts"
-            && row["line"] == quiet_lock_line - 3
-            && row["kind"] == "unanalyzable"),
+        baseline_new
+            .iter()
+            .any(|row| row["file"] == "lock-ordering-cases.test.ts"
+                && row["line"] == quiet_lock_line - 3
+                && row["kind"] == "unanalyzable"),
         "expected baseline SQL gap on twoStatementsQuietLockAndUnread ({}), got {baseline_new:#?}",
         quiet_lock_line - 3
     );
@@ -314,7 +323,9 @@ fn postgres_unparsed_and_partly_read_sql_all_rules_snapshot() {
     );
     for line in [string_line, comment_line] {
         assert!(
-            !rules.iter().any(|row| row["file"] == "lock-ordering-cases.test.ts" && row["line"] == line),
+            !rules
+                .iter()
+                .any(|row| row["file"] == "lock-ordering-cases.test.ts" && row["line"] == line),
             "expected no finding on lockFreeForUpdateText ({line}), got {rules:#?}"
         );
         assert!(

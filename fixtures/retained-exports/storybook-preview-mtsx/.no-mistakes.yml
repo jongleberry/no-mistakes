@@ -1,0 +1,5 @@
+tests:
+  storybook:
+    configs:
+      - .storybook/main.ts
+      - cjs-sb/main.ts

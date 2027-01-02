@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "unanalyzable",
+      "file": "query.ts",
+      "fingerprint": "0c0aa0496e9441c28de6eba8f4c77414",
+      "count": 1
+    }
+  ]
+}

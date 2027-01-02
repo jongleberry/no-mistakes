@@ -12,7 +12,7 @@ mod range_tests;
 mod tests;
 
 use super::limit::{is_empty_page, limit_site_at, next_table_fetch, Tokens};
-use super::{walk_executed, SqlLimitFact, SqlRangeSweepFact, SqlSweepFact};
+use super::{walk_executed, ExecutedWalk, SqlLimitFact, SqlRangeSweepFact, SqlSweepFact};
 use crate::idents::ident_key;
 use sqlparser::ast::{Query, Statement, Visitor};
 use std::collections::{HashMap, HashSet};
@@ -31,7 +31,9 @@ pub(super) fn collect(
     collector.probes = probes;
     for statement in statements {
         let mut executed = Vec::new();
-        walk_executed(statement, &mut executed);
+        if walk_executed(statement, &mut executed) != ExecutedWalk::Executed {
+            continue;
+        }
         collector.int4_bindings = Int4Bindings::for_statement(statement);
         for statement in executed {
             let _ = statement.visit_erased(&mut collector);

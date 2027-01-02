@@ -12,6 +12,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-lock-written-rows-only",
+            "postgres-require-query-annotation"
+          ],
+          "file": "src/queries.rs",
+          "line": 87,
+          "message": "src/queries.rs:87 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-written-rows-only, postgres-require-query-annotation",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            2771,
+            2788
+          ],
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "sqlx::query(&sql).fetch_one(&mut *tx).await?;"
+        },
+        {
           "file": "src/queries.rs",
           "line": 10,
           "message": "src/queries.rs:10: unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
@@ -121,22 +137,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "src/queries.rs:79: unanalyzable: transaction membership is unresolved; acquire the lock through a configured transaction factory",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "sqlx::query(\"/* conn_lock */ SELECT id FROM conn_items WHERE id = $1 FOR UPDATE\")",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/queries.rs",
-          "line": 87,
-          "message": "src/queries.rs:87: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation",
-          "rule": "postgres-require-query-annotation",
-          "sourceLine": "sqlx::query(&sql).fetch_one(&mut *tx).await?;",
-          "target": "annotation"
-        },
-        {
-          "file": "src/queries.rs",
-          "line": 87,
-          "message": "src/queries.rs:87: unanalyzable: executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked",
-          "rule": "postgres-lock-written-rows-only",
-          "sourceLine": "sqlx::query(&sql).fetch_one(&mut *tx).await?;",
           "target": "unanalyzable"
         }
       ],

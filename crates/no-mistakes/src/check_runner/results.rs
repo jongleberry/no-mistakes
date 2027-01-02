@@ -1,3 +1,4 @@
+use no_mistakes::check_ratchet::advisories::SqlFingerprints;
 use no_mistakes::codebase::dotnet::msbuild_failures;
 use no_mistakes::codebase::rules::{allow_audit, RuleFinding, SuppressedFinding};
 use no_mistakes::config::v2::DisableDirectivePolicy;
@@ -6,6 +7,7 @@ mod partial;
 pub use partial::retain_domain_checks;
 mod empty;
 pub use empty::{empty_results, CompletedDomainChecks};
+mod queries;
 mod render;
 pub use render::{json_value, skills};
 mod model;
@@ -52,9 +54,8 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> anyhow::Result<CheckR
     } = completed;
     warnings::record_inferred_root_failures(root, sources, session);
     if config.partial_files.is_empty() && session.check_failures().is_empty() {
-        rules.findings.extend(allow_audit::unused_exclusions(
-            root, config, sources, session,
-        )?);
+        let unused = allow_audit::unused_exclusions(root, config, sources, session)?;
+        rules.findings.extend(unused);
     }
     let retain_suppression = include_suppressed
         || config.audits_disable_directives()
@@ -67,13 +68,12 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> anyhow::Result<CheckR
         filesystem_files,
         sources,
     )?;
-    let mut advisory_sql =
-        no_mistakes::check_ratchet::advisories::SqlFingerprints::for_rule_findings(
-            root,
-            facts,
-            config,
-            rules.findings.iter().chain(&filesystem_rules.findings),
-        );
+    let mut advisory_sql = SqlFingerprints::for_rule_findings(
+        root,
+        facts,
+        config,
+        rules.findings.iter().chain(&filesystem_rules.findings),
+    );
     let unprefixed_advisories = advisories::merge_sql_unprefixed(
         &mut advisories,
         root,
@@ -182,7 +182,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> anyhow::Result<CheckR
         analysis_warning_count,
         analysis_fallbacks: config.analysis_fallbacks.clone(),
         advisories,
-        query_gaps: facts.take_query_gaps(config),
+        query_gaps: model::QueryGaps::new(facts.take_query_gaps()),
         template_hints: directive_audit.template_hints,
         unprefixed_advisories,
         postgres_lock_inventory_configured_once: config.postgres_lock_inventory_configured_once,

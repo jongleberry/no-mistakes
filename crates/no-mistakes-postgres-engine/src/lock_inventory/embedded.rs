@@ -49,6 +49,14 @@ pub fn record_embedded_calls(
             && (versions.is_empty() || call.kind == EmbeddedSqlKind::Dynamic)
         {
             row.gaps.push(Gap {
+                query: Some((
+                    call.execution_range,
+                    if call.forms_limit_exceeded {
+                        crate::SqlResidualReason::SqlVariantsTruncated
+                    } else {
+                        crate::SqlResidualReason::OpaqueSqlTail
+                    },
+                )),
                 line: call.line as usize,
                 reason: if call.forms_limit_exceeded {
                     "executor SQL alternatives exceed the analysis limit"

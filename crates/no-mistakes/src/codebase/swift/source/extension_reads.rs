@@ -79,8 +79,8 @@ fn walk_reads(
     ) {
         return;
     }
-    let scoped = is_scope(node.kind());
-    if scoped {
+    let opens_scope = is_scope(node.kind());
+    if opens_scope {
         scopes.push(collect_binders(node, source));
     }
     if node.kind() == "simple_identifier" {
@@ -101,7 +101,7 @@ fn walk_reads(
             walk_reads(child, source, in_static, scopes, names);
         }
     }
-    if scoped {
+    if opens_scope {
         scopes.pop();
     }
 }

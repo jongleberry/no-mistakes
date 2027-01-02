@@ -6,13 +6,12 @@ use std::path::Path;
 pub(super) type TargetKey<'a> = (&'a Path, &'a str);
 pub(super) type TargetOwner<'a> = (&'a Path, &'a str, bool);
 pub(super) type OwnerKey<'a> = (&'a str, &'a str, bool);
+type TargetIndex<'a> = (
+    FxHashMap<&'a Path, Vec<TargetOwner<'a>>>,
+    FxHashMap<TargetKey<'a>, FxHashSet<&'a str>>,
+);
 
-pub(super) fn index_targets(
-    facts: &SwiftFactMap,
-) -> (
-    FxHashMap<&Path, Vec<TargetOwner<'_>>>,
-    FxHashMap<TargetKey<'_>, FxHashSet<&str>>,
-) {
+pub(super) fn index_targets(facts: &SwiftFactMap) -> TargetIndex<'_> {
     let mut file_targets = FxHashMap::<&Path, Vec<TargetOwner<'_>>>::default();
     let mut target_types = FxHashMap::<TargetKey<'_>, FxHashSet<&str>>::default();
     for pkg in &facts.packages {

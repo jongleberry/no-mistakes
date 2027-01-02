@@ -11,6 +11,7 @@ mod extensions;
 mod native_receivers;
 mod python;
 mod receiver_queries;
+mod receiver_queries_linked;
 mod rust;
 mod swift_dotnet;
 

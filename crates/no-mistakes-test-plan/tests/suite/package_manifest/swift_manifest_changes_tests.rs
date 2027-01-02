@@ -2,7 +2,12 @@ use no_mistakes_core::test_support::{git_commit_all, git_init, materialize_saved
 use no_mistakes_core::tests::{PlanArgs, TestFramework};
 use std::path::{Path, PathBuf};
 
-fn plan_args(root: &Path, changed: PathBuf, base: Option<&str>, fallback: bool) -> PlanArgs {
+pub(super) fn plan_args(
+    root: &Path,
+    changed: PathBuf,
+    base: Option<&str>,
+    fallback: bool,
+) -> PlanArgs {
     PlanArgs {
         framework: Some(TestFramework::Swift),
         root: root.to_path_buf(),
@@ -71,21 +76,12 @@ fn changed_plan_in(
     .unwrap()
 }
 
-fn dependency_group(plan: &no_mistakes_core::tests::TestPlan) -> &[String] {
+pub(super) fn dependency_group(plan: &no_mistakes_core::tests::TestPlan) -> &[String] {
     &plan
         .groups
         .iter()
         .find(|group| group.r#type == "dependencies")
         .expect("dependencies group must be reported")
-        .selected
-}
-
-fn sample_group(plan: &no_mistakes_core::tests::TestPlan) -> &[String] {
-    &plan
-        .groups
-        .iter()
-        .find(|group| group.r#type == "sample")
-        .expect("sample group must be reported")
         .selected
 }
 
@@ -207,8 +203,15 @@ fn unsupported_dynamic_keeps_causal_selection_and_missing_baseline_honors_fallba
         .unwrap();
         assert_eq!(missing.fallback_triggered, fallback, "{missing:#?}");
         if !fallback {
-            assert!(dependency_group(&missing).is_empty(), "{missing:#?}");
-            assert!(!sample_group(&missing).is_empty(), "{missing:#?}");
+            assert_eq!(
+                dependency_group(&missing),
+                [
+                    "swift-clients/android/Tests/AndroidTests/AndroidTests.swift",
+                    "swift-clients/core/Tests/CoreTests/CoreTests.swift",
+                    "swift-clients/ui/Tests/UITests/UITests.swift",
+                ],
+                "{missing:#?}"
+            );
         }
         assert!(missing
             .warnings
@@ -428,7 +431,13 @@ fn missing_swift_baseline_keeps_only_explicit_manifest_triggers() {
                 ]
             );
         } else {
-            assert!(plan.selected_tests.is_empty(), "{plan:#?}");
+            assert_eq!(
+                plan.selected_tests
+                    .iter()
+                    .map(|test| test.test_file.as_str())
+                    .collect::<Vec<_>>(),
+                ["paper/Tests/PaperTests/PaperTests.swift"]
+            );
         }
     }
 }

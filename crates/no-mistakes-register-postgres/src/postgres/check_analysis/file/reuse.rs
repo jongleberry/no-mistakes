@@ -86,12 +86,22 @@ pub(super) fn collect_multiple(
             }
         }
         let mut checked_first_tx = false;
-        let mut first_tx: Option<(EmbeddedSqlFileFacts, bool)> = None;
+        let mut first_tx: Option<(usize, bool)> = None;
         let need_tx_snapshot = phase1.len() > 1 || !phase2.is_empty();
+        // Deferred imports carry the originating profile's lock flags. Only
+        // derive the ordinary projection, never another lock profile.
+        let allow_named = phase1.len() == 1
+            && phase2.iter().all(|rep| {
+                let options = &profiles[rep.indices[0]];
+                !options.track_share_lock_writes
+                    && !options.track_redundant_prelocks
+                    && !options.preserve_sql_receiver_identity
+            });
         for rep in phase1 {
             let options = &profiles[rep.indices[0]];
-            if let Some((tx_facts, _)) = &first_tx {
-                store_rep(&mut results, &rep.indices, tx_facts.clone());
+            if let Some((index, _)) = first_tx {
+                let facts = results[index].clone().expect("stored transaction facts");
+                store_rep(&mut results, &rep.indices, facts);
                 continue;
             }
             let signals = WalkReuseSignals::default();
@@ -99,8 +109,12 @@ pub(super) fn collect_multiple(
                 walk_profile(&mut ctx, scopes, options, rep.head_calls_only, &signals);
             if !checked_first_tx {
                 checked_first_tx = true;
-                if need_tx_snapshot && is_tx_inert(&facts, &signals, no_tx) {
-                    first_tx = Some((facts.clone(), signals.saw_member_query_text.get()));
+                if need_tx_snapshot
+                    && is_tx_inert(&facts, &signals, no_tx)
+                    && (facts.pending_relative.typed.named_calls.is_empty()
+                        || (allow_named && key::can_project_named(&facts, options)))
+                {
+                    first_tx = Some((rep.indices[0], signals.saw_member_query_text.get()));
                 }
             }
             store_rep(&mut results, &rep.indices, facts);
@@ -109,8 +123,9 @@ pub(super) fn collect_multiple(
         let mut phase2_base: Option<(EmbeddedSqlFileFacts, bool)> = None;
         for rep in phase2 {
             let options = &profiles[rep.indices[0]];
-            let (facts, saw_member_text) = if let Some((tx_facts, saw_member_text)) = &first_tx {
-                (derive_non_tx(tx_facts), *saw_member_text)
+            let (facts, saw_member_text) = if let Some((index, saw_member_text)) = first_tx {
+                let tx_facts = results[index].as_ref().expect("stored transaction facts");
+                (derive_non_tx(tx_facts), saw_member_text)
             } else {
                 let signals = WalkReuseSignals::default();
                 let (facts, _) =

@@ -61,6 +61,13 @@ The rule can prove that for a direct `VALUES` list or a projection from
 that builds a JSON object, or an `ON CONFLICT DO UPDATE` assignment still needs
 a separate proof.
 
+A loop can build a list of bind tuples for a `VALUES` CTE. The number of
+tuples does not change which columns the statement writes. When a local
+constant holds that CTE and supplies the first interpolation of a plain
+template, the rule checks the statement that follows it. For example, an
+insert into an integer column can be clear while an update to a JSON column
+using the same CTE still needs review.
+
 Nested keys and non-literal dynamic keys are out of scope and skipped. This rule
 does not infer a JSON document format. Only `jsonb_build_object` and literal objects
 cast to `jsonb` are collected. Keys introduced by `json_build_object`,

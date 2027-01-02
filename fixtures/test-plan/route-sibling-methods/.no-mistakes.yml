@@ -1,0 +1,20 @@
+projects:
+  web:
+    type: nextjs
+    root: web
+  api:
+    type: server
+    root: api
+    routes: ["**/*.ts"]
+tests:
+  vitest:
+    configs: [vitest.config.ts]
+test_plan:
+  vitest:
+    fullSuiteTriggers:
+      projects: {}
+    environments:
+      prePush:
+        groups:
+          - type: direct
+          - type: dependencies

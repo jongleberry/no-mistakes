@@ -67,7 +67,8 @@ impl Owners<'_> {
                 .collect::<Option<Vec<_>>>()?;
             Some(PathOrigin::alternatives(atoms))
         });
-        let argument = argument.or(forwarded.as_ref());
+        let temp = self.temp_argument(caller, &parameter, provenance, facts);
+        let argument = argument.or(forwarded.as_ref()).or(temp.as_ref());
         let present = argument_present(provenance, caller.offset, index);
         let text = argument_text(provenance, caller.offset, index, member);
         let use_default = argument.is_none()

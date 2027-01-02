@@ -18,6 +18,7 @@ type Literals = BTreeMap<(Option<ApplicationKey>, (u32, u32)), TransformedLitera
 pub(super) use super::super::evaluate::low::{mark_reason, Outcome};
 
 pub(super) struct EvaluationContext<'a> {
+    pub facts: &'a dyn no_mistakes_core::codebase::check_facts::SqlFactContext,
     pub root: &'a Path,
     pub caller: &'a Path,
     pub relative: &'a str,
@@ -33,12 +34,7 @@ pub(super) fn evaluate(
     context: &EvaluationContext<'_>,
     groups: &mut super::super::groups::Groups,
 ) -> (Outcome, Vec<RuleFinding>) {
-    let EvaluationContext {
-        relative,
-        call,
-        options,
-        ..
-    } = context;
+    let call = context.call;
     let mut outcome = Outcome::default();
     let mut findings = Vec::new();
     match &call.input {
@@ -50,7 +46,7 @@ pub(super) fn evaluate(
         }
         _ => {
             outcome.mark_input_unknown();
-            add_unknown(relative, call.line as usize, options, &mut findings);
+            add_unknown(context, &mut findings);
         }
     }
     (outcome, findings)
@@ -125,23 +121,23 @@ fn direct(
                 outcome,
                 "SQL is unanalyzable at effort low; pass a literal string or interpolation-free template directly to the imported executor or through one local const, or use effort max",
             );
-            add_unknown(relative, call_line, options, findings);
+            add_unknown(context, findings);
         }
         _ => {
             outcome.mark_input_unknown();
-            add_unknown(relative, call_line, options, findings);
+            add_unknown(context, findings);
         }
     }
 }
 
-fn add_unknown(
-    relative: &str,
-    line: usize,
-    options: &CompiledOptions,
-    findings: &mut Vec<RuleFinding>,
-) {
-    if options.fail_unanalyzable {
-        findings.push(super::super::scan::unknown(relative, line));
+fn add_unknown(context: &EvaluationContext<'_>, findings: &mut Vec<RuleFinding>) {
+    if context.options.fail_unanalyzable {
+        findings.push(crate::query_gap::record(
+            context.facts,
+            context.call.span,
+            no_mistakes_postgres_engine::SqlResidualReason::OpaqueSqlTail,
+            super::super::scan::unknown(context.relative, context.call.line as usize),
+        ));
     }
 }
 

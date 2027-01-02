@@ -93,6 +93,7 @@ pub(crate) fn fact_plan_partial(
                 crate::playwright::analysis::types::UniqueSelectorPolicy::default(),
                 visible_paths,
                 &playwright,
+                &[],
             )
         });
         match outcome {

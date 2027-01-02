@@ -16,6 +16,7 @@ mod guard;
 mod length;
 mod lists;
 mod numbers;
+mod rows;
 
 #[derive(Clone, Default)]
 pub(super) struct LocalArrays {
@@ -23,6 +24,7 @@ pub(super) struct LocalArrays {
     /// declared name and of each call that pushes to it.
     separators: FxHashMap<Span, String>,
     joins: FxHashSet<Span>,
+    pub(super) row_prefixes: FxHashSet<Span>,
     pub(super) nonempty_joins: FxHashSet<Span>,
     /// Reads of the `length` of a list.
     lengths: FxHashSet<Span>,
@@ -50,6 +52,9 @@ impl LocalArrays {
                     let BindingPattern::BindingIdentifier(name) = &declarator.id else {
                         continue;
                     };
+                    if !handle_syntax::is_const(&semantic, node.id()) {
+                        continue;
+                    }
                     bind_lists::record(
                         &semantic,
                         node.id(),
@@ -57,10 +62,14 @@ impl LocalArrays {
                         name,
                         &mut found.bind_joins,
                     );
-                    let Some(list) = handle_syntax::is_const(&semantic, node.id())
-                        .then(|| lists::list(&semantic, node.id(), declarator, name))
-                        .flatten()
-                    else {
+                    rows::record(
+                        &semantic,
+                        node.id(),
+                        declarator,
+                        name,
+                        &mut found.row_prefixes,
+                    );
+                    let Some(list) = lists::list(&semantic, node.id(), declarator, name) else {
                         continue;
                     };
                     found

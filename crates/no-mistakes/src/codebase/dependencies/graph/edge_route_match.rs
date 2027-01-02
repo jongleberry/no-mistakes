@@ -7,6 +7,15 @@ struct RouteDef {
 }
 
 impl RouteDef {
+    fn page(file: PathBuf, pattern: String) -> Self {
+        Self {
+            file,
+            pattern,
+            method: "GET".into(),
+            implicit_head: true,
+        }
+    }
+
     fn wildcard(file: PathBuf, pattern: String) -> Self {
         Self {
             file,
@@ -28,15 +37,13 @@ fn expand_rewrites_typed(
         .iter()
         .map(|route| (route.file.clone(), route.pattern.clone()))
         .collect();
-    let by_key: HashMap<(PathBuf, String), Vec<(&str, bool)>> = real_routes.iter().fold(
-        HashMap::new(),
-        |mut acc, route| {
+    let by_key: HashMap<(PathBuf, String), Vec<(&str, bool)>> =
+        real_routes.iter().fold(HashMap::new(), |mut acc, route| {
             acc.entry((route.file.clone(), route.pattern.clone()))
                 .or_default()
                 .push((route.method.as_str(), route.implicit_head));
             acc
-        },
-    );
+        });
     let expanded = crate::routes::rewrites::expand_rewrites_with_sources(rewrites, &tuples);
     let mut out = Vec::new();
     for (file, pattern, source_pattern) in expanded {
@@ -71,57 +78,21 @@ fn push_matching_typed_route_edges(
     call_method: Option<&str>,
     target: &RouteMatchTarget<'_>,
 ) {
-    use crate::codebase::lang_frontends::call_method_matches_route;
-    use crate::codebase::ts_routes::matcher;
-
-    let matching_patterns: Vec<&str> = target
+    let candidates = target
         .all_patterns
         .iter()
-        .filter(|pattern| {
-            if target.recall_route_matching {
-                matcher::matches_for_test_plan(route_pattern, pattern)
-            } else {
-                matcher::matches(route_pattern, pattern)
-            }
-        })
-        .map(String::as_str)
-        .collect();
-    if matching_patterns.is_empty() {
-        return;
-    }
-    let explicit_head = !target.recall_route_matching
-        && call_method.is_some_and(|m| m.eq_ignore_ascii_case("HEAD"))
-        && matching_patterns.iter().any(|pattern| {
-            target.pattern_defs.get(*pattern).is_some_and(|defs| {
-                defs.iter()
-                    .any(|def| def.method.eq_ignore_ascii_case("HEAD"))
-            })
-        });
-    let mut matched = Vec::new();
-    for pattern in matching_patterns {
-        let Some(defs) = target.pattern_defs.get(pattern) else {
-            continue;
-        };
-        for def in defs {
-            if def.file == source
-                || !route_ref_can_reach_target(source, &def.file, target.frontend_root)
-            {
-                continue;
-            }
-            if target.recall_route_matching
-                || call_method_matches_route(
-                    call_method,
-                    &def.method,
-                    def.implicit_head,
-                    explicit_head,
-                )
-            {
-                matched.push(*def);
-            }
-        }
-    }
-    matcher::prefer_plain_siblings(route_pattern, &mut matched, |def| &def.pattern);
-    for def in matched {
+        .filter(|pattern| route_path_matches(route_pattern, pattern, target.recall_route_matching))
+        .filter_map(|pattern| target.pattern_defs.get(pattern))
+        .flatten()
+        .copied()
+        .filter(|def| route_ref_can_reach_target(source, &def.file, target.frontend_root));
+    for def in select_route_targets(
+        source,
+        route_pattern,
+        call_method,
+        target.recall_route_matching,
+        candidates,
+    ) {
         push_route_ref_edge(edges, source, &def.file, target.interner);
     }
 }
@@ -151,30 +122,78 @@ fn project_server_typed_route_defs(
     defs
 }
 
-fn route_def_matches_call(
-    route_defs: &[RouteDef],
-    call_path: &str,
-    call_method: Option<&str>,
-    recall_route_matching: bool,
-) -> (bool, Vec<usize>) {
+fn route_path_matches(path: &str, pattern: &str, recall: bool) -> bool {
+    use crate::codebase::ts_routes::matcher;
+    if recall {
+        matcher::matches_for_test_plan(path, pattern)
+    } else {
+        matcher::matches(path, pattern)
+    }
+}
+
+fn matching_http_routes<'a>(
+    caller: &Path,
+    path: &str,
+    method: Option<&str>,
+    recall: bool,
+    routes: &'a [RouteDef],
+) -> Vec<&'a RouteDef> {
+    let candidates = routes
+        .iter()
+        .filter(|def| route_path_matches(path, &def.pattern, recall));
+    select_route_targets(caller, path, method, recall, candidates)
+}
+
+fn select_route_targets<'a>(
+    caller: &Path,
+    path: &str,
+    method: Option<&str>,
+    recall: bool,
+    candidates: impl Iterator<Item = &'a RouteDef>,
+) -> Vec<&'a RouteDef> {
+    use crate::codebase::lang_frontends::http_evidence::{
+        call_method_matches_route, is_wildcard_http_method,
+    };
     use crate::codebase::ts_routes::matcher;
 
-    let mut matched_indices = Vec::new();
-    let mut explicit_head = false;
-    let is_head = !recall_route_matching
-        && call_method.is_some_and(|m| m.eq_ignore_ascii_case("HEAD"));
-    for (idx, def) in route_defs.iter().enumerate() {
-        let path_ok = if recall_route_matching {
-            matcher::matches_for_test_plan(call_path, &def.pattern)
-        } else {
-            matcher::matches(call_path, &def.pattern)
-        };
-        if path_ok {
-            if is_head && def.method.eq_ignore_ascii_case("HEAD") {
-                explicit_head = true;
-            }
-            matched_indices.push(idx);
+    let serves =
+        |def: &RouteDef| call_method_matches_route(method, &def.method, def.implicit_head, false);
+    let mut matches: Vec<_> = candidates
+        .filter(|def| def.file != caller && (recall || serves(def)))
+        .collect();
+
+    // Plans keep method alternatives, but only a proven match can hide a sibling.
+    let Some(method) = method.filter(|verb| !is_wildcard_http_method(verb)) else {
+        return matches;
+    };
+    let prefer_plain = |targets: &mut Vec<&RouteDef>| {
+        matcher::prefer_plain_siblings(
+            path,
+            targets,
+            |def| &def.pattern,
+            |def| {
+                let verb = def.method.trim();
+                !verb.is_empty()
+                    && verb != "*"
+                    && !verb.eq_ignore_ascii_case("UNKNOWN")
+                    && serves(def)
+            },
+        );
+    };
+    // A plain GET can hide a suffixed HEAD only while it serves implicit HEAD.
+    // If another HEAD survives (e.g. a catch-all), compare the siblings again
+    // without GET so it cannot displace either explicit handler.
+    if !recall && method.trim().eq_ignore_ascii_case("HEAD") && matches.len() > 1 {
+        let mut provisional = matches.clone();
+        prefer_plain(&mut provisional);
+        if !provisional
+            .iter()
+            .any(|def| def.method.eq_ignore_ascii_case("HEAD"))
+        {
+            return provisional;
         }
+        matches.retain(|def| !def.method.eq_ignore_ascii_case("GET"));
     }
-    (explicit_head, matched_indices)
+    prefer_plain(&mut matches);
+    matches
 }

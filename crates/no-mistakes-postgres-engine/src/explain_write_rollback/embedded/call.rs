@@ -116,7 +116,7 @@ fn apply_sql_steps(
                 cur.record_write(span, exec);
                 recorded = true;
             }
-            SqlStep::Unanalyzable(_) => {
+            SqlStep::Unanalyzable(..) => {
                 analyzer.record_call(span, false, exec, prefix.clone());
                 recorded = true;
             }

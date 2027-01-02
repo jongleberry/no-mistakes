@@ -6,6 +6,7 @@ mod manifest_plan_tests;
 mod pnpm_installation_sections_tests;
 mod pnpm_traceability_tests;
 mod swift_manifest_changes_tests;
+mod swift_manifest_missing_baseline_tests;
 mod swift_resolved_changes_tests;
 mod workflow_devdeps_tests;
 mod workspace_scope_tests;

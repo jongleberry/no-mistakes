@@ -33,6 +33,18 @@ impl<'a> NavPass<'a, '_, '_> {
                 }
                 self.eval_value(frame, right, line)
             }
+            Value::UrlPredicate(page, import) => {
+                if !self.modules.expect(frame.file, import)
+                    || !matches!(frame.bindings.get(page), Some(NavValue::Page(_)))
+                {
+                    return Err("could not establish a Playwright page URL assertion");
+                }
+                Ok((NavValue::Other, NavCount::Exact(0)))
+            }
+            Value::NavigationStatus(page, reply) => Ok((
+                super::super::helpers::navigation_status(&frame.bindings, *page, *reply)?,
+                NavCount::Exact(0),
+            )),
             Value::RestItem(id, index) => Ok((
                 super::super::helpers::rest_item(frame.bindings.get(id), *index)?,
                 NavCount::Exact(0),

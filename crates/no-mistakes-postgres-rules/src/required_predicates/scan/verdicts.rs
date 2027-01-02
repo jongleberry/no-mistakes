@@ -69,27 +69,33 @@ fn judge(
 ) -> SqlBranchJudgment {
     match obligation {
         Obligation::Text(table, required) => {
-            let misses = |read: columns::Read<'_>| {
-                !columns::contains_predicate(&read, table, required, catalog)
-            };
             let matches = |found: &str| columns::table_matches(found, table);
-            if statement.selects.iter().any(|select| {
-                !super::probes::bounded(select, statement, catalog)
-                    && select.tables.iter().any(|found| matches(found))
-                    && misses(columns::Read::select(select))
-            }) || statement
+            let reads = statement
+                .selects
+                .iter()
+                .filter(|select| {
+                    !super::probes::bounded(select, statement, catalog)
+                        && select.tables.iter().any(|found| matches(found))
+                })
+                .map(columns::Read::select);
+            let writes = statement
                 .updates
                 .iter()
                 .chain(&statement.deletes)
-                .any(|group| {
-                    group.iter().any(|relation| matches(&relation.table))
-                        && misses(columns::Read::write(group))
-                })
-            {
-                SqlBranchJudgment::violation(false)
-            } else {
-                SqlBranchJudgment::clear()
+                .filter(|group| group.iter().any(|relation| matches(&relation.table)))
+                .map(|group| columns::Read::write(group));
+            let mut result = SqlBranchJudgment::clear();
+            for read in reads.chain(writes) {
+                match columns::predicate_proof(&read, table, required, catalog) {
+                    columns::Proof::Missing => return SqlBranchJudgment::violation(false),
+                    columns::Proof::NeedsCatalog => {
+                        result =
+                            SqlBranchJudgment::abstain(SqlResidualReason::MissingRelationCatalog);
+                    }
+                    columns::Proof::Present => {}
+                }
             }
+            result
         }
         Obligation::Column(table, required) => {
             let mut uncertainty = None;

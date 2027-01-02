@@ -1,0 +1,131 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "max": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "controls.mts",
+          "line": 32,
+          "message": "controls.mts:32: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(alias(new Date(value * 2)))",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 33,
+          "message": "controls.mts:33: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(page?.(new Date(value * 2)))",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 34,
+          "message": "controls.mts:34: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(missing(new Date(value * 2)))",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 35,
+          "message": "controls.mts:35: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(changed(new Date(value * 2)))",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 36,
+          "message": "controls.mts:36: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query((flag ? page : external)(new Date(value * 2)))",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 37,
+          "message": "controls.mts:37: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(shadowed(tag))",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 38,
+          "message": "controls.mts:38: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(maybe(new Date(value * 2)))",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 39,
+          "message": "controls.mts:39: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(mutate(new Date(value * 2)))",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 44,
+          "message": "controls.mts:44: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(page(new Date(value * 2)))",
+          "target": "offset"
+        },
+        {
+          "file": "controls.mts",
+          "line": 48,
+          "message": "controls.mts:48: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(statement)",
+          "target": "offset"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "controls.mts",
+          "line": 40,
+          "message": "controls.mts:40: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query('SELECT id FROM books OFFSET 9')",
+          "target": "offset"
+        },
+        {
+          "file": "factory.mts",
+          "line": 5,
+          "message": "factory.mts:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 2`",
+          "target": "offset#2"
+        },
+        {
+          "file": "run.mts",
+          "line": 10,
+          "message": "run.mts:10: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET 1`",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

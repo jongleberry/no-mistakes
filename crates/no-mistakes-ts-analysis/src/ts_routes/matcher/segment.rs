@@ -71,25 +71,6 @@ pub fn has_affix_or_converter(defined: &str) -> bool {
     })
 }
 
-/// Returns the parent + literal prefix stem and literal suffix for a
-/// non-catch-all dynamic route segment.
-pub fn dynamic_route_variant(pattern: &str) -> Option<(&str, &str)> {
-    use SegmentPiece::{Dynamic, Literal};
-    let (parent, tail) = pattern.rsplit_once('/')?;
-    if tail.ends_with(['*', '+', '?']) {
-        return None;
-    }
-    let parts = parse_defined_segment(tail)?;
-    let (prefix, suffix) = match parts.as_slice() {
-        [Dynamic] => ("", ""),
-        [Dynamic, Literal(end)] => ("", *end),
-        [Literal(start), Dynamic] => (*start, ""),
-        [Literal(start), Dynamic, Literal(end)] => (*start, *end),
-        _ => return None,
-    };
-    Some((&pattern[..parent.len() + 1 + prefix.len()], suffix))
-}
-
 pub(super) fn is_uncertain_segment_match(reference: &str, defined: &str) -> bool {
     let Some(ref_parts) = parse_reference_segment(reference) else {
         return false;

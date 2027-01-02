@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: no-fresh-idempotency-key-in-retry
+    scope: repository
+    options:
+      retries: []
+      producers:
+        - global: crypto.randomUUID
+      keyFields:
+        - idempotencyKey

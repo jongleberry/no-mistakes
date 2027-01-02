@@ -93,7 +93,7 @@ and `--skip group:<name>` selectors (see [`check`](../docs/cli/check.md#selectin
 | `swift` | `swift-max-lines-per-file`, `swift-no-raw-print`, `swift-no-unguarded-darwin-import`, `swift-viewmodel-main-actor` |
 | `terraform` | `terraform-iam-no-undocumented-wildcards` |
 | `testing` | `coverage-producer-assertion-owner`, `integration-test-no-mocks`, `no-test-git-sha`, `production-exports-only-used-by-tests`, `require-test-per-subdir`, `test-correspondence`, `test-email-domain-policy`, `test-fixture-size-cap`, `test-no-dependency-pins`, `test-no-duplicate-bodies`, `test-no-live-repository-scan`, `test-no-retries`, `test-no-unmocked-dynamic-imports`, `vitest-ci-path-coverage`, `vitest-default-excludes`, `vitest-project-mapping`, `vitest-project-policy`, `vitest-test-correspondence` |
-| `typescript` | `complexity`, `coverage-patch`, `crap`, `csp-allowed-origins`, `duplication`, `entrypoint-effect-barrier`, `forbidden-calls`, `forbidden-dependencies`, `forbidden-lint-suppressions`, `lint-rule-enforcement`, `no-placeholder-never-type-reexports`, `query-reached-per-item`, `required-companion-imports`, `required-entrypoint-reachability`, `tsconfig-alias-folder-mapping`, `tsconfig-file-coverage`, `tsconfig-gate-coverage`, `unconstructed-error-class`, `unique-exports` |
+| `typescript` | `complexity`, `coverage-patch`, `crap`, `csp-allowed-origins`, `duplication`, `entrypoint-effect-barrier`, `forbidden-calls`, `forbidden-dependencies`, `forbidden-lint-suppressions`, `lint-rule-enforcement`, `no-fresh-idempotency-key-in-retry`, `no-placeholder-never-type-reexports`, `query-reached-per-item`, `required-companion-imports`, `required-entrypoint-reachability`, `tsconfig-alias-folder-mapping`, `tsconfig-file-coverage`, `tsconfig-gate-coverage`, `unconstructed-error-class`, `unique-exports` |
 
 ## Rule Index
 
@@ -177,6 +177,7 @@ and `--skip group:<name>` selectors (see [`check`](../docs/cli/check.md#selectin
 | [`nextjs-redirect-destinations`](nextjs-redirect-destinations.md)             | Require Next.js redirect/rewrite destinations to match App Router pages.        |
 | [`no-cross-package-relative-imports`](no-cross-package-relative-imports.md) | Report relative imports that cross a declared workspace package boundary. |
 | [`no-empty-or-comments-only-files`](no-empty-or-comments-only-files.md)       | Ban empty/comment-only files.                                                   |
+| [`no-fresh-idempotency-key-in-retry`](no-fresh-idempotency-key-in-retry.md) | Report fresh idempotency keys generated inside configured retry callbacks.      |
 | [`no-git-identity-mutation`](no-git-identity-mutation.md)                     | Ban scripts that mutate git identity.                                           |
 | [`no-sparse-checkout`](no-sparse-checkout.md)                                 | Ban sparse Git checkouts in selected CI YAML.                                   |
 | [`no-test-git-sha`](no-test-git-sha.md)                                       | Ban embedded full Git SHA literals in selected test sources.                    |

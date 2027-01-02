@@ -1,7 +1,7 @@
 use super::{sole_return, vitest_fn_call, vitest_member_callee, AstKind, Semantic};
 use oxc_ast::ast::{
     Argument, BindingPattern, Expression, IdentifierReference, ObjectExpression,
-    ObjectPropertyKind, PropertyKey,
+    ObjectPropertyKind, PropertyKey, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 
@@ -9,17 +9,44 @@ pub(super) fn proven_value(expression: &Expression<'_>, semantic: &Semantic<'_>)
     match expression.get_inner_expression() {
         Expression::Identifier(identifier) => proven_binding(identifier, None, semantic),
         Expression::StaticMemberExpression(member) if !member.optional => {
-            let prop = member.property.name.as_str();
-            if prop == "__proto__" {
+            if member.property.name == "__proto__" {
                 return false;
             }
             let Expression::Identifier(object) = member.object.get_inner_expression() else {
                 return false;
             };
-            proven_binding(object, Some(prop), semantic)
+            proven_binding(object, Some(member.property.name.as_str()), semantic)
         }
         _ => false,
     }
+}
+
+pub(in super::super) fn top_level_const_declarator<'a>(
+    identifier: &IdentifierReference<'_>,
+    semantic: &'a Semantic<'a>,
+) -> Option<(oxc_semantic::SymbolId, &'a VariableDeclarator<'a>)> {
+    let scoping = semantic.scoping();
+    let symbol = scoping
+        .get_reference(identifier.reference_id.get()?)
+        .symbol_id()?;
+    if !scoping.symbol_flags(symbol).is_const_variable()
+        || scoping
+            .get_resolved_references(symbol)
+            .any(|r| r.is_write())
+    {
+        return None;
+    }
+    let decl = scoping.symbol_declaration(symbol);
+    let AstKind::VariableDeclarator(declarator) = semantic.nodes().kind(decl) else {
+        return None;
+    };
+    let nodes = semantic.nodes();
+    let top_level = matches!(nodes.parent_kind(decl), AstKind::VariableDeclaration(_))
+        && matches!(
+            nodes.parent_kind(nodes.parent_id(decl)),
+            AstKind::Program(_)
+        );
+    top_level.then_some((symbol, declarator))
 }
 
 fn proven_binding(
@@ -27,37 +54,9 @@ fn proven_binding(
     member: Option<&str>,
     semantic: &Semantic<'_>,
 ) -> bool {
-    let Some(symbol) = identifier
-        .reference_id
-        .get()
-        .and_then(|reference| semantic.scoping().get_reference(reference).symbol_id())
-    else {
+    let Some((symbol, declarator)) = top_level_const_declarator(identifier, semantic) else {
         return false;
     };
-    if !semantic.scoping().symbol_flags(symbol).is_const_variable()
-        || semantic
-            .scoping()
-            .get_resolved_references(symbol)
-            .any(|reference| reference.is_write())
-    {
-        return false;
-    }
-    let declaration = semantic.scoping().symbol_declaration(symbol);
-    let AstKind::VariableDeclarator(declarator) = semantic.nodes().kind(declaration) else {
-        return false;
-    };
-    let top_level = matches!(
-        semantic.nodes().parent_kind(declaration),
-        AstKind::VariableDeclaration(_)
-    ) && matches!(
-        semantic
-            .nodes()
-            .parent_kind(semantic.nodes().parent_id(declaration)),
-        AstKind::Program(_)
-    );
-    if !top_level {
-        return false;
-    }
     let picked_key = match &declarator.id {
         BindingPattern::BindingIdentifier(_) => member,
         BindingPattern::ObjectPattern(pattern) if member.is_none() && pattern.rest.is_none() => {
@@ -75,18 +74,17 @@ fn proven_binding(
     else {
         return false;
     };
-    picked_key.is_none_or(|key| {
-        object.properties.iter().any(|property| {
-            let ObjectPropertyKind::ObjectProperty(property) = property else {
-                return false;
-            };
-            !property.key.is_computed()
-                && crate::ast::property_key_name(&property.key).as_deref() == Some(key)
-        })
+    picked_key.is_none_or(|key| has_init_property(object, key))
+}
+
+pub(in super::super) fn has_init_property(object: &ObjectExpression<'_>, key: &str) -> bool {
+    object.properties.iter().any(|property| {
+        matches!(property, ObjectPropertyKind::ObjectProperty(p)
+            if !p.key.is_computed() && crate::ast::property_key_name(&p.key).as_deref() == Some(key))
     })
 }
 
-fn destructured_key<'a>(
+pub(in super::super) fn destructured_key<'a>(
     pattern: &'a oxc_ast::ast::ObjectPattern<'a>,
     symbol: oxc_semantic::SymbolId,
 ) -> Option<&'a str> {

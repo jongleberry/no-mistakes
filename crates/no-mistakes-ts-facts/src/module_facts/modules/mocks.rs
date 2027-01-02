@@ -5,7 +5,7 @@ use super::{
 };
 
 #[path = "mocks_hoisted.rs"]
-mod hoisted;
+pub(super) mod hoisted;
 
 /// Vitest's module-promise overload erases its import expression. Require the
 /// imported utility identity and default transform spellings; arbitrary aliases,

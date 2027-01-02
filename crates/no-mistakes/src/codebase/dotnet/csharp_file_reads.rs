@@ -15,6 +15,7 @@ use tree_sitter::{Node, Tree};
 pub(crate) enum PathPart {
     Literal(String),
     Param(usize),
+    Optional(PathTemplate),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -34,10 +35,45 @@ impl PathTemplate {
         for part in &self.parts {
             match part {
                 PathPart::Literal(value) => out.push(value.clone()),
-                _ => return None,
+                PathPart::Optional(group) => out.extend(group.as_literals()?),
+                PathPart::Param(_) => return None,
             }
         }
         (!out.is_empty()).then_some(out)
+    }
+
+    /// Expand at the sink, after helper arguments and suffixes are known.
+    pub(crate) fn literal_paths(&self) -> Vec<Vec<String>> {
+        // Bound independent loop combinations. Keep the unchanged prefix
+        // first and the fully appended path last even at the limit.
+        const MAX_PATHS: usize = 64;
+        let mut paths = vec![Vec::new()];
+        for part in &self.parts {
+            match part {
+                PathPart::Literal(value) => {
+                    for path in &mut paths {
+                        path.push(value.clone());
+                    }
+                }
+                PathPart::Param(_) => return Vec::new(),
+                PathPart::Optional(group) => {
+                    let mut alternatives = paths.clone();
+                    for suffix in group.literal_paths() {
+                        for prefix in &paths {
+                            if alternatives.len() == MAX_PATHS {
+                                alternatives.pop();
+                            }
+                            let mut joined = prefix.clone();
+                            joined.extend_from_slice(&suffix);
+                            alternatives.push(joined);
+                        }
+                    }
+                    paths = alternatives;
+                }
+            }
+        }
+        paths.retain(|path| !path.is_empty());
+        paths
     }
 
     pub(crate) fn compose(&self, args: &[Option<PathTemplate>]) -> Option<PathTemplate> {
@@ -45,6 +81,11 @@ impl PathTemplate {
         for part in &self.parts {
             match part {
                 PathPart::Literal(value) => parts.push(PathPart::Literal(value.clone())),
+                PathPart::Optional(group) => {
+                    if let Some(bound) = group.compose(args) {
+                        parts.push(PathPart::Optional(bound));
+                    }
+                }
                 PathPart::Param(index) => {
                     parts.extend(args.get(*index)?.as_ref()?.parts.iter().cloned());
                 }

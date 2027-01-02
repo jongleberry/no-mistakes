@@ -135,6 +135,16 @@ fn push_module_selector_gaps(
         let sites = graph.unknown_selector_sites(file, target);
         if !sites.is_empty() {
             for site in sites {
+                if resolved_symbol.is_none() {
+                    if let Some(message) =
+                        super::selector_gaps::computed_import_gap(ts, site.line, &site.specifier)
+                    {
+                        if seen.insert((site.line, message.clone())) {
+                            incomplete.push((file.to_path_buf(), site.line, message));
+                        }
+                        continue;
+                    }
+                }
                 let detail = resolved_symbol.map_or_else(
                     || format!("unresolved module selector `{}`", site.specifier),
                     |(_, symbol)| format!("unresolved symbol `{symbol}` from `{}`", site.specifier),
@@ -151,7 +161,7 @@ fn push_module_selector_gaps(
         }
         let (line, message) = super::selector_gaps::module_gap_message(ts, module);
         if seen.insert((line, message.clone())) {
-            if resolved_symbol.is_none() {
+            if resolved_symbol.is_none() && !message.starts_with("computed ") {
                 modules.insert(incomplete.len(), module.to_string());
             }
             incomplete.push((file.to_path_buf(), line, message));

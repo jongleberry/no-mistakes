@@ -205,6 +205,31 @@ fn importer_gaps_check_json_snapshot() {
 }
 
 #[test]
+fn proof_cases_mock_hoisted_and_computed_test_import() {
+    let hoisted = crate::check_json_snapshot::rules_path(RULE, "fixture", "mock-hoisted");
+    let hoisted_proven =
+        crate::check_json_snapshot::rules_path(RULE, "fixture", "mock-hoisted-proven");
+    let computed = root("computed-test-import");
+    let cases = [
+        ("mock_hoisted", hoisted.clone(), hoisted.join(".no-mistakes.yml")),
+        (
+            "mock_hoisted_proven",
+            hoisted_proven.clone(),
+            hoisted_proven.join(".no-mistakes.yml"),
+        ),
+        (
+            "computed_test_import",
+            computed.clone(),
+            computed.join(".no-mistakes.yml"),
+        ),
+    ];
+    crate::check_json_snapshot::assert_saved_fixture(
+        "production_exports_mock_hoisted_and_computed",
+        &cases,
+    );
+}
+
+#[test]
 fn proof_cases_test_loads() {
     let root = root("test-loads");
     let cases = [".no-mistakes.yml", "generated.yml", "invalid.yml"]

@@ -225,10 +225,11 @@ rules:
                 .advisories
                 .iter()
                 .any(|item| item.message.contains("static comparison work limit")));
-            assert!(report
-                .advisories
-                .iter()
-                .any(|item| item.message.contains("missing or not a static mapping")));
+            assert!(report.advisories.iter().any(|item| {
+                item.message.contains("not a static mapping")
+                    && item.message.contains("${{ fromJSON(inputs.matrix) }}")
+                    && item.message.contains("`requiredJobs`")
+            }));
         }
     }
 }

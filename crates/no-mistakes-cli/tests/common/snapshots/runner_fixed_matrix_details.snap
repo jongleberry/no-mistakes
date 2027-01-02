@@ -1,0 +1,75 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "details": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 13,
+          "message": ".github/workflows/ci.yml:13: job `req-dynamic` has fixed runner label `fleet-arm`, but cannot verify that any matrix row survives for `requiredJobs` (`strategy.matrix.shard` is `${{ fromJSON(needs.prep.outputs.shards) }}`, not a static sequence). Replace `strategy.matrix.shard` with a non-empty static YAML sequence (for example `[1, 2]`), or remove the job from `requiredJobs` if a zero-row matrix is intended.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-arm",
+          "target": "req-dynamic"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 21,
+          "message": ".github/workflows/ci.yml:21: job `exact-dynamic` has fixed runner label `fleet-arm`, but cannot verify that any matrix row survives for `exactLabelJobs` (`strategy.matrix.shard` is `${{ fromJSON(needs.prep.outputs.shards) }}`, not a static sequence). Replace `strategy.matrix.shard` with a non-empty static YAML sequence (for example `[1, 2]`), or remove the job from `exactLabelJobs` if a zero-row matrix is intended.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-arm",
+          "target": "exact-dynamic"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 29,
+          "message": ".github/workflows/ci.yml:29: job `both-dynamic` has fixed runner label `fleet-arm`, but cannot verify that any matrix row survives for `requiredJobs` and `exactLabelJobs` (`strategy.matrix.shard` is `${{ fromJSON(needs.prep.outputs.shards) }}`, not a static sequence). Replace `strategy.matrix.shard` with a non-empty static YAML sequence (for example `[1, 2]`), or remove the job from `requiredJobs` and `exactLabelJobs` if a zero-row matrix is intended.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-arm",
+          "target": "both-dynamic"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 37,
+          "message": ".github/workflows/ci.yml:37: job `whole-dynamic` has fixed runner label `fleet-arm`, but cannot verify that any matrix row survives for `exactLabelJobs` (`strategy.matrix` is `${{ fromJSON(needs.prep.outputs.matrix) }}`, not a static mapping). Replace `strategy.matrix` with a static YAML mapping whose axes are non-empty sequences, or remove the job from `exactLabelJobs` if a zero-row matrix is intended.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-arm",
+          "target": "whole-dynamic"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 50,
+          "message": ".github/workflows/ci.yml:50: cannot verify runner label for job `static-empty` (`strategy.matrix` produces no combinations).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-arm",
+          "target": "static-empty"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 13,
+          "message": ".github/workflows/ci.yml:13: job `ci.yml:req-dynamic` runs on `fleet-arm`, which is restricted by exactLabelJobs. Move the job to another allowed runner label or update exactLabelJobs.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: fleet-arm",
+          "target": "req-dynamic"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-runner-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

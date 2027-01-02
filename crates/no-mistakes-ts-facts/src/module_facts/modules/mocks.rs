@@ -4,6 +4,9 @@ use super::{
     TaggedTemplateExpression,
 };
 
+#[path = "mocks_hoisted.rs"]
+mod hoisted;
+
 /// Vitest's module-promise overload erases its import expression. Require the
 /// imported utility identity and default transform spellings; arbitrary aliases,
 /// local objects and shadowed names remain ordinary runtime imports.
@@ -12,6 +15,9 @@ pub(super) fn typed_mock_import(
     node: oxc_semantic::NodeId,
     semantic: &Semantic<'_>,
 ) -> bool {
+    if import.options.is_some() {
+        return false;
+    }
     let Some(AstKind::CallExpression(call)) = loads::unwrapped_parent(node, semantic) else {
         return false;
     };
@@ -23,18 +29,30 @@ pub(super) fn typed_mock_import(
     {
         return false;
     }
-    vitest_mock_call(call, semantic) && call.arguments.get(1).is_some_and(inert_factory)
+    vitest_mock_call(call, semantic)
+        && call
+            .arguments
+            .get(1)
+            .is_some_and(|arg| inert_factory(arg, semantic))
 }
 
 /// `vi.mock` or `vi.doMock` where `vi` is the non-type `vitest` import.
 pub(super) fn vitest_mock_call(call: &CallExpression<'_>, semantic: &Semantic<'_>) -> bool {
+    vitest_member_callee(call, semantic, &["mock", "doMock"])
+}
+
+pub(super) fn vitest_member_callee(
+    call: &CallExpression<'_>,
+    semantic: &Semantic<'_>,
+    methods: &[&str],
+) -> bool {
     if call.optional {
         return false;
     }
     let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
         return false;
     };
-    if member.optional || !matches!(member.property.name.as_str(), "mock" | "doMock") {
+    if member.optional || !methods.contains(&member.property.name.as_str()) {
         return false;
     }
     let Expression::Identifier(object) = member.object.get_inner_expression() else {
@@ -53,6 +71,18 @@ pub(super) fn vitest_mock_call(call: &CallExpression<'_>, semantic: &Semantic<'_
     vitest_binding(semantic.scoping().symbol_declaration(symbol), semantic)
 }
 
+pub(super) fn vitest_fn_call(
+    call: &CallExpression<'_>,
+    semantic: &Semantic<'_>,
+    arg_ok: impl Fn(&Expression<'_>, &Semantic<'_>) -> bool,
+) -> bool {
+    vitest_member_callee(call, semantic, &["fn"])
+        && call
+            .arguments
+            .iter()
+            .all(|arg| arg.as_expression().is_some_and(|expr| arg_ok(expr, semantic)))
+}
+
 pub(super) fn vitest_binding(declaration: oxc_semantic::NodeId, semantic: &Semantic<'_>) -> bool {
     let AstKind::ImportSpecifier(binding) = semantic.nodes().kind(declaration) else {
         return false;
@@ -67,7 +97,7 @@ pub(super) fn vitest_binding(declaration: oxc_semantic::NodeId, semantic: &Seman
 
 // A factory can implicitly load the original module through an argument or an
 // opaque call. Retain uncertainty rather than assuming every mock is isolated.
-fn inert_factory(argument: &Argument<'_>) -> bool {
+fn inert_factory(argument: &Argument<'_>, semantic: &Semantic<'_>) -> bool {
     use oxc_ast_visit::Visit;
     let (params, replacement) = match argument {
         Argument::ArrowFunctionExpression(function) => (
@@ -86,24 +116,30 @@ fn inert_factory(argument: &Argument<'_>) -> bool {
     if !params.items.is_empty() || params.rest.is_some() {
         return false;
     }
-    let Some(Expression::ObjectExpression(object)) =
-        replacement.map(Expression::get_inner_expression)
-    else {
+    let Some(expr) = replacement.map(Expression::get_inner_expression) else {
         return false;
     };
-    if !literal_object(object) {
+    let valid = match expr {
+        Expression::ObjectExpression(object) => literal_object(object, semantic),
+        other => hoisted::proven_value(other, semantic),
+    };
+    if !valid {
         return false;
     }
-    let mut execution = FactoryExecution(false);
+    let mut execution = FactoryExecution(false, semantic);
     execution.visit_argument(argument);
     !execution.0
 }
 
-struct FactoryExecution(bool);
+struct FactoryExecution<'s, 'b>(bool, &'s Semantic<'b>);
 
-impl<'a> oxc_ast_visit::Visit<'a> for FactoryExecution {
-    fn visit_call_expression(&mut self, _: &CallExpression<'a>) {
-        self.0 = true;
+impl<'a> oxc_ast_visit::Visit<'a> for FactoryExecution<'_, '_> {
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        if vitest_fn_call(call, self.1, literal_value) {
+            oxc_ast_visit::walk::walk_call_expression(self, call);
+        } else {
+            self.0 = true;
+        }
     }
     fn visit_new_expression(&mut self, _: &NewExpression<'a>) {
         self.0 = true;
@@ -116,25 +152,25 @@ impl<'a> oxc_ast_visit::Visit<'a> for FactoryExecution {
     }
 }
 
-fn sole_return<'a>(body: &'a FunctionBody<'a>) -> Option<&'a Expression<'a>> {
+pub(super) fn sole_return<'a>(body: &'a FunctionBody<'a>) -> Option<&'a Expression<'a>> {
     let [Statement::ReturnStatement(statement)] = body.statements.as_slice() else {
         return None;
     };
     statement.argument.as_ref()
 }
 
-fn literal_object(object: &ObjectExpression<'_>) -> bool {
+fn literal_object(object: &ObjectExpression<'_>, semantic: &Semantic<'_>) -> bool {
     object.properties.iter().all(|property| {
         let ObjectPropertyKind::ObjectProperty(property) = property else {
             return false;
         };
         !property.key.is_computed()
             && crate::ast::property_key_name(&property.key).is_some_and(|key| key != "__proto__")
-            && literal_value(&property.value)
+            && literal_value(&property.value, semantic)
     })
 }
 
-fn literal_value(value: &Expression<'_>) -> bool {
+fn literal_value(value: &Expression<'_>, semantic: &Semantic<'_>) -> bool {
     match value.get_inner_expression() {
         Expression::StringLiteral(_)
         | Expression::NumericLiteral(_)
@@ -143,11 +179,14 @@ fn literal_value(value: &Expression<'_>) -> bool {
         | Expression::NullLiteral(_)
         | Expression::ArrowFunctionExpression(_)
         | Expression::FunctionExpression(_) => true,
-        Expression::ObjectExpression(object) => literal_object(object),
-        Expression::ArrayExpression(array) => array
-            .elements
-            .iter()
-            .all(|element| element.as_expression().is_some_and(literal_value)),
-        _ => false,
+        Expression::TemplateLiteral(template) => template.expressions.is_empty(),
+        Expression::ObjectExpression(object) => literal_object(object, semantic),
+        Expression::ArrayExpression(array) => array.elements.iter().all(|element| {
+            element
+                .as_expression()
+                .is_some_and(|expr| literal_value(expr, semantic))
+        }),
+        Expression::CallExpression(call) => vitest_fn_call(call, semantic, literal_value),
+        other => hoisted::proven_value(other, semantic),
     }
 }

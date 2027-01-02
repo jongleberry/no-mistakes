@@ -35,23 +35,71 @@ pub(super) fn proven(expression: &Expression<'_>, semantic: &Semantic<'_>) -> bo
             .parent_kind(semantic.nodes().parent_id(declaration)),
         AstKind::Program(_)
     );
-    top_level
-        && declarator.id.get_binding_identifier().is_some()
-        && declarator
-            .init
-            .as_ref()
-            .is_some_and(|init| initializer(init, semantic))
+    let Some(object) = declarator
+        .init
+        .as_ref()
+        .and_then(|init| hoisted_object(init, semantic))
+    else {
+        return false;
+    };
+    if !top_level {
+        return false;
+    }
+    match &declarator.id {
+        oxc_ast::ast::BindingPattern::BindingIdentifier(_) => true,
+        oxc_ast::ast::BindingPattern::ObjectPattern(pattern) if pattern.rest.is_none() => {
+            destructured_key(pattern, symbol).is_some_and(|key| has_init_property(object, key))
+        }
+        _ => false,
+    }
 }
 
-fn initializer(init: &Expression<'_>, semantic: &Semantic<'_>) -> bool {
+fn destructured_key<'a>(
+    pattern: &'a oxc_ast::ast::ObjectPattern<'a>,
+    symbol: oxc_semantic::SymbolId,
+) -> Option<&'a str> {
+    let prop = pattern.properties.iter().find(|prop| {
+        matches!(
+            &prop.value,
+            oxc_ast::ast::BindingPattern::BindingIdentifier(binding) if binding.symbol_id() == symbol
+        )
+    })?;
+    if prop.key.is_computed() {
+        return None;
+    }
+    match &prop.key {
+        oxc_ast::ast::PropertyKey::StaticIdentifier(id) if id.name != "__proto__" => {
+            Some(id.name.as_str())
+        }
+        oxc_ast::ast::PropertyKey::StringLiteral(lit) if lit.value != "__proto__" => {
+            lit.value.as_str()
+        }
+        _ => None,
+    }
+}
+
+fn has_init_property(object: &ObjectExpression<'_>, key: &str) -> bool {
+    object.properties.iter().any(|property| {
+        let ObjectPropertyKind::ObjectProperty(property) = property else {
+            return false;
+        };
+        !property.key.is_computed()
+            && crate::ast::property_key_name(&property.key).as_deref() == Some(key)
+    })
+}
+
+fn hoisted_object<'a>(
+    init: &'a Expression<'a>,
+    semantic: &Semantic<'a>,
+) -> Option<&'a ObjectExpression<'a>> {
     let Expression::CallExpression(call) = init.get_inner_expression() else {
-        return false;
+        return None;
     };
     let Some(member) = call.callee.get_inner_expression().as_member_expression() else {
-        return false;
+        return None;
     };
     let Expression::Identifier(object) = member.object().get_inner_expression() else {
-        return false;
+        return None;
     };
     if call.optional
         || member.optional()
@@ -59,10 +107,10 @@ fn initializer(init: &Expression<'_>, semantic: &Semantic<'_>) -> bool {
         || !mock_binding(object, semantic)
         || call.arguments.len() != 1
     {
-        return false;
+        return None;
     }
     let Some(Argument::ArrowFunctionExpression(function)) = call.arguments.first() else {
-        return false;
+        return None;
     };
     let body = function.body.as_expression().or_else(|| {
         match function.body.as_function_body()?.statements.as_slice() {
@@ -70,13 +118,14 @@ fn initializer(init: &Expression<'_>, semantic: &Semantic<'_>) -> bool {
             _ => None,
         }
     });
-    function.params.items.is_empty()
-        && function.params.rest.is_none()
-        && !function.r#async
-        && matches!(
-            body.map(Expression::get_inner_expression),
-            Some(Expression::ObjectExpression(object)) if inert_object(object, semantic)
-        )
+    if !function.params.items.is_empty() || function.params.rest.is_some() || function.r#async {
+        return None;
+    }
+    let Some(Expression::ObjectExpression(object)) = body.map(Expression::get_inner_expression)
+    else {
+        return None;
+    };
+    inert_object(object, semantic).then_some(object)
 }
 
 fn inert_object(object: &ObjectExpression<'_>, semantic: &Semantic<'_>) -> bool {

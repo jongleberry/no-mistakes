@@ -300,6 +300,17 @@ fn shell_compatibility_shebang_env_options_match_snapshot() {
 }
 
 #[test]
+fn proof_cases_static_array_unset() {
+    let cases = [case(
+        "static_array_unset",
+        "test-cases/rules/shell-compatibility/static-array-unset",
+        "check.yml",
+    )];
+    let report = assert_saved_fixture_report("bash_static_array_unset", &cases, &[], &[]);
+    assert_eq!(report["static_array_unset"]["exitCode"], 1);
+}
+
+#[test]
 fn proof_cases_condition_loops() {
     let cases = [case(
         "conditions",

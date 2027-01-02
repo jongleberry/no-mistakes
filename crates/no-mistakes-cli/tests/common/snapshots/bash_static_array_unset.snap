@@ -1,0 +1,147 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "static_array_unset": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "scripts/near-miss.sh",
+          "line": 10,
+          "message": "Cannot prove bash array safety: array `dynamic_elem` safety could not be proved after dynamic `unset`; guard with ${dynamic_elem[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${dynamic_elem[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/near-miss.sh",
+          "line": 17,
+          "message": "Cannot prove bash array safety: array `reassigned` safety could not be proved after dynamic `unset`; guard with ${reassigned[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${reassigned[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/near-miss.sh",
+          "line": 26,
+          "message": "Cannot prove bash array safety: array `cond_reassign` safety could not be proved after dynamic `unset`; guard with ${cond_reassign[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${cond_reassign[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/near-miss.sh",
+          "line": 35,
+          "message": "Cannot prove bash array safety: array `rev_cond` safety could not be proved after dynamic `unset`; guard with ${rev_cond[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${rev_cond[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/near-miss.sh",
+          "line": 41,
+          "message": "Cannot prove bash array safety: array `unquoted` safety could not be proved after dynamic `unset`; guard with ${unquoted[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${unquoted[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/near-miss.sh",
+          "line": 47,
+          "message": "Cannot prove bash array safety: array `starred` safety could not be proved after dynamic `unset`; guard with ${starred[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${starred[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/near-miss.sh",
+          "line": 53,
+          "message": "Cannot prove bash array safety: array `sliced` safety could not be proved after dynamic `unset`; guard with ${sliced[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${sliced[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/near-miss.sh",
+          "line": 59,
+          "message": "Cannot prove bash array safety: array `flag_elem` safety could not be proved after dynamic `unset`; guard with ${flag_elem[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${flag_elem[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/near-miss.sh",
+          "line": 65,
+          "message": "Cannot prove bash array safety: array `arith_elem` safety could not be proved after dynamic `unset`; guard with ${arith_elem[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${arith_elem[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/near-miss.sh",
+          "line": 72,
+          "message": "Cannot prove bash array safety: array `lowered` safety could not be proved after dynamic `unset`; guard with ${lowered[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${lowered[@]}\"",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "scripts/findings.sh",
+          "line": 10,
+          "message": "Array `self_elem` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${self_elem[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${self_elem[@]}\"",
+          "target": "self_elem"
+        },
+        {
+          "file": "scripts/findings.sh",
+          "line": 15,
+          "message": "Array `target` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${target[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${target[@]}\"",
+          "target": "target"
+        },
+        {
+          "file": "scripts/findings.sh",
+          "line": 20,
+          "message": "Array `indexed_target` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${indexed_target[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${indexed_target[@]}\"",
+          "target": "indexed_target"
+        },
+        {
+          "file": "scripts/findings.sh",
+          "line": 6,
+          "message": "Array `self_unset` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${self_unset[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${self_unset[@]}\"",
+          "target": "self_unset"
+        },
+        {
+          "file": "scripts/near-miss.sh",
+          "line": 83,
+          "message": "Array `after_unset` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${after_unset[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${after_unset[@]}\"",
+          "target": "after_unset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "bash-empty-array-nounset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

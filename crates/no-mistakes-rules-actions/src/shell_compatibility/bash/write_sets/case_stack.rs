@@ -6,7 +6,11 @@ use super::Command;
 use rustc_hash::FxHashMap;
 
 enum CaseSlot {
-    FnBarrier(FxHashMap<String, (String, bool)>, bool),
+    FnBarrier(
+        FxHashMap<String, (String, bool)>,
+        FxHashMap<String, Vec<String>>,
+        bool,
+    ),
     Case {
         literals: CaseLiterals,
         exhaustive: bool,
@@ -17,24 +21,29 @@ enum CaseSlot {
 pub(super) struct WriteCaseStack {
     slots: Vec<CaseSlot>,
     pub derived: FxHashMap<String, (String, bool)>,
+    pub static_elements: FxHashMap<String, Vec<String>>,
     pub nocasematch: bool,
 }
 
 impl WriteCaseStack {
     pub fn open_isolated(&mut self, function: bool) {
-        let saved = if function {
-            std::mem::take(&mut self.derived)
+        let (saved, saved_static) = if function {
+            (
+                std::mem::take(&mut self.derived),
+                std::mem::take(&mut self.static_elements),
+            )
         } else {
-            self.derived.clone()
+            (self.derived.clone(), self.static_elements.clone())
         };
         self.slots
-            .push(CaseSlot::FnBarrier(saved, self.nocasematch));
+            .push(CaseSlot::FnBarrier(saved, saved_static, self.nocasematch));
     }
 
     pub fn close_isolated(&mut self) {
         while let Some(slot) = self.slots.pop() {
-            if let CaseSlot::FnBarrier(saved, nocasematch) = slot {
+            if let CaseSlot::FnBarrier(saved, saved_static, nocasematch) = slot {
                 self.derived = saved;
+                self.static_elements = saved_static;
                 self.nocasematch = nocasematch;
                 return;
             }
@@ -110,12 +119,37 @@ impl CaseUnsetCtx for WriteCaseStack {
     }
 
     fn invalidate_arithmetic(&mut self, var: Option<&str>) {
+        match var {
+            Some(name) => {
+                self.static_elements.remove(name);
+            }
+            None => self.static_elements.clear(),
+        }
         for slot in self.slots.iter_mut().rev() {
             match slot {
                 CaseSlot::FnBarrier(..) => return,
                 CaseSlot::Case { literals, .. } => literals.invalidate_var(var),
             }
         }
+    }
+}
+
+pub(super) fn invalidate_static(
+    map: &mut FxHashMap<String, Vec<String>>,
+    touches: &rustc_hash::FxHashSet<String>,
+    empties: &rustc_hash::FxHashSet<String>,
+    ci_empties: &rustc_hash::FxHashSet<String>,
+    clear_all: bool,
+) {
+    if clear_all {
+        map.clear();
+        return;
+    }
+    for name in touches.iter().chain(empties) {
+        map.remove(name);
+    }
+    for lower in ci_empties {
+        map.retain(|k, _| !k.eq_ignore_ascii_case(lower));
     }
 }
 

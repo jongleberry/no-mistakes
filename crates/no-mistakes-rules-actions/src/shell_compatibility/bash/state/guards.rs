@@ -81,6 +81,8 @@ impl State {
         self.derived_from.retain(|k, (src, _)| {
             !k.eq_ignore_ascii_case(&lower) && !src.eq_ignore_ascii_case(&lower)
         });
+        self.static_elements
+            .retain(|k, _| !k.eq_ignore_ascii_case(&lower));
         self.conditional.retain(|_, conditions| {
             conditions.retain(|cond| !cond.vars().any(|v| v.eq_ignore_ascii_case(&lower)));
             !conditions.is_empty()
@@ -109,6 +111,8 @@ impl State {
             !ci_empties.contains(&k.to_ascii_lowercase())
                 && !ci_empties.contains(&src.to_ascii_lowercase())
         });
+        self.static_elements
+            .retain(|k, _| !ci_empties.contains(&k.to_ascii_lowercase()));
         self.conditional.retain(|_, conditions| {
             conditions.retain(|cond| {
                 !cond

@@ -23,7 +23,12 @@ an unknown selection still prevents a verdict.
 A missing module leaves its consumers unknown. Declaring a generated module
 gives the importer a specific generation diagnostic and preserves the
 configured uncertainty policy. A resolved module still undergoes normal
-export checks.
+export checks. A computed dynamic `import()` or `require()` keeps its
+uncertainty and names the dynamic specifier expression instead of suggesting
+`generatedModules`. Isolated `vi.mock(import(...), ...)` factories that only
+return literals, `vi.fn(...)` calls, or plain bindings destructured from a
+top-level `vi.hoisted(...)` object literal are proven not to load the mocked
+module.
 
 ## What it catches
 

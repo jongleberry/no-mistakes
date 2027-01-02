@@ -49,6 +49,64 @@ pub(super) fn push_binding_gaps(
     }
 }
 
+pub(super) fn computed_import_gap(
+    ts: &TsFileFacts,
+    line: usize,
+    specifier: &str,
+) -> Option<String> {
+    let import = ts.imports.iter().find(|import| {
+        import.computed && import.line as usize == line && import.specifier == specifier
+    })?;
+    let kind_label = match import.kind {
+        no_mistakes_core::codebase::dependencies::extract::ImportKind::Require => {
+            "computed require"
+        }
+        _ => "computed dynamic import",
+    };
+    let expr = computed_import_expr(ts, line, import.kind).unwrap_or_else(|| specifier.to_owned());
+    let quoted = if expr.contains('`') {
+        format!("`` {expr} ``")
+    } else {
+        format!("`{expr}`")
+    };
+    Some(format!(
+        "{kind_label} {quoted} prevents complete per-symbol analysis. Replace the dynamic specifier with static imports or an explicit literal specifier map"
+    ))
+}
+
+fn computed_import_expr(
+    ts: &TsFileFacts,
+    line: usize,
+    kind: no_mistakes_core::codebase::dependencies::extract::ImportKind,
+) -> Option<String> {
+    let target_msg = match kind {
+        no_mistakes_core::codebase::dependencies::extract::ImportKind::Require => {
+            "Non-literal or unsupported require specifier"
+        }
+        _ => "Non-literal dynamic import specifier",
+    };
+    let source = ts.source.as_deref()?;
+    let bindings = ts.module_bindings.as_ref()?;
+    let mut matches = bindings.diagnostics.iter().filter(|diagnostic| {
+        diagnostic.message == target_msg
+            && diagnostic.span.as_ref().is_some_and(|span| {
+                no_mistakes_core::codebase::ts_source::byte_offset_to_line(
+                    source,
+                    span.start as usize,
+                ) as usize
+                    == line
+            })
+    });
+    let span = matches.next()?.span.as_ref()?;
+    if matches.next().is_some() {
+        return None;
+    }
+    let text = source.get(span.start as usize..span.end as usize)?;
+    let inner = text.split_once('(')?.1.rsplit_once(')')?.0;
+    let collapsed = inner.split_whitespace().collect::<Vec<_>>().join(" ");
+    (!collapsed.is_empty() && collapsed.chars().count() <= 120).then_some(collapsed)
+}
+
 pub(super) fn module_gap_message(ts: &TsFileFacts, module: &str) -> (usize, String) {
     if let Some((resolved, symbol)) = module
         .rsplit_once('#')
@@ -62,8 +120,12 @@ pub(super) fn module_gap_message(ts: &TsFileFacts, module: &str) -> (usize, Stri
             ),
         );
     }
+    let line = import_site(ts, module, false).map_or(1, |(_, line)| line);
+    if let Some(message) = computed_import_gap(ts, line, module) {
+        return (line, message);
+    }
     (
-        import_site(ts, module, false).map_or(1, |(_, line)| line),
+        line,
         format!("unresolved module selector `{module}` prevents complete per-symbol analysis"),
     )
 }

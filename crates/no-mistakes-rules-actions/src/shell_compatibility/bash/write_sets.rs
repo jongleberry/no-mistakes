@@ -5,7 +5,7 @@ use super::{
     state::State,
 };
 use boundaries::extend_scope_writes;
-use case_stack::{is_function_header, WriteCaseStack};
+use case_stack::{invalidate_static, is_function_header, WriteCaseStack};
 use functions::FunctionIndex;
 use rustc_hash::{FxHashMap, FxHashSet};
 use scope::{record_global_writes, track_loop, Scope};
@@ -89,6 +89,8 @@ impl WriteSets {
             }
             let mut state = State::collect_writes();
             state.derived_from = std::mem::take(&mut cases.derived);
+            let prev_static = std::mem::take(&mut cases.static_elements);
+            state.static_elements = prev_static.clone();
             state.nocasematch = cases.nocasematch;
             remember_command(
                 &command.words,
@@ -104,7 +106,20 @@ impl WriteSets {
             }
             cases.derived = std::mem::take(&mut state.derived_from);
             cases.nocasematch = state.nocasematch;
+            let next_static = std::mem::take(&mut state.static_elements);
             let mut cmd = state.into_writes();
+            let uncond_top = incoming == Boundary::End
+                && command.boundary != Boundary::Other
+                && !command.words.iter().any(|w| w.redirect)
+                && !stack
+                    .iter()
+                    .any(|w| matches!(w.scope, Scope::Repeat) || w.cond_depth > 0);
+            if uncond_top {
+                cases.static_elements = next_static;
+            } else {
+                cases.static_elements = prev_static;
+                invalidate_static(&mut cases.static_elements, &cmd.touches, &cmd.empties, &cmd.ci_empties, cmd.dynamic_unset || cmd.dynamic_scalar);
+            }
             for name in summary.call_touches(index) {
                 cases.invalidate(name);
             }
@@ -120,6 +135,13 @@ impl WriteSets {
                 cases.invalidate_arithmetic(None);
             }
             cmd.dynamic_unset |= summary.call_dynamic_unset(index);
+            invalidate_static(
+                &mut cases.static_elements,
+                summary.call_touches(index),
+                summary.call_empties(index),
+                summary.call_ci_empties(index),
+                summary.call_dynamic_unset(index) || summary.call_dynamic_scalar(index),
+            );
             let uncond_local = incoming == Boundary::End
                 && command.boundary != Boundary::Other
                 && !command.words.iter().any(|w| w.redirect);

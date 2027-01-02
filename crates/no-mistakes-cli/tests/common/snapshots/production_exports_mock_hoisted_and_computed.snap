@@ -1,0 +1,133 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "computed_test_import": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/loader.test.ts",
+          "line": 4,
+          "message": "cannot analyze production export importers: computed dynamic import `` `./entries/${name}.mts` `` prevents complete per-symbol analysis. Replace the dynamic specifier with static imports or an explicit literal specifier map",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "const byTemplate = await import(`./entries/${name}.mts`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/loader.test.ts",
+          "line": 6,
+          "message": "cannot analyze production export importers: unresolved module selector `./missing.mts` prevents complete per-symbol analysis. Check the import path and module resolution. If the module is generated, generate it before running check or declare its specifier in generatedModules for a targeted diagnostic",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "const missing = await import('./missing.mts')",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/index.ts",
+          "line": 1,
+          "message": "production export `value` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export const value = 1",
+          "target": "value"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mock_hoisted": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/default-binding.test.ts",
+          "line": 8,
+          "message": "cannot analyze production export importers: symbol consumers of `beta` include an unknown import selector: tests/default-binding.test.ts:8 `../src/api` (dynamic or require selector), tests/import-options-cast.test.ts:4 `../src/api` (dynamic or require selector), tests/import-options-cast.test.ts:8 `../src/api` (type import selector), tests/import-original.test.ts:4 `../src/api` (dynamic or require selector), tests/missing-prop.test.ts:8 `../src/api` (dynamic or require selector), tests/non-inert.test.ts:8 `../src/api` (dynamic or require selector), tests/reassigned.test.ts:9 `../src/api` (dynamic or require selector), tests/rest-binding.test.ts:8 `../src/api` (dynamic or require selector), tests/shadow-vi.test.ts:13 `../src/api` (dynamic or require selector), tests/wrong-type-cast.test.ts:5 `../src/api` (type import selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "vi.mock(import('../src/api'), () => ({",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/default-binding.test.ts",
+          "line": 8,
+          "message": "cannot analyze production export importers: symbol consumers of `gamma` include an unknown import selector: tests/default-binding.test.ts:8 `../src/api` (dynamic or require selector), tests/import-options-cast.test.ts:4 `../src/api` (dynamic or require selector), tests/import-options-cast.test.ts:8 `../src/api` (type import selector), tests/import-original.test.ts:4 `../src/api` (dynamic or require selector), tests/missing-prop.test.ts:8 `../src/api` (dynamic or require selector), tests/non-inert.test.ts:8 `../src/api` (dynamic or require selector), tests/reassigned.test.ts:9 `../src/api` (dynamic or require selector), tests/rest-binding.test.ts:8 `../src/api` (dynamic or require selector), tests/shadow-vi.test.ts:13 `../src/api` (dynamic or require selector), tests/wrong-type-cast.test.ts:5 `../src/api` (type import selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "vi.mock(import('../src/api'), () => ({",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/wrong-type-cast.test.ts",
+          "line": 5,
+          "message": "cannot analyze production export importers: symbol consumers of `alpha` include an unknown import selector: tests/wrong-type-cast.test.ts:5 `../src/api` (type import selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "() => ({}) as unknown as typeof import('../src/api'),",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/wrong-type-cast.test.ts",
+          "line": 5,
+          "message": "cannot analyze production export importers: symbol consumers of `testOnly` include an unknown import selector: tests/wrong-type-cast.test.ts:5 `../src/api` (type import selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "() => ({}) as unknown as typeof import('../src/api'),",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mock_hoisted_proven": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/api.ts",
+          "line": 10,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly(): number {",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

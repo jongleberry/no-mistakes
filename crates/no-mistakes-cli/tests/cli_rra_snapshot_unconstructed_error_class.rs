@@ -347,6 +347,19 @@ fn foreign_receiver_budget_check_json_snapshot() {
 }
 
 #[test]
+fn workspace_compiler_version_check_json_snapshot() {
+    let workspace = root("workspace-compiler-version/fixture");
+    let corrupt = root("workspace-compiler-version-corrupt/fixture");
+    assert_saved_fixture(
+        "unconstructed_error_class_workspace_compiler_version",
+        &[
+            ("workspace", workspace.clone(), workspace.join(".no-mistakes.yml")),
+            ("corrupt", corrupt.clone(), corrupt.join(".no-mistakes.yml")),
+        ],
+    );
+}
+
+#[test]
 fn bundle_scope_check_json_snapshot() {
     let fixture = root("bundle-scope");
     assert_saved_fixture(

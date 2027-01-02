@@ -1,0 +1,16 @@
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      unanalyzable: advise
+      allowedLabels: [fleet-small, fleet-arm]
+      requiredJobs:
+        ci.yml:req-dynamic: fleet-arm
+        ci.yml:both-dynamic: fleet-arm
+      exactLabelJobs:
+        fleet-arm:
+          - ci.yml:exact-dynamic
+          - ci.yml:both-dynamic
+          - ci.yml:whole-dynamic
+          - ci.yml:static-ok
+          - ci.yml:static-empty

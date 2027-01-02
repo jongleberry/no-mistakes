@@ -148,7 +148,8 @@ fn remember_declare<'w, 'a: 'w>(
     state: &mut State,
     case_ctx: &mut dyn CaseUnsetCtx,
 ) {
-    let (mut array, mut global, mut display, mut nameref) = (false, false, false, false);
+    let (mut array, mut global, mut display, mut nameref, mut case_changing) =
+        (false, false, false, false, false);
     command.next();
     while let Some((enable, flags)) = command.peek().and_then(|word| flag(word.raw)) {
         if flags.contains(['a', 'A']) {
@@ -159,6 +160,9 @@ fn remember_declare<'w, 'a: 'w>(
         }
         if flags.contains('n') {
             nameref = enable;
+        }
+        if flags.contains(['l', 'u']) {
+            case_changing = enable;
         }
         display |= enable && flags.contains(['p', 'f', 'F']);
         command.next();
@@ -179,10 +183,16 @@ fn remember_declare<'w, 'a: 'w>(
             } else if array && !state.arrays.contains_key(word.raw) {
                 state.write_array(word.raw, false, false, true);
             }
+            if case_changing {
+                state.static_elements.remove(word.raw);
+            }
             case_ctx.invalidate(word.raw);
         }
         if let Some(assignment) = array_assignment(word.raw) {
             remember_array(state, word, assignment, array, is_local, case_ctx);
+            if case_changing {
+                state.static_elements.remove(assignment.0);
+            }
         }
     }
 }

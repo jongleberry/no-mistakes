@@ -428,3 +428,34 @@ fn bench_reader_cross_package_build_script_keeps_its_tests() {
     );
     assert!(!has_bench_skipped(&plan, file), "{plan}");
 }
+
+#[test]
+fn unparsed_test_readers_keep_bench_files_in_scope() {
+    for (fixture, bench, test) in [
+        (
+            "bench-unparsed-target",
+            "targetparse/benches/input.rs",
+            "targetparse/tests/smoke.rs",
+        ),
+        (
+            "bench-unparsed-helper",
+            "helperparse/benches/input.rs",
+            "helperparse/tests/helper_user.rs",
+        ),
+    ] {
+        let root = bench_fixture(fixture);
+        let plan = plan_cargo(&root, &["--changed-file", bench]);
+        assert!(selected_files(&plan).contains(&test), "{plan}");
+        assert!(!has_bench_skipped(&plan, bench), "{plan}");
+        assert_eq!(plan["fallback_triggered"], true, "{plan}");
+    }
+}
+
+#[test]
+fn uncompiled_unparsed_fixture_keeps_bench_exclusion() {
+    let root = bench_fixture("bench-unparsed-control");
+    let file = "app/benches/input.rs";
+    let plan = plan_cargo(&root, &["--changed-file", file]);
+    assert!(has_bench_skipped(&plan, file), "{plan}");
+    assert!(selected_files(&plan).is_empty(), "{plan}");
+}

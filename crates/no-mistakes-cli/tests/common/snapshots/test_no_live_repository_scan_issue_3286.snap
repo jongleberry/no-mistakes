@@ -19,7 +19,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/path-arguments.test.ts",
           "import": "readdirSync",
           "line": 4,
-          "message": "unresolved root: `readdirSync` enumerates `...missingPaths`, but the path argument was not recorded (spread argument or unparsed module). Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `readdirSync` enumerates `...missingPaths`, but the analysis could not trace a directory root from the call arguments. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "readdirSync(...missingPaths);",
           "target": "unresolved root"
@@ -28,7 +28,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/path-arguments.test.ts",
           "import": "readdirSync",
           "line": 5,
-          "message": "unresolved root: `readdirSync` enumerates `...[]`, but the path argument was not recorded (spread argument or unparsed module). Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `readdirSync` enumerates `...[]`, but the analysis could not trace a directory root from the call arguments. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "readdirSync(...[]);",
           "target": "unresolved root"
@@ -37,7 +37,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/path-arguments.test.ts",
           "import": "readdirSync",
           "line": 6,
-          "message": "unresolved root: `readdirSync` enumerates a directory at `readdirSync();`, but the path argument was not recorded (spread argument or unparsed module). Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `readdirSync` enumerates a directory at `readdirSync();`, but the analysis could not trace a directory root from the call arguments. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "readdirSync();",
           "target": "unresolved root"

@@ -1590,7 +1590,9 @@ matches the intended test target, for example
 
 ## Unproven scan inputs
 
-Read the argument shown after the enumerator. Replace an unknown directory
+Read the argument shown after the enumerator. A trailing `…` marks a cut
+argument. If the diagnostic shows a source excerpt, inspect the call at
+that location to identify the scan input. Replace an unknown directory
 with a const fixture path or an owned temporary directory. For glob calls,
 check both arguments. Use a relative literal pattern such as `"*.json"`
 and an explicit `{ cwd: fixtureDir }` instead of spreading unknown options.

@@ -127,7 +127,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/remaining-shapes.test.ts",
           "import": "import.meta.glob",
           "line": 18,
-          "message": "unresolved root: `import.meta.glob` enumerates a directory at `import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `import.meta.glob` enumerates `[\"./fixtures/**\", \"../src/**\"]`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved",
           "target": "unresolved root"
@@ -154,7 +154,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/require-boundaries.test.ts",
           "import": "<unknown>.readdirSync",
           "line": 27,
-          "message": "unresolved root: `<unknown>.readdirSync` enumerates `\"node:fs\"`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `<unknown>.readdirSync` enumerates `\"src\"`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "require(\"node:fs\").readdirSync(\"src\");",
           "target": "unresolved root"
@@ -923,7 +923,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/remaining-shapes.test.ts",
           "import": "import.meta.glob",
           "line": 18,
-          "message": "unresolved root: `import.meta.glob` enumerates a directory at `import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `import.meta.glob` enumerates `[\"./fixtures/**\", \"../src/**\"]`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved",
           "target": "unresolved root"
@@ -950,7 +950,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/require-boundaries.test.ts",
           "import": "<unknown>.readdirSync",
           "line": 27,
-          "message": "unresolved root: `<unknown>.readdirSync` enumerates `\"node:fs\"`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `<unknown>.readdirSync` enumerates `\"src\"`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "require(\"node:fs\").readdirSync(\"src\");",
           "target": "unresolved root"
@@ -1800,7 +1800,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/remaining-shapes.test.ts",
           "import": "import.meta.glob",
           "line": 18,
-          "message": "unresolved root: `import.meta.glob` enumerates a directory at `import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `import.meta.glob` enumerates `[\"./fixtures/**\", \"../src/**\"]`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved",
           "target": "unresolved root"
@@ -1827,7 +1827,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/require-boundaries.test.ts",
           "import": "<unknown>.readdirSync",
           "line": 27,
-          "message": "unresolved root: `<unknown>.readdirSync` enumerates `\"node:fs\"`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `<unknown>.readdirSync` enumerates `\"src\"`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "require(\"node:fs\").readdirSync(\"src\");",
           "target": "unresolved root"
@@ -2425,7 +2425,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/remaining-shapes.test.ts",
           "import": "import.meta.glob",
           "line": 18,
-          "message": "unresolved root: `import.meta.glob` enumerates a directory at `import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `import.meta.glob` enumerates `[\"./fixtures/**\", \"../src/**\"]`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved",
           "target": "unresolved root"
@@ -2452,7 +2452,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/require-boundaries.test.ts",
           "import": "<unknown>.readdirSync",
           "line": 27,
-          "message": "unresolved root: `<unknown>.readdirSync` enumerates `\"node:fs\"`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `<unknown>.readdirSync` enumerates `\"src\"`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "require(\"node:fs\").readdirSync(\"src\");",
           "target": "unresolved root"
@@ -2987,7 +2987,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/remaining-shapes.test.ts",
           "import": "import.meta.glob",
           "line": 18,
-          "message": "unresolved root: `import.meta.glob` enumerates a directory at `import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `import.meta.glob` enumerates `[\"./fixtures/**\", \"../src/**\"]`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved",
           "target": "unresolved root"
@@ -3014,7 +3014,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/require-boundaries.test.ts",
           "import": "<unknown>.readdirSync",
           "line": 27,
-          "message": "unresolved root: `<unknown>.readdirSync` enumerates `\"node:fs\"`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `<unknown>.readdirSync` enumerates `\"src\"`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "require(\"node:fs\").readdirSync(\"src\");",
           "target": "unresolved root"
@@ -4134,7 +4134,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/remaining-shapes.test.ts",
           "import": "import.meta.glob",
           "line": 18,
-          "message": "unresolved root: `import.meta.glob` enumerates a directory at `import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `import.meta.glob` enumerates `[\"./fixtures/**\", \"../src/**\"]`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved",
           "target": "unresolved root"
@@ -4224,7 +4224,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/require-boundaries.test.ts",
           "import": "<unknown>.readdirSync",
           "line": 27,
-          "message": "unresolved root: `<unknown>.readdirSync` enumerates `\"node:fs\"`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `<unknown>.readdirSync` enumerates `\"src\"`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "require(\"node:fs\").readdirSync(\"src\");",
           "target": "unresolved root"
@@ -4871,7 +4871,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/remaining-shapes.test.ts",
           "import": "import.meta.glob",
           "line": 18,
-          "message": "unresolved root: `import.meta.glob` enumerates a directory at `import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `import.meta.glob` enumerates `[\"./fixtures/**\", \"../src/**\"]`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "import.meta.glob([\"./fixtures/**\", \"../src/**\"]); // meta-array-unresolved",
           "target": "unresolved root"
@@ -4961,7 +4961,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/require-boundaries.test.ts",
           "import": "<unknown>.readdirSync",
           "line": 27,
-          "message": "unresolved root: `<unknown>.readdirSync` enumerates `\"node:fs\"`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `<unknown>.readdirSync` enumerates `\"src\"`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "require(\"node:fs\").readdirSync(\"src\");",
           "target": "unresolved root"

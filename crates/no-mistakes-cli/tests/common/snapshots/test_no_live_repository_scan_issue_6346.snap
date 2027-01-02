@@ -1003,7 +1003,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "vite-alias.test.mjs",
           "import": "import.meta.glob",
           "line": 1,
-          "message": "unresolved root: `import.meta.glob` enumerates a directory at `import.meta.glob(\"assets/migrations/*.sql\", {`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `import.meta.glob` enumerates `\"assets/migrations/*.sql\"` with options `{ base: \"./\", query: \"?raw\", eager: true, import: \"default\", }`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "export const matches = import.meta.glob(\"assets/migrations/*.sql\", {",
           "target": "unresolved root"
@@ -1012,7 +1012,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "vite-base.test.mjs",
           "import": "import.meta.glob",
           "line": 5,
-          "message": "unresolved root: `import.meta.glob` enumerates a directory at `import.meta.glob(\"./assets/migrations/*.sql\", { base: \"/src\" });`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `import.meta.glob` enumerates `\"./assets/migrations/*.sql\"` with options `{ base: \"/src\" }`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "import.meta.glob(\"./assets/migrations/*.sql\", { base: \"/src\" });",
           "target": "unresolved root"
@@ -1021,7 +1021,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "vite-base.test.mjs",
           "import": "import.meta.glob",
           "line": 6,
-          "message": "unresolved root: `import.meta.glob` enumerates a directory at `import.meta.glob(\"./assets/migrations/*.sql\", getOptions());`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `import.meta.glob` enumerates `\"./assets/migrations/*.sql\"` with options `getOptions()`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "import.meta.glob(\"./assets/migrations/*.sql\", getOptions());",
           "target": "unresolved root"
@@ -1030,7 +1030,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "vite-base.test.mjs",
           "import": "import.meta.glob",
           "line": 8,
-          "message": "unresolved root: `import.meta.glob` enumerates a directory at `import.meta.glob(\"./assets/migrations/*.sql\", ...getOptions());`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `import.meta.glob` enumerates `\"./assets/migrations/*.sql\"` with options `...getOptions()`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "import.meta.glob(\"./assets/migrations/*.sql\", ...getOptions());",
           "target": "unresolved root"
@@ -1039,7 +1039,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "vite-base.test.mjs",
           "import": "import.meta.glob",
           "line": 9,
-          "message": "unresolved root: `import.meta.glob` enumerates a directory at `import.meta.glob(...[\"./assets/migrations/*.sql\", { base: \"./src\" }]);`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `import.meta.glob` enumerates `...[\"./assets/migrations/*.sql\", { base: \"./src\" }]`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "import.meta.glob(...[\"./assets/migrations/*.sql\", { base: \"./src\" }]);",
           "target": "unresolved root"

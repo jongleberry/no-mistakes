@@ -37,7 +37,7 @@ fn classify_separates_bounded_live_and_unresolved_roots() {
     assert_eq!(
         classify(None, dirs),
         Verdict::Unresolved(
-            "the path argument was not recorded (spread argument or unparsed module)"
+            "the analysis could not trace a directory root from the call arguments"
         )
     );
     let temp = origin(PathAnchor::Temp, &["x"]);

@@ -69,7 +69,9 @@ can still rule out the key at the source. For example, if every use of an
 exported wrapper is like `<Tile title="Draft" />`, its rest props cannot
 supply `data-testid`. A single caller with `<Tile {...unknown} />`, a value
 passed to another function or a missing implementation leaves the key
-unproven. An export with no known uses provides no evidence.
+unproven. An export with no known uses provides no evidence. Literal dynamic
+imports keep that caller proof open, while computed dynamic imports such as
+`import(name)` have no graph edge to the wrapper and do not.
 
 ## Counterexample
 
@@ -140,9 +142,10 @@ local binding used only as a JSX tag or a direct call with a literal first
 argument or literal default. For an exported wrapper spreading its props
 into an unresolved component, the rule can also rule out the key when every
 same-file and statically imported JSX caller omits it without spreads,
-re-exports, namespace or dynamic imports, globs, or value escapes, and at
-least one caller is visible. Unused exports, callbacks and unknown inputs
-keep that proof open.
+re-exports, namespace or literal dynamic imports, globs, or value escapes, and at
+least one caller is visible. Computed dynamic imports such as `import(name)`
+have no graph edge to the wrapper and do not keep that proof open. Unused
+exports, callbacks and unknown inputs keep that proof open.
 Later attributes or spreads can overwrite a forwarded key.
 Accessor properties, runtime spread sources, opaque component definitions,
 spreads within JSX attribute values, unresolved imports, and selected files

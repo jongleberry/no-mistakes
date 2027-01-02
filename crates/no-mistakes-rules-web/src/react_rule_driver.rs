@@ -7,13 +7,14 @@ use no_mistakes_core::codebase::rules::{
     selected_rule_files_matching_with_sources, sort_findings, suppress_rule_findings_with_sources,
 };
 use no_mistakes_core::codebase::ts_source::SourceStore;
-use no_mistakes_core::config::v2::schema::NoMistakesConfig;
+use no_mistakes_core::config::v2::schema::{NoMistakesConfig, RuleDef};
 use no_mistakes_core::config::v2::Unanalyzable;
 use no_mistakes_core::fx::FxHashSet;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::path::{Path, PathBuf};
 
 pub(crate) struct PreparedRuleRun<'a> {
+    pub(crate) rule: &'a RuleDef,
     pub(crate) message: Option<&'a str>,
     pub(crate) policy: Unanalyzable,
     pub(crate) selected: Vec<PathBuf>,
@@ -45,6 +46,7 @@ pub(crate) fn prepare_runs<'a>(
         )?;
         all_selected.extend(selected.iter().cloned());
         runs.push(PreparedRuleRun {
+            rule,
             message: rule.message.as_deref(),
             policy,
             selected,
@@ -67,10 +69,20 @@ pub(crate) fn finish_runs(
     runs: Vec<PreparedRuleRun<'_>>,
     check_one: impl Fn(&Path, Option<&str>, Unanalyzable) -> Result<AnalysisDiagnostics>,
 ) -> Result<AnalysisDiagnostics> {
+    finish_runs_with_rule(ctx, runs, |path, run| {
+        check_one(path, run.message, run.policy)
+    })
+}
+
+pub(crate) fn finish_runs_with_rule(
+    ctx: &RunContext<'_>,
+    runs: Vec<PreparedRuleRun<'_>>,
+    check_one: impl Fn(&Path, &PreparedRuleRun<'_>) -> Result<AnalysisDiagnostics>,
+) -> Result<AnalysisDiagnostics> {
     let mut diagnostics = AnalysisDiagnostics::default();
-    for run in runs {
-        for path in run.selected {
-            let result = check_one(&path, run.message, run.policy);
+    for run in &runs {
+        for path in &run.selected {
+            let result = check_one(path, run);
             if let Some(session) = ctx.session {
                 if let Some(chunk) = session.capture_check_result(ctx.rule_id, result)? {
                     diagnostics.append(chunk);

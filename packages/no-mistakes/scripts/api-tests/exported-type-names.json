@@ -674,6 +674,7 @@
   "ReactComponentFacts",
   "ReactComponentRef",
   "ReactFetchCall",
+  "ReactNoNestedButtonsAndLinksOptions",
   "ReactReportOptions",
   "ReactUsagesOptions",
   "ReactUsagesReport",

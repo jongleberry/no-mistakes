@@ -4,6 +4,7 @@
 mod returns;
 
 use super::bindings::module_symbol;
+use super::interactive::{self, Interactive, InteractiveStatus, UncertainInteractive};
 use super::native;
 use super::props::{self, Ancestor, ChildrenProp};
 use super::Collector;
@@ -18,6 +19,8 @@ pub(crate) enum Render {
     Text,
     Unknown,
     Control(&'static str, Box<Self>),
+    Interactive(Interactive, Box<Self>),
+    UncertainInteractive(UncertainInteractive, Box<Self>),
     Children,
     Many(Vec<Self>),
     Call(String, Box<Self>, Supply),
@@ -140,11 +143,37 @@ impl Collector<'_, '_, '_> {
             );
         }
         let tag = props::tag_name(opening);
+        let status = interactive::classify(tag, opening, self.scoping);
         match props::classify_control(tag, opening) {
             Some(Ancestor::Definite(name)) => Control(name, Box::new(self.content(el, item))),
-            Some(_) => Many(vec![Unknown, self.content(el, item)]),
-            None if props::has_inner_html(opening) => Unknown,
-            None if native::html(tag) || native::svg(tag) => self.content(el, item),
+            Some(_) => {
+                let inner = self.content(el, item);
+                let inner = match status {
+                    Some(InteractiveStatus::Definite(kind)) => {
+                        Render::Interactive(kind, Box::new(inner))
+                    }
+                    _ => inner,
+                };
+                Many(vec![Unknown, inner])
+            }
+            None if props::has_inner_html(opening) => match status {
+                Some(InteractiveStatus::Definite(kind)) => {
+                    Many(vec![Render::Interactive(kind, Box::new(Absent)), Unknown])
+                }
+                _ => Unknown,
+            },
+            None if native::html(tag) || native::svg(tag) => {
+                let inner = self.content(el, item);
+                match status {
+                    Some(InteractiveStatus::Definite(kind)) => {
+                        Render::Interactive(kind, Box::new(inner))
+                    }
+                    Some(InteractiveStatus::Uncertain(u)) => {
+                        Render::UncertainInteractive(u, Box::new(inner))
+                    }
+                    None => inner,
+                }
+            }
             None => Unknown,
         }
     }

@@ -1,90 +1,122 @@
-use super::{shared, Ctx, MAX_DEPTH};
-use crate::codebase::ts_source::unwrap_ts_wrappers;
-use oxc_ast::ast::{
-    BindingPattern, Expression, FunctionBody, ObjectExpression, Statement, VariableDeclarationKind,
-};
-use std::collections::BTreeMap;
+use super::{shared, Ctx};
+use oxc_ast::ast::{CallExpression, Expression, FormalParameters, FunctionBody};
+use std::rc::Rc;
 
+mod frame;
+mod lookup;
+mod property;
+mod visitors;
+
+use frame::{Frame, LocalValue};
+
+#[derive(Clone)]
 pub(super) struct Scope<'a, 'b, 'c> {
     pub(super) ctx: &'b Ctx<'a, 'c>,
-    locals: BTreeMap<&'a str, &'a Expression<'a>>,
-    pub(super) config_param: Option<&'a str>,
+    frame: Option<Rc<Frame<'a>>>,
+}
+
+pub(super) enum Resolved<'a, 'b, 'c> {
+    Expr(&'a Expression<'a>, Scope<'a, 'b, 'c>),
+    Literal(String),
+}
+
+pub(super) enum CallArgs<'a, 'b, 'c> {
+    SameFile(&'a CallExpression<'a>, &'b Scope<'a, 'b, 'c>),
+    Literals(&'b [Option<String>]),
 }
 
 impl<'a, 'b, 'c> Scope<'a, 'b, 'c> {
     pub(super) fn top(ctx: &'b Ctx<'a, 'c>) -> Self {
-        Self::top_with_param(ctx, None)
+        Self { ctx, frame: None }
     }
 
-    pub(super) fn top_with_param(ctx: &'b Ctx<'a, 'c>, config_param: Option<&'a str>) -> Self {
+    pub(super) fn from_params(
+        ctx: &'b Ctx<'a, 'c>,
+        params: &'a FormalParameters<'a>,
+        config_param: Option<&'a str>,
+    ) -> Self {
+        let mut frame = Frame::child(None, config_param);
+        frame.shadow_params(params);
         Self {
             ctx,
-            locals: BTreeMap::new(),
-            config_param,
+            frame: Some(Rc::new(frame)),
         }
     }
 
     pub(super) fn from_body(
         ctx: &'b Ctx<'a, 'c>,
         body: &'a FunctionBody<'a>,
+        params: &'a FormalParameters<'a>,
+        fn_name: Option<&'a str>,
         config_param: Option<&'a str>,
     ) -> Self {
-        let mut locals = BTreeMap::new();
-        for stmt in &body.statements {
-            let Statement::VariableDeclaration(decl) = stmt else {
-                continue;
-            };
-            if decl.kind != VariableDeclarationKind::Const {
-                continue;
-            }
-            for declarator in &decl.declarations {
-                if let (BindingPattern::BindingIdentifier(id), Some(init)) =
-                    (&declarator.id, declarator.init.as_ref())
-                {
-                    locals.insert(id.name.as_str(), init);
-                }
-            }
+        let mut frame = Frame::child(None, config_param);
+        frame.shadow_params(params);
+        if let Some(name) = fn_name {
+            frame.shadowed.insert(name.to_owned());
         }
+        frame.extend_from_body(body);
         Self {
             ctx,
-            locals,
-            config_param,
+            frame: Some(Rc::new(frame)),
         }
     }
 
-    pub(super) fn is_local(&self, name: &str) -> bool {
-        self.locals.contains_key(name) || self.config_param == Some(name)
-    }
-
-    pub(super) fn resolve_ident(&self, name: &str) -> Option<&'a Expression<'a>> {
-        if let Some(expr) = self.locals.get(name) {
-            return Some(*expr);
+    pub(super) fn child_from_params(&self, params: &'a FormalParameters<'a>) -> Self {
+        let mut frame = Frame::child(self.frame.clone(), None);
+        frame.shadow_params(params);
+        Self {
+            ctx: self.ctx,
+            frame: Some(Rc::new(frame)),
         }
-        (!self.ctx.reassigned.contains(name))
-            .then(|| self.ctx.bindings.get(name).copied())
-            .flatten()
     }
 
-    pub(super) fn resolve_expr(&self, mut expr: &'a Expression<'a>) -> &'a Expression<'a> {
-        for _ in 0..MAX_DEPTH {
-            let inner = unwrap_ts_wrappers(expr);
-            let Expression::Identifier(id) = inner else {
-                return inner;
-            };
-            let Some(next) = self.resolve_ident(id.name.as_str()) else {
-                return inner;
-            };
-            expr = next;
-        }
-        unwrap_ts_wrappers(expr)
-    }
-
-    pub(super) fn property(
+    pub(super) fn child_with_literal(
         &self,
-        object: &'a ObjectExpression<'a>,
-        key: &str,
-    ) -> Option<&'a Expression<'a>> {
-        let value = shared::property_expression_deep(object, key, &self.ctx.bindings)?;
-        Some(self.resolve_expr(value))
+        params: &'a FormalParameters<'a>,
+        param: &'a str,
+        value: String,
+    ) -> Self {
+        let mut frame = Frame::child(self.frame.clone(), None);
+        frame.shadow_params(params);
+        frame.locals.insert(param, LocalValue::Literal(value));
+        Self {
+            ctx: self.ctx,
+            frame: Some(Rc::new(frame)),
+        }
+    }
+
+    pub(super) fn child_from_expr_call(
+        &self,
+        params: &'a FormalParameters<'a>,
+        args: CallArgs<'a, '_, '_>,
+    ) -> Self {
+        let mut frame = Frame::child(self.frame.clone(), None);
+        frame.shadow_params(params);
+        frame.bind_args(params, args, &self.ctx.reassigned);
+        Self {
+            ctx: self.ctx,
+            frame: Some(Rc::new(frame)),
+        }
+    }
+
+    pub(super) fn child_from_call(
+        &self,
+        body: &'a FunctionBody<'a>,
+        params: &'a FormalParameters<'a>,
+        fn_name: Option<&'a str>,
+        args: CallArgs<'a, '_, '_>,
+    ) -> Self {
+        let mut frame = Frame::child(self.frame.clone(), None);
+        frame.shadow_params(params);
+        if let Some(name) = fn_name {
+            frame.shadowed.insert(name.to_owned());
+        }
+        frame.bind_args(params, args, &self.ctx.reassigned);
+        frame.extend_from_body(body);
+        Self {
+            ctx: self.ctx,
+            frame: Some(Rc::new(frame)),
+        }
     }
 }

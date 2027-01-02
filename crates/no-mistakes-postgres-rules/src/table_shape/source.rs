@@ -32,13 +32,8 @@ pub fn evaluate_source(
                 continue;
             }
             let eligible = |c: &&Column| !shape.stored_columns_only || c.generated.is_none();
-            let find = |name: &str| {
-                table
-                    .columns
-                    .iter()
-                    .filter(eligible)
-                    .find(|c| c.name == name)
-            };
+            let columns = || table.columns.iter().filter(eligible);
+            let find = |name: &str| columns().find(|c| c.name == name);
             if !shape.match_columns.iter().all(|name| find(name).is_some()) {
                 continue;
             }
@@ -70,7 +65,7 @@ pub fn evaluate_source(
                 }
             };
             if let Some(pattern) = &shape.match_column_pattern {
-                for c in table.columns.iter().filter(eligible) {
+                for c in columns() {
                     if let Some(caps) = pattern.captures(&c.name) {
                         check(Some(c), Some(&caps));
                     }
@@ -160,6 +155,15 @@ fn check_required<'a>(
             continue;
         }
         if let Some(expected) = &required.generated_from {
+            // A repeated column can inherit its parent's generation expression.
+            if !table.inherits.is_empty()
+                && c.generated_expression.is_none()
+                && c.default_expression.is_none()
+                && c.identity.is_none()
+                && !c.is_serial
+            {
+                return;
+            }
             if !c.generated_expression.as_ref().is_some_and(|expr| {
                 expr_is_generated_from(expr, &expected.function, &expected.column)
             }) {

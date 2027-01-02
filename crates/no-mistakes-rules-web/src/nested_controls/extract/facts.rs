@@ -16,6 +16,7 @@ pub(crate) struct FileControls {
     pub(crate) components: FxHashMap<String, Component>,
     /// Local binding to `(specifier, imported name)`; `*` is a namespace.
     pub(crate) imports: FxHashMap<String, (String, String)>,
+    pub(crate) jsx_reads: FxHashMap<Target, Option<usize>>,
     pub(crate) exports: FxHashMap<String, Export>,
     /// Factory results and type-only bindings: what they render cannot be proven.
     pub(crate) opaque: FxHashSet<String>,

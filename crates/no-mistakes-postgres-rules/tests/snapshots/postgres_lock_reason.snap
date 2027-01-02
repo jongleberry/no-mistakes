@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "advisory": {
@@ -1556,7 +1556,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/dynamic.ts",
           "line": 5,
-          "message": "src/dynamic.ts:5: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/dynamic.ts:5: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `sql`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return query(sql);",
           "target": "unanalyzable"
@@ -1618,7 +1618,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/dynamic.ts",
           "line": 5,
-          "message": "src/dynamic.ts:5: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/dynamic.ts:5: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `sql`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",
           "sourceLine": "return query(sql);",
           "target": "unanalyzable"

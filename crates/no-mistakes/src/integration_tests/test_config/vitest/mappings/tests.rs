@@ -33,6 +33,8 @@ fn non_capturing_groups_and_lookarounds_do_not_shift_suffix_group() {
     assert_eq!(count_capturing_groups(r"^@/(?:a|b)/[()]+"), 0);
     assert_eq!(count_capturing_groups(r"^@/(?=a)(?!b)(?<=c)(?<!d)"), 0);
     assert_eq!(count_capturing_groups(r"^@/\(lit\)/(x)/(?<y>z)"), 2);
+    assert_eq!(count_capturing_groups(r"^@/(?=(a))"), 1);
+    assert_eq!(count_capturing_groups(r"^@/(a|(b))"), 2);
     assert_eq!(
         map_specifier(
             AliasFind::Regex(r"^@/(?:components|ui)".to_string()),

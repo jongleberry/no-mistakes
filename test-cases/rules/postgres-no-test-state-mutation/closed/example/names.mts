@@ -5,7 +5,6 @@ const names = Object.freeze({
 })
 
 export function pick(key: string) {
-  if (typeof key !== 'string') throw new TypeError()
-  if (!Object.hasOwn(names, key)) throw new RangeError()
+  if (typeof key !== 'string' || !Object.hasOwn(names, key)) throw new RangeError()
   return names[key as keyof typeof names]
 }

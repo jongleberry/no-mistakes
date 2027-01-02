@@ -7,6 +7,7 @@ pub(super) fn check_embedded_locks(
     check: &VariantContext<'_>,
     statement: &SqlStatementFileFacts,
     positions: &Positions<'_>,
+    fragments: &crate::lock_reason::FragmentReasons,
     out: &mut FileOutcome,
 ) {
     let locks: Vec<_> = statement
@@ -49,7 +50,10 @@ pub(super) fn check_embedded_locks(
             (lock.statement_start_line, lock.statement_start_column),
             (lock.line, lock.column),
         ];
-        let status = origins::merge_site_reasons(base, positions, sites, check);
+        let mut status = origins::merge_site_reasons(base, positions, sites, check);
+        if let (Some(path), Some(at)) = (&source_file, offset) {
+            status = status.merge(fragments.at(path, at));
+        }
         let identity_column = if source_file.is_some() {
             fragment_column
         } else {

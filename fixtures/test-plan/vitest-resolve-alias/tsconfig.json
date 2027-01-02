@@ -6,5 +6,5 @@
     "jsx": "react-jsx",
     "strict": true
   },
-  "include": ["src", "mocks", "aliased", "unit", "web", "ordered"]
+  "include": ["src", "mocks", "aliased", "assets", "unit", "web", "ordered"]
 }

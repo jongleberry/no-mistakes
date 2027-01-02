@@ -1,5 +1,4 @@
 use anyhow::Result;
-use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_core::codebase::rules::config_diagnostic::ConfigAnchor;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_core::config::v2::NoMistakesConfig;
@@ -98,7 +97,7 @@ fn check_with_files_sources_and_optional_facts(
             Some(facts) => {
                 let replay = crate::postgres::has_migration_scope(config, rule)
                     .then(|| ConfigAnchor::resolve(root, config, Some(sources), rule));
-                let view = facts.for_sql_application(index, rule.name.as_deref());
+                let view = facts.for_sql_application_with_advice(index, rule.name.as_deref());
                 scan::prepared(
                     root,
                     config.requested_rule_analysis(rule)?.effort
@@ -106,8 +105,7 @@ fn check_with_files_sources_and_optional_facts(
                     &compiled,
                     &files,
                     sources,
-                    view.as_ref()
-                        .map_or(facts as &dyn SqlFactContext, |view| view),
+                    &view,
                     replay.as_ref(),
                 )?
             }

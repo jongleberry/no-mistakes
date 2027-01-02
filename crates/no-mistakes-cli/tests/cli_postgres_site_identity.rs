@@ -269,6 +269,7 @@ fn postgres_query_groups_match_direct_rule_applications_and_parse_failures() {
     let human = check_query_groups("applications", "human", &[], 1);
     assert_eq!(human.matches("query.ts:4").count(), 2, "{human}");
     assert_eq!(human.matches("query.ts:5").count(), 1, "{human}");
+    assert!(!human.contains("Check reads: Check audits:"), "{human}");
     insta::assert_snapshot!("query_gap_applications", human);
 }
 
@@ -296,10 +297,26 @@ fn postgres_query_groups_default_reports_once_per_call() {
 #[test]
 fn postgres_query_groups_blocking_policy_scans() {
     let human = check_query_groups("report", "human", &["--config", "policies.yml"], 1);
+    assert!(
+        human.contains("application \"transactions\": postgres-lock-ordering"),
+        "{human}"
+    );
     assert_eq!(human.matches("query.ts:4").count(), 1, "{human}");
     insta::assert_snapshot!("unreadable_query_policies", human);
 
     let human = check_query_groups("report", "human", &["--config", "low.yml"], 1);
+    assert!(
+        human.contains("application \"pagination\": postgres-no-offset"),
+        "{human}"
+    );
     assert_eq!(human.matches("query.ts:4").count(), 1, "{human}");
     insta::assert_snapshot!("unreadable_query_low", human);
+}
+
+#[test]
+fn postgres_query_groups_detached_calls_and_overlapping_applications() {
+    let human = check_query_groups("detached", "human", &[], 1);
+    assert_eq!(human.matches("query.ts:4").count(), 1, "{human}");
+    assert_eq!(human.matches("query.ts:5").count(), 2, "{human}");
+    insta::assert_snapshot!("detached_query_applications", human);
 }

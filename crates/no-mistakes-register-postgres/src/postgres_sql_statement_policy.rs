@@ -1,5 +1,4 @@
 use anyhow::Result;
-use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_core::codebase::rules::postgres_sql_statement_policy::needs_manifest_imports;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_core::config::v2::NoMistakesConfig;
@@ -132,16 +131,8 @@ pub(super) fn check_in_scope(
             .collect();
         let mut files = super::path_filter::filter_rule_files(root, config, rule, &files)?;
         files.retain(|path| compiled.paths.includes(&sql_rel(root, path)));
-        let view = facts.for_sql_application(index, rule.name.as_deref());
-        findings.extend(scan::scan(
-            root,
-            &compiled,
-            &files,
-            sources,
-            scope,
-            view.as_ref()
-                .map_or(facts as &dyn SqlFactContext, |view| view),
-        )?);
+        let view = facts.for_sql_application_with_advice(index, rule.name.as_deref());
+        findings.extend(scan::scan(root, &compiled, &files, sources, scope, &view)?);
     }
     Ok(findings.finish())
 }

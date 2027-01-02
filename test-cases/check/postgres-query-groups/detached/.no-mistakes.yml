@@ -1,0 +1,53 @@
+rules:
+  - rule: postgres-lock-written-rows-only
+    name: query
+    message: Review query
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+  - rule: postgres-lock-written-rows-only
+    name: audit
+    message: Review audit
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [audit]
+      excludeExecutorNames: [query]
+  - rule: postgres-no-duplicate-keyed-lookups
+    name: query
+    message: Review query
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+  - rule: postgres-no-duplicate-keyed-lookups
+    name: audit
+    message: Review audit
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [audit]
+      excludeExecutorNames: [query]
+  - rule: postgres-no-offset
+    name: query
+    message: Review query
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+  - rule: postgres-no-offset
+    name: audit
+    message: Review audit
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [audit]
+      excludeExecutorNames: [query]
+  - rule: postgres-no-offset
+    name: shared
+    message: Review shared
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query, audit]

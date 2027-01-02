@@ -4,7 +4,6 @@ use crate::postgres::{
 };
 use crate::postgres_lock_ordering::directive::DEFAULT_SAFE_DIRECTIVE;
 use anyhow::Result;
-use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -90,15 +89,8 @@ pub(crate) fn check_with_files_sources_and_facts(
             }
             files.sort();
             files.dedup();
-            let view = facts.for_sql_application(index, rule.name.as_deref());
-            scan::scan_with_sources(
-                root,
-                &compiled,
-                &files,
-                sources,
-                view.as_ref()
-                    .map_or(facts as &dyn SqlFactContext, |view| view),
-            )
+            let view = facts.for_sql_application_with_advice(index, rule.name.as_deref());
+            scan::scan_with_sources(root, &compiled, &files, sources, &view)
         })
         .collect();
     let findings: super::PostgresFindings = all?.into_iter().flatten().collect();

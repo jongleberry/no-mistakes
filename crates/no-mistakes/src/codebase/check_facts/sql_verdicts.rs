@@ -133,6 +133,9 @@ pub struct SqlApplicationFacts<'a> {
 }
 
 impl SqlFactContext for SqlApplicationFacts<'_> {
+    fn application_index(&self) -> Option<usize> {
+        Some(self.index)
+    }
     fn low_sql_application(&self) -> Option<(&str, usize)> {
         self.low_rule.as_deref().map(|rule| (rule, self.index))
     }

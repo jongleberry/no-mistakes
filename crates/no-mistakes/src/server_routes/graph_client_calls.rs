@@ -57,7 +57,7 @@ fn client_call_relationships(
                 patterns.iter().filter(|(_, rm, pattern, _)| rm.eq_ignore_ascii_case("HEAD") && matcher::matches(&reference, pattern)).map(|(_, _, pattern, _)| crate::codebase::dependencies::graph::route_shape(pattern)).collect()
             } else { Vec::new() };
             relationships.extend(patterns.iter().filter_map(|(route, route_method, pattern, implicit_head)| {
-                let explicit_head = head_shapes.contains(&crate::codebase::dependencies::graph::route_shape(pattern));
+                let explicit_head = !head_shapes.is_empty() && head_shapes.contains(&crate::codebase::dependencies::graph::route_shape(pattern));
                 if !call_method_matches_route(method.as_deref(), route_method, *implicit_head, explicit_head) {
                     return None;
                 }
@@ -140,8 +140,10 @@ pub(super) fn stored_client_call_relationships(
                 patterns
                     .iter()
                     .filter_map(|(route, method, pattern, implicit_head)| {
-                        let explicit_head = head_shapes
-                            .contains(&crate::codebase::dependencies::graph::route_shape(pattern));
+                        let explicit_head = !head_shapes.is_empty()
+                            && head_shapes.contains(
+                                &crate::codebase::dependencies::graph::route_shape(pattern),
+                            );
                         if !call_method_matches_route(
                             Some(&call.method),
                             method,

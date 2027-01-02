@@ -11,6 +11,8 @@ mod context;
 mod exports;
 #[path = "package_installed.rs"]
 mod installed_package;
+#[path = "package_installed_subpath.rs"]
+mod installed_package_subpath;
 #[path = "package_mode.rs"]
 mod mode;
 #[path = "package_name.rs"]
@@ -19,9 +21,14 @@ mod name;
 mod paths;
 #[path = "package_source.rs"]
 mod source;
-pub use installed_package::{installed_package, InstalledPackage};
-use name::package_name;
+pub use installed_package::{installed_package, installed_package_with_options, InstalledPackage};
+pub use installed_package_subpath::DiskProbeOptions;
+pub use name::package_name;
 pub use source::{matches_runtime_export, resolve_source};
+
+pub fn exports_subpath_files(exports: &serde_json::Value, subpath: &str) -> Option<Vec<String>> {
+    exports::subpath_files(exports, subpath).ok()
+}
 
 pub fn resolve_in_context(
     specifier: &str,
@@ -104,10 +111,11 @@ fn entry(
     };
     let object = manifest.as_object().ok_or(())?;
     // Version-dependent type maps need a compiler-version projection we do not own.
-    if !object.contains_key("exports") && object.contains_key("typesVersions") {
+    let exports = object.get("exports").filter(|value| !value.is_null());
+    if exports.is_none() && object.contains_key("typesVersions") {
         return Err(());
     }
-    if let Some(value) = object.get("exports") {
+    if let Some(value) = exports {
         let (typed, targets) = exports::targets(value, subpath, consumer_root, mode, sources)?;
         let mut resolved = None;
         let mut absent = false;

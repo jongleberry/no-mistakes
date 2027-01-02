@@ -130,8 +130,12 @@ an owned directory and a bounded relative pattern. A dynamic child, parent
 escape, or absolute pattern still needs review.
 
 A sibling export can still have known callers when another test reads
-`helpers.label`, `helpers["label"]`, or a default literal. Passing the whole
-namespace or invoking a receiver-dependent method keeps the conservative check.
+`helpers.label`, `helpers["label"]`, or a default literal. A direct Vitest spy on a receiver-safe
+sibling function selects only that function. A spy on the scanner, a dynamic
+key or an escaped namespace still leaves its callers uncertain. A literal
+fixture path passed to a named helper can establish a bounded read. A
+`for…of` loop evaluates the iterable once, so it can read a fresh URL before
+entering the loop. Passing the whole namespace or invoking a receiver-dependent method keeps the conservative check.
 
 Only module directories below the analysis root contribute glob syntax.
 A forwarded default uses the directory where the default was defined.
@@ -157,6 +161,22 @@ Each suffix must be a known relative string. A runtime child such as
 child and avoid braces, character classes, parent steps and other unsupported
 glob syntax. An unproven suffix produces an advisory that can fail a run
 under `baselineRatchet`.
+
+A directory URL can anchor a second URL. For example, with
+`const base = new URL("./data/", import.meta.url)`, the path
+`new URL("fixtures/", base)` stays under a fixture directory while
+`new URL("records/", base)` reads a live tree. This distinction requires a
+trailing slash and a base used only by native URL constructors. Even a
+`const` URL can change through an alias.
+
+An imported helper can create a temporary directory for a test. The helper
+must return its own unchanged `mkdtempSync` string. Recording that string for
+cleanup preserves ownership. A conditional return or a mutable buffer leaves
+the caller's root unproven.
+
+A CommonJS scan with a runtime path still needs a verdict at the call.
+When every enumeration through a filesystem binding has its own verdict,
+a second warning on the load would describe the same uncertainty twice.
 
 A local function named `dirname` cannot prove a fixture boundary. A native
 `node:path` join can establish a literal fixture suffix for a directory read,

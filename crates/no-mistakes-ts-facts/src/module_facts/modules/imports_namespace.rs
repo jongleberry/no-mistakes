@@ -1,8 +1,8 @@
 use super::{AstKind, Expression, GetSpan, Semantic};
 use oxc_syntax::symbol::SymbolId;
 
-/// Only signature impact can treat a spy as a member read. Other queries
-/// still see the namespace argument escaping to a call.
+/// A Vitest spy selects one member. Keep ordinary namespace consumers
+/// conservative unless they explicitly handle spy semantics.
 pub(super) fn spy_members(semantic: &Semantic<'_>, symbol: SymbolId) -> Option<Vec<String>> {
     use oxc_ast::ast::Argument;
     let nodes = semantic.nodes();

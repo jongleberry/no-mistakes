@@ -157,6 +157,11 @@ pub(super) fn record_declarator(
         visitor.note_text_start(scope_index, init_name, init);
     }
     if is_const {
+        if let (Some(id), Expression::NumericLiteral(number)) =
+            (value_identity, unwrap_ts_wrappers(init))
+        {
+            visitor.literal_objects.numbers.insert(id, number.value);
+        }
         let ann = declarator.type_annotation.as_deref();
         visitor.note_const_object(ann, init, scope_index, init_name);
         // `list.map(pure).join('sep')` over a closed array is a closed string.

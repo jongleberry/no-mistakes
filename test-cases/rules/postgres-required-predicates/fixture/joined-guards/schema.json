@@ -1,0 +1,57 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "enums": {"format_code": {"values": ["print", "audio", "map", "game"]}},
+  "tables": {
+    "books": {
+      "hasDescendants": false,
+      "columns": {
+        "id": {"dataType": "integer"},
+        "book": {"dataType": "integer"},
+        "withdrawn": {"dataType": "date", "nullable": true},
+        "replaced_by": {"dataType": "integer", "nullable": true}
+      },
+      "primaryKey": {"columns": ["id"], "definition": "PRIMARY KEY (id)"},
+      "indexes": {
+        "books_pkey": {
+          "primary": true, "unique": true, "immediate": true, "constraintBacked": true,
+          "valid": true, "ready": true, "live": true, "accessMethod": "btree",
+          "keys": [{"column": "id", "expression": "id"}],
+          "definition": "CREATE UNIQUE INDEX books_pkey ON books USING btree (id)"
+        }
+      }
+    },
+    "loans": {
+      "hasDescendants": false,
+      "columns": {
+        "kind": {"dataType": "format_code"},
+        "book": {"dataType": "integer", "nullable": true},
+        "other": {"dataType": "integer"}
+      },
+      "checkConstraints": {
+        "loan_book": {
+          "validated": true,
+          "definition": "CHECK ((kind = ANY (ARRAY['print'::format_code, 'audio'::format_code]) AND book IS NOT NULL) OR (kind = 'map'::format_code AND book IS NULL) OR (kind = 'game'::format_code AND book IS NULL))"
+        }
+      }
+    },
+    "drafts": {
+      "hasDescendants": false,
+      "columns": {"kind": {"dataType": "format_code"}, "book": {"dataType": "integer", "nullable": true}},
+      "checkConstraints": {
+        "draft_book": {"validated": false, "definition": "CHECK (kind = 'print' OR book IS NULL) NOT VALID"}
+      }
+    },
+    "reservations": {
+      "hasDescendants": false,
+      "columns": {"kind": {"dataType": "format_code"}, "book": {"dataType": "integer", "nullable": true}},
+      "checkConstraints": {
+        "maybe_book": {"validated": true, "definition": "CHECK (kind IN ('print', NULL) OR book IS NULL)"}
+      }
+    },
+    "requests": {
+      "hasDescendants": false,
+      "columns": {"kind": {"dataType": "format_code"}, "book": {"dataType": "integer", "nullable": true}}
+    }
+  }
+}

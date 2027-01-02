@@ -7,7 +7,7 @@ use crate::unread::text_may;
 use no_mistakes_postgres_engine::explain_write_rollback::embedded::{
     analyze_sql, unread_may_explain, EmbeddedSqlExplainOutcome,
 };
-use no_mistakes_postgres_engine::{EmbeddedSqlCall, EmbeddedSqlFileFacts};
+use no_mistakes_postgres_engine::{EmbeddedSqlCall, EmbeddedSqlFileFacts, SqlResidualReason};
 use no_mistakes_postgres_sql::statement_start::explain_may_execute;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
@@ -17,6 +17,7 @@ struct EmitSink<'a> {
     decision: RollbackDecision,
     reported_kinds: Vec<&'static str>,
     reported_unanalyzable: bool,
+    record_gap: &'a mut dyn FnMut(&RuleFinding, SqlResidualReason),
     findings: &'a mut Vec<RuleFinding>,
     unanalyzable: &'a mut Vec<RuleFinding>,
 }
@@ -54,10 +55,14 @@ impl EmitSink<'_> {
                     uncovered_lines: Vec::new(),
                 });
             }
-            EmbeddedSqlExplainOutcome::Unanalyzable(reason) => {
+            EmbeddedSqlExplainOutcome::Unanalyzable { message, reason } => {
                 if !self.reported_unanalyzable {
                     self.reported_unanalyzable = true;
-                    push_unanalyzable(self.file, self.line, reason, self.unanalyzable);
+                    let finding = unanalyzable_finding(self.file, self.line, message);
+                    if let Some(reason) = reason {
+                        (self.record_gap)(&finding, reason);
+                    }
+                    self.unanalyzable.push(finding);
                 }
             }
         }
@@ -71,6 +76,7 @@ pub fn evaluate_embedded(
     factory_at: &dyn Fn((u32, u32)) -> Option<CompiledTransactionFactory>,
     findings: &mut Vec<RuleFinding>,
     unanalyzable: &mut Vec<RuleFinding>,
+    mut record_gap: impl FnMut((u32, u32), &RuleFinding, SqlResidualReason),
 ) {
     for (call, &span) in embedded.calls.iter().zip(&embedded.call_spans) {
         let ctx = embedded
@@ -90,6 +96,7 @@ pub fn evaluate_embedded(
             decision,
             reported_kinds: Vec::new(),
             reported_unanalyzable: false,
+            record_gap: &mut |finding, reason| record_gap(span, finding, reason),
             findings,
             unanalyzable,
         };
@@ -116,8 +123,13 @@ pub fn evaluate_embedded(
             continue;
         }
         let prefix = ctx.and_then(|c| c.dynamic_prefix.as_deref());
+        if sink.reported_unanalyzable {
+            continue;
+        }
         if let Some(reason) = unread_reason(call, prefix, embedded, span) {
-            sink.emit(EmbeddedSqlExplainOutcome::Unanalyzable(reason));
+            let finding = unanalyzable_finding(file, line, reason);
+            (sink.record_gap)(&finding, SqlResidualReason::OpaqueSqlTail);
+            sink.unanalyzable.push(finding);
         }
     }
 }
@@ -150,8 +162,8 @@ fn unread_reason(
         .then_some("executor SQL could not be resolved")
 }
 
-fn push_unanalyzable(file: &str, line: usize, reason: &str, out: &mut Vec<RuleFinding>) {
-    out.push(RuleFinding {
+fn unanalyzable_finding(file: &str, line: usize, reason: &str) -> RuleFinding {
+    RuleFinding {
         rule: RULE_ID.to_owned(),
         file: file.to_owned(),
         line,
@@ -162,5 +174,5 @@ fn push_unanalyzable(file: &str, line: usize, reason: &str, out: &mut Vec<RuleFi
         target: Some("unanalyzable".to_owned()),
         causes: Vec::new(),
         uncovered_lines: Vec::new(),
-    });
+    }
 }

@@ -25,27 +25,34 @@ fn run_usages_from_visible(
     let observer = crate::diagnostics::current();
     // One read gives a file's usages and its export names.
     let reads = read::Reads::default();
+    let lookup = imports.lookup(session);
+    // Read the export chain first so the scan reuses those parses, even for
+    // declarations outside the scan. Other files need only usage facts.
+    let selection = include.prop_types.then(|| {
+        let details = |path: &Path| {
+            let read = reads
+                .entry(path.to_owned())
+                .or_insert_with(|| read::read_with_target(path, sources, session, Some(&root)));
+            read::symbols(&read)
+        };
+        if symbol.is_none() {
+            details(&target_path);
+        }
+        selection::resolve(&target_path, symbol.as_deref(), &lookup, &details)
+    });
     let facts: Vec<(&PathBuf, Arc<UsageFileFacts>)> = files
         .par_iter()
         .filter_map(|file| {
             crate::diagnostics::with_observer(observer.clone(), || {
-                let read = read::read_with_target(
-                    file,
-                    sources,
-                    session,
-                    (include.prop_types && file == &target_path).then_some(root.as_path()),
-                );
+                if let Some(read) = reads.get(file) {
+                    return Some((file, Arc::clone(&read.as_ref().ok()?.0)));
+                }
+                let read = read::read_file(file, sources, session);
                 reads.insert(file.clone(), read.clone());
                 Some((file, read.ok()?.0))
             })
         })
         .collect();
-    // A stories/tests-only query needs no component details outside its scan.
-    if include.prop_types {
-        reads
-            .entry(target_path.clone())
-            .or_insert_with(|| read::read_with_target(&target_path, sources, session, Some(&root)));
-    }
     // A barrel outside the scanned files is read when an import reaches it.
     let symbols = |path: &Path| -> link::Symbols {
         // A hit takes a shared lock; only a miss takes the exclusive one.
@@ -58,7 +65,7 @@ fn run_usages_from_visible(
         read::symbols(&read)
     };
     let linker = link::Linker {
-        lookup: imports.lookup(session),
+        lookup,
         symbols: &symbols,
         target: &target_abs,
         symbol: symbol.as_deref(),
@@ -77,12 +84,15 @@ fn run_usages_from_visible(
         .tests
         .then(|| filter_importers(&importer_files, is_test));
     let prop_types = include.prop_types.then(|| {
-        prop_type_names_with_sources(&target_path, sources)
-            .unwrap_or_else(|| helpers::prop_type_names_or_unread(symbols(&target_path)))
+        symbols(&target_path)
+            .map(|facts| helpers::prop_type_names_from_symbols(&facts))
+            .or_else(|| prop_type_names_with_sources(&target_path, sources))
+            .unwrap_or_default()
     });
 
-    let components = reads
-        .get(&target_path)
+    let components = selection
+        .as_ref()
+        .and_then(|selected| reads.get(&selected.file))
         .and_then(|r| r.value().as_ref().ok().map(|v| Arc::clone(&v.2)))
         .unwrap_or_default();
     let mut incomplete_files = read::report_gaps(&root, &reads, &linker);
@@ -90,6 +100,7 @@ fn run_usages_from_visible(
         target: read::target(
             relative_string(&root, &candidate),
             symbol,
+            selection.as_ref(),
             &components,
             &mut incomplete_files,
         ),

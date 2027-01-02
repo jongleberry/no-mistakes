@@ -1,7 +1,7 @@
 //! Same-file string consts are inlined. Imported ones reuse the helper hole.
 
 use super::super::ScopeVisitor;
-use crate::embedded::helpers::{sentinel, ImportedSite};
+use crate::embedded::helpers::{sentinel, ImportedSite, SiteKind};
 use crate::embedded::tags::fragments::Read;
 use crate::embedded::EmbeddedSqlKind;
 use no_mistakes_ts_facts::syntax_helpers::{byte_offset_to_line, unwrap_ts_wrappers};
@@ -46,7 +46,7 @@ pub(in crate::embedded::walk) fn identifier_piece(
         }
         return binding.sql;
     }
-    imported_hole(visitor, name, ident.span.start, false)
+    imported_hole(visitor, name, ident.span.start, false, SiteKind::Sql)
 }
 
 pub(in crate::embedded::walk) fn appended_identifier(
@@ -57,7 +57,7 @@ pub(in crate::embedded::walk) fn appended_identifier(
     if let Some(binding) = visitor.lookup(name) {
         return known_binding_sql(binding.kind, binding.sql);
     }
-    imported_hole(visitor, name, ident.span.start, true)
+    imported_hole(visitor, name, ident.span.start, true, SiteKind::Sql)
 }
 
 pub(in crate::embedded::walk) fn hole_piece(
@@ -121,11 +121,25 @@ fn imported_constant(
     })
 }
 
+pub(in crate::embedded::walk) fn executor_text(
+    visitor: &ScopeVisitor<'_>,
+    ident: &IdentifierReference<'_>,
+) -> Option<String> {
+    imported_hole(
+        visitor,
+        ident.name.as_str(),
+        ident.span.start,
+        false,
+        SiteKind::ExecutorText,
+    )
+}
+
 fn imported_hole(
     visitor: &ScopeVisitor<'_>,
     name: &str,
     start: u32,
     allow_fragment: bool,
+    kind: SiteKind,
 ) -> Option<String> {
     if visitor.shadowed_locally(name)
         || !visitor.imported_names.contains(name)
@@ -139,7 +153,7 @@ fn imported_hole(
         ImportedSite {
             local: name.to_string(),
             member: None,
-            kind: crate::embedded::helpers::SiteKind::Sql,
+            kind,
             args: Vec::new(),
             value_used: true,
             line,

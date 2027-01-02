@@ -1,7 +1,8 @@
 # Invocation Lock And Timeouts
 
 Async analysis functions accept these common options, except `version()`,
-`lockStatus()`, `diagnosticsSnapshot({ id })`, `parsePostgresSql(...)`, and
+`lockStatus()`, `diagnosticsSnapshot({ id })`, `parsePostgresSql(...)`,
+`postgresRequireMatches(...)`, and
 `extractExecutedPostgresSql(...)`. `lockStatus()` takes no arguments.
 `diagnosticsSnapshot` accepts only `id`. `parsePostgresSql` parses supplied
 text. Its source input accepts `sql` and optional `fileName`; unknown fields,

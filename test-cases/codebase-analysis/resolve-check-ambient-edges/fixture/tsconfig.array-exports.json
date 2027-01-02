@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "moduleResolution": "bundler",
+    "module": "esnext",
+    "types": ["array-exports-pkg"]
+  },
+  "include": ["src/valid.ts"]
+}

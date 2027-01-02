@@ -83,6 +83,7 @@ fn set_arms(
                 predicate_sql: String::new(),
                 exists_set_operations: Vec::new(),
                 relations: vec![SqlRelationPredicateFact {
+                    joined_guard: None,
                     index_filter: None,
                     table: relation.clone(),
                     alias: None,

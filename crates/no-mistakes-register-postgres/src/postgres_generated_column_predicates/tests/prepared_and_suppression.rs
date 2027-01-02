@@ -33,6 +33,7 @@ fn verdict_recording_errors_when_embedded_path_has_no_statement_facts() {
             exported_constants: Default::default(),
             exported_const_records: Default::default(),
             imported_record_escapes: Vec::new(),
+            static_fragments: Default::default(),
             exported_programs: Default::default(),
             silent_functions: Default::default(),
         function_return_fragments: Default::default(),

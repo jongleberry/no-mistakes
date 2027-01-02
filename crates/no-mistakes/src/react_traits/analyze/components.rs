@@ -5,6 +5,7 @@ pub(crate) use extract::collect_local_vars;
 use extract::{extract_default_export, extract_named_declaration, extract_named_export};
 pub(crate) use helpers::{
     is_class_component, is_component_expr, is_react_wrapper_callee, react_callee_name,
+    wrapped_class,
 };
 use oxc_ast::ast::{Program, Statement};
 use oxc_span::Span;

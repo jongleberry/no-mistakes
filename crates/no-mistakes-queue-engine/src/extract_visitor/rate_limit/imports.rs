@@ -82,7 +82,9 @@ impl QueueVisitor<'_> {
                     let origin = if queue_package {
                         let member = match imported.as_str() {
                             "RateLimitError" => Member::Error,
-                            "Worker" | "TestWorker" => Member::Worker,
+                            name if crate::extract_helpers::is_worker_class(&source, name) => {
+                                Member::Worker
+                            }
                             _ => Member::Other,
                         };
                         ImportOrigin::Queue(member)
@@ -165,7 +167,10 @@ impl QueueVisitor<'_> {
         match object.get_inner_expression() {
             Expression::Identifier(id) => MemberObject::Identifier(referenced_symbol(self, id)),
             Expression::StaticMemberExpression(inner)
-                if matches!(inner.property.name.as_str(), "Worker" | "TestWorker") =>
+                if matches!(
+                    inner.property.name.as_str(),
+                    "Worker" | "TestWorker" | "BroadcastWorker"
+                ) =>
             {
                 if let Expression::Identifier(ns) = inner.object.get_inner_expression() {
                     MemberObject::NamespaceWorker {

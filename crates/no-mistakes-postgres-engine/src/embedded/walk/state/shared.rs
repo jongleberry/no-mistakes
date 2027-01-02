@@ -8,7 +8,6 @@ use std::collections::HashSet;
 pub struct WalkReuseSignals {
     pub saw_using_decl: Cell<bool>,
     pub saw_member_query_text: Cell<bool>,
-    pub used_tx_appended_identifier: Cell<bool>,
     pub saw_member_call_or_capture: Cell<bool>,
 }
 

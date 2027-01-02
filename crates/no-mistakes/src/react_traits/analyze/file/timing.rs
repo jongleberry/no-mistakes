@@ -6,12 +6,15 @@ use oxc_ast::ast::{
     ObjectExpression, Program, ReturnStatement, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
-use oxc_span::Span;
+use oxc_span::{GetSpan, Span};
 use oxc_syntax::scope::ScopeFlags;
 use std::collections::{HashMap, HashSet};
 
 mod evidence;
+mod fields;
+mod hierarchy;
 mod hooks;
+mod instance;
 mod reach;
 mod resolve;
 mod trace;
@@ -26,7 +29,10 @@ pub(super) struct Timing<'a> {
     bindings: HashMap<(Option<Span>, &'a str), Span>,
     params: HashMap<Span, Vec<Option<&'a str>>>,
     calls: HashMap<Span, Vec<&'a CallExpression<'a>>>,
-    renders: Vec<(Span, Span)>,
+    constructions: HashMap<Span, Vec<&'a Expression<'a>>>,
+    constructors: HashMap<Span, Vec<Span>>,
+    fields: HashMap<Span, Span>,
+    renders: HashMap<Span, Vec<Span>>,
     tags: HashMap<Span, Vec<&'a JSXOpeningElement<'a>>>,
     later: HashMap<Span, Vec<&'a Expression<'a>>>,
     references: HashMap<&'a str, Vec<Span>>,
@@ -37,6 +43,7 @@ pub(super) struct Timing<'a> {
     defaults: HashMap<(Span, usize), &'a Expression<'a>>,
     returns: HashMap<Span, Vec<&'a Expression<'a>>>,
     initializers: HashMap<Span, &'a Expression<'a>>,
+    instances: instance::Instances<'a>,
     class: Option<Span>,
     methods: Vec<(Span, String, Span)>,
     members: HashMap<Span, HashMap<String, &'a Expression<'a>>>,
@@ -80,26 +87,15 @@ impl<'a> Visit<'a> for Timing<'a> {
     }
 
     fn visit_class(&mut self, class: &Class<'a>) {
+        self.register_class(self.alloc(class));
+        self.register_fields(self.alloc(class));
         let outer = self.class.replace(class.span);
         walk::walk_class(self, class);
         self.class = outer;
     }
 
     fn visit_method_definition(&mut self, method: &MethodDefinition<'a>) {
-        if let (Some(class), Some(key)) = (self.class, method.key.static_name()) {
-            if let Some(name) = key.as_str() {
-                self.methods
-                    .push((class, name.to_owned(), method.value.span));
-            }
-        }
-        if let Some(class) = self.class {
-            if !method.r#static
-                && (method.key.is_specific_static_name("render")
-                    || method.key.is_specific_static_name("constructor"))
-            {
-                self.renders.push((class, method.value.span));
-            }
-        }
+        self.register_method(method);
         walk::walk_method_definition(self, method);
     }
 
@@ -131,11 +127,14 @@ impl<'a> Visit<'a> for Timing<'a> {
     }
 
     fn visit_expression(&mut self, expr: &Expression<'a>) {
+        let outer = self.owner;
+        self.enter_field(expr.span());
         if let Expression::ArrayExpression(array) = expr {
             self.arrays.insert(array.span);
         }
         self.usage(self.alloc(expr));
         walk::walk_expression(self, expr);
+        self.owner = outer;
     }
 
     fn visit_return_statement(&mut self, stmt: &ReturnStatement<'a>) {
@@ -178,6 +177,7 @@ impl<'a> Visit<'a> for Timing<'a> {
                 self.executors.entry(owner).or_default().push(executor);
             }
         }
+        self.record_new(expr);
         walk::walk_new_expression(self, expr);
     }
 

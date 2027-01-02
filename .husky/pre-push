@@ -62,6 +62,9 @@ pid_counts=$!
 echo "Running cargo fmt..."
 cargo fmt --all -- --check </dev/null &
 pid_fmt=$!
+echo "Checking included Rust files..."
+python3 .ast-grep/check-included-rust.py --base "$base" </dev/null &
+pid_includes=$!
 
 echo "Running oxfmt check..."
 "$oxfmt" --check packages/ vitest.config.js </dev/null &
@@ -80,6 +83,7 @@ wait "$pid_ast_scan" || fail=1
 wait "$pid_fixtures" || fail=1
 wait "$pid_counts" || fail=1
 wait "$pid_fmt" || fail=1
+wait "$pid_includes" || fail=1
 wait "$pid_oxfmt" || fail=1
 wait "$pid_oxlint" || fail=1
 wait "$pid_cspell" || fail=1

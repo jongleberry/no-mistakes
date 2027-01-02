@@ -4,8 +4,10 @@ use crate::schema_state::events::{
     SqlSchemaColumnDef, SqlSchemaConstraintDef, SqlSchemaCreateTable, SqlSchemaTableLike,
 };
 use crate::schema_state::model::{SchemaCoverageCategory, SchemaRelationKind};
-use sqlparser::ast::{CreateTable, CreateTableLikeDefaults, CreateTableLikeKind, Expr, ForValues};
-use sqlparser::tokenizer::TokenWithSpan;
+use sqlparser::ast::{
+    CreateTable, CreateTableLikeDefaults, CreateTableLikeKind, Expr, ForValues, Spanned,
+};
+use sqlparser::tokenizer::{Token, TokenWithSpan};
 
 mod indexes;
 pub(super) use indexes::record_create_index;
@@ -16,6 +18,13 @@ pub(super) fn extract_create_table(
     line: usize,
 ) -> Option<(SqlSchemaCreateTable, bool)> {
     let name = qualified_name(&table.name)?;
+    // sqlparser drops the OF type. Check the first token after the parsed
+    // name so PARTITION OF and quoted names cannot be mistaken for it.
+    let end = table.name.span().end;
+    let next = tokens
+        .iter()
+        .find(|t| t.span.start >= end && !matches!(t.token, Token::Whitespace(_)));
+    let of_type = matches!(next.map(|t| &t.token), Some(Token::Word(w)) if w.keyword == sqlparser::keywords::Keyword::OF);
     let (columns, constraints, unsupported_constraints) =
         definitions(&table.columns, &table.constraints, line);
     let (opaque_categories, opaque_column_reason) = opaque_create_info(table);
@@ -50,6 +59,7 @@ pub(super) fn extract_create_table(
                 .filter_map(qualified_name)
                 .collect(),
             likes,
+            of_type,
             columns_complete,
             opaque_categories,
             opaque_column_reason,
@@ -90,6 +100,7 @@ pub(super) fn extract_select_into(
         partition_default: false,
         inherits: Vec::new(),
         likes: Vec::new(),
+        of_type: false,
         columns_complete: false,
         opaque_categories: vec![SchemaCoverageCategory::Columns],
         opaque_column_reason: Some(

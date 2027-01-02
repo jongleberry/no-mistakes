@@ -9,7 +9,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -38,7 +38,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -67,7 +67,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -96,7 +96,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./barrel.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./barrel.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./barrel.mjs\";",
           "target": "unanalyzable"
@@ -241,7 +241,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -270,7 +270,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -357,7 +357,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -473,7 +473,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -502,7 +502,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -531,7 +531,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -560,7 +560,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -589,7 +589,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -647,7 +647,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -676,7 +676,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -705,7 +705,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -734,7 +734,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -763,7 +763,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -792,7 +792,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -821,7 +821,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace re-export selector, namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace re-export selector, namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -879,7 +879,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -908,7 +908,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -995,7 +995,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -1053,7 +1053,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -1111,7 +1111,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -1140,7 +1140,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -1169,7 +1169,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -1227,7 +1227,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -1256,7 +1256,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -1331,7 +1331,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -1389,7 +1389,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace re-export selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace re-export selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "export * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -1418,7 +1418,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -1476,7 +1476,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -1534,7 +1534,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -1650,7 +1650,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -1679,7 +1679,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace re-export selector, namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace re-export selector, namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -1708,7 +1708,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -1737,7 +1737,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -1766,7 +1766,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -1795,7 +1795,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -1824,7 +1824,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -1882,7 +1882,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"
@@ -1940,7 +1940,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as ns from \"./worker.mjs\";",
           "target": "unanalyzable"

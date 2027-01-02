@@ -1,7 +1,9 @@
 pub mod boundary;
 pub use boundary::{EmptyTestScope, PathRemapper, QueueSide, TestScopeMatcher};
+mod broadcast;
 mod class_fields;
 mod class_worker;
+mod string_name;
 use no_mistakes_ts_analysis::ts_queues::object_bindings;
 
 mod cycles;
@@ -20,6 +22,7 @@ mod extract_processor;
 mod extract_record;
 mod extract_visitor;
 mod extract_worker_rate_limit;
+mod factory_broadcast;
 mod factory_coverage;
 mod factory_resolve;
 mod namespace_lookup;
@@ -36,6 +39,7 @@ pub mod job_options;
 mod job_state;
 mod number_scope;
 mod priority_mix;
+mod publishers;
 mod rate_limit;
 pub mod resolve;
 mod single_flight;

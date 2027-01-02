@@ -124,6 +124,13 @@ fn repository_applications_merge_with_narrow_and_skipped_directive_scopes() {
             },
             repository.clone(),
             RuleDef {
+                rule: "postgres-lock-ordering".into(),
+                enabled: false,
+                selector_skipped: true,
+                exclude: vec!["a.ts".into()],
+                ..repository.clone()
+            },
+            RuleDef {
                 rule: "server-route-client-boundary".into(),
                 ..repository.clone()
             },
@@ -139,6 +146,7 @@ fn repository_applications_merge_with_narrow_and_skipped_directive_scopes() {
     exclusions
         .applications
         .insert("postgres-no-offset", BTreeSet::from([2]));
+    exclusions.rules.insert("postgres-lock-ordering");
     let mut inventory_selections = 0;
     let scopes = super::scopes::comment_scopes(
         &root,
@@ -146,9 +154,7 @@ fn repository_applications_merge_with_narrow_and_skipped_directive_scopes() {
         &paths,
         &[],
         |root, config, rule, files| {
-            if rule.include.is_empty() {
-                inventory_selections += 1;
-            }
+            inventory_selections += 1;
             crate::codebase::rules::selected_rule_files(root, config, rule, files)
         },
         None,
@@ -157,6 +163,12 @@ fn repository_applications_merge_with_narrow_and_skipped_directive_scopes() {
     .unwrap();
     assert_eq!(inventory_selections, 1);
 
+    assert!(!scopes[&paths[0]]
+        .selector_skipped
+        .contains("postgres-lock-ordering"));
+    assert!(scopes[&paths[1]]
+        .selector_skipped
+        .contains("postgres-lock-ordering"));
     for path in &paths {
         assert!(scopes[path].enabled.contains("postgres-no-offset"));
         assert!(scopes[path]

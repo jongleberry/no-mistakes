@@ -164,10 +164,14 @@ impl Request {
     }
 }
 
+pub(crate) type ReadKey = (u32, Option<u32>);
+
 /// Owners within a group are alternatives. Every callable arm needs a proof.
 #[derive(Default, Clone, Debug, PartialEq, Eq)]
 pub struct Choice {
-    pub(crate) reads: BTreeMap<u32, Requirement>,
+    // A write to a parent object can supply several distinct property reads.
+    // Keep the original read and every reaching replacement in request order.
+    pub(crate) reads: BTreeMap<ReadKey, Requirement>,
     pub(crate) evidence: bool,
     pub(crate) gap: Option<&'static str>,
     pub(crate) groups: BTreeMap<Vec<u32>, &'static str>,

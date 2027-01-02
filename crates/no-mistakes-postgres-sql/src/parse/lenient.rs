@@ -25,6 +25,7 @@ mod source;
 pub(super) use chr::{expand_chr_encoded_sql, rewrite_chr_tokens};
 pub(crate) use recover::{procedural_values, BodyState as ProceduralBodyState};
 pub use source::LocatedStatement;
+pub(crate) use source::UtilityRecovery;
 
 use rewrite::{rewrite_drop_index_concurrently, rewrite_referential_set_column_lists};
 

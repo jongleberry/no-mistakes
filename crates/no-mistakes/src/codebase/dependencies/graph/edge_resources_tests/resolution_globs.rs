@@ -14,6 +14,7 @@ fn resource_edges_cover_source_module_globs_invalid_patterns_and_missing_exact_p
         TsFileFacts {
             resource_calls: vec![
                 ResourceCall {
+                    url_start: None,
                     kind: ResourceCallKind::Glob,
                     path: ResourcePath {
                         value: "././resources/*.txt".to_string(),
@@ -25,6 +26,7 @@ fn resource_edges_cover_source_module_globs_invalid_patterns_and_missing_exact_p
                     function_scope_id: None,
                 },
                 ResourceCall {
+                    url_start: None,
                     kind: ResourceCallKind::GlobSync,
                     path: ResourcePath {
                         value: "resources/*.txt".to_string(),
@@ -36,6 +38,7 @@ fn resource_edges_cover_source_module_globs_invalid_patterns_and_missing_exact_p
                     function_scope_id: None,
                 },
                 ResourceCall {
+                    url_start: None,
                     kind: ResourceCallKind::Glob,
                     path: ResourcePath {
                         value: "[".to_string(),
@@ -47,6 +50,7 @@ fn resource_edges_cover_source_module_globs_invalid_patterns_and_missing_exact_p
                     function_scope_id: None,
                 },
                 ResourceCall {
+                    url_start: None,
                     kind: ResourceCallKind::ReadFileSync,
                     path: ResourcePath {
                         value: "missing.txt".to_string(),

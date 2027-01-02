@@ -32,6 +32,12 @@ pub struct ScanResult<'a> {
     pub unanalyzable: Vec<(usize, String)>,
 }
 
+// Both flow and write collection consume the same Bash command grammar.
+// A condition is a list of commands. Its first pipeline can itself be a loop.
+fn condition_loop<'a>(mut names: impl Iterator<Item = &'a str>) -> bool {
+    matches!(names.find(|name| *name != "!"), Some("while" | "until"))
+}
+
 #[must_use]
 pub fn analyze(source: &str) -> ScanResult<'_> {
     let mut flow = Flow::default();

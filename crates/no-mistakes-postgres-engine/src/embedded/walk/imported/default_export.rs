@@ -59,6 +59,7 @@ fn fragment_default(
     expression: &Expression<'_>,
 ) -> Option<ExportedConstant> {
     super::fragment_scan::may_be_fragment(visitor, expression).then(|| ExportedConstant {
+        numeric: false,
         member_read: match expression {
             Expression::StaticMemberExpression(member) => {
                 match member.object.get_inner_expression() {
@@ -90,6 +91,7 @@ fn literal_constant(
     expression: &Expression<'_>,
 ) -> Option<ExportedConstant> {
     Some(ExportedConstant {
+        numeric: false,
         member_read: None,
         // Template interpolation rejects fragment constants. A string default
         // has to stay a string so `${query}` can splice it.

@@ -174,7 +174,7 @@ status remain unchanged.
 
 ## `call-sites <file> SYMBOL`
 
-Every call site of an exported function or class with coarse argument shapes (`string`,
+Calls to an exported function or class with coarse argument shapes (`string`,
 `number`, `object`, `array`, `arrow`, `spread`, `other`, …) — no type inference.
 Matches the canonical exported callable identity through namespace calls,
 static lexical aliases, and re-export barrels. Query the variable name even
@@ -182,6 +182,7 @@ when an arrow or function expression is wrapped in `as` or `satisfies`.
 Shadowed bindings are excluded.
 Resolved `new` calls are listed; `super(...)`, `Reflect.construct`, and
 `new (await import(...)).Name()` are not, so a short list does not rule those out.
+See [call-sites](docs/cli/call-sites.md) for uncertain `Pick` callers.
 Dynamic selection and aliases invalidated by reassignment can remain unresolved.
 
 ```bash
@@ -306,6 +307,23 @@ has `file`, the argument's `line`, `memberPath` (for example
 `settings.storage.bucket`) and `access` (`read` or `write`). Match paths against
 your own configuration. The relation filter only applies to known names.
 Keep checking `unresolved` even when a path matches.
+
+For a helper that returns an identifier unchanged, repeat
+`--sql-identifier-helper './helpers.mts#pick:1'` or set this top-level config
+field. Node `sqlRelations` and its `analyzeProject` report take the same array.
+
+```yaml
+sqlIdentifierHelpers:
+  - module: ./helpers.mts
+    name: pick
+    argumentIndex: 1
+```
+
+Match the exact module and original import name (`default` for a default
+import). The index starts at zero. Config and request entries combine.
+Conflicting indices for one import are invalid. Keep a direct call or an
+immutable local for its result. Check `dynamicRelations` for the append line
+and `unresolved` for the remaining uncertainty.
 
 ```bash
 no-mistakes sql-relations src/builders.ts --sql-tag '@example/db#sql' --format json

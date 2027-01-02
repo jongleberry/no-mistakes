@@ -121,6 +121,7 @@ rules:
             optional_chaining: true,
             declarations: false,
             structural_lines: false,
+            reexport_lines: false,
         })
     );
 }
@@ -316,6 +317,7 @@ rules:
             optional_chaining: true,
             declarations: false,
             structural_lines: false,
+            reexport_lines: false,
         })
     );
 }

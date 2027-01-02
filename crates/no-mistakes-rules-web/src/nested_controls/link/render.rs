@@ -139,7 +139,7 @@ impl Link<'_> {
             }
             Render::Unknown => result.unknown = true,
             Render::Field(local, field) => {
-                result.unknown = !self.scalar_field(path, local, field).unwrap_or(false)
+                result.unknown = !self.scalar_field(path, local, field).unwrap_or(false);
             }
             Render::Children => return children.clone(),
             Render::Many(nodes) => {

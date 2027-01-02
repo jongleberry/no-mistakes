@@ -67,11 +67,12 @@ fn route_affix_does_not_narrow_a_sibling_catch_all() {
 }
 
 #[test]
-fn route_affix_computed_tail_prefers_plain_sibling() {
+fn route_affix_computed_tail_keeps_suffixed_sibling() {
     assert_eq!(
         planned("api/markdown.ts"),
         [
             "src/review-computed-md.test.ts",
+            "src/review-computed.test.ts",
             "src/review-literal.test.ts"
         ]
     );
@@ -86,11 +87,11 @@ fn route_affix_computed_tail_prefers_plain_sibling() {
 }
 
 #[test]
-fn route_affix_navigation_prefers_configured_page() {
-    assert_eq!(planned("api/guide.ts"), ["src/guide-literal.test.ts"]);
-    assert!(planned("web/app/(group)/guide/[id]/page.tsx")
-        .iter()
-        .any(|test| test == "src/guide.test.ts"));
+fn route_affix_navigation_keeps_suffixed_route_with_configured_page() {
+    assert_eq!(
+        planned("api/guide.ts"),
+        ["src/guide-literal.test.ts", "src/guide.test.ts"]
+    );
 }
 
 fn sibling_fixture() -> PathBuf {
@@ -129,17 +130,17 @@ fn route_sibling_methods_only_reachable_handlers_can_displace_a_target() {
     assert!(linked("src/guide.test.ts", "api/guide.ts"));
     let page = "web/app/(public)/guide/[id]/page.tsx";
     assert!(!linked("src/guide.test.ts", page));
-    assert!(linked("src/probe.ts", page));
+    assert!(!linked("src/probe.ts", page));
     assert!(linked("src/unknown.test.ts", "api/plain.ts"));
     assert!(linked("src/unknown.test.ts", "api/post.ts"));
     assert!(linked("src/probe.ts", "api/plain.ts"));
-    assert!(!linked("src/probe.ts", "api/head.ts"));
+    assert!(linked("src/probe.ts", "api/head.ts"));
     assert!(linked("src/literal.ts", "api/head.ts"));
-    assert!(!linked("src/literal.ts", "api/plain.ts"));
+    assert!(linked("src/literal.ts", "api/plain.ts"));
 
     assert!(linked("src/catch.ts", "api/catch.ts"));
     assert!(linked("src/catch.ts", "api/head.ts"));
-    assert!(!linked("src/catch.ts", "api/plain.ts"));
+    assert!(linked("src/catch.ts", "api/plain.ts"));
 
     let get = "web/app/(reads)/check/[id]/route.ts";
     let head = "web/app/(api)/check/[slug]/route.ts";
@@ -189,6 +190,6 @@ fn route_head_plan_keeps_explicit_handlers_and_get_alternatives() {
             assert_eq!(selected, [format!("src/{scenario}.test.ts")], "{changed}");
         }
     }
-    // A POST catch-all cannot prevent implicit HEAD service by GET.
-    assert!(planned_in(root, "api/hidden.ts").is_empty());
+    // Without sibling narrowing, the suffixed HEAD handler stays reachable.
+    assert_eq!(planned_in(root, "api/hidden.ts"), ["src/other.test.ts"]);
 }

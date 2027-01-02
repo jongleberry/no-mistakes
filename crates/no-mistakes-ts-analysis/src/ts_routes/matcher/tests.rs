@@ -297,20 +297,37 @@ fn route_plan_fixed_affixes_preserve_possible_matches() {
 }
 
 #[test]
-fn route_affix_siblings_compare_the_whole_stem() {
-    let mut patterns = vec![
-        "/docs/:name.md",
-        "/docs/v-:id.md",
-        "/docs/v-:slug",
-        "/docs/:rest*",
-        "/docs/*",
-    ];
-    prefer_plain_siblings("/docs/v-:param?query", &mut patterns, |p| p, |_| true);
+fn match_certainty_marks_unknown_affixes_uncertain() {
     assert_eq!(
-        patterns,
-        ["/docs/:name.md", "/docs/v-:slug", "/docs/:rest*", "/docs/*"]
+        match_certainty("/api/docs/ann.md", "/api/docs/:name.md"),
+        Some(MatchCertainty::Certain)
     );
-    let mut page = vec!["/review/:name", "/review/:id.md"];
-    prefer_plain_siblings("/review/*", &mut page, |p| p, |_| true);
-    assert_eq!(page, ["/review/:name"]);
+    assert_eq!(
+        match_certainty("/api/docs/ann.txt", "/api/docs/:name.md"),
+        None
+    );
+    assert_eq!(
+        match_certainty("/api/docs/:param", "/api/docs/:name"),
+        Some(MatchCertainty::Certain)
+    );
+    assert_eq!(
+        match_certainty("/api/docs/:param", "/api/docs/:name.md"),
+        Some(MatchCertainty::Uncertain)
+    );
+    assert_eq!(
+        match_certainty("/api/docs/:param.md", "/api/docs/:name.md"),
+        Some(MatchCertainty::Certain)
+    );
+    assert_eq!(
+        match_certainty("/api/docs/v-:param", "/api/docs/v-:name.md"),
+        Some(MatchCertainty::Uncertain)
+    );
+    assert_eq!(
+        match_certainty("/api/docs/v-:param.md", "/api/docs/v-:name.md"),
+        Some(MatchCertainty::Certain)
+    );
+    assert_eq!(
+        match_certainty("/api/docs/:param", "/api/docs/v-:name.md"),
+        Some(MatchCertainty::Uncertain)
+    );
 }

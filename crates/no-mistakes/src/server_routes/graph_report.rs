@@ -125,12 +125,12 @@ fn build_report_and_relationships(
     }
     routes.sort();
     routes.dedup_by(|route, retained| retained.merge_matching_paths(route));
-    let mut calls = std::collections::BTreeMap::new();
+    let (mut calls, mut uncertain_edges) = (std::collections::BTreeMap::new(), std::collections::BTreeMap::new());
     if let Some(inputs) = client_inputs {
-        configured_clients(&inputs, &routes, &mut diagnostics, &mut relationships, &mut calls);
-        relationships.extend(client_call_relationships(inputs, &routes, &mut diagnostics));
+        configured_clients(&inputs, &routes, &mut diagnostics, &mut relationships, &mut calls, &mut uncertain_edges);
+        relationships.extend(client_call_relationships(inputs, &routes, &mut diagnostics, &mut uncertain_edges));
     }
-    relationships.extend(stored_client_call_relationships(facts, native_calls, &routes));
+    relationships.extend(stored_client_call_relationships(facts, native_calls, &routes, &mut uncertain_edges));
     relationships.sort();
     relationships.dedup();
     let mut edges = relationships
@@ -139,6 +139,7 @@ fn build_report_and_relationships(
             from: public_node(root, &relationship.from),
             to: public_node(root, &relationship.to),
             calls: calls.remove(relationship).unwrap_or_default(),
+            uncertain: uncertain_edges.get(relationship).copied().unwrap_or(false),
             kind: relationship.kind,
         })
         .collect::<Vec<_>>();

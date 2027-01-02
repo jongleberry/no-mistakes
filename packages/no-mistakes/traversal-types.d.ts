@@ -101,6 +101,8 @@ export interface DependencyFile {
   via?: string[];
   /** Which projection(s) reached this file: the TypeScript compiler, runtime (loaded or referenced by path), or both. Symbol queries describe the whole file pair. */
   roles?: ImportRole[];
+  /** True when every route or HTTP match reaching this file at its shortest depth is uncertain. */
+  uncertain?: boolean;
 }
 
 export interface SymbolEntrypoint {

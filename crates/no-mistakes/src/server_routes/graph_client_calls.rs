@@ -5,9 +5,10 @@ fn client_call_relationships(
     inputs: ClientRelationshipInputs<'_>,
     routes: &[ServerRoute],
     diagnostics: &mut Vec<Diagnostic>,
+    uncertain_edges: &mut std::collections::BTreeMap<RelationshipEdge, bool>,
 ) -> Vec<RelationshipEdge> {
-    use crate::codebase::lang_frontends::call_method_matches_route;
-    use crate::codebase::ts_routes::matcher;
+    use crate::codebase::lang_frontends::{call_method_matches_route, is_method_match_uncertain};
+    use crate::codebase::ts_routes::matcher::{self, MatchCertainty};
 
     let patterns: Vec<_> = routes
         .iter()
@@ -23,11 +24,7 @@ fn client_call_relationships(
         })
         .collect();
     let has_pw_requests = inputs.source_paths.iter().any(|source| {
-        inputs
-            .analysis
-            .facts
-            .get(&source.path)
-            .is_some_and(|f| !f.playwright_routes.requests.is_empty())
+        inputs.analysis.facts.get(&source.path).is_some_and(|f| !f.playwright_routes.requests.is_empty())
     });
     let pw_projects = if has_pw_requests {
         crate::codebase::dependencies::graph::load_playwright_projects_for_server(
@@ -101,18 +98,20 @@ fn client_call_relationships(
             relationships.extend(
                 patterns
                     .iter()
-                    .filter(|(_, route_method, pattern, implicit_head)| {
-                        call_method_matches_route(
+                    .filter_map(|(route, route_method, pattern, implicit_head)| {
+                        if !call_method_matches_route(
                             method.as_deref(),
                             route_method,
                             *implicit_head,
                             explicit_head,
-                        ) && matcher::matches(&reference, pattern)
-                    })
-                    .map(|(route, _, _, _)| RelationshipEdge {
-                        from: RelationshipNode::File(path.clone()),
-                        to: RelationshipNode::Route((*route).clone()),
-                        kind: EdgeKind::ClientCall,
+                        ) {
+                            return None;
+                        }
+                        let certainty = matcher::match_certainty(&reference, pattern)?;
+                        let is_uncertain = certainty == MatchCertainty::Uncertain || is_method_match_uncertain(method.as_deref(), route_method);
+                        let edge = RelationshipEdge { from: RelationshipNode::File(path.clone()), to: RelationshipNode::Route((*route).clone()), kind: EdgeKind::ClientCall };
+                        uncertain_edges.entry(edge.clone()).and_modify(|u| *u &= is_uncertain).or_insert(is_uncertain);
+                        Some(edge)
                     }),
             );
         }
@@ -124,9 +123,10 @@ fn stored_client_call_relationships(
     facts: &FileFactsMap,
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
     routes: &[ServerRoute],
+    uncertain_edges: &mut std::collections::BTreeMap<RelationshipEdge, bool>,
 ) -> Vec<RelationshipEdge> {
-    use crate::codebase::lang_frontends::{call_method_matches_route, normalize_route_pattern};
-    use crate::codebase::ts_routes::matcher;
+    use crate::codebase::lang_frontends::{call_method_matches_route, is_method_match_uncertain, normalize_route_pattern};
+    use crate::codebase::ts_routes::matcher::{self, MatchCertainty};
 
     let has_legacy = facts.values().any(|file| !file.client_calls.is_empty());
     let has_native = native_calls.values().any(|calls| !calls.is_empty());
@@ -175,18 +175,20 @@ fn stored_client_call_relationships(
             relationships.extend(
                 patterns
                     .iter()
-                    .filter(|(_, method, pattern, implicit_head)| {
-                        call_method_matches_route(
+                    .filter_map(|(route, method, pattern, implicit_head)| {
+                        if !call_method_matches_route(
                             Some(&call.method),
                             method,
                             *implicit_head,
                             explicit_head,
-                        ) && matcher::matches(&call.path, pattern)
-                    })
-                    .map(|(route, _, _, _)| RelationshipEdge {
-                        from: RelationshipNode::File(path.clone()),
-                        to: RelationshipNode::Route((*route).clone()),
-                        kind: EdgeKind::ClientCall,
+                        ) {
+                            return None;
+                        }
+                        let certainty = matcher::match_certainty(&call.path, pattern)?;
+                        let is_uncertain = certainty == MatchCertainty::Uncertain || is_method_match_uncertain(Some(&call.method), method);
+                        let edge = RelationshipEdge { from: RelationshipNode::File(path.clone()), to: RelationshipNode::Route((*route).clone()), kind: EdgeKind::ClientCall };
+                        uncertain_edges.entry(edge.clone()).and_modify(|u| *u &= is_uncertain).or_insert(is_uncertain);
+                        Some(edge)
                     }),
             );
         }

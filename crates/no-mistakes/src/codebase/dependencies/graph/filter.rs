@@ -100,6 +100,7 @@ pub fn apply_filter(
                         depth: entry.depth,
                         via: entry.via.clone(),
                         roles: entry.roles,
+                        uncertain: entry.uncertain,
                     });
                 }
                 matched_folder = true;

@@ -79,7 +79,7 @@ pub(super) fn project(
         return None;
     }
     let projects = load_playwright_projects(edge_inputs, sources);
-    let cache: DashMap<(PathBuf, String, String), imports::Fixture> = DashMap::new();
+    let cache: DashMap<imports::FixtureCacheKey, imports::Fixture> = DashMap::new();
     let entries: Vec<_> = paths
         .par_iter()
         .filter_map(|path| {
@@ -106,7 +106,7 @@ pub(super) fn project(
                     PlaywrightTestOrigin::Playwright => imports::Fixture::Verified,
                     PlaywrightTestOrigin::Imported { source, imported } => {
                         imports::verify_fixture_cached(
-                            path, source, imported, facts, resolver, &cache,
+                            path, source, imported, call.custom_fixture.as_ref(), facts, resolver, &cache,
                         )
                     }
                 };

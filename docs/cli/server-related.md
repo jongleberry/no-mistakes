@@ -10,7 +10,9 @@ server component and its handler. The report uses the same resolved calls
 and route matching as the dependency graph. Each client edge retains the
 HTTP method, resolved path and line of each configured call in `calls`,
 including when traversal reverses the edge. An unreadable URL produces a
-warning at the call site because the caller list may be incomplete.
+warning at the call site because the caller list may be incomplete. Edges
+whose HTTP method or dynamic path affix cannot be proven carry
+`uncertain: true` in JSON output.
 
 An empty list means no known callers in scope. A project without helper
 declarations may use only native fetch, so absent declarations alone do

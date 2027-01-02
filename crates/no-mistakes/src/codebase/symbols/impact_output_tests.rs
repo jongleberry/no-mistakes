@@ -48,18 +48,21 @@ fn suggested_tests_merges_duplicate_test_files() {
             depth: 3,
             via: vec![EdgeKind::Import],
             roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
+            uncertain: false,
         },
         NodeEntry {
             node: NodeId::symbol(test_file, "coversDate"),
             depth: 1,
             via: vec![EdgeKind::TestOf],
             roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
+            uncertain: false,
         },
         NodeEntry {
             node: NodeId::module("vitest"),
             depth: 1,
             via: vec![EdgeKind::Import],
             roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
+            uncertain: false,
         },
     ];
 
@@ -98,12 +101,14 @@ fn suggested_tests_filters_file_level_edges_without_matching_target_usage() {
             depth: 1,
             via: vec![EdgeKind::DynamicImport],
             roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
+            uncertain: false,
         },
         NodeEntry {
             node: NodeId::file(root.join("dynamic-import-unused.test.mts")),
             depth: 1,
             via: vec![EdgeKind::DynamicImport],
             roles: crate::codebase::dependencies::graph::ImportRoles::EMPTY,
+            uncertain: false,
         },
     ];
     let mut file_target_symbols = BTreeMap::new();

@@ -69,6 +69,7 @@ struct RouteMatchTarget<'a> {
     frontend_root: Option<&'a Path>,
     recall_route_matching: bool,
     interner: &'a PathInterner,
+    route_projection: &'a RouteProjection,
 }
 
 fn push_matching_typed_route_edges(
@@ -78,6 +79,8 @@ fn push_matching_typed_route_edges(
     call_method: Option<&str>,
     target: &RouteMatchTarget<'_>,
 ) {
+    use crate::codebase::lang_frontends::is_method_match_uncertain;
+    use crate::codebase::ts_routes::matcher::{match_certainty, MatchCertainty};
     let candidates = target
         .all_patterns
         .iter()
@@ -93,6 +96,13 @@ fn push_matching_typed_route_edges(
         target.recall_route_matching,
         candidates,
     ) {
+        let uncertain = is_method_match_uncertain(call_method, &def.method)
+            || match_certainty(route_pattern, &def.pattern) == Some(MatchCertainty::Uncertain);
+        let from = NodeId::file_in(target.interner, source);
+        let to = NodeId::file_in(target.interner, &def.file);
+        target
+            .route_projection
+            .record_edge_certainty(&from, &to, EdgeKind::RouteRef, uncertain);
         push_route_ref_edge(edges, source, &def.file, target.interner);
     }
 }
@@ -146,7 +156,7 @@ fn matching_http_routes<'a>(
 
 fn select_route_targets<'a>(
     caller: &Path,
-    path: &str,
+    _path: &str,
     method: Option<&str>,
     recall: bool,
     candidates: impl Iterator<Item = &'a RouteDef>,
@@ -154,7 +164,6 @@ fn select_route_targets<'a>(
     use crate::codebase::lang_frontends::http_evidence::{
         call_method_matches_route, is_wildcard_http_method,
     };
-    use crate::codebase::ts_routes::matcher;
 
     let serves = |def: &RouteDef, explicit_head| {
         call_method_matches_route(method, &def.method, def.implicit_head, explicit_head)
@@ -163,38 +172,24 @@ fn select_route_targets<'a>(
         .filter(|def| def.file != caller && (recall || serves(def, false)))
         .collect();
 
-    // Plans keep method alternatives, but only a proven match can hide a sibling.
+    // Keep possible matches for sibling routes; only collapse implicit HEAD
+    // when an explicit HEAD route matches the same path.
     let Some(method) = method.filter(|verb| !is_wildcard_http_method(verb)) else {
         return matches;
     };
-    let prefer_plain = |targets: &mut Vec<&RouteDef>, explicit_head: bool| {
-        matcher::prefer_plain_siblings(
-            path,
-            targets,
-            |def| &def.pattern,
-            |def| {
-                let verb = def.method.trim();
-                !verb.is_empty()
-                    && verb != "*"
-                    && !verb.eq_ignore_ascii_case("UNKNOWN")
-                    && serves(def, explicit_head)
-            },
-        );
-    };
-    // If a HEAD survives sibling preference, GET is no longer an implicit
-    // handler. Plans keep GET as an alternative but it cannot hide siblings.
-    let head = method.trim().eq_ignore_ascii_case("HEAD") && matches.len() > 1;
-    if head {
-        let mut provisional = matches.clone();
-        prefer_plain(&mut provisional, false);
-        if !provisional
+    if !recall && method.trim().eq_ignore_ascii_case("HEAD") && matches.len() > 1 {
+        let heads: Vec<_> = matches
             .iter()
-            .any(|def| def.method.eq_ignore_ascii_case("HEAD"))
-        {
-            return provisional;
+            .filter(|d| d.method.eq_ignore_ascii_case("HEAD"))
+            .map(|d| route_shape(&d.pattern))
+            .collect();
+        if !heads.is_empty() {
+            matches.retain(|d| {
+                !d.method.eq_ignore_ascii_case("GET") || !heads.contains(&route_shape(&d.pattern))
+            });
         }
-        matches.retain(|def| recall || !def.method.eq_ignore_ascii_case("GET"));
     }
-    prefer_plain(&mut matches, head);
     matches
 }
+
+include!("edge_route_shape.rs");

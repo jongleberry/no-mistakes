@@ -131,6 +131,8 @@ pub struct Edge {
     pub kind: EdgeKind,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub calls: Vec<HttpCallSite>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub uncertain: bool,
 }
 
 #[derive(Debug, Clone, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize)]

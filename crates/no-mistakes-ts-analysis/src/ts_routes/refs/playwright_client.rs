@@ -2,6 +2,7 @@
 struct RequestClient {
     origin: PlaywrightTestOrigin,
     base: ContextBase,
+    custom_fixture: Option<(String, PlaywrightFixtureKind)>,
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -16,6 +17,7 @@ impl From<PlaywrightTestOrigin> for RequestClient {
         Self {
             origin,
             base: ContextBase::Project,
+            custom_fixture: None,
         }
     }
 }
@@ -52,11 +54,17 @@ fn page_request_client(
     else {
         return None;
     };
+    if let Some(origin) = bindings.playwright_pages.get(id.name.as_str()).cloned() {
+        return Some(origin.into());
+    }
     bindings
-        .playwright_pages
+        .playwright_candidate_fixtures
         .get(id.name.as_str())
-        .cloned()
-        .map(Into::into)
+        .map(|(origin, fixture)| RequestClient {
+            origin: origin.clone(),
+            base: ContextBase::Project,
+            custom_fixture: Some((fixture.clone(), PlaywrightFixtureKind::Page)),
+        })
 }
 
 fn context_base(call: &CallExpression<'_>) -> ContextBase {

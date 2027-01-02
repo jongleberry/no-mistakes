@@ -56,9 +56,12 @@ fn insert_pw_namespace<'a>(
     }
 }
 
-fn insert_callback_origin(out: &mut HashMap<u32, PlaywrightTestOrigin>, span: u32, origin: PlaywrightTestOrigin) {
-    if !matches!(out.get(&span), Some(PlaywrightTestOrigin::Playwright)) {
-        out.insert(span, origin);
+fn insert_callback_origin(
+    out: &mut HashMap<u32, (PlaywrightTestOrigin, Vec<(String, PlaywrightFixtureKind)>)>,
+    span: u32, origin: PlaywrightTestOrigin, fixtures: Vec<(String, PlaywrightFixtureKind)>,
+) {
+    if !matches!(out.get(&span), Some((PlaywrightTestOrigin::Playwright, _))) {
+        out.insert(span, (origin, fixtures));
     }
 }
 
@@ -125,14 +128,15 @@ fn callback_span_start(expr: &Expression<'_>) -> Option<u32> {
 fn mark_playwright_fixture_callbacks(
     call: &CallExpression<'_>,
     bindings: &RouterBindings<'_>,
-    out: &mut HashMap<u32, PlaywrightTestOrigin>,
+    out: &mut HashMap<u32, (PlaywrightTestOrigin, Vec<(String, PlaywrightFixtureKind)>)>,
 ) {
     if let Some(origin) = playwright_test_origin(&call.callee, bindings)
         .or_else(|| playwright_hook_origin(&call.callee, bindings))
     {
+        let fixtures = playwright_test_fixtures_for_expr(&call.callee, bindings);
         for arg in &call.arguments {
             if let Some(span) = arg.as_expression().and_then(callback_span_start) {
-                insert_callback_origin(out, span, origin.clone());
+                insert_callback_origin(out, span, origin.clone(), fixtures.clone());
             }
         }
         return;
@@ -144,6 +148,9 @@ fn mark_playwright_fixture_callbacks(
     }) else {
         return;
     };
+    let fixtures = call.callee.as_member_expression().map_or_else(Vec::new, |m| {
+        playwright_test_fixtures_for_expr(m.object(), bindings)
+    });
     for arg in &call.arguments {
         let Some(Expression::ObjectExpression(obj)) = arg
             .as_expression()
@@ -157,7 +164,7 @@ fn mark_playwright_fixture_callbacks(
                     let expr =
                         no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&entry.value);
                     if let Some(span) = callback_span_start(expr) {
-                        insert_callback_origin(out, span, origin.clone());
+                        insert_callback_origin(out, span, origin.clone(), fixtures.clone());
                     } else if let Expression::ArrayExpression(arr) = expr {
                         if let Some(span) = arr
                             .elements
@@ -165,12 +172,12 @@ fn mark_playwright_fixture_callbacks(
                             .and_then(|e| e.as_expression())
                             .and_then(callback_span_start)
                         {
-                            insert_callback_origin(out, span, origin.clone());
+                            insert_callback_origin(out, span, origin.clone(), fixtures.clone());
                         }
                     }
                 }
                 ObjectPropertyKind::MethodProperty(method) => {
-                    insert_callback_origin(out, method.value.span.start, origin.clone());
+                    insert_callback_origin(out, method.value.span.start, origin.clone(), fixtures.clone());
                 }
                 ObjectPropertyKind::SpreadProperty(_) => {}
             }

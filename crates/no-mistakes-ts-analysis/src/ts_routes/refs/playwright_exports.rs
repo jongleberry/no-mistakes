@@ -10,12 +10,16 @@ fn collect_playwright_test_exports(program: &Program<'_>) -> (Vec<PlaywrightTest
     let mut merge_tests: HashSet<&str> = HashSet::new();
     let mut test_exports = Vec::new();
     let mut star_reexports = Vec::new();
+    let (req_types, page_types, ns_types) = collect_pw_type_names(&program.body);
+    let kind_of = |ty: &oxc_ast::ast::TSType<'_>| pw_type_kind_in_sets(ty, &req_types, &page_types, &ns_types);
+    let aliases = collect_fixture_aliases(&program.body, &kind_of);
+    let mut tracked_fixtures: HashMap<&str, Vec<(String, PlaywrightFixtureKind)>> = HashMap::new();
     seed_playwright_export_imports(&program.body, &mut tracked, &mut merge_tests);
 
     for stmt in &program.body {
         match stmt {
             Statement::VariableDeclaration(var_decl) => {
-                track_export_var_decl(var_decl, &mut tracked, &merge_tests, false, &mut test_exports);
+                track_export_var_decl(var_decl, &mut tracked, &mut tracked_fixtures, &merge_tests, &aliases, &kind_of, false, &mut test_exports);
             }
             Statement::ExportFromDeclaration(export)
                 if export.export_kind == oxc_ast::ast::ImportOrExportKind::Value =>
@@ -24,29 +28,33 @@ fn collect_playwright_test_exports(program: &Program<'_>) -> (Vec<PlaywrightTest
             }
             Statement::ExportDeclaration(export) => {
                 if let oxc_ast::ast::Declaration::VariableDeclaration(var_decl) = &export.declaration {
-                    track_export_var_decl(var_decl, &mut tracked, &merge_tests, true, &mut test_exports);
+                    track_export_var_decl(var_decl, &mut tracked, &mut tracked_fixtures, &merge_tests, &aliases, &kind_of, true, &mut test_exports);
                 }
             }
             Statement::ExportNamedDeclaration(export)
                 if export.export_kind == oxc_ast::ast::ImportOrExportKind::Value =>
             {
-                collect_local_test_exports(export, &tracked, &mut test_exports);
+                collect_local_test_exports(export, &tracked, &tracked_fixtures, &mut test_exports);
             }
             Statement::ExportDefaultDeclaration(export) => {
-                let origin = match &export.declaration {
-                    oxc_ast::ast::ExportDefaultDeclarationKind::Identifier(id) => {
+                let (origin, fixtures) = match &export.declaration {
+                    oxc_ast::ast::ExportDefaultDeclarationKind::Identifier(id) => (
                         match tracked.get(id.name.as_str()) {
                             Some(ExportTrack::Origin(origin)) => Some(origin.clone()),
                             _ => None,
-                        }
+                        },
+                        tracked_fixtures.get(id.name.as_str()).cloned().unwrap_or_default(),
+                    ),
+                    _ => {
+                        let expr = export.declaration.as_expression();
+                        (
+                            expr.and_then(|e| export_expr_origin(e, &tracked, &merge_tests)),
+                            expr.map_or_else(Vec::new, |e| export_expr_fixtures(e, &tracked_fixtures, &aliases, &kind_of)),
+                        )
                     }
-                    _ => export
-                        .declaration
-                        .as_expression()
-                        .and_then(|expr| export_expr_origin(expr, &tracked, &merge_tests)),
                 };
                 if let Some(origin) = origin {
-                    test_exports.push(PlaywrightTestExport { exported: "default".to_string(), origin });
+                    test_exports.push(PlaywrightTestExport { exported: "default".into(), origin, fixtures });
                 }
             }
             Statement::ExportAllDeclaration(export)
@@ -56,8 +64,7 @@ fn collect_playwright_test_exports(program: &Program<'_>) -> (Vec<PlaywrightTest
                 let source = no_mistakes_ts_facts::ast::js_literal(&export.source);
                 if matches!(source.as_ref(), "@playwright/test" | "playwright/test") {
                     test_exports.push(PlaywrightTestExport {
-                        exported: "test".to_string(),
-                        origin: PlaywrightTestOrigin::Playwright,
+                        exported: "test".into(), origin: PlaywrightTestOrigin::Playwright, fixtures: vec![],
                     });
                 } else {
                     star_reexports.push(source.to_string());
@@ -148,8 +155,7 @@ fn collect_from_test_exports<'a>(
         let exported = no_mistakes_ts_facts::ast::module_export_name(&spec.exported);
         if is_pw && local.as_ref() == "test" {
             out.push(PlaywrightTestExport {
-                exported: exported.to_string(),
-                origin: PlaywrightTestOrigin::Playwright,
+                exported: exported.to_string(), origin: PlaywrightTestOrigin::Playwright, fixtures: Vec::new(),
             });
         } else if !is_pw
             && (source.starts_with('.')
@@ -162,6 +168,7 @@ fn collect_from_test_exports<'a>(
                     source: source.to_string(),
                     imported: local.to_string(),
                 },
+                fixtures: Vec::new(),
             });
         }
     }
@@ -170,6 +177,7 @@ fn collect_from_test_exports<'a>(
 fn collect_local_test_exports<'a>(
     export: &'a oxc_ast::ast::ExportNamedDeclaration<'a>,
     tracked: &HashMap<&'a str, ExportTrack>,
+    tracked_fixtures: &HashMap<&'a str, Vec<(String, PlaywrightFixtureKind)>>,
     out: &mut Vec<PlaywrightTestExport>,
 ) {
     for spec in &export.specifiers {
@@ -182,6 +190,7 @@ fn collect_local_test_exports<'a>(
             out.push(PlaywrightTestExport {
                 exported: exported.to_string(),
                 origin: origin.clone(),
+                fixtures: tracked_fixtures.get(local.as_ref()).cloned().unwrap_or_default(),
             });
         }
     }

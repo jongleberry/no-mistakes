@@ -92,9 +92,6 @@ fn collect_route_edges_with_graph_files(
     } else {
         (None, Vec::new())
     };
-    if frontend_abs.is_none() {
-        add_page_siblings(&mut all_defs, &config_options.next_metadata_apps, graph_files.all(), facts);
-    }
     if let Some(frontend_abs) = frontend_abs.as_deref() {
         let defs: Vec<RouteDef> =
             defs_frontend::collect_frontend_routes_from_files(frontend_abs, graph_files.all())
@@ -142,6 +139,7 @@ fn collect_route_edges_with_graph_files(
         frontend_root: frontend_abs.as_deref(),
         recall_route_matching: resolution.plan.recall_route_matching,
         interner,
+        route_projection: &resolution.route_projection,
     };
 
     edges.par_extend(scan_files.into_par_iter().flat_map_iter(|path| {

@@ -10,6 +10,7 @@ fn records_playwright_test_export_provenance_and_ignores_fake_helpers() {
             PlaywrightTestExport {
                 exported: "extended".into(),
                 origin: PlaywrightTestOrigin::Playwright,
+                fixtures: vec![],
             },
             PlaywrightTestExport {
                 exported: "importedExtended".into(),
@@ -17,6 +18,7 @@ fn records_playwright_test_export_provenance_and_ignores_fake_helpers() {
                     source: "./pw-reexport".into(),
                     imported: "test".into(),
                 },
+                fixtures: vec![],
             },
             PlaywrightTestExport {
                 exported: "aliasedImported".into(),
@@ -24,14 +26,17 @@ fn records_playwright_test_export_provenance_and_ignores_fake_helpers() {
                     source: "./pw-reexport".into(),
                     imported: "test".into(),
                 },
+                fixtures: vec![],
             },
             PlaywrightTestExport {
                 exported: "merged".into(),
                 origin: PlaywrightTestOrigin::Playwright,
+                fixtures: vec![],
             },
             PlaywrightTestExport {
                 exported: "pwNsTest".into(),
                 origin: PlaywrightTestOrigin::Playwright,
+                fixtures: vec![],
             },
             PlaywrightTestExport {
                 exported: "localNsTest".into(),
@@ -39,10 +44,12 @@ fn records_playwright_test_export_provenance_and_ignores_fake_helpers() {
                     source: "./pw-ns".into(),
                     imported: "test".into(),
                 },
+                fixtures: vec![],
             },
             PlaywrightTestExport {
                 exported: "reexportedTest".into(),
                 origin: PlaywrightTestOrigin::Playwright,
+                fixtures: vec![],
             },
             PlaywrightTestExport {
                 exported: "localTest".into(),
@@ -50,10 +57,12 @@ fn records_playwright_test_export_provenance_and_ignores_fake_helpers() {
                     source: "./pw-reexport".into(),
                     imported: "test".into(),
                 },
+                fixtures: vec![],
             },
             PlaywrightTestExport {
                 exported: "test".into(),
                 origin: PlaywrightTestOrigin::Playwright,
+                fixtures: vec![],
             },
         ]
     );

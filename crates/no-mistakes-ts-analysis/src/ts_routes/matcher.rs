@@ -1,9 +1,9 @@
-mod siblings;
-pub use siblings::{prefer_plain_siblings, variant as dynamic_route_variant};
+mod certainty;
 mod converter;
 mod segment;
 mod segment_parse;
 mod uuid;
+pub use certainty::{match_certainty, MatchCertainty};
 use rustc_hash::FxHashSet;
 pub use segment::is_dynamic_definition_segment;
 

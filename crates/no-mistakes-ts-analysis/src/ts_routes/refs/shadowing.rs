@@ -13,6 +13,8 @@ fn remove_shadowed_name(name: &str, bindings: &mut RouterBindings<'_>) {
     remove_shared(&mut bindings.playwright_request_factory, name);
     remove_shared_map(&mut bindings.playwright_namespaces, name);
     remove_shared_map(&mut bindings.playwright_pages, name);
+    remove_shared_map(&mut bindings.playwright_local_fixtures, name);
+    remove_shared_map(&mut bindings.playwright_candidate_fixtures, name);
     remove_shared(&mut bindings.playwright_base_urls, name);
     remove_shared(&mut bindings.playwright_merge_tests, name);
     bindings.url_shadowed |= matches!(name, "URL" | "location" | "window");

@@ -103,4 +103,5 @@ See the [sibling repository setup](../../plugins/no-mistakes/skills/no-mistakes/
 Configured HTTP helpers contribute `client-call` edges. Their `calls`
 array preserves each request's line, method and resolved path even when
 multiple requests share one normalized route. An unresolved helper URL
-leaves a diagnostic instead of a guessed route.
+leaves a diagnostic instead of a guessed route. Edges whose HTTP method
+or dynamic path affix cannot be proven carry `uncertain: true`.

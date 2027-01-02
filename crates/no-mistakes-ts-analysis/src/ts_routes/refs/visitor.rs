@@ -15,7 +15,8 @@ struct RouteRefVisitor<'a, 's> {
     playwright: PlaywrightRouteFacts,
     route_refs: Vec<RouteRef>,
     helper_refs: Vec<RouteHelperRef>,
-    playwright_fixture_callbacks: HashMap<u32, PlaywrightTestOrigin>,
+    playwright_fixture_callbacks:
+        HashMap<u32, (PlaywrightTestOrigin, Vec<(String, PlaywrightFixtureKind)>)>,
 }
 
 fn collect_program_refs<'a, 's>(
@@ -27,6 +28,9 @@ fn collect_program_refs<'a, 's>(
     fetch_env: &'s crate::fetch_method::FetchMethodEnv<'s, 'a>,
 ) -> (Vec<RouteRef>, Vec<RouteHelperRef>, PlaywrightRouteFacts) {
     let mut router = collect_import_bindings(&program.body);
+    let aliases =
+        collect_fixture_aliases(&program.body, &|ty| playwright_ts_type_kind(ty, &router));
+    router.playwright_type_aliases = Rc::new(aliases);
     collect_router_bindings_for_scope(&program.body, &mut router);
     let local_helpers = helpers
         .iter()
@@ -169,6 +173,7 @@ impl RouteRefVisitor<'_, '_> {
             method,
             target,
             origin,
+            custom_fixture: client.custom_fixture,
         });
         true
     }

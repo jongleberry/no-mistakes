@@ -166,13 +166,11 @@ When tracing a test plan, compare the request against the fixed parts of
 cannot match. Check for a computed tail, an encoded dot or a separate
 catch-all registration if a test is still selected.
 
-For `dependents` and test plans, check for a plain sibling. Given both
-`/posts/:id` and `/posts/:id.csv`, a request for `/posts/${value}` favors the
-plain route only if it serves the known method. Pages serve GET and HEAD.
-An unknown request method keeps both candidates. Check for an explicit HEAD
-among the remaining targets before relying on GET as a fallback.
-Write `/posts/${value}.csv` explicitly if the caller intends the CSV
-handler, since a suffix supplied entirely at runtime can be missed.
+For `dependents`, `server related`, `server edges`, and test plans, a
+computed request such as `/posts/${value}` keeps every possible matching route
+regardless of sibling routes or registration order. Check `uncertain: true` in
+JSON output for matches whose dynamic interpolation or unknown HTTP method
+cannot prove a route's fixed affix, converter, or verb.
 
 For Fastify, follow the `@fastify/autoload` registration to check a plugin's
 public path. With `dir: path.join(import.meta.dirname, 'routes')`, a GET on

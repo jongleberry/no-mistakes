@@ -70,7 +70,9 @@ fn check_call_for_route_ref<'a>(
     }
 
     let is_fetch = match &call.callee {
-        Expression::Identifier(id) => id.name.as_str() == "fetch",
+        Expression::Identifier(id) => {
+            id.name.as_str() == "fetch" && !router_bindings.fetch_shadowed
+        }
         other => other
             .as_member_expression()
             .and_then(|m| no_mistakes_ts_facts::ast::member_property_name(m))

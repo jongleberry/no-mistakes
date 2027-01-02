@@ -60,7 +60,12 @@ pub(super) fn supported(stem: &str, export: &Export, version: &str) -> bool {
             _ => ">=13",
         },
         "route" => ">=13.2.0",
-        _ => return true,
+        "next.config" => return true,
+        "template" | "loading" | "error" | "not-found" => ">=13",
+        "global-error" => ">=13.1.0",
+        "sitemap" if export.name == "generateSitemaps" && !is_default_value(export) => ">=13.3.2",
+        // Parallel route defaults and file-based metadata arrived together.
+        _ => ">=13.3.0",
     };
     Range::parse(version).map_or(true, |range| {
         range.allows_any(&Range::parse(required).expect("valid Next.js version range"))

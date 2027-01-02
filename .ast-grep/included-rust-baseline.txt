@@ -613,7 +613,6 @@ crates/no-mistakes/src/codebase/workspaces/package.rs
 crates/no-mistakes/src/effects_query/prepared.rs
 crates/no-mistakes/src/effects_query/selection.rs
 crates/no-mistakes/src/playwright/graph/edge_playwright_selector_collect_text.rs
-crates/no-mistakes/src/server_routes/graph_client_calls.rs
 crates/no-mistakes/src/server_routes/graph_client_relationships.rs
 crates/no-mistakes/src/server_routes/graph_report.rs
 crates/no-mistakes/src/server_routes/tests/mounts.rs

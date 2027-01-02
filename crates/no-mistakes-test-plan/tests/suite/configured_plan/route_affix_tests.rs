@@ -242,3 +242,32 @@ fn route_affix_navigation_stays_narrow_while_requests_stay_wide() {
         ["src/card.test.ts", "src/fetch-article.test.ts"]
     );
 }
+
+#[test]
+fn configured_http_head_plan_keeps_non_matching_shape_get_route() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/server-routes/head-route-shape")
+        .canonicalize()
+        .unwrap();
+    let review_plan = planned_in(root.clone(), "api/review-get.ts");
+    assert!(
+        review_plan
+            .iter()
+            .any(|t| t == "src/configured-review.test.ts"),
+        "expected configured-review.test.ts in {review_plan:?}"
+    );
+    let exact_head_plan = planned_in(root.clone(), "api/exact-head.ts");
+    assert!(
+        exact_head_plan
+            .iter()
+            .any(|t| t == "src/configured-exact.test.ts"),
+        "expected configured-exact.test.ts in {exact_head_plan:?}"
+    );
+    let exact_get_plan = planned_in(root, "api/exact-get.ts");
+    assert!(
+        !exact_get_plan
+            .iter()
+            .any(|t| t == "src/configured-exact.test.ts"),
+        "exact HEAD should suppress exact GET in {exact_get_plan:?}"
+    );
+}

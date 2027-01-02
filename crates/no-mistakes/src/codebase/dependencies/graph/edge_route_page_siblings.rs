@@ -1,5 +1,5 @@
-// Without a route-consistency frontendRoot, only project pages that
-// compete with a suffixed server route. Other pages stay out of scope.
+// Without a route-consistency frontendRoot, only project pages that compete
+// with a server route with an affix or converter. Other pages stay out of scope.
 fn add_page_siblings(
     defs: &mut Vec<RouteDef>,
     apps: &[crate::server_routes::next_metadata::MetadataApp],

@@ -162,8 +162,8 @@ fn build_report_and_relationships(
         diagnostics,
     }, relationships)
 }
-
 include!("graph_client_calls.rs");
+include!("graph_stored_client_calls.rs");
 include!("configured_clients.rs");
 
 fn expand_site(

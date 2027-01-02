@@ -10,8 +10,8 @@ fn collect_playwright_test_exports(program: &Program<'_>) -> (Vec<PlaywrightTest
     let mut merge_tests: HashSet<&str> = HashSet::new();
     let mut test_exports = Vec::new();
     let mut star_reexports = Vec::new();
-    let (req_types, page_types, ns_types) = collect_pw_type_names(&program.body);
-    let kind_of = |ty: &oxc_ast::ast::TSType<'_>| pw_type_kind_in_sets(ty, &req_types, &page_types, &ns_types);
+    let pw_types = collect_playwright_type_bindings(&program.body);
+    let kind_of = |ty: &oxc_ast::ast::TSType<'_>| playwright_ts_type_kind(ty, &pw_types);
     let aliases = collect_fixture_aliases(&program.body, &kind_of);
     let mut tracked_fixtures: HashMap<&str, Vec<(String, PlaywrightFixtureKind)>> = HashMap::new();
     seed_playwright_export_imports(&program.body, &mut tracked, &mut merge_tests);

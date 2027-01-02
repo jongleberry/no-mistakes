@@ -141,7 +141,9 @@ fn collect_fixture_aliases<'a>(
     }
     let mut aliases: HashMap<&'a str, FixtureList> = HashMap::new();
     let mut visiting = HashSet::new();
-    for &name in raw.keys() {
+    let mut names: Vec<&'a str> = raw.keys().copied().collect();
+    names.sort_unstable();
+    for name in names {
         resolve_raw_fixture_decl(name, &raw, kind_of, &mut visiting, &mut aliases);
     }
     aliases

@@ -44,47 +44,18 @@ fn extract_extend_fixtures_with(
     out
 }
 
-fn collect_pw_type_names<'a>(
-    stmts: &'a [Statement<'a>],
-) -> (HashSet<&'a str>, HashSet<&'a str>, HashSet<&'a str>) {
-    let mut req = HashSet::new();
-    let mut page = HashSet::new();
-    let mut ns = HashSet::new();
+fn collect_playwright_type_bindings<'a>(stmts: &'a [Statement<'a>]) -> RouterBindings<'a> {
+    let mut bindings = RouterBindings::default();
     for stmt in stmts {
         let Statement::ImportDeclaration(import) = stmt else {
             continue;
         };
         let source = no_mistakes_ts_facts::ast::js_literal(&import.source);
-        if !matches!(source.as_ref(), "@playwright/test" | "playwright/test") {
-            continue;
-        }
-        for spec in import.specifiers.iter().flatten() {
-            match spec {
-                ImportDeclarationSpecifier::ImportSpecifier(spec) => {
-                    let local = spec.local.name.as_str();
-                    match no_mistakes_ts_facts::ast::module_export_name(&spec.imported).as_ref() {
-                        "APIRequestContext" => {
-                            req.insert(local);
-                        }
-                        "Page" | "BrowserContext" => {
-                            page.insert(local);
-                        }
-                        "Playwright" => {
-                            ns.insert(local);
-                        }
-                        _ => {}
-                    }
-                }
-                ImportDeclarationSpecifier::ImportNamespaceSpecifier(spec) => {
-                    ns.insert(spec.local.name.as_str());
-                }
-                ImportDeclarationSpecifier::ImportDefaultSpecifier(spec) => {
-                    ns.insert(spec.local.name.as_str());
-                }
-            }
+        if matches!(source.as_ref(), "@playwright/test" | "playwright/test") {
+            collect_playwright_import_bindings(import, &mut bindings);
         }
     }
-    (req, page, ns)
+    bindings
 }
 
 fn pw_type_kind_in_sets(

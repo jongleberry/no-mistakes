@@ -44,7 +44,10 @@ bound from `test`, a hook, `test.extend`, or an explicit `@playwright/test`
 type annotation. Relative `test` imports (including custom fixture names and
 re-exported aliases) are followed through the import graph and accepted only
 when they come from `@playwright/test`, directly or through `test.extend`.
-Unrelated helpers are ignored.
+Custom fixtures typed as `Page`, `BrowserContext`, `APIRequestContext`, or
+`Playwright` in `test.extend<T>(...)` (including renamed destructuring) are
+verified locally and across re-exports. Unrelated helpers and locally
+shadowed `fetch` are ignored.
 
 For TanStack Start contracts, query reads in method shorthand and in
 `GET: { middleware, handler }` count toward the handler's contract. An unreadable

@@ -301,8 +301,20 @@ fn non_playwright_custom_fixture_fetch_stays_linked_and_unresolved_stays_silent(
 fn head_requests_only_suppress_get_routes_with_matching_shape() {
     use crate::codebase::lang_frontends::NativeHttpCallFact;
 
-    let root = root_fixture("head-route-shape");
+    let root = crate::codebase::ts_resolver::normalize_path(&root_fixture("head-route-shape"));
+    let tsconfig = load_tsconfig(&root.join("tsconfig.json")).unwrap();
+    let graph = DepGraph::build_with_plan(&root, &tsconfig, GraphBuildPlan::all()).unwrap();
     let report = analyze_project(&root, None, &[]).unwrap();
+    let review_deps = dependents_of(&graph, &root, "api/review-get.ts");
+    assert!(
+        review_deps.iter().any(|p| p == "src/configured-review.ts"),
+        "suffixed HEAD should not suppress configured HEAD client on GET /review/:id: {review_deps:?}"
+    );
+    let exact_deps = dependents_of(&graph, &root, "api/exact-get.ts");
+    assert!(
+        !exact_deps.iter().any(|p| p == "src/configured-exact.ts"),
+        "exact HEAD should suppress configured HEAD client on GET /exact/:id: {exact_deps:?}"
+    );
     let related_review_get = related::related(
         &report,
         &["api/review-get.ts".to_string()],
@@ -318,7 +330,20 @@ fn head_requests_only_suppress_get_routes_with_matching_shape() {
         out.dedup();
         out
     };
-    assert_eq!(callers, vec!["go-client/client.go", "src/ts-head.ts"]);
+    assert_eq!(
+        callers,
+        vec![
+            "go-client/client.go",
+            "src/configured-review.ts",
+            "src/ts-head.ts"
+        ]
+    );
+    assert!(
+        report.edges.iter().any(|e| e.kind == EdgeKind::ClientCall
+            && e.from == "src/configured-review.ts"
+            && e.to == "/review/*"),
+        "expected configured-review.ts -> /review/* in server edges"
+    );
 
     let routes = vec![
         ServerRoute {
@@ -403,4 +428,18 @@ fn head_requests_only_suppress_get_routes_with_matching_shape() {
         1,
         "exact HEAD should suppress exact GET in {targets:?}"
     );
+    let index = crate::server_routes::http_index::HttpIndex::new(&root, &routes);
+    let review_targets: Vec<&str> = index
+        .targets("HEAD", "/review/*")
+        .map(|t| t.route.route.as_str())
+        .collect();
+    assert!(
+        review_targets.contains(&"/review/:id") && review_targets.contains(&"/review/:id.md"),
+        "HttpIndex::targets should keep GET /review/:id alongside HEAD /review/:id.md: {review_targets:?}"
+    );
+    let exact_targets: Vec<&str> = index
+        .targets("HEAD", "/exact/*")
+        .map(|t| t.route.file.as_str())
+        .collect();
+    assert_eq!(exact_targets, vec!["api/exact-head.ts"]);
 }

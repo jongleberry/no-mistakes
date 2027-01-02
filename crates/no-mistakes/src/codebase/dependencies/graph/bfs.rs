@@ -98,7 +98,7 @@ fn bfs_with_file_universe<'a>(
                     continue;
                 }
 
-                let edge_role = roles.map_or(ImportRoles::EMPTY, |view| view.get(node, neighbor, *kind));
+                let edge_role = || roles.map_or(ImportRoles::EMPTY, |view| view.get(node, neighbor, *kind));
                 if visited.insert(neighbor) {
                     let next_depth = depth + 1;
                     if should_emit_node(node, neighbor, *kind, allowed, owner_bridge_allowed) {
@@ -107,7 +107,7 @@ fn bfs_with_file_universe<'a>(
                             node: neighbor.clone(),
                             depth: next_depth,
                             via: vec![*kind],
-                            roles: edge_role,
+                            roles: edge_role(),
                         });
                         result_idx.insert(neighbor, index);
                     }
@@ -119,7 +119,7 @@ fn bfs_with_file_universe<'a>(
                     }
                 } else if let Some(&index) = result_idx.get(neighbor) {
                     add_via_kind(&mut result[index], *kind);
-                    result[index].roles = result[index].roles.union(edge_role);
+                    result[index].roles = result[index].roles.union(edge_role());
                 }
             }
         }

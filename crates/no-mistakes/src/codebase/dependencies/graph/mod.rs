@@ -23,7 +23,8 @@ use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
-pub(crate) mod angular_edges;
+#[doc(hidden)]
+pub mod angular_edges;
 mod component_loads;
 pub use component_loads::ComponentLoads;
 mod barrel_bfs;
@@ -178,6 +179,7 @@ include!("edge_generated_sources.rs");
 include!("edge_resource_resolution.rs");
 include!("edge_dotnet_scope.rs");
 include!("edge_dotnet_diagnostics.rs");
+include!("edge_dotnet_file_refs.rs");
 include!("edge_dotnet.rs");
 include!("edge_dotnet_http.rs");
 include!("edge_dotnet_central.rs");

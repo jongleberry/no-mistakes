@@ -12,6 +12,10 @@ struct GraphFactDiagnostics {
     parse_errors: HashMap<PathBuf, String>,
     component_scripts: HashMap<PathBuf, builder_core_components::Scripts>,
     component_resource_gaps: HashMap<PathBuf, String>,
+    config_input_gaps: std::collections::BTreeMap<
+        PathBuf,
+        (crate::codebase::ts_resolver::TsConfigDiagnosticKind, String),
+    >,
     skipped_http_helpers: Vec<(PathBuf, Vec<SkippedHttpHelperCall>)>,
 }
 
@@ -52,13 +56,13 @@ fn graph_fact_diagnostics(
         );
         let gaps = file_facts.process_spawn_gaps.iter().cloned();
         diagnostics.launch_gaps.extend(gaps);
-        if fact_plan.project_http_calls {
+        if fact_plan.project_http_calls || fact_plan.route_refs {
             let skipped: Vec<_> = file_facts
                 .project_http_calls
                 .iter()
                 .filter_map(|call| match call {
                     ProjectHttpCall::Route { .. } => None,
-                    ProjectHttpCall::Skipped(diagnostic) => Some(*diagnostic),
+                    ProjectHttpCall::Skipped(diagnostic) => Some(diagnostic.clone()),
                 })
                 .collect();
             if !skipped.is_empty() {

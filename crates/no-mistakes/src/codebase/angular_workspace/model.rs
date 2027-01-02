@@ -1,15 +1,15 @@
 use serde_json::Value;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// What an Angular build executor does with the entries `dead-exports` reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct BuilderKind {
-    pub(crate) server_option: bool,
-    pub(crate) server_main: bool,
+pub struct BuilderKind {
+    pub server_option: bool,
+    pub server_main: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum TargetKind {
+pub enum TargetKind {
     /// A build-like executor: it can declare `fileReplacements`.
     Build(BuilderKind),
     /// `@angular/build:unit-test`, which runs Vitest on a selected build.
@@ -19,16 +19,16 @@ pub(crate) enum TargetKind {
 /// One workspace target with its option layers kept apart, so the effective
 /// options of a configuration can be rebuilt in Architect's order.
 #[derive(Clone, Debug)]
-pub(crate) struct AngularTarget {
-    pub(crate) name: String,
-    pub(crate) kind: TargetKind,
-    pub(crate) options: Option<Value>,
-    pub(crate) configurations: Vec<(String, Value)>,
-    pub(crate) default_configuration: Option<String>,
+pub struct AngularTarget {
+    pub name: String,
+    pub kind: TargetKind,
+    pub options: Option<Value>,
+    pub configurations: Vec<(String, Value)>,
+    pub default_configuration: Option<String>,
 }
 
 impl AngularTarget {
-    pub(crate) fn configuration(&self, name: &str) -> Option<&Value> {
+    pub fn configuration(&self, name: &str) -> Option<&Value> {
         self.configurations
             .iter()
             .find(|(configuration, _)| configuration == name)
@@ -37,42 +37,44 @@ impl AngularTarget {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct AngularProject {
-    pub(crate) name: String,
-    /// Directory that relative option paths resolve against.
-    pub(crate) base_dir: PathBuf,
+pub struct AngularProject {
+    pub name: String,
+    /// Normalized workspace directory that relative option paths resolve against.
+    pub base_dir: PathBuf,
     /// Normalized project directory.
-    pub(crate) root: PathBuf,
-    pub(crate) targets: Vec<AngularTarget>,
+    pub root: PathBuf,
+    pub targets: Vec<AngularTarget>,
 }
 
 impl AngularProject {
-    pub(crate) fn target(&self, name: &str) -> Option<&AngularTarget> {
+    pub fn target(&self, name: &str) -> Option<&AngularTarget> {
         self.targets.iter().find(|target| target.name == name)
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum UnreadableKind {
+pub enum UnreadableKind {
     Read,
     Parse,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct UnreadableManifest {
-    pub(crate) manifest: PathBuf,
-    pub(crate) kind: UnreadableKind,
-    pub(crate) message: String,
+pub struct UnreadableManifest {
+    pub manifest: PathBuf,
+    pub kind: UnreadableKind,
+    pub message: String,
 }
 
 #[derive(Clone, Debug, Default)]
-pub(crate) struct AngularWorkspace {
-    pub(crate) projects: Vec<AngularProject>,
-    pub(crate) unreadable: Vec<UnreadableManifest>,
+pub struct AngularWorkspace {
+    pub projects: Vec<AngularProject>,
+    pub unreadable: Vec<UnreadableManifest>,
 }
 
 impl AngularWorkspace {
-    pub(crate) fn project(&self, name: &str) -> Option<&AngularProject> {
-        self.projects.iter().find(|project| project.name == name)
+    pub fn project(&self, workspace: &Path, name: &str) -> Option<&AngularProject> {
+        self.projects
+            .iter()
+            .find(|project| project.base_dir == workspace && project.name == name)
     }
 }

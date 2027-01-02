@@ -75,6 +75,12 @@ pub(crate) struct MemberQueryProof {
     pub(in crate::embedded::walk) unread_executor_lines: Vec<u32>,
 }
 
+impl MemberQueryProof {
+    pub(in crate::embedded::walk) fn has_calls_or_captures(&self) -> bool {
+        !self.calls.is_empty() || !self.captures.is_empty()
+    }
+}
+
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn push_member_scope(&mut self) {
         self.member_query_proof.next_scope_id += 1;

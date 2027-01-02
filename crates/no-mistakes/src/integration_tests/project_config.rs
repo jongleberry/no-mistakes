@@ -3,7 +3,7 @@ use super::types::{ConfigProject, Framework};
 use crate::codebase::testing_analysis::integration::PlaywrightSelection;
 use crate::codebase::ts_resolver::ImportResolution;
 use crate::config::v2::schema::StringOrList;
-use anyhow::{Context, Result};
+use anyhow::Result;
 use std::path::Path;
 mod bun;
 mod discovery;
@@ -17,7 +17,8 @@ mod vite_test_block;
 mod workspace_playwright;
 #[doc(hidden)]
 pub use discovery::{config_values_from_visible, resolve_config_path, workspace_vitest_configs};
-pub(crate) use discovery::{discovered_config_paths, mapped_directory, vitest_root_config};
+#[doc(hidden)]
+pub use discovery::{discovered_config_paths, mapped_directory, vitest_root_config};
 #[doc(hidden)]
 pub use globs::build_globset;
 pub(in crate::integration_tests) use globs::expand_explicit_config_values;
@@ -25,8 +26,10 @@ pub(crate) use globs::{is_glob as is_config_glob, prefix_globs};
 pub(super) use json::{load_jest_json_projects, load_vitest_json_projects};
 pub(in crate::integration_tests) use parse::load_config_projects_from_program;
 pub(crate) use policy_setups::dependencies as policy_setup_dependencies;
-pub(crate) use vite_test_block::vite_config_has_test_block;
-pub(crate) use workspace_playwright::workspace_playwright_configs;
+#[doc(hidden)]
+pub use vite_test_block::vite_config_has_test_block;
+#[doc(hidden)]
+pub use workspace_playwright::workspace_playwright_configs;
 
 pub use load::{
     load_projects, load_projects_from_visible_with_catalog, load_projects_with_directories,
@@ -88,14 +91,7 @@ pub(crate) fn load_with_directory_policy(
                 path.display()
             );
         }
-        let source = crate::integration_tests::runner_config::read_request_source(&path)
-            .with_context(|| {
-                format!(
-                    "{} config does not exist: {}",
-                    framework.as_str(),
-                    path.display()
-                )
-            })?;
+        let source = super::runner_config::read_runner_config(framework, &path, None)?;
         let mapped = mapped_directory(root, framework, &path, vitest_directories);
         listed.load(
             ConfigProjectInput {
@@ -160,7 +156,7 @@ pub(super) fn load_config_projects_inner(
             "unsupported Vitest JSON config filename: {}; use vitest.workspace.json or vitest.projects.json",
             path.display()
         );
-        return json::load_vitest_json_projects(input);
+        return json::load_vitest_json_projects(input, mapped);
     }
     crate::integration_tests::runner_config::with_program(path, source, |program, _| {
         load_config_projects_from_program(input, program, visible_files, policy, mapped)

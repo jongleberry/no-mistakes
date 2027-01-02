@@ -5,23 +5,21 @@ use crate::fx::FxHashMap;
 use no_mistakes_invocation::RepoPath;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-#[cfg(test)]
+#[cfg(any(test, feature = "test-support"))]
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 
 impl BaselineCoverage {
-    pub(crate) fn seed_owner_existence(
-        &mut self,
-        files: &[PathBuf],
-        baseline: Option<&BaselineDocument>,
-    ) {
+    #[doc(hidden)]
+    pub fn seed_owner_existence(&mut self, files: &[PathBuf], baseline: Option<&BaselineDocument>) {
         if let Self::Complete { scopes, .. } = self {
             scopes.owner_missing.seed(&scopes.root, files, baseline);
         }
     }
 
-    #[cfg(test)]
-    pub(crate) fn owner_probe_count(&self) -> usize {
+    #[cfg(any(test, feature = "test-support"))]
+    #[doc(hidden)]
+    pub fn owner_probe_count(&self) -> usize {
         match self {
             Self::Complete { scopes, .. } => scopes.owner_missing.probe_count(),
             Self::Incomplete => 0,
@@ -32,7 +30,7 @@ impl BaselineCoverage {
 #[derive(Default)]
 pub(super) struct OwnerMissingCache {
     missing: Mutex<FxHashMap<String, bool>>,
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     probes: AtomicUsize,
 }
 
@@ -65,13 +63,13 @@ impl OwnerMissingCache {
     }
 
     fn probe_missing(&self, path: &Path) -> bool {
-        #[cfg(test)]
+        #[cfg(any(test, feature = "test-support"))]
         self.probes.fetch_add(1, Ordering::Relaxed);
         std::fs::symlink_metadata(path)
             .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
     }
 
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-support"))]
     pub(super) fn probe_count(&self) -> usize {
         self.probes.load(Ordering::Relaxed)
     }

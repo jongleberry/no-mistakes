@@ -150,7 +150,7 @@ pub(super) fn identifier_arg(
     ident: &oxc_ast::ast::IdentifierReference<'_>,
     expression: &Expression<'_>,
 ) -> Option<SiteArg> {
-    if super::is_builder(visitor, ident.name.as_str()) {
+    if super::possible_builder(visitor, ident.name.as_str()) {
         return None;
     }
     let name = ident.name.as_str();

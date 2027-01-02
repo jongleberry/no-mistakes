@@ -10,7 +10,7 @@ use crate::types::{Diagnostic, QueueProducer, QueueWorker};
 use crate::{QueueSide, TestScopeMatcher};
 use std::path::Path;
 
-/// Language frontends report line 0 and have already applied their own globs.
+/// Language frontends use line 0 on sites and have already applied their own globs.
 const LANGUAGE_LINE: usize = 0;
 
 pub(crate) fn file_in_scope(
@@ -138,9 +138,6 @@ pub(crate) fn retain_findings(findings: &mut Vec<CheckFinding>, scope: &dyn Test
     findings.retain(|finding| {
         let (side, needs) = match finding.kind.as_str() {
             "unmatched-producer" => (QueueSide::Enqueues, Some(QueueSide::Workers)),
-            "unmatched-worker" | "unmatched-worker-unresolved-producers" => {
-                (QueueSide::Workers, Some(QueueSide::Enqueues))
-            }
             "invalid-job-id"
             | "debounce-ttl"
             | "scheduler-template-option"
@@ -153,6 +150,8 @@ pub(crate) fn retain_findings(findings: &mut Vec<CheckFinding>, scope: &dyn Test
             "self-dedup-enqueue" | "shared-queue-rate-limit" | "worker-rate-limit-per-process" => {
                 (QueueSide::Workers, None)
             }
+            // Both unmatched-worker kinds already passed judges_unmatched_worker
+            // on the site. Their reported line can be a Kafka subscription line.
             _ => return true,
         };
         finding.line == LANGUAGE_LINE

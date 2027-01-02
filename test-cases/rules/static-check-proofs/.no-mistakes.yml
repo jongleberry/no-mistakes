@@ -1,0 +1,24 @@
+effects:
+  postgres:
+    targets:
+      - { module: "@fixture/store", export: write, category: query }
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      allowedLabels: [small, large]
+      requiredJobs:
+        compile: small
+      exactLabelJobs:
+        large: [build.yml:publish]
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [postgres]
+  - rule: bash-empty-array-nounset
+    scope: repository
+    options:
+      files: ["*.sh"]
+  - rule: playwright-consistent-component-attribute
+    scope: repository
+    include: [panel.tsx]

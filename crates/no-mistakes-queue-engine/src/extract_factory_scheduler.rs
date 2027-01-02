@@ -79,7 +79,7 @@ fn resolve<'expr, 'arena: 'expr>(
     match expr {
         Expression::ObjectExpression(object) => Some(Found { object, at }),
         Expression::Identifier(id) => {
-            let binding = bindings.lookup(id.name.as_str(), at)?;
+            let binding = bindings.stable_binding(id.name.as_str(), at)?;
             resolve(binding.value()?, bindings, binding.resolve_at, depth + 1)
         }
         _ => None,

@@ -1,0 +1,1 @@
+CREATE TRIGGER record_change AFTER INSERT ON items FOR EACH ROW EXECUTE FUNCTION log_change();

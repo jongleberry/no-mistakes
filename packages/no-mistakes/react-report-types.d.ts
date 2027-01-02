@@ -71,7 +71,8 @@ export interface ReactCallsite {
 }
 
 export interface ReactUsagesReport {
-  target: { file: string; symbol?: string };
+  /** Direct render fetches accompany props for a single resolved component. */
+  target: { file: string; symbol?: string; fetches?: ReactFetchCall[] };
   callsites: ReactCallsite[];
   /** Story files importing the target. Omitted when `props`/`tests`-only `include`. */
   stories?: string[];
@@ -80,8 +81,8 @@ export interface ReactUsagesReport {
   /** Exported prop type/interface names declared in the target file. */
   propTypes?: string[];
   /**
-   * Files that could not be read or parsed, so their callsites are missing.
-   * Omitted when every file was read.
+   * Files that could not be read or parsed, so their callsites are missing,
+   * and gaps in relevant loaders or target fetch facts (`missing-facts`). Omitted when empty.
    */
   incompleteFiles?: QueryIncompleteFile[];
 }

@@ -156,7 +156,7 @@ pub(super) fn build(
         file: relative_slash_path(root, &site.file),
         line: site.line as usize,
         message: application.with_message(default),
-        import: Some(site.source_callee.clone()),
+        import: Some(site.source_callee.to_string()),
         target: Some(target.to_string()),
     }
 }

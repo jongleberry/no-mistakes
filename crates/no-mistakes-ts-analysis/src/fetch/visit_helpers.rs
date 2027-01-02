@@ -28,7 +28,21 @@ pub fn try_extract_fetch<'a>(
     };
 
     let method = match helper {
-        Some((method, _)) => method.to_ascii_uppercase(),
+        Some(helper) => match helper.method_argument {
+            None => helper.method.to_ascii_uppercase(),
+            Some(index) => match expr.arguments.get(index) {
+                Some(Argument::StringLiteral(value))
+                    if !expr
+                        .arguments
+                        .iter()
+                        .take(index)
+                        .any(|a| matches!(a, Argument::SpreadElement(_))) =>
+                {
+                    no_mistakes_ts_facts::ast::js_literal(value).to_ascii_uppercase()
+                }
+                _ => "unknown".to_owned(),
+            },
+        },
         None => extract_fetch_method(&expr.arguments, &visitor.fetch_env)
             .unwrap_or_else(|| "unknown".to_string()),
     };
@@ -41,8 +55,8 @@ pub fn try_extract_fetch<'a>(
         raw_path,
         is_dynamic,
         is_unsupported,
-    } = if let Some((_, url_index)) = helper {
-        match resolve_helper_url(&expr.arguments, *url_index, visitor) {
+    } = if let Some(helper) = helper {
+        match resolve_helper_url(&expr.arguments, helper.url_argument, visitor) {
             Ok(url) => url,
             Err(reason) => {
                 if visitor.helpers_only {
@@ -102,8 +116,15 @@ pub fn try_extract_fetch<'a>(
 fn configured_method<'v>(
     callee: &Expression<'_>,
     visitor: &'v FetchVisitor<'_>,
-) -> Option<&'v (String, usize)> {
+) -> Option<&'v crate::fetch::helpers::HttpClientHelper> {
     let (object, property) = match callee {
+        Expression::Identifier(ident) => {
+            return visitor
+                .helper_references
+                .get(&ident.reference_id.get()?)?
+                .iter()
+                .find(|helper| helper.function)
+        }
         Expression::StaticMemberExpression(member) => (
             &member.object,
             std::borrow::Cow::Borrowed(member.property.name.as_ref()),
@@ -126,7 +147,7 @@ fn configured_method<'v>(
         .helper_references
         .get(&object.reference_id.get()?)?
         .iter()
-        .find(|(method, _)| method == property.as_ref())
+        .find(|helper| !helper.function && helper.method == property.as_ref())
 }
 
 pub fn enter_cache_wrapper<'a>(

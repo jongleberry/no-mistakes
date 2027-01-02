@@ -68,14 +68,20 @@ fn validate_named_triggers(
             "{}.testPlan.{framework}.fullSuiteTriggers.triggers[{index}]",
             path.display()
         );
-        if trigger.targets.is_empty() && trigger.include_changed_tests.is_some() {
-            anyhow::bail!("{base}.includeChangedTests requires non-empty targets");
+        if trigger.targets.is_empty()
+            && trigger.tests.is_empty()
+            && trigger.include_changed_tests.is_some()
+        {
+            anyhow::bail!("{base}.includeChangedTests requires non-empty targets or tests");
         }
         if trigger.paths.is_empty() && trigger.task_inputs.is_empty() {
             anyhow::bail!("{base}.paths must not be empty");
         }
         if !trigger.paths.is_empty() {
             validate_paths(&trigger.paths, &base)?;
+        }
+        if !trigger.tests.is_empty() {
+            validate_pattern_list(&trigger.tests, &base, "tests")?;
         }
         super::check_commands::validate_task_inputs(&trigger.task_inputs, &base)?;
         validate_targets(&trigger.targets, &base)?;
@@ -84,19 +90,23 @@ fn validate_named_triggers(
 }
 
 fn validate_paths(paths: &[String], base: &str) -> Result<()> {
-    if paths.is_empty() {
-        anyhow::bail!("{base}.paths must not be empty");
+    validate_pattern_list(paths, base, "paths")
+}
+
+fn validate_pattern_list(patterns: &[String], base: &str, field: &str) -> Result<()> {
+    if patterns.is_empty() {
+        anyhow::bail!("{base}.{field} must not be empty");
     }
-    for (index, pattern) in paths.iter().enumerate() {
+    for (index, pattern) in patterns.iter().enumerate() {
         let normalized = glob_body(pattern);
         if normalized.is_empty() {
-            anyhow::bail!("{base}.paths[{index}] must not be blank");
+            anyhow::bail!("{base}.{field}[{index}] must not be blank");
         }
         GlobBuilder::new(normalized.trim_start_matches("./"))
             .literal_separator(false)
             .build()
             .map_err(|err| {
-                anyhow::anyhow!("{base}.paths[{index}] contains invalid glob `{pattern}`: {err}")
+                anyhow::anyhow!("{base}.{field}[{index}] contains invalid glob `{pattern}`: {err}")
             })?;
     }
     Ok(())

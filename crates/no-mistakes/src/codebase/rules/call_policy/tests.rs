@@ -89,7 +89,7 @@ fn call_argument_values_withholds_facts_on_errors_and_unsafe_diagnostics() {
 fn site_source_node_maps_file_symbol_and_callable_callers() {
     let file = PathBuf::from("src/app.ts");
     let mut site = ResolvedCallSite {
-        file: file.clone(),
+        file: Arc::from(file.as_path()),
         caller: None,
         caller_id: None,
         line: 1,
@@ -99,10 +99,7 @@ fn site_source_node_maps_file_symbol_and_callable_callers() {
         target: ResolvedCallTarget::Global {
             name: "fetch".into(),
         },
-        alternatives: Vec::new(),
-        returned_from: Vec::new(),
-        typed_from: Vec::new(),
-        returned_member_from: Vec::new(),
+        extras: None,
         target_node: None,
     };
     assert_eq!(site_source_node(&site), NodeId::file(&file));

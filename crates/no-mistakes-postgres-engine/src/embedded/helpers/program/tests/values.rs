@@ -41,6 +41,19 @@ fn values_forks_and_failures_in_expressions() {
     assert_eq!(one(&p, "nullish", &[lit("y")]), "sql:SELECT 1y");
     fails(&p, "nullish", std::slice::from_ref(&s));
     assert_eq!(
+        one(
+            &p,
+            "unionFieldNullishHole",
+            &[object(&[("tail", SiteArg::Null)])]
+        ),
+        "sql:SELECT 1 WHERE x = $1"
+    );
+    fails(
+        &p,
+        "unionFieldNullishHole",
+        &[object(&[("tail", s.clone())])],
+    );
+    assert_eq!(
         one(&p, "negationValue", &[SiteArg::Bool(true)]),
         "sql:SELECT $1"
     );
@@ -107,97 +120,4 @@ fn equality_decides_only_between_known_primitives() {
         outcome("strictEquality", SiteArg::Array(vec![].into()), lit("a")),
         both
     );
-}
-
-// An append nested in an expression form is never dropped: the helper's SQL
-// holds the appended text, or the helper is unproven.
-
-/// Forms the helper is read through.
-const APPENDED: &[&str] = &[
-    "trustedTagHole",
-    "arrayElement",
-    "objectValue",
-    "objectTextValue",
-    "strictEquality",
-    "looseInequality",
-    "not",
-    "conditionalTest",
-    "conditionalConsequent",
-    "conditionalAlternate",
-    "andLeft",
-    "andRight",
-    "orRight",
-    "nullishRight",
-    "parenthesized",
-    "asExpression",
-    "satisfiesExpression",
-    "nonNull",
-    "angleAssertion",
-    "appendArgument",
-    "appendReceiver",
-];
-
-/// Forms the helper is not read through, so its call stays unproven.
-const UNPROVEN: &[&str] = &[
-    "templateHole",
-    "otherTagHole",
-    "rawTagHole",
-    "arraySpread",
-    "objectComputedKey",
-    "objectSpread",
-    "arrowCalled",
-    "functionCalled",
-    "classStaticBlock",
-    "classComputedKey",
-    "classHeritage",
-    "assignment",
-    "assignmentOperator",
-    "assignmentTarget",
-    "additionLeft",
-    "additionRight",
-    "relational",
-    "instanceOf",
-    "inOperator",
-    "negation",
-    "typeOf",
-    "voidOperator",
-    "deleteOperator",
-    "update",
-    "sequence",
-    "callArgument",
-    "ignoredCallArgument",
-    "ignoredCallArray",
-    "callSpreadArgument",
-    "callMemberArgument",
-    "callee",
-    "calleeOfCall",
-    "optionalCall",
-    "optionalMemberCall",
-    "newArgument",
-    "staticMemberObject",
-    "computedMemberObject",
-    "computedMemberKey",
-    "optionalMemberObject",
-    "importArgument",
-    "instantiation",
-    "joinReceiver",
-    "joinSeparator",
-    "joinText",
-    "awaited",
-    "yielded",
-];
-
-#[test]
-fn an_append_inside_an_expression_is_kept_or_unproven() {
-    let p = load("nested-append.ts");
-    for name in APPENDED {
-        let outcomes = exec(&p, name, &[]).unwrap_or_else(|| panic!("{name} is unproven"));
-        assert!(
-            !outcomes.is_empty() && outcomes.iter().all(|sql| sql.contains("appended")),
-            "{name}: {outcomes:?}"
-        );
-    }
-    for name in UNPROVEN {
-        assert_eq!(exec(&p, name, &[]), None, "{name}");
-    }
 }

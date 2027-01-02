@@ -39,6 +39,20 @@ json_binding!(
 
 mod sql_outputs;
 
+pub(crate) fn postgres_require_matches_json_impl(value: serde_json::Value) -> napi::Result<String> {
+    let request = super::options::parse_options_value(value)?;
+    let report = no_mistakes::postgres_required_predicates::evaluate_matches(request)
+        .map_err(super::async_task::to_napi_error)?;
+    serde_json::to_string(&report).map_err(|err| napi::Error::from_reason(err.to_string()))
+}
+
+json_binding!(
+    postgres_require_matches_json,
+    "postgresRequireMatchesJson",
+    postgres_require_matches_json_impl,
+    pure
+);
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct ExecutedSqlRequest {

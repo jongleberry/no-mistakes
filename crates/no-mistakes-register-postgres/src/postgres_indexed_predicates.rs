@@ -1,3 +1,4 @@
+use crate::CheckFactMapPostgresExt as _;
 use anyhow::Result;
 use no_mistakes_core::codebase::rules::{
     prepared_statements, PostgresFindings, VariantFindingDedup,
@@ -30,11 +31,7 @@ pub(crate) fn check_with_files_sources_and_facts(
             no_mistakes_core::diagnostics::with_observer(observer.clone(), || {
                 let opts = compile_options(&rule.try_rule_options::<Options>()?)?;
                 let files = crate::selected_rule_files(root, config, rule, all_files)?;
-                let sql_paths = no_mistakes_core::codebase::postgres::postgres_sql_paths(
-                    root,
-                    &files,
-                    &opts.schema,
-                )?;
+                let sql_paths = crate::postgres::postgres_sql_paths(root, &files, &opts.schema)?;
                 let files = scoped_files(root, &opts, files, &sql_paths);
                 let view = facts.for_sql_application_with_advice(index, rule.name.as_deref());
                 let anchor = crate::config_diagnostic::ConfigAnchor::resolve(
@@ -77,10 +74,7 @@ fn scoped_files(
             (opts.exclude.is_empty() || !opts.exclude.is_match(&rel))
                 && (sql_files.contains(path)
                     || ((no_mistakes_core::codebase::dependencies::extract::is_indexable(path)
-                        || (no_mistakes_core::codebase::postgres::supports_non_ts_sql(
-                            path,
-                            &opts.embedded,
-                        )))
+                        || (crate::postgres::supports_non_ts_sql(path, &opts.embedded)))
                         && (opts.include.is_empty() || opts.include.is_match(&rel))))
         })
         .collect()
@@ -94,12 +88,11 @@ fn scan(
     anchor: &crate::config_diagnostic::ConfigAnchor,
     sources: &no_mistakes_core::codebase::ts_source::SourceStore,
 ) -> Result<PostgresFindings> {
-    let paths =
-        no_mistakes_core::codebase::postgres::postgres_sql_paths(root, files, &opts.schema)?;
+    let paths = crate::postgres::postgres_sql_paths(root, files, &opts.schema)?;
     let inputs = prepared_statements(files, &paths, &opts.embedded, context)?;
     let empty;
     let catalog = if opts.schema_catalog_path.is_empty() {
-        empty = no_mistakes_core::codebase::postgres::SchemaCatalog::default();
+        empty = crate::postgres::SchemaCatalog::default();
         &empty
     } else {
         context
@@ -121,14 +114,24 @@ fn scan(
     }
     for file in inputs.embedded {
         let rel = no_mistakes_core::codebase::ts_source::relative_slash_path(root, &file.path);
-        for call in file.calls.iter().filter(|c| c.is_unanalyzable()) {
-            findings.push(evaluate::unknown(&rel, call.line as usize, "dynamic SQL"));
+        for (index, call) in file
+            .calls
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| c.is_unanalyzable())
+        {
+            findings.push(crate::query_gap::unread(
+                context,
+                file,
+                index,
+                evaluate::unknown(&rel, call.line as usize, "dynamic SQL"),
+            ));
         }
     }
     let mut dedup = VariantFindingDedup::for_root(root, sources);
     for statement in inputs.statements {
         let rel = no_mistakes_core::codebase::ts_source::relative_slash_path(root, &statement.path);
-        use no_mistakes_core::codebase::postgres::statements::SqlFactSite;
+        use crate::postgres::statements::SqlFactSite;
         let source =
             no_mistakes_rule_kernel::source_access::read_language_source(sources, &statement.path);
         for (site, line) in statement.parse_failure_sites() {

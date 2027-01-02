@@ -45,7 +45,7 @@ fn symbol_runtime_owner_edges_cover_http_process_and_skips() {
             call("fetch", None),
         ],
     );
-    let http_route_defs = vec![(route.clone(), "/api/users".to_string())];
+    let http_route_defs = vec![RouteDef::wildcard(route.clone(), "/api/users".to_string())];
     // The second edge belongs to a launch outside this caller's calls.
     let process_spawns = vec![
         SpawnEdge {

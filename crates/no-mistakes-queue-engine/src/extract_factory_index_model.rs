@@ -8,7 +8,6 @@ use oxc_span::Span;
 #[path = "extract_factory_index_candidates.rs"]
 mod candidates;
 use candidates::Candidate;
-
 #[derive(Clone, Copy)]
 pub(super) enum Binding {
     Other,
@@ -20,13 +19,15 @@ pub(super) enum Binding {
 
 #[derive(Default)]
 pub(super) struct Index {
+    pub enabled: bool,
+    pub queue_require: bool,
     pub scopes: Vec<FxHashMap<String, Binding>>,
     pub factories: FxHashMap<String, Binding>,
     pub parents: Vec<usize>,
     pub var_scopes: Vec<bool>,
     pub scope: usize,
     pub immutable: bool,
-    pub writes: Vec<(usize, String)>,
+    writes: Vec<(usize, String)>,
     workers: Vec<Candidate>,
     choices: Vec<candidates::Choice>,
 }
@@ -88,7 +89,16 @@ impl Index {
         spans
     }
 
+    pub fn note_write(&mut self, name: &str) {
+        if self.enabled {
+            self.writes.push((self.scope, name.to_owned()));
+        }
+    }
+
     pub fn insert(&mut self, name: &str, binding: Binding) {
+        if !self.enabled {
+            return;
+        }
         let bindings = &mut self.scopes[self.scope];
         let binding = if matches!(bindings.get(name), Some(Binding::Callable(_))) {
             Binding::Other
@@ -162,6 +172,9 @@ impl Index {
         if let Some(symbol) = id.symbol_id.get() {
             values.insert(symbol, init);
         }
+        if !self.enabled {
+            return;
+        }
         if crate::extract_visitor::arms(init).is_some() {
             self.insert(id.name.as_str(), Binding::Choice(self.choices.len()));
             self.choices.push(candidates::Choice::new(self.scope, init));
@@ -173,5 +186,15 @@ impl Index {
             _ => return,
         };
         self.insert(id.name.as_str(), Binding::Callable(span));
+    }
+}
+
+impl Index {
+    // Only a prefilter. The queue pass verifies each binding against its scope.
+    pub fn note_require(&mut self, call: &oxc_ast::ast::CallExpression<'_>) {
+        if !self.queue_require && call.callee.is_specific_id("require") {
+            self.queue_require = no_mistakes_ts_facts::commonjs::static_source(call)
+                .is_some_and(|source| crate::extract_helpers::is_queue_package(&source));
+        }
     }
 }

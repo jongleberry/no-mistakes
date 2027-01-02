@@ -3,6 +3,7 @@ impl DepGraph {
     /// canonical graph. Expansion is deferred until adjacency is requested.
     pub fn with_vitest_setup_projects(mut self, projects: Vec<VitestSetupProject>) -> Self {
         self.vitest_setup_projects = projects;
+        self.selector_import_sites.vitest_initialization.broad_readers.take();
         self.playwright_owners = OnceLock::new();
         self.effective_edges = OnceLock::new();
         self
@@ -23,14 +24,14 @@ impl DepGraph {
                 _ => None,
             })
             .collect::<std::collections::BTreeSet<_>>();
-        known_files.extend(self.import_targets.keys().cloned());
+        known_files.extend(self.import_targets.keys().map(|path| path.to_path_buf()));
         if self.vitest_setup_projects.iter().any(|p| !p.module_name_mapper.is_empty()) {
             known_files.extend(self.visible_files.iter().cloned());
         }
         known_files.extend(previous.into_iter().flatten().cloned());
         let overrides = self.vitest_overrides(&known_files);
         if overrides.iter().flatten().any(|paths| !paths.is_empty()) {
-            tests.extend(self.import_targets.keys().cloned());
+            tests.extend(self.import_targets.keys().map(|path| path.to_path_buf()));
         }
         let candidates = setup_owner_candidates(&self.vitest_setup_projects, &overrides);
         if candidates.is_empty() {
@@ -126,21 +127,22 @@ impl DepGraph {
                     follow(target);
                 }
             }
-            let Some(targets) = self.import_targets.get(&source) else {
+            let Some(targets) = self.import_targets.get(source.as_path()) else {
                 continue;
             };
-            if !targets.manual_mocks.is_empty() {
-                self.follow_local_manual_mocks(&source, &mut follow);
-            }
-            for (specifier, load) in &targets.manual_mocks {
-                for mock in project.mapped_manual_mocks(specifier, *load, known_files)
-                {
-                    follow(&mock);
-                    mappings.push((source.clone(), mock, EdgeKind::Resource));
+            if let Some(extras) = targets.extras() {
+                if !extras.manual_mocks.is_empty() {
+                    self.follow_local_manual_mocks(&source, &mut follow);
+                }
+                for (specifier, load) in &extras.manual_mocks {
+                    for mock in project.mapped_manual_mocks(specifier, *load, known_files) {
+                        follow(&mock);
+                        mappings.push((source.clone(), mock, EdgeKind::Resource));
+                    }
                 }
             }
             for (specifier, records) in &targets.records {
-                for record in records.by_kind.values().filter(|r| r.dependency_eligible) {
+                for record in records.values_by_kind().filter(|r| r.dependency_eligible) {
                     // A covered runtime entry can itself import a conditional module.
                     if let Some(entry) = record.workspace_entry.as_ref().filter(|_| overrides.is_some()) {
                         follow(entry.as_ref());
@@ -149,7 +151,7 @@ impl DepGraph {
                         follow(path);
                     }
                 }
-                if let Some(paths) = overrides.and_then(|map| map.get(&(source.as_path(), specifier.as_str()))) {
+                if let Some(paths) = overrides.and_then(|map| map.get(&(source.as_path(), specifier.as_ref()))) {
                     for path in paths {
                         follow(path);
                         mappings.push((source.clone(), path.clone(), EdgeKind::Import));
@@ -158,12 +160,12 @@ impl DepGraph {
                 for mapper in &project.module_name_mapper {
                     if let Some(resolved) = mapper.resolve_visible(
                         specifier,
-                        records.by_kind.keys().map(|kind| targets.emitted_load(kind)),
+                        records.keys_by_kind().map(|kind| targets.emitted_load(kind)),
                         |candidate| known_files.contains(candidate),
                     ) {
                         // A second file edge would bypass the barrel's symbol selection.
                         if project.runner == crate::codebase::test_discovery::TestRunner::Vitest
-                            && matches!(targets.get(specifier), Some(ImportTarget::File(path)) if path == &resolved) {
+                            && matches!(targets.get(specifier), Some(ImportTarget::File(path)) if path.as_ref() == resolved.as_path()) {
                             continue;
                         }
                         follow(&resolved);

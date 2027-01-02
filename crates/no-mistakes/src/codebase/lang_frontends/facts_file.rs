@@ -1,5 +1,6 @@
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct LangFileFacts {
+#[doc(hidden)]
+pub struct LangFileFacts {
     pub path: PathBuf,
     pub jvm: Option<Box<super::jvm::JvmFile>>,
     pub go_types: Option<Box<super::go_interfaces::Types>>,
@@ -21,6 +22,8 @@ pub(crate) struct LangFileFacts {
     pub capture_lines: BTreeMap<String, u32>,
     pub re_exports: Vec<super::declaration_lines::ReExportAlias>,
     pub references: Vec<String>,
+    /// Files that forward a router through an ambiguous registration call.
+    pub mount_relays: BTreeMap<usize, BTreeSet<PathBuf>>,
     /// Raw handlers affected by a mount gap, indexed by registration line.
     pub mount_handlers: BTreeMap<usize, BTreeSet<(PathBuf, super::http_evidence::NativeRouteFact)>>,
     pub route_diagnostics: Vec<(usize, String)>,

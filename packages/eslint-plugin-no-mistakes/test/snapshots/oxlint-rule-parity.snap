@@ -839,6 +839,43 @@ Oxlint 21:10 no-mistakes(postgres-pool-requires-error-listener) Attach an "error
 Oxlint 24:14 no-mistakes(postgres-pool-requires-error-listener) Attach an "error" listener to this PostgreSQL pool in the module that creates it. An idle client error can otherwise crash the process.
 Oxlint 28:18 no-mistakes(postgres-pool-requires-error-listener) Attach an "error" listener to this PostgreSQL pool in the module that creates it. An idle client error can otherwise crash the process.
 
+## react-form-locks-fields-while-saving
+eslint-snippets/fixture/react-feedback/forms.tsx
+ESLint 3:5 no-mistakes/react-form-locks-fields-while-saving (unlocked) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+ESLint 4:15 no-mistakes/react-form-locks-fields-while-saving (unlocked) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+ESLint 5:51 no-mistakes/react-form-locks-fields-while-saving (unlocked) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+ESLint 6:5 no-mistakes/react-form-locks-fields-while-saving (unlocked) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+ESLint 13:5 no-mistakes/react-form-locks-fields-while-saving (unlocked) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+ESLint 13:36 no-mistakes/react-form-locks-fields-while-saving (unlocked) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+ESLint 14:5 no-mistakes/react-form-locks-fields-while-saving (unlocked) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+ESLint 22:25 no-mistakes/react-form-locks-fields-while-saving (unlocked) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+ESLint 24:68 no-mistakes/react-form-locks-fields-while-saving (unlocked) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+ESLint 25:72 no-mistakes/react-form-locks-fields-while-saving (unlocked) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+ESLint 26:25 no-mistakes/react-form-locks-fields-while-saving (unlocked) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+ESLint 27:25 no-mistakes/react-form-locks-fields-while-saving (unlocked) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+ESLint 28:25 no-mistakes/react-form-locks-fields-while-saving (unlocked) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+ESLint 32:25 no-mistakes/react-form-locks-fields-while-saving (unlocked) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+ESLint 33:25 no-mistakes/react-form-locks-fields-while-saving (unlocked) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+ESLint 34:25 no-mistakes/react-form-locks-fields-while-saving (unlocked) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+ESLint 35:25 no-mistakes/react-form-locks-fields-while-saving (unlocked) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+Oxlint 3:5 no-mistakes(react-form-locks-fields-while-saving) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+Oxlint 4:15 no-mistakes(react-form-locks-fields-while-saving) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+Oxlint 5:51 no-mistakes(react-form-locks-fields-while-saving) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+Oxlint 6:5 no-mistakes(react-form-locks-fields-while-saving) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+Oxlint 13:5 no-mistakes(react-form-locks-fields-while-saving) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+Oxlint 13:36 no-mistakes(react-form-locks-fields-while-saving) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+Oxlint 14:5 no-mistakes(react-form-locks-fields-while-saving) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+Oxlint 22:25 no-mistakes(react-form-locks-fields-while-saving) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+Oxlint 24:68 no-mistakes(react-form-locks-fields-while-saving) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+Oxlint 25:72 no-mistakes(react-form-locks-fields-while-saving) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+Oxlint 26:25 no-mistakes(react-form-locks-fields-while-saving) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+Oxlint 27:25 no-mistakes(react-form-locks-fields-while-saving) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+Oxlint 28:25 no-mistakes(react-form-locks-fields-while-saving) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+Oxlint 32:25 no-mistakes(react-form-locks-fields-while-saving) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+Oxlint 33:25 no-mistakes(react-form-locks-fields-while-saving) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+Oxlint 34:25 no-mistakes(react-form-locks-fields-while-saving) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+Oxlint 35:25 no-mistakes(react-form-locks-fields-while-saving) Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs.
+
 ## react-no-iife-in-jsx
 eslint-plugin/upstreamed-generic/fixture/invalid.tsx
 ESLint 44:13 no-mistakes/react-no-iife-in-jsx (iife) Avoid IIFEs in JSX; extract the logic into a variable or component.
@@ -859,6 +896,23 @@ Oxlint 28:6 no-mistakes(react-no-nullish-react-node) Do not use ?? with ReactNod
 eslint-plugin/oxlint-snapshots/fixture/react-use.jsx
 ESLint 3:1 no-mistakes/react-no-use-promise-resolve (resolve) Avoid React.use(Promise.resolve(...)); pass the promise directly or use await.
 Oxlint 3:1 no-mistakes(react-no-use-promise-resolve) Avoid React.use(Promise.resolve(...)); pass the promise directly or use await.
+
+## react-result-message-needs-live-region
+eslint-snippets/fixture/react-feedback/results.tsx
+ESLint 2:13 no-mistakes/react-result-message-needs-live-region (silent) Screen readers may miss this result. Use role="alert" for errors or a persistent <output> or role="status" for success.
+ESLint 3:17 no-mistakes/react-result-message-needs-live-region (silent) Screen readers may miss this result. Use role="alert" for errors or a persistent <output> or role="status" for success.
+ESLint 4:13 no-mistakes/react-result-message-needs-live-region (silent) Screen readers may miss this result. Use role="alert" for errors or a persistent <output> or role="status" for success.
+ESLint 18:15 no-mistakes/react-result-message-needs-live-region (silent) Screen readers may miss this result. Use role="alert" for errors or a persistent <output> or role="status" for success.
+ESLint 19:25 no-mistakes/react-result-message-needs-live-region (silent) Screen readers may miss this result. Use role="alert" for errors or a persistent <output> or role="status" for success.
+ESLint 22:27 no-mistakes/react-result-message-needs-live-region (silent) Screen readers may miss this result. Use role="alert" for errors or a persistent <output> or role="status" for success.
+ESLint 26:23 no-mistakes/react-result-message-needs-live-region (silent) Screen readers may miss this result. Use role="alert" for errors or a persistent <output> or role="status" for success.
+Oxlint 2:13 no-mistakes(react-result-message-needs-live-region) Screen readers may miss this result. Use role="alert" for errors or a persistent <output> or role="status" for success.
+Oxlint 3:17 no-mistakes(react-result-message-needs-live-region) Screen readers may miss this result. Use role="alert" for errors or a persistent <output> or role="status" for success.
+Oxlint 4:13 no-mistakes(react-result-message-needs-live-region) Screen readers may miss this result. Use role="alert" for errors or a persistent <output> or role="status" for success.
+Oxlint 18:15 no-mistakes(react-result-message-needs-live-region) Screen readers may miss this result. Use role="alert" for errors or a persistent <output> or role="status" for success.
+Oxlint 19:25 no-mistakes(react-result-message-needs-live-region) Screen readers may miss this result. Use role="alert" for errors or a persistent <output> or role="status" for success.
+Oxlint 22:27 no-mistakes(react-result-message-needs-live-region) Screen readers may miss this result. Use role="alert" for errors or a persistent <output> or role="status" for success.
+Oxlint 26:23 no-mistakes(react-result-message-needs-live-region) Screen readers may miss this result. Use role="alert" for errors or a persistent <output> or role="status" for success.
 
 ## require-options-on-imported-call
 eslint-snippets/fixture/require-options-on-imported-call/recall.mjs

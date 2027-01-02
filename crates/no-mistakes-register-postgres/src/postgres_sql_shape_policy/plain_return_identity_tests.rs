@@ -1,8 +1,6 @@
 use super::shape_tests::{config_yaml, fixture};
 use super::{check_with_files, RULE_ID};
-use no_mistakes_core::codebase::postgres::embedded::{
-    extract_embedded_sql_from_source, EmbeddedSqlOptions,
-};
+use crate::postgres::embedded::{extract_embedded_sql_from_source, EmbeddedSqlOptions};
 
 // Output cases moved to cli_postgres_snapshot_sql_shape_policy.
 

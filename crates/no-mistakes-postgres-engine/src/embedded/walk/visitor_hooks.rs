@@ -15,12 +15,7 @@ impl<'a> ScopeVisitor<'a> {
         let previous_var = self.declaring_var;
         self.declaring_var = declaration.kind == ast::VariableDeclarationKind::Var;
         self.declaring_plain_const = declaration.kind == ast::VariableDeclarationKind::Const;
-        self.declaring_const = declaration.kind == ast::VariableDeclarationKind::Const
-            || (self.executor_options.track_transaction_helpers
-                && matches!(
-                    declaration.kind,
-                    ast::VariableDeclarationKind::Using | ast::VariableDeclarationKind::AwaitUsing
-                ));
+        self.declaring_const = self.is_const_declaration(declaration.kind);
         for declarator in &declaration.declarations {
             if let Some(init) = &declarator.init {
                 // A mutable alias or mixed const result can expose `.query`.
@@ -61,6 +56,7 @@ impl<'a> ScopeVisitor<'a> {
     }
 
     pub(super) fn walk_closed_call(&mut self, call: &ast::CallExpression<'a>) {
+        self.note_fragment_append(call);
         for argument in &call.arguments {
             if let Some(ast::Expression::Identifier(id)) =
                 argument.as_expression().map(unwrap_ts_wrappers)
@@ -118,6 +114,7 @@ impl<'a> ScopeVisitor<'a> {
     }
     pub(super) fn walk_executor_identifier(&mut self, id: &ast::IdentifierReference<'a>) {
         self.note_forwarded_function_reference(id);
+        self.note_fragment_reference(id);
         self.note_preproof_reference(id);
         self.note_executor_identifier(id);
         self.poison_literal_reference(id);
@@ -148,6 +145,7 @@ impl<'a> ScopeVisitor<'a> {
     pub(super) fn walk_program_scope(&mut self, program: &ast::Program<'a>) {
         self.push_scope();
         self.note_closed_imports(program);
+        self.note_static_exports(program);
         self.collect_domains(program);
         self.arrays.lists = self.closed_lists();
         resolve::hoist_vars(&program.body, self);

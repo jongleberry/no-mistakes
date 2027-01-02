@@ -75,22 +75,18 @@ impl ScopeVisitor<'_> {
         }
     }
 
-    pub(in crate::embedded::walk) fn note_output_parameter(
-        &mut self,
-        param: &ast::FormalParameter<'_>,
-    ) {
-        if let (Some(state), ast::BindingPattern::BindingIdentifier(id)) =
-            (&mut self.outputs, &param.pattern)
-        {
-            state.parameters.insert(id.span.start);
-        }
-    }
-
     pub(in crate::embedded::walk) fn bind_output(&mut self, decl: &ast::VariableDeclarator<'_>) {
         if self.outputs.is_none() {
             return;
         }
         if let (ast::BindingPattern::BindingIdentifier(id), Some(init)) = (&decl.id, &decl.init) {
+            if self.declaring_plain_const && self.statement_parameter(init) {
+                self.outputs
+                    .as_mut()
+                    .expect("requested outputs")
+                    .statement_parameters
+                    .insert(id.span.start);
+            }
             self.store_output(id.name.as_str(), self.output_value(init, 32));
         }
     }
@@ -135,6 +131,10 @@ impl ScopeVisitor<'_> {
             if let Some(arg) = call.arguments.first().and_then(|arg| arg.as_expression()) {
                 state.callbacks.insert(unwrap_ts_wrappers(arg).span().start);
             }
+            return;
+        }
+        if member.property.name == "append" {
+            self.appended_output(call, member);
             return;
         }
         let Expression::Identifier(id) = unwrap_ts_wrappers(&member.object) else {

@@ -54,12 +54,12 @@ impl DepGraph {
         let mut entries_by_source: FxHashMap<PathBuf, Vec<(String, FileNode)>> = fx_map();
         for (path, file) in &self.import_targets {
             for (specifier, spec) in &file.records {
-                for record in spec.by_kind.values() {
+                for record in spec.values_by_kind() {
                     let Some(entry) = &record.workspace_entry else {
                         continue;
                     };
                     let mapped = match &record.target {
-                        ImportTarget::File(mapped) => mapped.clone(),
+                        ImportTarget::File(mapped) => mapped.to_path_buf(),
                         _ => entry.as_ref().to_path_buf(),
                     };
                     for kind in [
@@ -84,29 +84,29 @@ impl DepGraph {
                         ) && decision != Some(false)
                         {
                             dynamic
-                                .entry(path.clone())
+                                .entry(path.to_path_buf())
                                 .or_default()
-                                .insert(specifier.clone(), decision.map(|_| entry.clone()));
+                                .insert(specifier.to_string(), decision.map(|_| entry.clone()));
                         }
                         match decision {
                             Some(true) => {}
                             Some(false) => continue,
                             None => {
-                                uncertain.insert(path.clone());
+                                uncertain.insert(path.to_path_buf());
                                 if matches!(kind, EdgeKind::Import | EdgeKind::Require) {
-                                    uncertain_helpers.insert(path.clone());
+                                    uncertain_helpers.insert(path.to_path_buf());
                                 }
                                 continue;
                             }
                         }
                         if kind == EdgeKind::Import {
                             call_entries
-                                .entry(path.clone())
+                                .entry(path.to_path_buf())
                                 .or_default()
-                                .insert(specifier.clone(), entry.clone());
+                                .insert(specifier.to_string(), entry.clone());
                         }
                         edges.push(CanonicalEdge::new(
-                            NodeId::file(path),
+                            NodeId::file(path.as_ref()),
                             NodeId::File(entry.clone()),
                             kind,
                         ));

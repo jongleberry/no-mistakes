@@ -375,8 +375,31 @@ Only the first file of a run that names several is linked, so
 Use `rg` for dynamic call-site discovery and prefer static literals when the
 relationship should be visible to agents. Supported Kafka static topic literal
 forms in TypeScript, Python, Go, Rust, Ruby, PHP, Java, Kotlin, Elixir, and
-Dart are `queue` edges. Runtime topics, regex subscriptions, and unsupported
-literal forms (such as Go backtick topics or Rust raw strings) are not.
+Dart are `queue` edges. Go backtick strings are supported. Runtime topics,
+regex subscriptions, and unsupported literal forms produce no edge.
+
+In TypeScript and JavaScript, positional `.send("...")` calls on proven
+non-Kafka receivers (HTTP reply chains, known non-Kafka packages/globals,
+local classes with no Kafka base, object literals, `ClientTCP`, and
+`Transport.TCP` factories) produce no edges or diagnostics.
+For HTTP chains such as `rep.code(201).send("orders")`, the root must be
+an identifier named `res`, `reply`, or `response`, or have a type that resolves
+to `FastifyReply` from `fastify` or `Response` from `express`. This includes
+typed fields such as `this.res`. An untyped `this.res` remains a possible send. When a receiver is
+undecided (untyped parameter, `any`, `unknown`, unknown member or method result, local re-export, imported
+instance or factory, external base class, or `ClientProxy` without a local
+`Transport.KAFKA` assignment) or a later spread or computed key may override `topic`,
+`topics`, or `transport`, `queues check` emits a `KafkaGap` warning only when
+a matching Kafka worker on that queue consumes the topic (or a matching Kafka
+producer exists for `.subscribe()`), withholding only that Kafka queue's
+`unmatched-worker` or `unmatched-producer` finding and following
+`queues.unanalyzable` in aggregate `check`. The dependency graph, test plans, `queues edges`,
+and `queues related` retain possible edges for matching topics, including
+uncertain subscriptions. To clear the abstention, type
+the receiver directly as `ClientKafka` / `ClientKafkaProxy` (or a known
+non-Kafka type for replies/sockets), avoid local re-exports or external base
+classes for Kafka clients, and place spreads and computed keys before explicit `topic`,
+`topics`, or `transport` properties.
 
 Swift, .NET, Java, Kotlin, Elixir, Dart, and Rust frontends record no
 language-specific queue jobs. The shared Kafka scanner checks configured
@@ -436,6 +459,8 @@ scope. Known limits:
 `check` can follow cross-module type re-exports with `no-placeholder-never-type-reexports` and JSX component props with `playwright-consistent-component-attribute`. Unresolved exports and opaque spreads use the configured `unanalyzable` policy.
 
 `check` can run the opt-in `react-no-nested-buttons-and-links` rule for native buttons and links in selected JSX and TSX files, following shared components that render their own `children` inside a button or link. Dynamic destinations, uncertain placements, unresolved or ambiguous component imports, and uses in files the rule does not select are routed through `options.unanalyzable`.
+
+`check` can run the opt-in `react-no-shared-pending-id` rule for React lists that guard concurrent row mutations with one shared scalar `useState` value, following local custom hooks and parent-to-child prop wiring. Unresolved package hooks and escaping setters are routed through `options.unanalyzable`.
 
 `check` can run the opt-in `swift-no-unguarded-darwin-import` rule on configured
 portable Swift test paths. It flags unconditional `Darwin` imports. Only

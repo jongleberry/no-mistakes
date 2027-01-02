@@ -18,24 +18,49 @@ pub(super) struct Join {
     line: u32,
 }
 
+#[derive(Clone)]
+pub(in crate::embedded::walk) struct Mapping {
+    list: List,
+    paster: Paster,
+    subset: Option<u32>,
+}
+
+impl ScopeVisitor<'_> {
+    pub(in crate::embedded::walk) fn mapping(&self, expr: &Expression<'_>) -> Option<Mapping> {
+        let (list, callback) = paster::mapping(expr)?;
+        let (list, subset) = match self.local_value(list) {
+            Some(Local::Imported(start, source)) => (source.as_ref().clone(), Some(*start)),
+            _ => (self.imported_list(list)?, None),
+        };
+        let paster = match callback {
+            Argument::ArrowFunctionExpression(arrow) => self.paster(arrow)?,
+            Argument::Identifier(id) => match self.local_value(&id.name)? {
+                Local::Paster(p) => p.clone(),
+                _ => return None,
+            },
+            _ => return None,
+        };
+        Some(Mapping {
+            list,
+            subset,
+            paster,
+        })
+    }
+}
+
 pub(super) fn classify(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> Option<Join> {
-    let (list, callback, separator, start) = paster::mapped_join(expr)?;
-    let (list, subset) = match visitor.local_value(list) {
-        Some(Local::Imported(start, source)) => (source.as_ref().clone(), Some(*start)),
-        _ => (visitor.imported_list(list)?, None),
-    };
-    let paster = match callback {
-        Argument::ArrowFunctionExpression(arrow) => visitor.paster(arrow)?,
-        Argument::Identifier(id) => match visitor.local_value(&id.name)? {
-            Local::Paster(p) => p.clone(),
+    let (object, separator, start) = paster::join_parts(expr)?;
+    let mapping = match object {
+        Expression::Identifier(id) => match visitor.local_value(&id.name)? {
+            Local::Mapped(until, mapping) if id.span.start < *until => mapping.as_ref().clone(),
             _ => return None,
         },
-        _ => return None,
+        _ => visitor.mapping(object)?,
     };
     Some(Join {
-        list,
-        subset,
-        paster,
+        list: mapping.list,
+        subset: mapping.subset,
+        paster: mapping.paster,
         separator,
         start,
         line: no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(

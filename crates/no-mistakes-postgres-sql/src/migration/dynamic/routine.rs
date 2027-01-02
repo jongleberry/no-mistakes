@@ -26,6 +26,15 @@ pub(super) struct RoutineBody {
 /// Executable PL/pgSQL DO/function/procedure bodies, including dollar, plain,
 /// E, U&, and PostgreSQL newline-concatenated string literals.
 pub(super) fn bodies(sql: &str) -> Vec<RoutineBody> {
+    // Schema, peeled-body and EXECUTE projections all ask about the same batch.
+    // A routine needs a DO or CREATE token and a quoted body. Accept substrings
+    // anywhere (including later statements) and defer Unicode escapes to the parser.
+    static POSSIBLE_HEAD: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        regex::Regex::new("(?i-u:do|create|u&)").expect("routine head literals")
+    });
+    if !sql.contains(['\'', '$']) || !POSSIBLE_HEAD.is_match(sql) {
+        return Vec::new();
+    }
     let normalized = super::super::super::parse::normalize_copy_data_for_tokens(sql);
     let all = tokenize(&normalized);
     statements(&all)

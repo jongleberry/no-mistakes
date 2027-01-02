@@ -66,8 +66,9 @@ pub(super) fn evaluate_sites<'a, 'g>(
                 &ctx.options.enumerators,
             );
             findings::unresolved_findings(diagnostics, ctx.options.unresolved_root).extend(loads);
-            sites.visit(site, &ctx.options.enumerators);
-            let Some(scan) = enumerators::scan_of(site, &ctx.options.enumerators) else {
+            let scan = enumerators::scan_of(site, &ctx.options.enumerators);
+            sites.visit(site, &ctx.options.enumerators, scan);
+            let Some(scan) = scan else {
                 continue;
             };
             let ts = ctx.facts.get_ts_facts(&site.file);
@@ -147,6 +148,11 @@ pub(super) fn evaluate_sites<'a, 'g>(
                         Some(owned::Ownership::Environment(cause)) => {
                             findings::environment(ctx.root, ctx.application, site, &cause)
                         }
+                        _ if origin.is_none() && scan == enumerators::Scan::Resolved
+                            && ts.is_some_and(requires::commonjs_exports) => findings::unresolved(
+                                ctx.root, ctx.application, site,
+                                "CommonJS exports prevent path analysis (move the scan into a module with named ES exports)",
+                            ),
                         _ => findings::unresolved(ctx.root, ctx.application, site, why),
                     };
                     findings::unresolved_findings(diagnostics, ctx.options.unresolved_root)

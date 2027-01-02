@@ -80,6 +80,7 @@ pub(crate) const SELF_PREFIXED_RULES: &[&str] = &[
     "queue-no-enqueue-in-transaction",
     "queue-rate-limit-error-delay",
     "react-no-nested-buttons-and-links",
+    "react-no-shared-pending-id",
     "required-doc-section",
     "rust-max-lines-per-file",
     "rust-no-inline-allows",

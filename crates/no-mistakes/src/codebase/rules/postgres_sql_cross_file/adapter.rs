@@ -39,7 +39,7 @@ impl Facts for CheckFactMap {
         path: &Path,
         options: &EmbeddedSqlOptions,
     ) -> anyhow::Result<&EmbeddedSqlFileFacts> {
-        self.embedded_sql(path, options)
+        (crate::codebase::postgres_analysis::hooks().embedded_sql)(self, path, options)
     }
 }
 
@@ -73,7 +73,7 @@ impl Graph for DepGraph {
         if calls.next().is_some() || self.failed_call_sources(site).next().is_some() {
             return None;
         }
-        match site.target_node.as_ref()? {
+        match site.target_node.as_deref()? {
             NodeId::Symbol {
                 file,
                 callable_id: Some(owner),

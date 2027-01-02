@@ -13,7 +13,7 @@ const NAMED_SPECS: usize = 3;
 /// that the plan leaves out a spec. That needs a changed file that some page the
 /// navigation can open uses. Also report unresolved suite settings in every
 /// discovered spec, independent of selection and changed files.
-pub(crate) fn for_selection(
+pub fn for_selection(
     root: &Path,
     graph: &DepGraph,
     changed_files: &[PathBuf],
@@ -33,7 +33,7 @@ pub(crate) fn for_selection(
                 .push(navigation);
         }
     }
-    let mut specs: BTreeMap<(String, Option<u32>), BTreeSet<String>> = BTreeMap::new();
+    let mut specs = BTreeMap::<_, BTreeSet<String>>::new();
     for (pages, navigations) in missing {
         let pages: Vec<_> = pages.iter().map(NodeId::file).collect();
         let used = graph.barrel_aware_reachable_files(&pages);
@@ -42,7 +42,11 @@ pub(crate) fn for_selection(
         }
         for navigation in navigations {
             specs
-                .entry((relative_path(root, &navigation.file), navigation.line))
+                .entry((
+                    navigation.helper.as_deref(),
+                    relative_path(root, &navigation.file),
+                    navigation.line,
+                ))
                 .or_default()
                 .insert(relative_path(root, &navigation.spec));
         }
@@ -55,9 +59,37 @@ pub(crate) fn for_selection(
             line: Some(*line),
             message: format!("Cannot determine whether {receiver} changes the project page. Use a statically bound test and literal options."),
         });
-    specs
-        .into_iter()
-        .map(|((file, line), specs)| warning(file, line, &specs))
+    let mut warnings = Vec::new();
+    let mut grouped = BTreeMap::<_, Vec<_>>::new();
+    for ((helper, file, line), names) in specs {
+        if let (Some(name), Some(line)) = (helper, line) {
+            grouped.entry(name).or_default().push((file, line, names));
+        } else {
+            warnings.push(warning(file, line, &names, None));
+        }
+    }
+    for (name, calls) in grouped {
+        let locations = (calls.len() > 1).then(|| {
+            let call_locations = calls
+                .iter()
+                .map(|(file, line, _)| format!("{file}:{line}"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!("`{name}` at {call_locations}")
+        });
+        let names = calls
+            .iter()
+            .flat_map(|(_, _, names)| names.iter().cloned())
+            .collect();
+        warnings.push(warning(
+            calls[0].0.clone(),
+            Some(calls[0].1),
+            &names,
+            locations,
+        ));
+    }
+    warnings.sort_by(|a, b| (&a.file, a.line).cmp(&(&b.file, b.line)));
+    warnings.into_iter()
         .chain(suites)
         .chain(graph.playwright_navigations().limited.iter()
             .filter(|spec| discovered.contains(spec.as_path()))
@@ -70,7 +102,13 @@ pub(crate) fn for_selection(
         .collect()
 }
 
-fn warning(file: String, line: Option<u32>, specs: &BTreeSet<String>) -> Warning {
+fn warning(
+    file: String,
+    line: Option<u32>,
+    specs: &BTreeSet<String>,
+    locations: Option<String>,
+) -> Warning {
+    let call = locations.as_deref().unwrap_or("this navigation call");
     let mut names = specs
         .iter()
         .take(NAMED_SPECS)
@@ -84,7 +122,7 @@ fn warning(file: String, line: Option<u32>, specs: &BTreeSet<String>) -> Warning
         r#type: "playwright-navigation-unresolved".into(),
         message: match line {
             Some(_) => format!(
-                "Cannot read the whole URL passed to this navigation call, so the plan may be missing {names}. Pass a root-relative path as a string literal or a constant that static code defines."
+                "Cannot read the whole URL passed to {call}, so the plan may be missing {names}. Pass a root-relative path as a string literal or a constant that static code defines."
             ),
             None => format!(
                 "This file does not parse, so the pages it opens are not known and the plan may be missing {names}. Fix the syntax error."
@@ -97,7 +135,7 @@ fn warning(file: String, line: Option<u32>, specs: &BTreeSet<String>) -> Warning
 
 /// A limit gives no evidence for any particular route edge. Keep the test
 /// independently of graph reachability, with its configured runner targets.
-pub(crate) fn limited_candidates(
+pub fn limited_candidates(
     root: &Path,
     graph: &DepGraph,
     discovered: &DiscoveredTests,

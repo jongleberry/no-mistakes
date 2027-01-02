@@ -9,7 +9,7 @@ use crate::types::{DiagnosticKind, JobKey, QueueKey};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-fn provenance(library: Option<QueueLibrary>) -> InternalProducer {
+fn base_producer(library: Option<QueueLibrary>) -> InternalProducer {
     InternalProducer {
         site: ProducerSite {
             file: PathBuf::from("producer.ts"),
@@ -20,7 +20,12 @@ fn provenance(library: Option<QueueLibrary>) -> InternalProducer {
             raw_job: None,
             worker_index: None,
             ordering_key: None,
+            possible: false,
+            job_possible: false,
+            scheduler_start: None,
+            dedup_case: None,
             self_dedup: false,
+            glide_only: false,
             priority: EnqueuePriority::Unprioritized,
         },
         queue: None,
@@ -30,37 +35,29 @@ fn provenance(library: Option<QueueLibrary>) -> InternalProducer {
 
 #[test]
 fn only_proven_bullmq_producers_skip_ordering_lanes() {
-    assert!(!producer_supports_ordering(&provenance(Some(
+    assert!(!producer_supports_ordering(&base_producer(Some(
         QueueLibrary::BullMq
     ))));
-    assert!(producer_supports_ordering(&provenance(Some(
+    assert!(producer_supports_ordering(&base_producer(Some(
         QueueLibrary::GlideMq
     ))));
-    assert!(producer_supports_ordering(&provenance(None)));
+    assert!(producer_supports_ordering(&base_producer(None)));
 }
 
 fn producer(root: &Path, job: &str, key: &str, line: usize) -> InternalProducer {
-    InternalProducer {
-        site: ProducerSite {
-            file: root.join(format!("{job}.producer.ts")),
-            line,
-            binding: ProducerBinding::Unknown,
-            job: Some(job.to_string()),
-            job_import: None,
-            raw_job: None,
-            worker_index: None,
-            ordering_key: Some(OrderingKey::Static(key.to_string())),
-            self_dedup: false,
-            priority: EnqueuePriority::Unprioritized,
-        },
-        queue: None,
-        library: None,
-    }
+    let mut producer = base_producer(None);
+    producer.site.file = root.join(format!("{job}.producer.ts"));
+    producer.site.line = line;
+    producer.site.job = Some(job.to_string());
+    producer.site.ordering_key = Some(OrderingKey::Static(key.to_string()));
+    producer
 }
 
 fn worker_with_sweep(root: &Path, queue: &QueueKey, job: &str, sweep: SweepCall) -> InternalWorker {
     InternalWorker {
+        check: Default::default(),
         site: WorkerSite {
+            library: None,
             file: root.join(format!("{job}.worker.ts")),
             line: 1,
             queue_name: Some(queue.queue_name.clone()),

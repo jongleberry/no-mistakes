@@ -70,11 +70,13 @@ impl DepGraph {
 
 impl DepGraph {
     /// Record the explicit Angular configuration a test plan runs with.
-    pub(crate) fn set_angular_configuration(&mut self, configuration: Option<String>) {
+    #[doc(hidden)]
+    pub fn set_angular_configuration(&mut self, configuration: Option<String>) {
         self.angular.set_configuration(configuration);
     }
 
-    pub(crate) fn angular(&self) -> &AngularGraphData {
+    #[doc(hidden)]
+    pub fn angular(&self) -> &AngularGraphData {
         &self.angular
     }
 }

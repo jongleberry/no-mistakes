@@ -1,4 +1,5 @@
 use super::CompiledOptions;
+use crate::CheckFactMapPostgresExt as _;
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_core::codebase::ts_source::SourceStore;

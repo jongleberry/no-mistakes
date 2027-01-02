@@ -1,4 +1,5 @@
 use super::{CompiledOptions, RULE_ID};
+use crate::CheckFactMapPostgresExt as _;
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_core::codebase::rules::config_diagnostic::ConfigAnchor;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
@@ -15,8 +16,7 @@ pub(super) fn scan(
     anchor: &ConfigAnchor,
 ) -> anyhow::Result<no_mistakes_core::codebase::rules::PostgresFindings> {
     let prepared = context.prepared();
-    let sql_paths =
-        no_mistakes_core::codebase::postgres::postgres_sql_paths(root, files, &opts.schema)?;
+    let sql_paths = crate::postgres::postgres_sql_paths(root, files, &opts.schema)?;
     let schema = sql_paths
         .iter()
         .map(|path| prepared.postgres_schema_file(path))
@@ -68,7 +68,9 @@ pub(super) fn scan(
     }
     for file in embedded.iter().filter(|file| queries.contains(&file.path)) {
         let rel = relative_slash_path(root, &file.path);
-        evaluation.check_calls(&rel, file, |finding| findings.push(finding));
+        evaluation.check_calls(&rel, file, |index, finding| {
+            findings.push(crate::query_gap::unread(context, file, index, finding));
+        });
     }
     let mut dedup = no_mistakes_core::codebase::rules::VariantFindingDedup::for_root(root, sources);
     for file in statements

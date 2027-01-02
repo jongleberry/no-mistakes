@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <Compile Include="../Shared/Deleted.cs" Link="Deleted.cs" />
+    <Compile Include="../Shared/Removed.cs" Link="Removed.cs" />
+    <Compile Remove="../Shared/Removed.cs" />
+  </ItemGroup>
+</Project>

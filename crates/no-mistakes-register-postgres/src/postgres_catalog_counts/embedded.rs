@@ -1,8 +1,6 @@
+use crate::postgres::{EmbeddedSqlOptions, SqlObligationVerdict, SqlVerdictStatus};
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
-use no_mistakes_core::codebase::postgres::{
-    EmbeddedSqlOptions, SqlObligationVerdict, SqlVerdictStatus,
-};
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_postgres_engine::SqlStatementFileFacts;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -67,7 +65,7 @@ pub(super) fn scan<'a>(
             };
             let reason = facts.sql_unanalyzable_message(reason);
             if fail_unanalyzable {
-                out.findings.push(RuleFinding {
+                let finding = RuleFinding {
                     rule: super::RULE_ID.to_string(),
                     file: file.clone(),
                     line,
@@ -78,6 +76,11 @@ pub(super) fn scan<'a>(
                     target: Some("unanalyzable".to_string()),
                     causes: Vec::new(),
                     uncovered_lines: Vec::new(),
+                };
+                out.findings.push(if call.is_unanalyzable() {
+                    crate::query_gap::unread(facts, embedded, index, finding)
+                } else {
+                    finding
                 });
             }
             if advise_unanalyzable {

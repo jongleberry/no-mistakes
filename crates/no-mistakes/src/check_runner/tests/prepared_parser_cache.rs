@@ -23,31 +23,6 @@ fn prepare_default(
 }
 
 #[test]
-fn standalone_preparation_parses_each_config_once_across_distinct_selections() {
-    let source = no_mistakes::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/parser-count/playwright-multi-selection"),
-    );
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
-    let root = fixture.path().canonicalize().unwrap();
-
-    no_mistakes::ast::begin_parse_count(&root);
-    let session = no_mistakes::codebase::analysis_session::AnalysisSession::disabled();
-    let prepared = prepare_default(&session, &root, false).unwrap();
-    let counts = no_mistakes::ast::finish_parse_count(&root);
-    let expected = [
-        root.join("playwright.admin.config.ts"),
-        root.join("playwright.web.config.ts"),
-    ];
-
-    assert!(prepared.playwright.is_some());
-    assert_eq!(counts.len(), expected.len(), "{counts:#?}");
-    for path in expected {
-        assert_eq!(counts.get(&path), Some(&1), "{counts:#?}");
-    }
-}
-
-#[test]
 fn standalone_preparation_keeps_same_root_config_scopes_distinct() {
     let fixture = crate::test_support::materialize_gitignore_fixture("integration-aggregate");
     crate::test_support::git_init(fixture.path());
@@ -204,80 +179,20 @@ fn filesystem_only_check_matches_standalone_filesystem_findings() {
 }
 
 #[test]
-fn ownerless_recovery_reuses_prepared_facts_without_second_parse() {
-    let source = case_root("check-baseline/partial-coverage-preservation/legacy-ownerless-fixed");
+fn aggregate_kafka_parses_queue_files_once_with_an_imports_only_graph() {
+    let source =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/parser-count/kafka-imports");
     let fixture = crate::test_support::materialize_saved_fixture(&source);
     let root = fixture.path().canonicalize().unwrap();
-    let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
-    let session =
-        no_mistakes::codebase::analysis_session::AnalysisSession::new(Some(observer.clone()));
 
     no_mistakes::ast::begin_parse_count(&root);
-    let report = run_all::run_all_with_session_options(
-        &session,
-        root.clone(),
-        None,
-        None,
-        false,
-        false,
-        run_all::AnalysisOptions::default(),
-    )
-    .unwrap();
+    let result = run_all(root.clone(), None, None);
     let counts = no_mistakes::ast::finish_parse_count(&root);
-    let ratchet = report.baseline_ratchet.as_ref().expect("ratchet report");
-    assert_eq!(ratchet.stale.len(), 1, "{ratchet:?}");
-    for name in ["src/caller.ts", "lib/helper.ts"] {
-        let path = root.join(name);
-        assert_eq!(counts.get(&path), Some(&1), "{counts:?}");
+    let report = result.unwrap();
+    for file in ["producer.ts", "consumer.ts"] {
+        assert_eq!(counts.get(&root.join(file)), Some(&1), "{counts:#?}");
     }
-    let work = observer.snapshot().work;
-    assert_eq!(
-        work.get("parse.files"),
-        work.get("parse.files_after_extract"),
-        "ownerless recovery must not parse files after extract: {work:?}"
-    );
-}
-
-#[test]
-fn standalone_builder_preservation_reuses_prepared_facts_without_second_parse() {
-    let source = case_root("check-baseline/partial-coverage-preservation/standalone-builder");
-    let fixture = crate::test_support::materialize_saved_fixture(&source);
-    let root = fixture.path().canonicalize().unwrap();
-    run_all::write_baseline(
-        root.clone(),
-        None,
-        None,
-        false,
-        false,
-        run_all::AnalysisOptions::default(),
-    )
-    .unwrap();
-
-    let observer = no_mistakes::diagnostics::InvocationObserver::new(true);
-    let session =
-        no_mistakes::codebase::analysis_session::AnalysisSession::new(Some(observer.clone()));
-    no_mistakes::ast::begin_parse_count(&root);
-    let report = run_all::run_all_with_session_options(
-        &session,
-        root.clone(),
-        Some(root.join("narrow.yml")),
-        None,
-        false,
-        false,
-        run_all::AnalysisOptions::default(),
-    )
-    .unwrap();
-    let counts = no_mistakes::ast::finish_parse_count(&root);
-    let ratchet = report.baseline_ratchet.as_ref().expect("ratchet report");
-    assert!(ratchet.stale.is_empty(), "{ratchet:?}");
-    for name in ["builder/builder.ts", "src/clean.ts"] {
-        let path = root.join(name);
-        assert_eq!(counts.get(&path), Some(&1), "{counts:?}");
-    }
-    let work = observer.snapshot().work;
-    assert_eq!(
-        work.get("parse.files"),
-        work.get("parse.files_after_extract"),
-        "standalone builder preservation must not parse files after extract: {work:?}"
-    );
+    assert!(report.advisories.iter().any(|note| {
+        note.rule == "queues-check" && note.file == "producer.ts" && note.line == 4
+    }));
 }

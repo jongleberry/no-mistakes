@@ -1,0 +1,4 @@
+diff --git a/sql/old.sql b/sql/missing.sql
+similarity index 100%
+rename from sql/old.sql
+rename to sql/missing.sql

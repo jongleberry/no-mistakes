@@ -6,6 +6,8 @@ use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{fx_set, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
 
+mod product_reads;
+
 #[derive(Default)]
 pub(in super::super) struct Compiled {
     /// A resource may belong to a different package from every script reading it.
@@ -16,6 +18,10 @@ pub(in super::super) struct Compiled {
     incomplete: PathSet,
     /// Files a library or binary builds without `cfg(test)`.
     pub(in super::super) product: PathSet,
+    /// Files a product library or binary statically reads or embeds.
+    pub(in super::super) product_reads: PathSet,
+    /// Repository fixture suffixes a product library or binary statically reads.
+    product_read_suffixes: PathSet,
     /// File to the entries of the integration tests that build it.
     pub(in super::super) tests: FxHashMap<PathBuf, PathSet>,
 }
@@ -31,12 +37,7 @@ impl super::super::RustTestFacts {
         &'a self,
         path: &'a Path,
     ) -> impl Iterator<Item = &'a PathBuf> {
-        let suffixes = path.ancestors().filter_map(move |dir| {
-            let suffix = path.strip_prefix(dir).ok()?;
-            (suffix.starts_with("fixtures") || suffix.starts_with("test-cases")).then_some(suffix)
-        });
-        let readers = suffixes
-            .flat_map(Path::ancestors)
+        let readers = super::fixture_suffixes::path_fixture_suffixes(path)
             .filter_map(|suffix| self.compiled.fixture_suffixes.get(suffix));
         path.ancestors()
             .filter_map(|input| self.compiled.build_inputs.get(input))
@@ -79,6 +80,17 @@ impl Compiled {
 
     pub(super) fn has_build_readers(&self) -> bool {
         !self.build_readers.is_empty()
+    }
+
+    pub(in super::super) fn incomplete_builds(&self) -> impl Iterator<Item = &PathBuf> {
+        self.incomplete.iter()
+    }
+
+    pub(in super::super) fn product_reads_contains(&self, path: &Path) -> bool {
+        path.ancestors()
+            .any(|read| self.product_reads.contains(read))
+            || super::fixture_suffixes::path_fixture_suffixes(path)
+                .any(|suffix| self.product_read_suffixes.contains(suffix))
     }
 
     /// Share the resource graph's resolved targets and retain unresolved
@@ -154,7 +166,7 @@ fn built(entry: &Path, modules: &Modules<'_>, with_tests: bool) -> PathSet {
         let children = modules.child_file_links(file).iter();
         queue.extend(
             children
-                .filter(|(_, _, _, test_only)| with_tests || !test_only)
+                .filter(|(_, _, _, test_only, _)| with_tests || !test_only)
                 .map(|link| link.2),
         );
         let includes = modules.includes_for_file(file).iter();
@@ -167,7 +179,7 @@ fn built(entry: &Path, modules: &Modules<'_>, with_tests: bool) -> PathSet {
     files
 }
 
-pub(super) fn fixture_path(file: &Path, owner: &Path, spec: &str) -> Option<PathBuf> {
+pub(in super::super) fn fixture_path(file: &Path, owner: &Path, spec: &str) -> Option<PathBuf> {
     let (base, rel) = spec.split_once(':')?;
     let base = match base {
         "manifest" => owner,

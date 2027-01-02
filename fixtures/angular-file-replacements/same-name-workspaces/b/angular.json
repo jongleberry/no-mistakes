@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "projects": {
+    "app": {
+      "root": "",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "configurations": {
+            "development": {
+              "fileReplacements": [
+                {
+                  "replace": "src/env.ts",
+                  "with": "src/env.dev.ts"
+                }
+              ]
+            }
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {}
+        }
+      }
+    }
+  }
+}

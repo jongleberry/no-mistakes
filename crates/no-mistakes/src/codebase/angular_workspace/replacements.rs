@@ -5,33 +5,34 @@ use std::path::PathBuf;
 
 /// The option layer that declares a `fileReplacements` array.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub(crate) enum Layer {
+pub enum Layer {
     /// The target's base `options`.
     Options,
     Configuration(String),
 }
 
-/// One declared array of replacements: a build target and the layer holding it.
+/// One declared array of replacements: a workspace, build target, and the layer holding it.
 /// A later array replaces an earlier one, so a build uses exactly one variant.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub(crate) struct BuildVariant {
-    pub(crate) project: String,
-    pub(crate) target: String,
-    pub(crate) layer: Layer,
+pub struct BuildVariant {
+    pub workspace: PathBuf,
+    pub project: String,
+    pub target: String,
+    pub layer: Layer,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct Replacement {
+pub struct Replacement {
     /// The `replace` value as declared in the manifest.
-    pub(crate) declared: String,
-    pub(crate) replace: PathBuf,
-    pub(crate) with: PathBuf,
+    pub declared: String,
+    pub replace: PathBuf,
+    pub with: PathBuf,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct VariantReplacements {
-    pub(crate) variant: BuildVariant,
-    pub(crate) entries: Vec<Replacement>,
+pub struct VariantReplacements {
+    pub variant: BuildVariant,
+    pub entries: Vec<Replacement>,
 }
 
 pub(super) fn layer_value<'a>(target: &'a AngularTarget, layer: &Layer) -> Option<&'a Value> {
@@ -52,8 +53,8 @@ pub(super) fn declared_array<'a>(
 
 impl AngularWorkspace {
     /// Every declared `fileReplacements` array of every build target, with the
-    /// target identity and layer kept, in manifest order.
-    pub(crate) fn replacement_sets(&self) -> Vec<VariantReplacements> {
+    /// workspace, target identity, and layer kept, in manifest order.
+    pub fn replacement_sets(&self) -> Vec<VariantReplacements> {
         let mut sets = Vec::new();
         for project in &self.projects {
             for target in &project.targets {
@@ -84,6 +85,7 @@ impl AngularWorkspace {
                         .collect();
                     sets.push(VariantReplacements {
                         variant: BuildVariant {
+                            workspace: project.base_dir.clone(),
                             project: project.name.clone(),
                             target: target.name.clone(),
                             layer,

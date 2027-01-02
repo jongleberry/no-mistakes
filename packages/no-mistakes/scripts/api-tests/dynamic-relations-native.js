@@ -99,3 +99,89 @@ test("appended templates use the complete statement for access", { skip: !compil
     { file, line: 9, reason: "unparsed-template" },
   ]);
 });
+
+test(
+  "identifier helpers preserve only proven relation positions",
+  { skip: !compiled },
+  async () => {
+    const { sqlRelations, analyzeProject } = require("../../index.js");
+    const root = join(repositoryRoot, "fixtures/sql-relations/identifier");
+    const helper = {
+      module: "./helpers.mts",
+      name: "assertWhitelistedSqlIdentifier",
+      argumentIndex: 0,
+    };
+    const options = { files: ["demo.mts"], sqlTags, importSpecifier: "db" };
+    const enabled = { ...options, sqlIdentifierHelpers: [helper] };
+    const limits = { timeout: 0, lockTimeout: 0 };
+    const plain = await sqlRelations({ root, ...options, ...limits });
+    const report = await sqlRelations({ root, ...enabled, ...limits });
+    const write = (line) => ({
+      file: "demo.mts",
+      line,
+      memberPath: "config.entityTable",
+      access: "write",
+    });
+    assert.deepEqual(plain.dynamicRelations, [write(11)]);
+    assert.deepEqual(report, { ...plain, dynamicRelations: [write(7), write(11)] });
+    const cli =
+      process.env.NO_MISTAKES_TEST_CLI_PATH ||
+      join(
+        dirname(process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH),
+        process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes",
+      );
+    const args = [
+      "sql-relations",
+      "--timeout",
+      "0",
+      "--lock-timeout",
+      "0",
+      "--root",
+      root,
+      "--sql-tag",
+      "sql-template-strings#default",
+      "--import-specifier",
+      "db",
+      "--sql-identifier-helper",
+      "./helpers.mts#assertWhitelistedSqlIdentifier:0",
+      "--json",
+      "demo.mts",
+    ];
+    assert.deepEqual(JSON.parse(execFileSync(cli, args, { encoding: "utf8" })), report);
+    const batch = await analyzeProject({
+      root,
+      ...limits,
+      reports: [options, enabled].map((o) => ({ type: "sqlRelations", ...o })),
+    });
+    assert.deepEqual(
+      batch.reports.map((r) => r.result),
+      [plain, report],
+    );
+    const pick = { ...helper, name: "pick", argumentIndex: 1 };
+    const edges = { root, ...limits, files: ["edges.mts", "missing.mts"], sqlTags };
+    const baseline = await sqlRelations(edges);
+    const result = await sqlRelations({ ...edges, sqlIdentifierHelpers: [pick] });
+    assert.deepEqual(result.dynamicRelations, [
+      { file: "edges.mts", line: 7, memberPath: "config.source", access: "read" },
+      { file: "edges.mts", line: 8, memberPath: "config.target", access: "write" },
+      { file: "edges.mts", line: 36, memberPath: "config.direct", access: "read" },
+    ]);
+    assert.deepEqual(result.unresolved, baseline.unresolved);
+    assert.ok(result.unresolved.some((r) => r.file === "missing.mts"));
+    await assert.rejects(
+      sqlRelations({ ...edges, sqlIdentifierHelpers: [pick, { ...pick, argumentIndex: 0 }] }),
+      /conflicting argumentIndex/,
+    );
+    const configured = { files: ["input.mts"], sqlTags };
+    const project = { root: join(root, "configured"), ...limits };
+    const fromConfig = await sqlRelations({ ...project, ...configured });
+    assert.deepEqual(fromConfig.dynamicRelations, [
+      { file: "input.mts", line: 3, memberPath: "config.source", access: "read" },
+    ]);
+    const fromBatch = await analyzeProject({
+      ...project,
+      reports: [{ type: "sqlRelations", ...configured }],
+    });
+    assert.deepEqual(fromBatch.reports[0].result, fromConfig);
+  },
+);

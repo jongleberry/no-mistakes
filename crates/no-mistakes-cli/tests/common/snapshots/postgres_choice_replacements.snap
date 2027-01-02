@@ -1,0 +1,79 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "choices": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "reads.mts",
+          "line": 22,
+          "message": "reads.mts:22: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "run('SELECT 3 OFFSET 1')",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "reads.mts",
+          "line": 10,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "run('SELECT 1 OFFSET 1')"
+        },
+        {
+          "file": "reads.mts",
+          "line": 16,
+          "reason": "unproven fallback left operand",
+          "receiver": "run",
+          "sourceLine": "run('SELECT 2 OFFSET 1')"
+        },
+        {
+          "file": "reads.mts",
+          "line": 30,
+          "reason": "unproven fallback left operand",
+          "receiver": "(a.query ?? write)",
+          "sourceLine": ";(a.query ?? write)('SELECT 4 OFFSET 1')"
+        },
+        {
+          "file": "reads.mts",
+          "line": 31,
+          "reason": "unproven fallback left operand",
+          "receiver": "(b.query ?? write)",
+          "sourceLine": ";(b.query ?? write)('SELECT 5 OFFSET 1')"
+        },
+        {
+          "file": "reads.mts",
+          "line": 32,
+          "reason": "unproven fallback left operand",
+          "receiver": "(c.query ?? write)",
+          "sourceLine": ";(c.query ?? write)('SELECT 6 OFFSET 1')"
+        },
+        {
+          "file": "reads.mts",
+          "line": 33,
+          "reason": "unproven fallback left operand",
+          "receiver": "(d.query ?? write)",
+          "sourceLine": ";(d.query ?? write)('SELECT 7 OFFSET 1')"
+        }
+      ],
+      "unprovenMemberQuerySql": 6,
+      "warnings": []
+    }
+  }
+}

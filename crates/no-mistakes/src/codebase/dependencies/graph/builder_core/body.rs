@@ -95,8 +95,8 @@
         let mut edge_state = builder_core_components::EdgeBuildState::default();
         let edge_sources = graph_edge_sources(&session, &edge_inputs);
         let needs_workspace = plan.imports || plan.resources || plan.workspace || plan.package
-            || plan.symbols || plan.symbol_import_selectors || plan.barrel_reexport_selectors
-            || plan.calls || plan.extends;
+            || plan.assets || plan.symbols || plan.symbol_import_selectors
+            || plan.barrel_reexport_selectors || plan.calls || plan.extends;
         let owned_workspace = (needs_workspace && edge_inputs.workspace.is_none()).then(|| {
             load_indexed_from_files(root, graph_files.all()).unwrap_or_default()
         });
@@ -112,10 +112,10 @@
             .as_ref()
             .map(|lookup| lookup as &dyn TsFactLookup)
             .or(facts);
-        let shells = facts.filter(|_| plan.process).and_then(|lookup| {
-            builder_core_components::local_shells(graph_files.indexable(), lookup, &resolver)
+        let projected = facts.and_then(|lookup| {
+            builder_core_components::project_local_facts(&edge_inputs, fact_plan, lookup, &resolver, &edge_sources)
         });
-        let shell_lookup = facts.zip(shells.as_ref()).map(|(primary, extra)| {
+        let shell_lookup = facts.zip(projected.as_ref()).map(|(primary, extra)| {
             FallbackTsFactLookup::new(primary, extra, true, graph_files.all(), graph_files)
         });
         let facts = shell_lookup.as_ref().map(|lookup| lookup as &dyn TsFactLookup).or(facts);
@@ -159,7 +159,7 @@
             },
             &parsed_imports,
             workspace,
-            edge_state.as_maps(),
+            (edge_state.as_maps(), &mut fact_diagnostics),
         )?;
         if plan.imports {
             builder_core_components::add_script_edges(

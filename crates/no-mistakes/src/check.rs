@@ -8,7 +8,7 @@ mod format;
 mod output;
 mod run;
 pub(crate) use format::CheckFormat;
-use run::{has_failures, run_selected_checks};
+use run::run_selected_checks;
 
 #[derive(Args, Debug)]
 pub struct CheckArgs {
@@ -106,7 +106,7 @@ pub(crate) fn run(args: CheckArgs) -> Result<ExitCode> {
         }
     }
 
-    let has_failures = has_failures(&results);
+    let has_failures = check_runner::has_failures(&results);
     let format = if args.json {
         CheckFormat::Json
     } else {
@@ -182,6 +182,10 @@ fn timing_metadata(
         _ => return None,
     })
 }
+
+#[cfg(any(test, feature = "test-support"))]
+#[doc(hidden)]
+pub use run::run_root_for_test;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

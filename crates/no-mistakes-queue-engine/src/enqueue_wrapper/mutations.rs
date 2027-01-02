@@ -62,7 +62,7 @@ impl Mutations {
         self.accepts(&origins)
     }
 
-    pub(super) fn stable_import(&self, name: &str) -> bool {
+    pub(crate) fn stable_import(&self, name: &str) -> bool {
         !self.unknown && !self.imports.contains(name)
     }
 

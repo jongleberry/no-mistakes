@@ -4,6 +4,10 @@ use oxc_ast::ast::{Argument, BindingPattern, Expression, ModuleExportName, Objec
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
+pub(super) const VERBS: &[&str] = &[
+    "get", "post", "put", "patch", "delete", "del", "head", "options", "all",
+];
+
 impl<'a> ServerRouteVisitor<'a> {
     pub(super) fn record_initialized_binding(
         &mut self,

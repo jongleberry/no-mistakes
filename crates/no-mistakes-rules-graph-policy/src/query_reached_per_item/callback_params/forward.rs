@@ -65,24 +65,28 @@ fn propagate_sites<'a>(
 ) -> BTreeSet<usize> {
     let mut pending = BTreeSet::new();
     for site in sites {
-        let site_key = (site.file.clone(), site.offset, site.source_callee.clone());
+        let site_key = (
+            site.file.to_path_buf(),
+            site.offset,
+            site.source_callee.to_string(),
+        );
         if ctx.excluded_sites.contains(&site_key) {
             continue;
         }
         let (Some(param_map), Some(ts), Some(calls)) = (
-            ctx.file_params.get(&site.file),
+            ctx.file_params.get(site.file.as_ref()),
             usable_ts(ctx.facts, &site.file),
-            ctx.file_calls.get(&site.file),
+            ctx.file_calls.get(site.file.as_ref()),
         ) else {
             continue;
         };
         let Some(call) = calls
-            .get(&(site.offset, site.source_callee.clone()))
+            .get(&(site.offset, site.source_callee.to_string()))
             .and_then(|i| ts.value_flow.calls.get(*i))
         else {
             continue;
         };
-        let eager = ctx.file_eager.get(&site.file);
+        let eager = ctx.file_eager.get(site.file.as_ref());
         // A failed target leaves every forwarded parameter's role unresolved.
         let forwarded: Vec<_> = if seed_failed_calls {
             (0..call.arguments.len())
@@ -126,7 +130,7 @@ fn propagate_sites<'a>(
                 ) else {
                     continue;
                 };
-                let target = (site.file.clone(), *owner);
+                let target = (site.file.to_path_buf(), *owner);
                 let routes = params
                     .entry(target.clone())
                     .or_default()
@@ -134,7 +138,7 @@ fn propagate_sites<'a>(
                     .or_default();
                 if route.origin.is_some() {
                     route.repeated |= repeated || ctx.repetition.direct(site);
-                    path.insert(0, site.source_callee.clone());
+                    path.insert(0, site.source_callee.to_string());
                 }
                 // A cycle can never improve the shortest witness.
                 if routes

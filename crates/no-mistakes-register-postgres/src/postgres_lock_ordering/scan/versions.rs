@@ -1,3 +1,4 @@
+use crate::CheckFactMapPostgresExt as _;
 use no_mistakes_postgres_engine::SchemaCatalog;
 use no_mistakes_postgres_rules::lock_ordering::{
     findings_for_prepared_call, prepared_findings, CompiledOptions, UNPARSEABLE_TARGET,
@@ -5,10 +6,10 @@ use no_mistakes_postgres_rules::lock_ordering::{
 use no_mistakes_postgres_rules::lock_reason::SourceWaiver;
 pub(super) fn findings_for_file(
     (file, source, waivers): (&str, &str, &[SourceWaiver]),
-    embedded: &no_mistakes_core::codebase::postgres::EmbeddedSqlFileFacts,
+    embedded: &crate::postgres::EmbeddedSqlFileFacts,
     opts: &CompiledOptions,
     catalog: Option<&SchemaCatalog>,
-    statements: &[no_mistakes_core::codebase::postgres::SqlStatementFileFacts],
+    statements: &[crate::postgres::SqlStatementFileFacts],
     dedup: &mut no_mistakes_core::codebase::rules::VariantFindingDedup,
     facts: &no_mistakes_core::codebase::check_facts::CheckFactMap,
 ) -> anyhow::Result<no_mistakes_core::codebase::rules::PostgresFindings> {
@@ -22,14 +23,24 @@ pub(super) fn findings_for_file(
             if original.sql_text.is_some() && prepared.is_none() {
                 return Err(anyhow::anyhow!("prepared SQL facts are missing"));
             }
-            output.extend(findings_for_prepared_call(
-                file,
-                waivers[call_index].version(0),
-                original,
-                opts,
-                catalog,
-                prepared,
-            ));
+            output.extend(
+                findings_for_prepared_call(
+                    file,
+                    waivers[call_index].version(0),
+                    original,
+                    opts,
+                    catalog,
+                    prepared,
+                )
+                .into_iter()
+                .map(|finding| {
+                    if original.sql_text.is_none() {
+                        crate::query_gap::unread(facts, embedded, call_index, finding)
+                    } else {
+                        finding
+                    }
+                }),
+            );
         } else {
             for (variant_index, call) in original.statement_calls().enumerate() {
                 let statement = statements

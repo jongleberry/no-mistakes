@@ -85,3 +85,26 @@ fn component_queries_explain_unsupported_markup() {
         assert!(stderr.contains(&expected), "{stderr}");
     }
 }
+
+#[test]
+fn component_targets_call_sites_explains_unsupported_markup() {
+    let root = fixture("symbols-output");
+    for file in ["src/Badge.svelte", "src/Card.vue"] {
+        let output = run(&[
+            "call-sites",
+            file,
+            "default",
+            "--root",
+            root.to_str().unwrap(),
+            "--format",
+            "json",
+        ]);
+        assert_eq!(output.status.code(), Some(2));
+        assert!(output.stdout.is_empty());
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let expected = format!(
+            "error: {file}: call-sites does not support Vue or Svelte components. Use dependents to find importers."
+        );
+        assert!(stderr.contains(&expected), "{stderr}");
+    }
+}

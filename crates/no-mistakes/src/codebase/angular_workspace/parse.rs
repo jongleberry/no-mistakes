@@ -97,10 +97,11 @@ pub(crate) fn project_from_value(
             });
         }
     }
+    let base_dir = normalize_path(base_dir);
     AngularProject {
         name: name.to_string(),
-        base_dir: base_dir.to_path_buf(),
         root: normalize_path(&base_dir.join(root)),
+        base_dir,
         targets,
     }
 }

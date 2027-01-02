@@ -50,3 +50,24 @@ fn configured_raw_tags_execute_inside_lowered_helpers() {
         Some(vec!["sql:SELECT id FROM users WHERE name = $1".into()])
     );
 }
+
+#[test]
+fn raw_guard_preserves_each_property_test_path() {
+    let programs = programs();
+    let guarded = |arg| exec(&programs, "rawGuard", &[arg]);
+    let mut paths = guarded(SiteArg::Scalar).unwrap();
+    paths.sort();
+    assert_eq!(
+        paths,
+        [
+            "sql:SELECT id FROM items",
+            "sql:SELECT id FROM items FOR UPDATE"
+        ]
+    );
+    let present = SiteArg::Object([("lock".into(), SiteArg::Bool(false))].into());
+    assert_eq!(
+        guarded(present),
+        Some(vec!["sql:SELECT id FROM items FOR UPDATE".into()])
+    );
+    assert_eq!(guarded(SiteArg::Object([].into())), None);
+}

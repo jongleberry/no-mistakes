@@ -8,14 +8,17 @@ impl DepGraph {
         excluded: &HashSet<PathBuf>,
     ) -> Vec<NodeEntry> {
         let roots = normalize_nodes(roots);
-        bfs_excluding_files(
-            &roots,
-            self.traversal_edges().reverse_view(),
-            max_depth,
-            allowed,
-            excluded,
-            Some(EdgeRoleView::reverse(self)),
-        )
+        self.isolating_builds(true, |scope| {
+            let roles = EdgeRoleView::reverse(self).scoped(scope);
+            bfs_excluding_files(
+                &roots,
+                self.traversal_edges().reverse_view(),
+                max_depth,
+                allowed,
+                excluded,
+                Some(roles),
+            )
+        })
     }
 
     /// Reverse symbol traversal with excluded owner/importer files pruned in BFS.
@@ -27,13 +30,33 @@ impl DepGraph {
         excluded: &HashSet<PathBuf>,
     ) -> Vec<NodeEntry> {
         let roots = normalize_nodes(roots);
+        self.isolating_builds(true, |scope| {
+            let roles = EdgeRoleView::reverse(self).scoped(scope);
+            bfs_skipping_symbol_owner_files_excluding_files(
+                &roots,
+                self.traversal_edges().reverse_view(),
+                max_depth,
+                allowed,
+                excluded,
+                Some(roles),
+                None,
+            )
+        })
+    }
+
+    pub(crate) fn signature_callers(
+        &self,
+        roots: &[NodeId],
+        allowed: &HashSet<EdgeKind>,
+    ) -> Vec<NodeEntry> {
         bfs_skipping_symbol_owner_files_excluding_files(
-            &roots,
+            &normalize_nodes(roots),
             self.traversal_edges().reverse_view(),
-            max_depth,
-            allowed,
-            excluded,
+            None,
+            Some(allowed),
+            &HashSet::new(),
             Some(EdgeRoleView::reverse(self)),
+            Some(&self.selector_import_sites.bare_import_edges),
         )
     }
 
@@ -44,14 +67,17 @@ impl DepGraph {
         excluded: &HashSet<PathBuf>,
     ) -> Vec<NodeEntry> {
         let roots = normalize_nodes(roots);
-        bfs_excluding_files(
-            &roots,
-            self.traversal_edges(),
-            None,
-            allowed,
-            excluded,
-            Some(EdgeRoleView::forward(self)),
-        )
+        self.isolating_builds(false, |scope| {
+            let roles = EdgeRoleView::forward(self).scoped(scope);
+            bfs_excluding_files(
+                &roots,
+                self.traversal_edges(),
+                None,
+                allowed,
+                excluded,
+                Some(roles),
+            )
+        })
     }
 }
 

@@ -1,9 +1,8 @@
 use super::{collect_findings, is_embedded_source, CompiledOptions, RULE_ID};
 use crate::empty_replay;
+use crate::postgres::{postgres_sql_paths, record_sql_policy_verdicts, SqlStatementFileFacts};
+use crate::CheckFactMapPostgresExt as _;
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
-use no_mistakes_core::codebase::postgres::{
-    postgres_sql_paths, record_sql_policy_verdicts, SqlStatementFileFacts,
-};
 use no_mistakes_core::codebase::rules::config_diagnostic::ConfigAnchor;
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_postgres_rules::idempotent_insert::{
@@ -28,8 +27,7 @@ pub(crate) fn scan(
             .postgres_ordering_catalog(path)
             .ok()
             .filter(|catalog| {
-                catalog.coverage()
-                    == no_mistakes_core::codebase::postgres::CatalogCoverage::Complete
+                catalog.coverage() == crate::postgres::CatalogCoverage::Complete
                     || catalog.from_migrations()
             }),
         Some(path) => Some(prepared.postgres_schema_catalog(path)?),
@@ -60,10 +58,7 @@ pub(crate) fn scan(
         is_embedded_source(path)
             || (allow_rust
                 && opts.policy.scans_embedded()
-                && no_mistakes_core::codebase::postgres::prepared::rust_sql::supports(
-                    path,
-                    &opts.embedded,
-                ))
+                && crate::postgres::prepared::rust_sql::supports(path, &opts.embedded))
     }) {
         let file = prepared.embedded_sql(path, &opts.embedded)?;
         embedded.push(file);
@@ -91,7 +86,7 @@ pub(crate) fn scan(
         let checks = opts.policy.checks();
         for file in &embedded {
             record_sql_policy_verdicts(
-                no_mistakes_core::codebase::postgres::SqlPolicyVerdictContext {
+                crate::postgres::SqlPolicyVerdictContext {
                     facts,
                     embedded: file,
                     statements: prepared.postgres_statements(&file.path, Some(&opts.embedded))?,
@@ -112,7 +107,15 @@ pub(crate) fn scan(
                 && opts.policy.leaves_generated_unchecked(file)
         }))
     })?;
-    let mut findings = collect_findings(root, opts, embedded, statements, sources, &evaluation);
+    let mut findings = collect_findings(
+        root,
+        opts,
+        embedded,
+        statements,
+        sources,
+        &evaluation,
+        Some(facts),
+    );
     if let Some(anchor) = replay.filter(|_| unchecked) {
         findings.push(empty_replay::finding(
             anchor,

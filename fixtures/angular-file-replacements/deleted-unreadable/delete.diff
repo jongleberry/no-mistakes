@@ -1,0 +1,6 @@
+diff --git a/src/bay.alt.ts b/src/bay.alt.ts
+deleted file mode 100644
+--- a/src/bay.alt.ts
++++ /dev/null
+@@ -1 +0,0 @@
+-export const bay = "alt";

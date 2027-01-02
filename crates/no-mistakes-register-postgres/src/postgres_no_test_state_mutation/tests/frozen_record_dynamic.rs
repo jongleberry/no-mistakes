@@ -1,5 +1,6 @@
 use super::*;
-use no_mistakes_core::codebase::postgres::EmbeddedSqlCall;
+use crate::postgres::EmbeddedSqlCall;
+use no_mistakes_core::codebase::check_facts::SqlFactContext as _;
 use std::path::PathBuf;
 
 fn root() -> PathBuf {
@@ -51,7 +52,7 @@ fn dynamic_key_enumerates_imported_frozen_records() {
         &sources,
     )
     .unwrap();
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         &files,
         std::sync::Arc::clone(&sources),

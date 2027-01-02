@@ -1,0 +1,11 @@
+projects:
+  service:
+    type: server
+    root: api
+    routes: ['**']
+tests:
+  playwright:
+    httpClientHelpers:
+      - { module: '@/barrel', export: client, method: get }
+      - { module: '@example/transport', export: send, function: true, method: post }
+      - { module: '@example/transport', export: request, function: true, method: request, methodArgument: 0, urlArgument: 1 }

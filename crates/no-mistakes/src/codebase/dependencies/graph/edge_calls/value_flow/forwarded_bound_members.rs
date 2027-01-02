@@ -23,7 +23,7 @@ pub(super) fn project(
                     callable_id: Some(owner),
                     ..
                 },
-            ) = &alternative.target_node
+            ) = alternative.target_node.as_deref()
             else {
                 return AssertionMember::default();
             };

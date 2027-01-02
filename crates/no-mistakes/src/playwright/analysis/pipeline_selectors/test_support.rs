@@ -1,6 +1,13 @@
-use super::*;
+use super::{
+    analyze_selectors_with_policy_and_facts_from_snapshot,
+    analyze_selectors_with_policy_and_graph_from_snapshot,
+    analyze_selectors_with_policy_facts_and_graph_from_snapshot,
+    analyze_selectors_with_policy_from_snapshot, config, playwright_tests, Analysis, Path, PathBuf,
+    Result, SelectorFactsGraphInputs, UniqueSelectorPolicy, VisiblePathSnapshot,
+};
 
-pub(crate) fn analyze_selectors_with_policy(
+#[doc(hidden)]
+pub fn analyze_selectors_with_policy(
     root: &Path,
     settings: &config::Settings,
     test_policy: playwright_tests::TestPolicy,
@@ -16,7 +23,8 @@ pub(crate) fn analyze_selectors_with_policy(
     )
 }
 
-pub(crate) fn analyze_selectors_with_policy_and_graph(
+#[doc(hidden)]
+pub fn analyze_selectors_with_policy_and_graph(
     root: &Path,
     settings: &config::Settings,
     test_policy: playwright_tests::TestPolicy,
@@ -39,7 +47,8 @@ pub(crate) fn analyze_selectors_with_policy_and_graph(
     )
 }
 
-pub(crate) fn analyze_selectors_with_policy_and_facts(
+#[doc(hidden)]
+pub fn analyze_selectors_with_policy_and_facts(
     root: &Path,
     settings: &config::Settings,
     test_policy: playwright_tests::TestPolicy,
@@ -60,7 +69,8 @@ pub(crate) fn analyze_selectors_with_policy_and_facts(
     )
 }
 
-pub(crate) fn analyze_selectors_with_policy_facts_and_graph(
+#[doc(hidden)]
+pub fn analyze_selectors_with_policy_facts_and_graph(
     root: &Path,
     settings: &config::Settings,
     test_policy: playwright_tests::TestPolicy,

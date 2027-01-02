@@ -16,7 +16,7 @@ test("graph declarations expose Playwright, Go, .NET, Swift, queue and Markdown 
   const declarations = readFileSync(join(packageRoot, "traversal-diagnostics.d.ts"), "utf8");
   assert.match(
     declarations,
-    /export type TsConfigDiagnosticKind =[^;]*"unresolved-playwright-projects"[^;]*"playwright-navigation-limit"[^;]*"unanalyzable-go-source"[^;]*"unreadable-source"[^;]*"unread-rust-include"[^;]*"unconfigured-language"[^;]*"unreadable-launch-folder"[^;]*"computed-import"[^;]*"unplaced-rust-name"[^;]*"unproven-python-receiver"[^;]*"omitted-server-route"[^;]*"dotnet-msbuild-fallback"[^;]*"deleted-entrypoint"[^;]*"missing-traversal-root"[^;]*"swift-manifest-incomplete"[^;]*"swift-xcode-incomplete"[^;]*"empty-queue-glob"[^;]*"unreadable-markdown"[^;]*"build-output-imports-skipped"[^;]*"incomplete-checkout"/,
+    /export type TsConfigDiagnosticKind =[^;]*"unresolved-playwright-projects"[^;]*"playwright-navigation-limit"[^;]*"unanalyzable-go-source"[^;]*"unreadable-source"[^;]*"unread-rust-include"[^;]*"unconfigured-language"[^;]*"unreadable-launch-folder"[^;]*"computed-import"[^;]*"unplaced-rust-name"[^;]*"unproven-python-receiver"[^;]*"omitted-server-route"[^;]*"dotnet-msbuild-fallback"[^;]*"deleted-entrypoint"[^;]*"missing-traversal-root"[^;]*"swift-manifest-incomplete"[^;]*"swift-xcode-incomplete"[^;]*"empty-queue-glob"[^;]*"unreadable-markdown"[^;]*"build-output-imports-skipped"[^;]*"incomplete-checkout"[^;]*"angular-config-unreadable"/,
   );
   assert.match(declarations, /export type TsConfigDiagnosticKind =[^;]*"unknown-types-version"/);
   assert.match(
@@ -99,7 +99,7 @@ test("declarations expose invocation controls on every analysis", () => {
     /export function (\w+)\([\s\S]*?\): Promise<[^;]+>;/g,
   );
   const lockFree = new Set(
-    "version runCli parsePostgresSql postgresIdempotentInsert diagnosticsSnapshot lockStatus listSkills getSkill".split(
+    "version runCli parsePostgresSql postgresRequireMatches postgresIdempotentInsert diagnosticsSnapshot lockStatus listSkills getSkill".split(
       " ",
     ),
   );

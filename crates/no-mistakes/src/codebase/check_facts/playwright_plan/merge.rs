@@ -11,6 +11,9 @@ impl PlaywrightFactPlan {
         self.navigation_closure |= other.navigation_closure;
         self.regex_cache.extend(other.regex_cache);
         self.include_flow_tests(other.flow_tests.iter().cloned());
+        if !other.flow_navigation_helpers.is_empty() {
+            self.flow_navigation_helpers = other.flow_navigation_helpers;
+        }
         for (path, packages) in other.flow_packages {
             self.flow_packages.entry(path).or_default().extend(packages);
         }

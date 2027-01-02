@@ -4,7 +4,8 @@ use no_mistakes_rule_kernel::suppression::retain_unsuppressed_with_index;
 use std::path::Path;
 
 mod accounting;
-pub(crate) use accounting::read_directive_source;
+#[doc(hidden)]
+pub use accounting::read_directive_source;
 pub use accounting::{
     suppress_domain_findings_with_source_files, suppress_domain_findings_with_source_locations,
     suppress_domain_findings_with_sources,

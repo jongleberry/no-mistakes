@@ -322,10 +322,12 @@ fn type_references_do_not_consume_value_exports_snapshot() {
 fn dynamic_imports_check_json_snapshot() {
     let output = check("dynamic-imports");
     let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert!(output.status.success(), "{report}");
-    // Proven dynamic selectors (`.then` member and destructure, a loader
-    // returning the import, awaited member and destructure) are production use.
-    assert!(report["rules"].as_array().unwrap().is_empty(), "{report}");
+    assert_eq!(output.status.code(), Some(1), "{report}");
+    // Both named imports remain test-only when a test also loads their namespaces.
+    let findings = report["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 2, "{report}");
+    assert_eq!(findings[0]["target"], "InfiniteScroll");
+    assert_eq!(findings[1]["target"], "Target");
     // A computed member read, an unresolved module, a missing member, an unproven
     // import sharing a proven import's line, and a wrapper result that is
     // parenthesized, cast or stored before being chained keep their advisories.
@@ -350,9 +352,6 @@ fn dynamic_imports_check_json_snapshot() {
             "src/unresolved-consumer.mts",
             "src/wrapper-consumer.mts",
             "src/wrapper-consumer.mts",
-            // A whole-module `vi.mock` factory is a namespace use, not `default`.
-            "tests/mock-factory.test.mts",
-            "tests/mock-factory.test.mts",
         ],
         "{report}"
     );
@@ -415,27 +414,54 @@ fn local_uses_check_json_snapshot() {
 
 #[test]
 fn merged_exports_check_json_snapshot() {
-    let output = check("merged-exports");
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(output.status.code(), Some(1), "{report}");
-    // A barrel that only passes `defaulted` on, twice, does not use it. `shared`
-    // is used in production behind a relay that also declares a type `shared`.
-    let targets: Vec<_> = report["rules"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|item| item["target"].as_str().unwrap())
-        .collect();
-    assert_eq!(targets, ["defaulted", "Inline", "Merged"], "{report}");
-    let root = crate::check_json_snapshot::rules_path(RULE, "fixture", "merged-exports");
-    crate::check_json_snapshot::assert_saved_fixture(
+    let cases = ["merged-exports", "merged-barrels", "members"].map(|case| {
+        let root = crate::check_json_snapshot::rules_path(RULE, "fixture", case);
+        (case, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    let snapshots = crate::check_json_snapshot::assert_saved_fixture_report(
         "production_exports_merged_exports",
-        &[(
-            "merged_exports",
-            root.clone(),
-            root.join(".no-mistakes.yml"),
-        )],
+        &cases,
+        &[],
+        &[],
     );
+    for (case, expected) in [
+        (
+            "merged-exports",
+            vec![("defaulted", 1), ("Inline", 2), ("Merged", 6)],
+        ),
+        (
+            "merged-barrels",
+            vec![("Choice", 10), ("Label", 2), ("Code", 3)],
+        ),
+        // Only the mixed query lacks a per-member attribution.
+        (
+            "members",
+            vec![
+                ("Code", 2),
+                ("Other", 3),
+                ("Code", 2),
+                ("Code", 2),
+                ("Code", 2),
+                ("Code", 1),
+            ],
+        ),
+    ] {
+        let report = &snapshots[case]["report"];
+        let gaps = report["advisories"].as_array().unwrap();
+        assert_eq!(gaps.len(), usize::from(case == "members"), "{report}");
+        let targets: Vec<_> = report["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| {
+                (
+                    item["target"].as_str().unwrap(),
+                    item["line"].as_u64().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(targets, expected, "{report}");
+    }
 }
 
 #[test]

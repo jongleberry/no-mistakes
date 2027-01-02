@@ -7,6 +7,7 @@ impl GraphBuildPlan {
         Self {
             runtime_workspace_entries: true,
             injected_require: true,
+            recall_route_matching: true,
             route_imports: false,
             // Test planning follows a replacement per test target instead of as an edge.
             angular_replacements: false,

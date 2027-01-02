@@ -98,7 +98,7 @@ fn playwright_fact_analysis_forwards_prepared_graph_files() {
     for (source, signature) in [
         (
             include_str!("../../../../playwright/analysis/pipeline_entrypoints.rs"),
-            "pub(crate) fn analyze_with_policy_from_snapshot(",
+            "pub fn analyze_with_policy_from_snapshot(",
         ),
         (
             include_str!("../../../../playwright/analysis/pipeline_entrypoints.rs"),
@@ -106,11 +106,11 @@ fn playwright_fact_analysis_forwards_prepared_graph_files() {
         ),
         (
             include_str!("../../../../playwright/analysis/pipeline_selectors.rs"),
-            "pub(crate) fn analyze_selectors_with_policy_from_snapshot(",
+            "pub fn analyze_selectors_with_policy_from_snapshot(",
         ),
         (
             include_str!("../../../../playwright/analysis/pipeline_selectors.rs"),
-            "pub(crate) fn analyze_selectors_with_policy_and_facts_from_snapshot(",
+            "pub fn analyze_selectors_with_policy_and_facts_from_snapshot(",
         ),
     ] {
         let body = graph_files_source_function_body(source, signature);

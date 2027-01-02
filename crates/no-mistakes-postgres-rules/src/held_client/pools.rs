@@ -148,9 +148,11 @@ impl<'a> PoolResolver<'a> {
                 .fields
                 .read(file_id, *class, name, *at)
                 .map_or(ExprResolution::Other, ExprResolution::Pool),
-            ArgExpr::Array | ArgExpr::Object(_) | ArgExpr::Callable(_) | ArgExpr::Unknown => {
-                ExprResolution::Other
-            }
+            ArgExpr::Array
+            | ArgExpr::Object(_)
+            | ArgExpr::Callable(_)
+            | ArgExpr::Undefined
+            | ArgExpr::Unknown => ExprResolution::Other,
         }
     }
 

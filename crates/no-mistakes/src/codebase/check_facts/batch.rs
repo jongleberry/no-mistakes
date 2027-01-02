@@ -13,9 +13,12 @@ pub struct BatchCheckFactRequest {
     pub sources: Arc<crate::codebase::ts_source::SourceStore>,
 }
 
-pub(super) struct FactDemand {
-    pub(super) request: usize,
-    pub(super) plan: CheckFactPlan,
+#[doc(hidden)]
+pub struct FactDemand {
+    #[doc(hidden)]
+    pub request: usize,
+    #[doc(hidden)]
+    pub plan: CheckFactPlan,
 }
 
 pub(super) type CollectedDemand = (PathBuf, Vec<FactDemand>, Vec<Option<super::CheckFileFacts>>);

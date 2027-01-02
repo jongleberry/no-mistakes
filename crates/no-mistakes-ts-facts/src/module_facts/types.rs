@@ -21,6 +21,9 @@ pub struct BindingReference {
     pub type_only: bool,
     #[serde(skip)]
     pub read: bool,
+    /// An erased reference to a value, distinct from a type alias use.
+    #[serde(skip)]
+    pub type_query: bool,
 }
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -137,18 +140,22 @@ pub struct TypeScriptModuleFacts {
     pub require_bindings: Vec<RequireBinding>,
     #[serde(skip)]
     pub mock_import_spans: Vec<ModuleSpan>,
+    #[serde(skip)]
+    pub spy_members: crate::fx::FxHashMap<usize, Vec<String>>,
     /// Byte ranges of `unsupported` diagnostics that cannot hide an importer
     /// (overloads, ambient declarations, whole-file CommonJS export assignments).
     /// They stay in `diagnostics` so module completeness is unchanged.
     #[serde(skip)]
     pub importer_safe: Vec<(u32, u32)>,
-    /// Literal loads through bound and inline `createRequire(import.meta.url)` calls. The
-    /// importer rule and `module_reads` use them; public `loads` is unchanged.
+    /// Bound and inline `createRequire` loads, separate from public `loads`.
     #[serde(skip)]
     pub created_requires: Vec<ModuleLoad>,
     /// Only `module_reads` uses them; their `unsupported` diagnostic is unchanged.
     #[serde(skip)]
     pub import_equals: Vec<ImportEquals>,
+    /// Literal require offsets whose binding is used only in direct method calls.
+    #[serde(skip)]
+    pub direct_require_calls: crate::fx::FxHashMap<u32, Vec<(u32, String)>>,
     /// Selected properties and receiver calls by literal require offset.
     #[serde(skip)]
     pub require_selectors: crate::fx::FxHashMap<u32, (Vec<String>, Vec<String>)>,
@@ -171,9 +178,7 @@ pub struct TypeScriptModuleFacts {
     /// Names an `import()` destructures and never uses, by its start offset.
     #[serde(skip)]
     pub unread_dynamic_names: crate::fx::FxHashMap<u32, Vec<String>>,
-    /// Start offsets of `import()` calls whose promise a callback returns to the
-    /// function it is passed to: `true` when that function reads only `default`
-    /// (React `lazy`, `next/dynamic`), `false` when what it reads is unknown.
+    /// Wrapped imports by offset: true for default-only loaders, false for unknown reads.
     #[serde(skip)]
     pub wrapped_dynamic_imports: crate::fx::FxHashMap<u32, bool>,
     #[serde(skip)]
@@ -184,6 +189,9 @@ pub struct TypeScriptModuleFacts {
     #[serde(skip)]
     pub path_provenance: Option<std::sync::Arc<super::arguments::PathProvenance>>,
     pub imports: Vec<ModuleImport>,
+    /// Qualified inline imports under `typeof` select a value, not an alias.
+    #[serde(skip)]
+    pub import_type_queries: Vec<u32>,
     pub exports: Vec<ModuleExport>,
     pub bindings: Vec<ModuleBinding>,
     pub scopes: Vec<ModuleScope>,

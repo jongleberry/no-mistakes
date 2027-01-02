@@ -26,29 +26,39 @@ mod project;
 mod project_index;
 mod project_items;
 mod project_static;
+mod route_scan;
 mod types;
-use crate::fx::{fx_map, FxHashMap};
-use rayon::prelude::*;
-use std::collections::BTreeSet;
+use project::parse_project;
 use std::path::{Path, PathBuf};
 
 pub(crate) use central_packages::central_package_imports;
 pub use config::configured_projects;
+pub(crate) use config::configured_projects_with_diagnostics;
+#[doc(hidden)]
+pub use config::is_dotnet_lockfile;
 pub use config::MALFORMED_SLNX_PREFIX;
-pub(crate) use config::{
-    configured_projects_with_diagnostics, is_dotnet_lockfile, is_solution_path,
-    parse_solution_projects_for_path,
-};
-use csharp::parse_csharp_file_with_sources;
-pub(crate) use dependency_diff::{
+#[doc(hidden)]
+pub use config::{is_solution_path, parse_solution_projects_for_path};
+#[doc(hidden)]
+pub use dependency_diff::{
     dependency_only_central_packages_change, dependency_only_lockfile_change,
     dependency_only_project_change, DotnetDependencyDiagnostic,
 };
-pub(crate) use msbuild_paths::resolve_msbuild_path;
-use project::parse_project;
-use project_index::project_index;
+#[doc(hidden)]
+pub fn resolve_msbuild_path(base: &Path, raw: &str) -> PathBuf {
+    let slash = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(raw));
+    let slash_path = Path::new(&slash);
+    if slash_path.is_absolute() {
+        return normalize_path(slash_path);
+    }
+    normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
+        base, &slash,
+    ))
+}
 #[doc(hidden)]
 pub use project_index::{configured_source_files, ProjectOwner};
+#[doc(hidden)]
+pub use route_scan::dotnet_may_affect_swift_plan;
 pub(crate) use types::DotnetConfiguredProjects;
 pub use types::SCENARIO_BLOCKER;
 pub use types::{
@@ -72,9 +82,44 @@ pub(crate) fn collect_dotnet_facts_with_options<'a>(
     sources: Option<&crate::codebase::ts_source::SourceStore>,
     include_invocations: impl Into<InvocationDemand<'a>>,
 ) -> DotnetFactMap {
-    #[cfg(any(test, feature = "test-instrumentation"))]
+    collect_facts(
+        root,
+        all_files,
+        projects,
+        sources,
+        include_invocations.into(),
+        true,
+    )
+}
+
+/// Discovery and graph construction use declarations and references, but
+/// only the production export check needs the separate visibility walk.
+pub(crate) fn collect_dotnet_discovery_facts(
+    root: &Path,
+    all_files: &[PathBuf],
+    projects: &[DotnetConfigProject],
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
+) -> DotnetFactMap {
+    collect_facts(
+        root,
+        all_files,
+        projects,
+        sources,
+        InvocationDemand::None,
+        false,
+    )
+}
+
+fn collect_facts(
+    root: &Path,
+    all_files: &[PathBuf],
+    projects: &[DotnetConfigProject],
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
+    demand: InvocationDemand<'_>,
+    include_exports: bool,
+) -> DotnetFactMap {
+    #[cfg(any(test, feature = "test-support", feature = "test-instrumentation"))]
     test_support::record_fact_collection(root);
-    let demand = include_invocations.into();
     if projects.is_empty() {
         return DotnetFactMap {
             invocations_collected: matches!(demand, InvocationDemand::All),
@@ -82,64 +127,21 @@ pub(crate) fn collect_dotnet_facts_with_options<'a>(
         };
     }
 
-    let normalized_root = normalize_path(root);
-    let items = crate::codebase::dotnet::linked_items::candidates(all_files, sources);
-    let inventory_set = project::build_inventory_set(root, all_files);
-    let project_facts: Vec<(PathBuf, Option<DotnetProjectFacts>, Vec<String>)> = projects
-        .par_iter()
-        .map(|project| {
-            let path = normalize_path(&crate::config::resolve(
-                &normalized_root,
-                Path::new(&project.project),
-            ));
-            let (parsed, warnings) = parse_project(root, &items, &inventory_set, project, sources);
-            (path, parsed, warnings)
-        })
-        .collect();
-
-    let mut facts = DotnetFactMap::default();
-    for (path, project, warnings) in project_facts {
-        facts.warnings.extend(warnings);
-        if let Some(project) = project {
-            facts.projects.insert(project.project_path.clone(), project);
-        } else {
-            facts.failed_projects.insert(path);
-        }
-    }
-    let mut uncertain_resolution_projects: FxHashMap<PathBuf, BTreeSet<PathBuf>> = fx_map();
-    for project in facts.projects.values() {
-        facts
-            .files_by_project
-            .entry(project.project_path.clone())
-            .or_default()
-            .extend(project.compile_files.iter().cloned());
-        // Another project can own a file that a multi-framework project compiles
-        // under a condition. Its names still bind in both.
-        let conditional = project
-            .without_framework
-            .then_some(&project.speculative_files);
-        for file in project
-            .uncertain_removed_files
-            .iter()
-            .chain(conditional.into_iter().flatten())
-        {
-            uncertain_resolution_projects
-                .entry(file.clone())
-                .or_default()
-                .insert(project.project_path.clone());
-        }
-    }
-
-    let project_by_file = project_index(&facts.projects);
-    let cs_files: Vec<PathBuf> = all_files
-        .iter()
-        .filter(|path| path.extension().and_then(|ext| ext.to_str()) == Some("cs"))
-        .filter(|path| project_by_file.contains_key(*path))
-        .cloned()
-        .collect();
+    let route_scan::EvaluatedProjects {
+        mut facts,
+        mut uncertain_resolution_projects,
+        project_by_file,
+        cs_files,
+    } = route_scan::evaluate_configured_projects(root, all_files, projects, sources);
 
     let mut parsed = demand.parse_files(&cs_files, &mut facts, |path, calls| {
-        parse_csharp_file_with_sources(path, project_by_file.get(path).cloned(), sources, calls)
+        csharp::parse_csharp_file_with_sources(
+            path,
+            project_by_file.get(path).cloned(),
+            sources,
+            calls,
+            include_exports,
+        )
     });
     parsed.sort_by(|a, b| a.0.cmp(&b.0));
 
@@ -170,7 +172,9 @@ pub(super) fn normalize_path(path: &Path) -> PathBuf {
 
 #[cfg(any(test, feature = "test-instrumentation"))]
 pub mod inventory_counter;
-#[cfg(any(test, feature = "test-instrumentation"))]
+#[cfg(any(test, feature = "test-support", feature = "test-instrumentation"))]
 pub mod test_support;
+#[cfg(any(test, feature = "test-support", feature = "test-instrumentation"))]
+pub use test_support::parse_csharp_file_with_sources;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

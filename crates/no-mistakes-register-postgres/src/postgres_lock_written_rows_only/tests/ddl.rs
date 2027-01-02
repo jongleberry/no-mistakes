@@ -35,11 +35,8 @@ fn parsed_detach_partition_is_complete_for_later_policies() {
     let source = std::fs::read_to_string(&path).unwrap();
     let config = config();
     let compiled = compile(&config.rules[0].try_rule_options().unwrap()).unwrap();
-    let embedded = no_mistakes_core::codebase::postgres::extract_embedded_sql_from_source(
-        &path,
-        &source,
-        &compiled.embedded,
-    );
+    let embedded =
+        crate::postgres::extract_embedded_sql_from_source(&path, &source, &compiled.embedded);
     let call = embedded
         .calls
         .iter()
@@ -49,9 +46,7 @@ fn parsed_detach_partition_is_complete_for_later_policies() {
                 .is_some_and(|sql| sql.starts_with("ALTER TABLE events DETACH"))
         })
         .unwrap();
-    let facts =
-        no_mistakes_core::codebase::postgres::extract_sql_statement_facts_for_embedded_call(call)
-            .unwrap();
+    let facts = crate::postgres::extract_sql_statement_facts_for_embedded_call(call).unwrap();
     assert!(!facts.parse_failed);
     assert!(
         facts.parse_failures.is_empty(),

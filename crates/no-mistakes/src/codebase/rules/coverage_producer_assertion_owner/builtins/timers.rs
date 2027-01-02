@@ -10,7 +10,7 @@ pub(super) fn classify<'a>(
         .at_lexical_call(site)
         .iter()
         .copied()
-        .filter(|call| call.source_callee == site.source_callee)
+        .filter(|call| call.source_callee == site.source_callee.as_ref())
         .collect::<Vec<_>>();
     if matched.is_empty() {
         out.unresolved.push("timer callback".to_string());

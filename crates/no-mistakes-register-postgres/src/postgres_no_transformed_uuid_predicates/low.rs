@@ -1,7 +1,9 @@
 use super::evaluate::Columns;
 use super::{CompiledOptions, RULE_ID};
+use crate::postgres::SqlObligationVerdict;
+use crate::CheckFactMapPostgresExt as _;
+use crate::CheckFileFactsPostgresExt as _;
 use no_mistakes_core::codebase::check_facts::{CheckFactMap, SqlFactContext};
-use no_mistakes_core::codebase::postgres::SqlObligationVerdict;
 use no_mistakes_core::codebase::rules::PostgresFindings;
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_core::config::v2::schema::RuleDef;
@@ -41,7 +43,7 @@ pub(super) fn scan(
             .get(path)
             .ok_or_else(|| anyhow::anyhow!("{RULE_ID}: prepared facts missing for {rel}"))?;
         let application =
-            no_mistakes_core::codebase::postgres::sql_identifier_syntax::helper_recovery::ApplicationKey::new(
+            crate::postgres::sql_identifier_syntax::helper_recovery::ApplicationKey::new(
                 &opts.embedded,
                 RULE_ID,
                 index,
@@ -67,6 +69,7 @@ pub(super) fn scan(
             .is_some();
             let (evaluation, call_findings) = evaluation::evaluate(
                 &evaluation::EvaluationContext {
+                    facts: &context,
                     root,
                     caller: path,
                     relative: &rel,

@@ -13,6 +13,8 @@ use std::sync::Arc;
 
 #[path = "tests/lowering.rs"]
 mod lowering;
+#[path = "tests/nested_append.rs"]
+mod nested_append;
 #[path = "tests/raw_sql.rs"]
 mod raw_sql;
 #[path = "tests/recovery.rs"]
@@ -168,3 +170,44 @@ mod part1;
 
 #[path = "tests_cases/part2.rs"]
 mod part2;
+
+#[path = "tests_cases/part3.rs"]
+mod part3;
+
+#[test]
+fn optional_filter_positions_follow_each_branch() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/issue-11591/query.mts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_embedded_sql_from_source(
+        &path,
+        &source,
+        &EmbeddedSqlOptions::configured("@data-stores/psql", &[]),
+    );
+    let mut texts = exec_as(&facts.exported_programs, "build", &[SiteArg::Scalar], true).unwrap();
+    texts.sort();
+    assert_eq!(
+        texts,
+        [
+            "textobj:SELECT id FROM foo WHERE x = $1 ",
+            "textobj:SELECT id FROM foo WHERE x = $1 AND id = $2::uuid",
+            "textobj:SELECT id FROM foo WHERE x = $1 AND id = $2::uuid AND other = $3::uuid",
+            "textobj:SELECT id FROM foo WHERE x = $1 AND other = $2::uuid",
+        ]
+    );
+}
+
+#[test]
+fn optional_filter_requires_the_paired_bind() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/issue-11591-guards/query.mts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_embedded_sql_from_source(
+        &path,
+        &source,
+        &EmbeddedSqlOptions::configured("db", &[]),
+    );
+    for name in ["changedPosition", "mismatched", "interpolated"] {
+        fails(&facts.exported_programs, name, &[SiteArg::Scalar]);
+    }
+}

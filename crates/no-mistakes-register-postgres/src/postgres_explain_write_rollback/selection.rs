@@ -77,7 +77,7 @@ pub(super) fn collect_facts(
     };
     let mut scoped = config.clone();
     scoped.rules.retain(|r| r.rule == RULE_ID);
-    no_mistakes_core::codebase::postgres::assign_prepared_embedded_sql_options(&scoped, &mut plan)?;
+    crate::postgres::assign_prepared_embedded_sql_options(&scoped, &mut plan)?;
     let fact_files = if plan.embedded_sql {
         files.to_vec()
     } else {

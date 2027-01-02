@@ -20,6 +20,7 @@ pub struct SwiftXcodeOrigin {
     /// Per-container bindings (one per configured `.xcworkspace` referencing
     /// this project, or the direct `.xcodeproj` entry when no workspace does).
     pub bindings: Vec<SwiftXcodeBinding>,
+    pub(crate) has_unresolved_members: bool,
 }
 
 impl SwiftXcodeOrigin {
@@ -143,4 +144,5 @@ pub struct ParsedPbxProject {
     pub local_package_paths: Vec<String>,
     pub local_package_bindings: BTreeMap<String, String>,
     pub cross_project_deps: Vec<(String, PathBuf, String)>,
+    pub(crate) has_unresolved_members: bool,
 }

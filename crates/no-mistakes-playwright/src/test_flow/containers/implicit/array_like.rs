@@ -62,7 +62,7 @@ impl<'ast> References<'_, '_, 'ast> {
                 }
             }
         }
-        for item in &object.properties {
+        for item in super::super::members::effective_accessors(&object.properties) {
             if let ObjectPropertyKind::MethodProperty(method) = item {
                 if method.kind == ObjectMethodKind::Get && indexed(&method.key, length) {
                     self.method_target(&method.value);

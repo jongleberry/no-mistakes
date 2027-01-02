@@ -57,6 +57,7 @@ pub(in super::super) fn project_builtin_callbacks(
             resolver,
             indexes: &owner_indexes,
             path,
+            interned_file: inputs.interner.intern_path(path),
             index: owner,
             namespaces_in_repo: false,
             escapes: Default::default(),

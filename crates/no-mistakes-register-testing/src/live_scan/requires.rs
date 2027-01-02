@@ -3,11 +3,11 @@
 //! `const { readdirSync: ls } = require("fs")` or `require("glob").sync` bind the
 //! enumerator under a name the graph does not follow. A require is reported as
 //! an unresolved root unless every binding from that load has a resolved scan.
+mod direct;
 use super::config::Enumerator;
-use super::enumerators::{
-    enumerates, may_enumerate_export, scan_of, Scan, FS_MODULES, GLOB_MODULES,
-};
+use super::enumerators::{enumerates, may_enumerate_export, Scan, FS_MODULES, GLOB_MODULES};
 use super::findings;
+pub(super) use direct::commonjs_exports;
 use no_mistakes_core::codebase::dependencies::extract::ImportKind;
 use no_mistakes_core::codebase::dependencies::graph::{
     KnownCallTargetRef, ResolvedCallSite, TsFactLookup,
@@ -16,7 +16,6 @@ use no_mistakes_core::codebase::ts_source::module_facts::RequireBinding;
 use no_mistakes_core::config::v2::schema::RuleDef;
 use no_mistakes_core::fx::{FxHashMap, FxHashSet};
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 fn plain(module: &str) -> &str {
@@ -35,18 +34,30 @@ pub(super) fn is_enumerator_module(specifier: &str, extra: &[Enumerator]) -> boo
 pub(super) struct FileSites {
     /// The local binding and module of each resolved enumerating call.
     resolved: FxHashMap<String, FxHashSet<String>>,
+    resolved_offsets: FxHashSet<u32>,
     /// Unknown direct member scans already reported at the load's own offset.
     unresolved_direct_offsets: FxHashSet<u32>,
 }
 
 #[derive(Default)]
-pub(super) struct Sites(BTreeMap<PathBuf, FileSites>);
+pub(super) struct Sites(FxHashMap<PathBuf, FileSites>);
 
 impl Sites {
-    pub(super) fn visit(&mut self, site: &ResolvedCallSite, extra: &[Enumerator]) {
-        let file = self.0.entry(site.file.clone()).or_default();
-        if matches!(scan_of(site, extra), Some(Scan::Unresolved)) {
+    pub(super) fn visit(
+        &mut self,
+        site: &ResolvedCallSite,
+        extra: &[Enumerator],
+        scan: Option<Scan>,
+    ) {
+        let file = match self.0.get_mut(site.file.as_ref()) {
+            Some(file) => file,
+            None => self.0.entry(site.file.to_path_buf()).or_default(),
+        };
+        if matches!(scan, Some(Scan::Unresolved)) {
             file.unresolved_direct_offsets.insert(site.offset);
+        }
+        if scan.is_none() {
+            return;
         }
         for target in site.targets() {
             if let KnownCallTargetRef::ModuleExport {
@@ -56,6 +67,7 @@ impl Sites {
             } = target.target
             {
                 if enumerates(specifier, export_path, extra) {
+                    file.resolved_offsets.insert(site.offset);
                     let local = site.source_callee.split('.').next().unwrap_or_default();
                     file.resolved
                         .entry(plain(specifier).to_owned())
@@ -74,7 +86,9 @@ impl Sites {
         extra: &[Enumerator],
     ) -> Vec<RuleFinding> {
         let mut found = Vec::new();
-        for (file, sites) in &self.0 {
+        let mut files = self.0.iter().collect::<Vec<_>>();
+        files.sort_by_key(|(left, _)| *left);
+        for (file, sites) in files {
             let Some(ts) = facts.get_ts_facts(file) else {
                 continue;
             };
@@ -125,6 +139,16 @@ impl Sites {
                         .and_then(|loads| loads.get(*index));
                     *index += 1;
                     if load.is_some_and(|load| sites.unresolved_direct_offsets.contains(load)) {
+                        continue;
+                    }
+                    if module == "fs"
+                        && loads_by_module
+                            .get(module)
+                            .is_some_and(|loads| loads.len() == 1)
+                        && load.is_some_and(|offset| {
+                            direct::covered(ts, *offset, &sites.resolved_offsets, extra)
+                        })
+                    {
                         continue;
                     }
                     if let Some(bindings) = load.and_then(|load| bindings_by_load.get(load)) {

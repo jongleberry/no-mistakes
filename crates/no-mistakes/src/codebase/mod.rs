@@ -1,7 +1,8 @@
 #[doc(hidden)]
 pub mod analysis_dataset;
 pub mod analysis_session;
-pub(crate) mod angular_workspace;
+#[doc(hidden)]
+pub mod angular_workspace;
 pub mod check_facts;
 pub mod ci_graph;
 pub mod ci_workflows;
@@ -14,7 +15,8 @@ pub mod dotnet;
 #[doc(hidden)]
 pub mod fact_panic;
 pub(crate) mod generated_sources;
-pub(crate) mod glob_normalize;
+#[doc(hidden)]
+pub mod glob_normalize;
 pub mod import_lookup;
 pub mod import_usages;
 pub mod keyed_diff;
@@ -23,13 +25,16 @@ pub mod lang_frontends;
 pub mod lockfile;
 pub mod markdown_sections;
 pub mod md_links;
-pub(crate) mod missing_paths;
+#[doc(hidden)]
+pub mod missing_paths;
+pub(crate) mod native_contracts;
 #[doc(hidden)]
 pub mod package_analysis;
 pub mod package_deps;
 #[doc(hidden)]
 pub mod playwright_facts;
-pub(crate) mod playwright_hooks;
+#[doc(hidden)]
+pub mod playwright_hooks;
 pub mod pnpm_lock;
 pub mod posix_path;
 pub mod postgres;

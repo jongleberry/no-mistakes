@@ -63,8 +63,8 @@ pub(super) fn split_external_target(fq: &str) -> TargetPair {
     let (specifier, export_path) = split_ns_export(fq);
     (
         ResolvedCallTarget::ModuleExport {
-            specifier,
-            export_path,
+            specifier: std::sync::Arc::from(specifier),
+            export_path: std::sync::Arc::from(export_path),
             repository_target: None,
             callable_id: None,
         },
@@ -73,16 +73,37 @@ pub(super) fn split_external_target(fq: &str) -> TargetPair {
 }
 
 impl super::resolve::FileResolveCtx<'_> {
+    pub(super) fn local(
+        &self,
+        inv: &super::types::CSharpInvocation,
+        name: &str,
+    ) -> Option<&CSharpLocalBinding> {
+        lookup_local(
+            &self.file.invocations,
+            self.locals_index,
+            inv.block_id,
+            name,
+            inv.start_byte,
+        )
+    }
+
     pub(super) fn expand_alias(&self, call_ns: Option<&str>, name: &str) -> Option<String> {
         let (head, rest) = name
             .split_once('.')
             .map_or((name, None), |(h, r)| (h, Some(r)));
         let mut best_key: Option<(usize, usize)> = None;
         let mut best_targets: Vec<&str> = Vec::new();
-        for a in self.file.invocations.using_aliases.iter().filter(|a| {
-            a.alias == head
-                && namespace_visible(a.enclosing_namespace.as_deref(), a.is_global, call_ns)
-        }) {
+        for a in self
+            .file
+            .invocations
+            .using_aliases
+            .iter()
+            .chain(self.imports.aliases.iter().copied())
+            .filter(|a| {
+                a.alias == head
+                    && namespace_visible(a.enclosing_namespace.as_deref(), a.is_global, call_ns)
+            })
+        {
             if a.conditional {
                 return None;
             }
@@ -128,7 +149,7 @@ impl super::resolve::FileResolveCtx<'_> {
     ) -> Option<String> {
         let call_ns = inv.namespace.as_deref();
         let expanded = self.expand_alias(call_ns, raw)?;
-        if let Some(ty) = predefined_receiver(&expanded) {
+        if let Some(ty) = super::predefined::predefined_receiver(&expanded) {
             return Some(format!("System.{ty}"));
         }
         if expanded.ends_with('?') {
@@ -143,16 +164,25 @@ impl super::resolve::FileResolveCtx<'_> {
                 return Some(same_ns);
             }
         }
-        let visible_usings: Vec<&str> = self
+        let mut visible_usings: Vec<&str> = self
             .file
             .invocations
             .namespace_usings
             .iter()
+            .chain(self.imports.namespaces.iter().copied())
             .filter(|u| namespace_visible(u.enclosing_namespace.as_deref(), u.is_global, call_ns))
             // The invocation walker already includes global directives and
             // knows which imports depend on a build condition.
             .map(|u| (!u.conditional).then_some(u.namespace.as_str()))
             .collect::<Option<_>>()?;
+        if self.source.linked {
+            if self.visible_type(&expanded) {
+                return Some(expanded);
+            }
+            visible_usings.extend(self.imports.implicit.iter().copied());
+            visible_usings.sort_unstable();
+            visible_usings.dedup();
+        }
         let mut matches: Vec<String> = visible_usings
             .iter()
             .map(|u| format!("{u}.{expanded}"))
@@ -167,27 +197,4 @@ impl super::resolve::FileResolveCtx<'_> {
             _ => None,
         }
     }
-}
-
-fn predefined_receiver(raw: &str) -> Option<&'static str> {
-    Some(match raw {
-        "bool" => "Boolean",
-        "byte" => "Byte",
-        "sbyte" => "SByte",
-        "short" => "Int16",
-        "ushort" => "UInt16",
-        "int" => "Int32",
-        "uint" => "UInt32",
-        "long" => "Int64",
-        "ulong" => "UInt64",
-        "nint" => "IntPtr",
-        "nuint" => "UIntPtr",
-        "char" => "Char",
-        "float" => "Single",
-        "double" => "Double",
-        "decimal" => "Decimal",
-        "object" => "Object",
-        "string" => "String",
-        _ => return None,
-    })
 }

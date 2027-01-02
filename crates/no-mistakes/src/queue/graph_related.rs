@@ -52,8 +52,15 @@ pub(super) fn build_report(
     facts: &HashMap<PathBuf, FileFacts>,
     test_scope: &ConfiguredTestScope,
 ) -> ProjectReport {
-    let mut report =
-        crate::queue::graph_build::build_report(root, producers, workers, facts, test_scope);
+    let mut report = build_report_and_relationships(
+        root,
+        producers,
+        workers,
+        facts,
+        test_scope,
+        &test_scope.gaps.possible,
+    )
+    .0;
     test_scope.gaps.apply(&mut report);
     report
 }
@@ -65,8 +72,14 @@ pub(super) fn build_prepared_report(
     facts: &HashMap<PathBuf, FileFacts>,
     test_scope: &ConfiguredTestScope,
 ) -> PreparedProjectReport {
-    let (mut report, relationships) =
-        build_report_and_relationships(root, producers, workers, facts, test_scope);
+    let (mut report, relationships) = build_report_and_relationships(
+        root,
+        producers,
+        workers,
+        facts,
+        test_scope,
+        &test_scope.gaps.possible,
+    );
     test_scope.gaps.apply(&mut report);
     let relationships = PreparedRelationshipIndex::from_edges(
         relationships

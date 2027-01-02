@@ -2,7 +2,8 @@ use super::name;
 
 /// Capture the scope of the spelling, which can differ from the call's scope.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct Written {
+#[doc(hidden)]
+pub struct Written {
     pub scope: Vec<String>,
     pub block: Option<(usize, usize)>,
     pub segments: Vec<String>,

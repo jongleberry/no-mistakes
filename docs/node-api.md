@@ -1,5 +1,22 @@
 # Node/N-API Guide
 
+`check()` accepts `generatedModules` in `ProductionExportsOnlyUsedByTestsOptions`.
+An unresolved declared specifier gets generation advice under the same
+uncertainty policy as the CLI.
+
+A C# receiver inferred from a factory or alternative values and a Swift
+extension's bare property read can point to more than one declaration.
+Native call sites return one row per file. A definite reference takes
+precedence over a possible match in that file. Only a possible match on
+its own carries `possible: true`. If all uses are possible, the dead-exports
+report marks the member with `uncertain: true`.
+
+For Cargo, `testsPlan()` keeps one `selectedTests` entry per file. When a
+library root has both library tests and doctests, that entry carries both
+reasons and both targets. The doctest execution target is a separate
+`executionTargets` command with `baseCommand: ["cargo", "test"]` and `--doc`
+in `runnerArgs`, including when the configured runner is Nextest.
+
 When Playwright navigation reaches its per-spec function limit, `testsPlan()`
 keeps the spec with a `playwright-navigation-unresolved` warning. The limit
 alone leaves changes unaccounted. Both `dependents()` and `dependencies()`
@@ -19,6 +36,8 @@ so an empty `files` list cannot rule out dependencies or dependents.
 For TypeScript and JavaScript, `symbols()` and the corresponding `analyzeProject()`
 report return usable files alongside optional `unanalyzed` entries with a
 `file` and `reason`. The request still fails when no file has an answer.
+A wildcard row carries `reExport.namesNotListed: true` because
+it identifies the source and leaves individual names unlisted.
 The ordinary import graph keeps recovered imports. Route-import traversal
 skips files with syntax errors. Look for `source-parse-error` in traversal
 diagnostics and test plan or impacted check warnings before trusting an empty result.
@@ -120,8 +139,14 @@ uncertain callers with a `computed-import` diagnostic. An
 path is unknown. Its `candidates` list names the affected handler files.
 
 `deadExports()` and its `analyzeProject()` report expose the same optional
-`reason` as [dead-exports](cli/dead-exports.md). A retained or uncertain
-result can have zero importers without setting `anyDead`.
+`reason` and `additionalReasons` as [dead-exports](cli/dead-exports.md).
+Native results with zero importers can be uncertain due to `same-file`,
+`csharp-override`, `swift-override`, `swift-codable`, `swift-protocol`,
+`csharp-interface` or `unresolved-base`.
+A retained or uncertain result can have zero importers without setting
+`anyDead`. This includes React Router and Remix route modules, roots and
+server entries. An unresolved route factory can produce `react-router-unknown`
+with `uncertain: true`.
 
 `importers()`, `exportsOf()`, `deadExports()` and `callSites()` resolve callers
 with the nested project's `baseUrl` and effective `paths`. Mapped files can
@@ -333,6 +358,9 @@ file and name. Existing exports without a qualifying literal are ignored.
 Rows point to the source of the SQL even when
 another file executes it. A declaration alone gives no evidence of execution.
 
+Configured identifier helpers can preserve a member path through an import
+alias. The resulting access still carries its unresolved SQL diagnostic.
+
 Both `sqlRelations()` and the batched report expose `dynamicRelations` when
 a trusted append chain identifies a runtime relation position. Each
 `SqlDynamicRelation` gives the source file, line, member path and access.
@@ -384,9 +412,15 @@ Each extracted statement says whether it reads or writes, so a consumer does not
 need its own SQL classifier, including for statements it cannot parse.
 
 With `sqlOutputs`, the same request also identifies returned, exported,
-pushed and executed SQL values and the configured imports that contributed to
+pushed, appended and executed SQL values and the configured imports that contributed to
 them. [SQL output facts](node-api/postgres-extraction.md#sql-output-facts)
 distinguish a discarded call from a fragment that reaches an output.
+
+The asynchronous `postgresRequireMatches` API applies
+[`requireMatches`](rules/postgres-required-predicates.md) to caller-selected SQL
+variants in input order. Each source keeps its identity. A valid read has a
+proven match, while a statement with no protected read has a separate status.
+Missing matches and incomplete proofs stay visible even in the same input.
 
 The asynchronous `postgresIdempotentInsert` API runs `postgres-idempotent-insert`
 over ordered `{ fileName, sql }` inputs and a catalog typed as
@@ -404,7 +438,10 @@ The asynchronous `serverRouteList()`, `serverRouteEdges()` and
 the list returns `ServerRouteListReport` and the two graph queries return
 `ServerRouteEdgesReport`. Each pairs the selected rows with the same warnings
 the CLI prints, so callers can distinguish an empty result from missing
-routes caused by an unresolved mount.
+routes caused by an unresolved mount or an unreadable HTTP helper URL.
+Configured client edges expose optional `calls` entries of type
+`ServerHttpCallSite` with `line`, `method` and `path`. The same information
+is available in `serverRoutes()` and batched `analyzeProject()` reports.
 
 `serverRoutes()`, `serverRouteList()` and `serverRouteEdges()` follow mounted
 Hono constructor chains. `serverContracts()` includes query keys read by named

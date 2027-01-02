@@ -1,8 +1,9 @@
 //! Missing executor configuration is an abstention, never proof of execution.
 use super::RuleGlobFilter;
+use crate::postgres::{sql_identifier_syntax::Input, EmbeddedSqlOptions};
+use crate::CheckFileFactsPostgresExt as _;
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::{CheckFactMap, SqlFactContext};
-use no_mistakes_core::codebase::postgres::{sql_identifier_syntax::Input, EmbeddedSqlOptions};
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_core::config::v2::{NoMistakesConfig, Unanalyzable};
 use no_mistakes_postgres_engine::embedded::undeclared::uncovered_receivers;
@@ -24,7 +25,7 @@ pub(super) struct Options {
     exclude_executor_names: Vec<String>,
     executor_factory_names: Vec<String>,
     executor_type_names: Vec<String>,
-    trusted_sql_tags: Vec<no_mistakes_core::codebase::postgres::TrustedSqlTag>,
+    trusted_sql_tags: Vec<crate::postgres::TrustedSqlTag>,
     sql_literal_helpers: Vec<String>,
 }
 

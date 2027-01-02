@@ -96,7 +96,7 @@ fn substitutes_by_identity_and_defers_removals_when_incomplete() {
 #[test]
 fn reused_imported_sql_uses_each_executor_location_and_callbacks_count_only_calls() {
     crate::tests::install_for_test();
-    use no_mistakes_core::codebase::postgres::statements::SqlFactSite;
+    use crate::postgres::statements::SqlFactSite;
 
     let report = report_with_prepared_facts(
         "imported",
@@ -185,8 +185,7 @@ fn scopes_helper_only_and_native_applications_to_their_own_baselines() {
         .config(&root, Some(Path::new("config.yml")))
         .unwrap();
     assert_eq!(
-        no_mistakes_core::codebase::postgres::helper_call_site_files(&root, &config, &files)
-            .unwrap(),
+        crate::postgres::helper_call_site_files(&root, &config, &files).unwrap(),
         vec![root.join("app.ts")]
     );
     let sources = super::super::source_store_for_files(&files);
@@ -351,7 +350,7 @@ fn baseline_unanalyzed_ratchets_counts_and_default_mode_prunes_stale_entries() {
         stale_findings[0].1.target.as_deref(),
         Some("stale-baseline")
     );
-    assert!(stale_findings[0].1.message.contains("2 fewer unanalyzed"));
+    assert!(stale_findings[0].1.message.contains("2 excess unanalyzed"));
 }
 
 #[test]

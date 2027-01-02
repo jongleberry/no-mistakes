@@ -1,7 +1,5 @@
 struct SwiftReverseIndex<'a> {
-    facts: &'a crate::codebase::swift::SwiftFactMap,
-    allowed_root_sets: Vec<Vec<PathBuf>>,
-    file_allowed_roots: FxHashMap<&'a Path, usize>,
+    scope: SwiftScope<'a>,
     target_members: Vec<Vec<&'a Path>>,
     file_targets: FxHashMap<&'a Path, Vec<usize>>,
     reverse_target_deps: Vec<Vec<usize>>,
@@ -21,7 +19,6 @@ impl<'a> SwiftReverseIndex<'a> {
         all_files: &'a [PathBuf],
         config_options: &GraphConfigOptions,
     ) -> Self {
-        let (allowed_root_sets, file_allowed_roots) = build_swift_allowed_roots_map(facts);
         let (target_members, file_targets, reverse_target_deps) =
             build_swift_target_dep_maps(facts);
         let reverse_manifest_edges = build_swift_manifest_reverse_map(facts, all_files);
@@ -30,9 +27,7 @@ impl<'a> SwiftReverseIndex<'a> {
         let reverse_helper_edges = build_swift_helper_reverse_map(facts);
         let route_callers_by_file = build_swift_route_reverse_map(root, facts, config_options);
         Self {
-            facts,
-            allowed_root_sets,
-            file_allowed_roots,
+            scope: SwiftScope::new(facts),
             target_members,
             file_targets,
             reverse_target_deps,
@@ -43,21 +38,6 @@ impl<'a> SwiftReverseIndex<'a> {
             decls_by_file,
             reverse_helper_edges,
             route_callers_by_file,
-        }
-    }
-
-    fn allowed_roots_contains(&self, from: &Path, to: &Path) -> bool {
-        self.file_allowed_roots
-            .get(from)
-            .is_some_and(|&idx| self.allowed_root_sets[idx].iter().any(|r| to.starts_with(r)))
-    }
-
-    fn target_visible(&self, from: &Path, to: &Path) -> bool {
-        // Share the full builder's visibility decision (`swift_target_visible`
-        // in edge_swift_collect_imports.rs) so the two sides cannot drift.
-        match self.facts.files.get(from) {
-            Some(source) => swift_target_visible(self.facts, source, to),
-            None => true,
         }
     }
 }

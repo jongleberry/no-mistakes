@@ -158,11 +158,11 @@ impl VitestSetupProject {
 }
 
 impl DepGraph {
-    pub(crate) fn unknown_manual_mocks(&self, changed: &[PathBuf]) -> Vec<(&Path, u32, bool)> {
+    pub fn unknown_manual_mocks(&self, changed: &[PathBuf]) -> Vec<(&Path, u32, bool)> {
         let mut calls = Vec::new();
         let relevant = std::cell::OnceCell::new();
         for (file, targets) in &self.import_targets {
-            for warning in &targets.unknown_mock_lines {
+            for warning in targets.extras().into_iter().flat_map(|extras| &extras.unknown_mock_lines) {
                 let mocks = relevant.get_or_init(|| {
                     let adjacent: FxHashSet<_> = changed.iter().flat_map(|path| adjacent_mock_paths(path)).collect();
                     let mut mocks: FxHashSet<_> = changed.iter().filter(|path| {
@@ -177,7 +177,7 @@ impl DepGraph {
                 if warning.targets.as_ref().is_none_or(|paths| paths.iter().any(|path| {
                     adjacent_mock_paths(path).iter().any(|mock| mocks.contains(mock))
                 })) {
-                    calls.push((file.as_path(), warning.line, warning.uncertain_runner));
+                    calls.push((file.as_ref(), warning.line, warning.uncertain_runner));
                 }
             }
         }

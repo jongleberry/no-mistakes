@@ -41,6 +41,12 @@ setup adds tests to a plan or impact report. The diagnostic identifies the
 expression and suggests a static rewrite. In generic plans, `--include-glob`
 limits this diagnostic to setup fallbacks that contribute a matching test.
 
+For a Vitest `exclude` or `includeSource` warning, check `fallback_triggered`
+before expanding the run. A test already selected by the same config with
+no project filter and no possible importers can stay targeted. If the test
+runs only under a named project, the planner still recommends the full suite.
+Keep the warning for strict config checks.
+
 When `jest-callback-scope` appears, compare the returned settings with
 `jest --listTests --config <config>`. A readable callback can narrow the
 default matches. Both runners fall back if a statement before the return
@@ -48,6 +54,51 @@ can change or expose a returned setting, or if the planner cannot rule
 that out. Check aliases, containing objects and helpers, including helpers
 passed to other functions. Keep the returned settings separate from that
 work. Unrelated logging, environment loading and plugin setup can stay.
+
+### Storybook browser tests
+
+Import `storybookTest` from `@storybook/addon-vitest/vitest-plugin` and call it
+in the project’s `plugins` array. The planner reads `.storybook/main.*` or the
+directory passed as `configDir`. Story strings and object entries with
+`directory` and optional `files` resolve from that directory. `titlePrefix`
+changes display names only. Resolve a relative `test.dir` from the runner
+working directory and `test.exclude` patterns from that discovery directory.
+If one exclusion is computed, check the warning. Literal exclusions still apply.
+
+When the plan warns about Storybook patterns or tags, run the browser project
+without file filters. Keep patterns literal to make the list readable. A
+file with a skipped story can still contain runnable stories. Declare the
+addon call directly or in conditional arrays, logical expressions or spreads.
+If any branch can omit the addon, the planner also keeps ordinary `include`
+matches or Vitest's defaults when omitted. Other plugin calls such as `react()`
+can appear alongside the addon or in the other branch. The planner warns
+about an unreadable imported plugin list in a branch or spread when the
+import traces to the Storybook addon or the list appears beside a visible
+`storybookTest()` call. Inline the list to expose
+the addon calls. In `configDir`, use `process.cwd()` alone,
+in a template string or with Node's `resolve` or `join` for paths relative to
+the planned command. A namespace call or wrapper can hide the options.
+Declare stories in the initial list. If a list is incomplete, the plan warns
+and keeps both readable stories and the project's explicit `include` matches.
+The hidden-story check includes both `--entrypoint file` and
+`--entrypoint file#symbol`. A selected test without dependents can keep a
+targeted plan. If a second Storybook project has an unreadable story list,
+keep the fallback for a story selected only in the first project.
+Config directory names such as `[ui]` match literally.
+
+Storybook ignores MDX globs in main. If the addon can be absent, list any
+ordinary MDX tests in the Vitest project's own `include`. A guaranteed addon
+in a merged or inherited plugin array keeps Storybook active on every branch.
+
+If `Storybook test tags` warns or fails a strict plan, check the story and
+preview default exports. Replace imported or re-exported metadata with a
+local object. Replace unresolved spreads and computed keys with explicit
+properties and use a literal `tags` array. A local `export { meta as default }`
+is readable. When parsing a story fails, as it can for Svelte and Vue,
+the plan warns about a filter only if the source mentions `tags`.
+With `testPlan.unresolvedConfig: error`, an unreadable Storybook pattern or
+tag filter can now fail the command. Check the meta, story exports and
+preview default export for tags. Component props named `tags` are ignored.
 
 ## Wide plans
 
@@ -146,6 +197,25 @@ competing stars with an explicit named export. If a wrapper such as
 `identity(vi)` hides the runner,
 export the imported value directly to make its identity clear.
 
+Computed filesystem reads (`dynamic-resource-path`, `dynamic-resource-pattern`,
+`dynamic-resource-cwd`) warn only when the change reaches that test or helper,
+never on unrelated plans, and never trigger the full suite by themselves. When a
+plan reaches more than three call sites of the same kind, they are grouped into
+one warning naming the first three `file:line` locations (pass `--format explain`
+or `--full-warning-files` to list all of them). To resolve a warning, switch to
+a static path or declare explicit trigger files under
+`testPlan.<framework>.fullSuiteTriggers` using `paths` with `tests` (for
+specific test files/globs) or `targets` (for runner projects):
+
+```yaml
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      - name: palette-readers
+        paths: [palette.txt]
+        tests: [qa/color.test.mts, qa/helper.test.mts]
+```
+
 For Vitest 4 and 5, `test.typecheck.enabled: true` adds the project's
 `typecheck.include` matches to ordinary targets after `typecheck.exclude`.
 The defaults match `**/*.{test,spec}-d.?(c|m)[jt]s?(x)` and exclude
@@ -197,7 +267,13 @@ Key flags:
   `dotnet-dependency-no-baseline` uses that same kind for `.csproj`,
   `Directory.Packages.props`, and NuGet lockfiles.
   `swift-manifest-no-baseline` and `swift-resolved-no-baseline` use it for
-  `Package.swift` and `Package.resolved`.
+  `Package.swift` and `Package.resolved`. Without a usable baseline, matching
+  `fullSuiteTriggers` still apply to all these Swift and .NET files.
+  A deleted Swift manifest selects the full suite when a trigger matches.
+  Otherwise native fallback selects its package tests. If the fallback reason
+  says the selection exceeded the threshold, use `--full-suite-threshold off`
+  to see the selected files.
+  Supply `--base` for dependency analysis even if that trigger selected tests.
   `fallback_triggered: true` is not completeness. A dynamic Vitest
   `setupFiles` fallback can still select only that project's tests.
   Example: only `package.json`, `tooling/package.json`, and `pnpm-lock.yaml`
@@ -353,8 +429,13 @@ fallback. Environment filters and limits run afterward. Legacy `true` and path
 list entries remain broad fallbacks. Trigger paths are ordered: later `!`
 patterns exclude earlier matches and later positive patterns can re-include.
 
-For an `unaccounted-change` warning about a Prisma schema, SQL migration or
-package test script, add the relevant paths to the owning project's trigger.
+For an `unaccounted-change` warning about a Prisma schema, SQL migration,
+SQL object definition or package test script, add the relevant paths to the owning project's trigger.
+If a setup step applies `db/views/*.sql`, include that path in the trigger.
+Pass `--base HEAD` with a working-tree edit or supply a unified diff to
+detect removed definitions even when the file still exists. With `--diff`,
+`--diff-stdin` or `--diff-command` and no `--head`, the planner uses the
+checkout and the patch. Check both sides for parse errors.
 For example, use `paths: ["db/**/*.prisma", "db/migrations/**/*.sql", "package.json"]`
 only if that project uses all three inputs. Supply `--base HEAD` for a working
 tree edit to compare `scripts.test`. The trigger matches the manifest path,
@@ -436,7 +517,11 @@ barrel, a file that does nothing but re-export. This includes components: a
 page that renders `Button` from `@/ui` is not selected when only `Modal`
 changes. When a sibling's tests are selected, look for one of these:
 
-- A namespace import, `import()` or `require()` of the barrel.
+- A namespace import or `require()` of the barrel.
+- An `import()` of the barrel. Vitest plans always count it. Playwright plans
+  count it only when a name it reads is unknown or not re-exported, a name is
+  called as a method of the module, the importing file has a computed load, or a
+  changed module can act while it loads.
 - Code of its own in the barrel.
 - An `export * as Name` in the barrel: a page that imports `Name` is selected for
   every component behind it.
@@ -724,7 +809,7 @@ still strict: discovery errors such as invalid include patterns are returned.
 
 Resolved setup edges use `via: ["vitest-setup"]`; optional aligned
 `via_details` records `{ type: "vitest-setup", field: "setupFiles" |
-"globalSetup" | "runner" | "environment" | "snapshotEnvironment" }`. `tests why` and `tests graph` expose the same structured
+"globalSetup" | "runner" | "environment" | "snapshotEnvironment" | "poolOptions.workers" | "cloudflareTest" }`. `tests why` and `tests graph` expose the same structured
 `detail`.
 
 ### Rails mixins
@@ -982,8 +1067,10 @@ Run separate commands for exact and substring filters because libtest applies
 `--exact` to every filter in a command.
 
 To check Cargo feature gating, run `no-mistakes tests plan cargo --root <workspace> --changed-file Cargo.toml --format commands`.
-Compare the selected `--test` and `--bin` targets with the package's resolved
-features in `cargo metadata --offline --format-version 1` from that workspace.
+Compare the selected targets with `cargo test --workspace -- --list` in the
+workspace. Keep the printed `--features` when running a package in isolation.
+Check `cargo-target-unresolved` for missing features. With resolver 2 or 3,
+a build dependency alone does not enable the package's normal test targets.
 For example, the saved `test-cases/test-plan/cargo-workspace-plan/optional-deps`
 fixture selects `enabled` and `explicit`. Strong forwarding through
 `image/png` and `hidden/png` enables those gates, while `weak?/png` alone
@@ -1164,7 +1251,12 @@ tests:
 Run `no-mistakes tests plan bun --root . --changed-file src/value.js --format commands`
 or substitute `node`. The Bun config's `[test]` table supplies `root`, `preload`,
 `include` and `exclude`. Without an include, the configured Bun scope uses test
-and spec suffixes. Node requires project includes. Use the same framework
+and spec suffixes. Use `[test]` setting `pathIgnorePatterns = ["**/browser/**"]`
+to keep browser specs out of Bun plans and impacted checks. Patterns match from
+the command working directory even when `root` narrows discovery. Use literal
+path segments or whole `**` segments without a leading `./`. Other globs
+stay eligible so a broad match cannot drop runnable tests.
+Node requires project includes. Use the same framework
 names with `testsPlan({ root, framework, changedFiles })`.
 
 Set `compilerOptions.customConditions` in the importing project's tsconfig

@@ -1,0 +1,128 @@
+{
+  "mutable": [],
+  "type-export": [
+    {
+      "column": 14,
+      "endColumn": 22,
+      "endLine": 4,
+      "file": "app/lab/page.ts",
+      "line": 4,
+      "message": "A static title can appear on the 404 response. Use generateMetadata, repeat the page's access check and return {} when it fails.",
+      "messageId": "exposed",
+      "ruleId": "no-mistakes/nextjs-no-static-title-on-not-found-page",
+      "severity": 2
+    }
+  ],
+  "import-equals": [],
+  "field": [],
+  "specifiers": [
+    {
+      "column": 7,
+      "endColumn": 11,
+      "endLine": 2,
+      "file": "app/lab/page.js",
+      "line": 2,
+      "message": "A static title can appear on the 404 response. Use generateMetadata, repeat the page's access check and return {} when it fails.",
+      "messageId": "exposed",
+      "ruleId": "no-mistakes/nextjs-no-static-title-on-not-found-page",
+      "severity": 2
+    }
+  ],
+  "satisfies": [
+    {
+      "column": 14,
+      "endColumn": 22,
+      "endLine": 2,
+      "file": "app/lab/page.ts",
+      "line": 2,
+      "message": "A static title can appear on the 404 response. Use generateMetadata, repeat the page's access check and return {} when it fails.",
+      "messageId": "exposed",
+      "ruleId": "no-mistakes/nextjs-no-static-title-on-not-found-page",
+      "severity": 2
+    }
+  ],
+  "mixed": [],
+  "named": [
+    {
+      "column": 14,
+      "endColumn": 22,
+      "endLine": 2,
+      "file": "app/lab/page.js",
+      "line": 2,
+      "message": "A static title can appear on the 404 response. Use generateMetadata, repeat the page's access check and return {} when it fails.",
+      "messageId": "exposed",
+      "ruleId": "no-mistakes/nextjs-no-static-title-on-not-found-page",
+      "severity": 2
+    }
+  ],
+  "computed-title": [
+    {
+      "column": 14,
+      "endColumn": 22,
+      "endLine": 2,
+      "file": "app/lab/page.js",
+      "line": 2,
+      "message": "A static title can appear on the 404 response. Use generateMetadata, repeat the page's access check and return {} when it fails.",
+      "messageId": "exposed",
+      "ruleId": "no-mistakes/nextjs-no-static-title-on-not-found-page",
+      "severity": 2
+    }
+  ],
+  "default-import": [],
+  "top": [],
+  "unknown-value": [],
+  "other-helper": [],
+  "unrelated": [],
+  "nested": [],
+  "arrow": [
+    {
+      "column": 14,
+      "endColumn": 22,
+      "endLine": 2,
+      "file": "app/lab/page.js",
+      "line": 2,
+      "message": "A static title can appear on the 404 response. Use generateMetadata, repeat the page's access check and return {} when it fails.",
+      "messageId": "exposed",
+      "ruleId": "no-mistakes/nextjs-no-static-title-on-not-found-page",
+      "severity": 2
+    }
+  ],
+  "computed": [],
+  "spread": [],
+  "literal": [
+    {
+      "column": 14,
+      "endColumn": 22,
+      "endLine": 2,
+      "file": "app/lab/page.js",
+      "line": 2,
+      "message": "A static title can appear on the 404 response. Use generateMetadata, repeat the page's access check and return {} when it fails.",
+      "messageId": "exposed",
+      "ruleId": "no-mistakes/nextjs-no-static-title-on-not-found-page",
+      "severity": 2
+    }
+  ],
+  "helper": [
+    {
+      "column": 14,
+      "endColumn": 22,
+      "endLine": 3,
+      "file": "app/lab/page.js",
+      "line": 3,
+      "message": "A static title can appear on the 404 response. Use generateMetadata, repeat the page's access check and return {} when it fails.",
+      "messageId": "exposed",
+      "ruleId": "no-mistakes/nextjs-no-static-title-on-not-found-page",
+      "severity": 2
+    }
+  ],
+  "robots": [],
+  "dynamic": [],
+  "public": [],
+  "same": [],
+  "shadow": [],
+  "other": [],
+  "unknown": [],
+  "layout": [],
+  "opaque": [],
+  "suppressed": []
+}

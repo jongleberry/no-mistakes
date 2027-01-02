@@ -1,4 +1,5 @@
-use super::{child, FileFacts, HashMap, HashSet, ImportResolution, PathBuf, ResolvedMount};
+use super::{child, HashMap, HashSet, ImportResolution, PathBuf, ResolvedMount};
+use crate::server_routes::model::FileFactsMap;
 use no_mistakes_ts_analysis::server_routes_extract::model::ForwardTarget;
 
 type Binding<'a> = (&'a PathBuf, &'a str);
@@ -12,7 +13,7 @@ pub(super) struct Selection<'a> {
 impl<'a> Selection<'a> {
     // Walk backwards once from selected files to the exact mounted parents.
     // A filtered-out sibling in the same module does not establish reachability.
-    pub(super) fn new(facts: &'a HashMap<PathBuf, FileFacts>, mounts: &'a [ResolvedMount]) -> Self {
+    pub(super) fn new(facts: &'a FileFactsMap, mounts: &'a [ResolvedMount]) -> Self {
         let mut parents: HashMap<Binding<'_>, Vec<Binding<'_>>> = HashMap::new();
         let mut pending = Vec::new();
         for mount in mounts {
@@ -60,7 +61,7 @@ impl<'a> Selection<'a> {
     pub(super) fn forwarded(
         &self,
         target: Option<PathBuf>,
-        facts: &HashMap<PathBuf, FileFacts>,
+        facts: &FileFactsMap,
         resolver: &dyn ImportResolution,
     ) -> bool {
         let mut pending = target

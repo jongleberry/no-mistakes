@@ -15,7 +15,7 @@ pub(super) fn runtime_callbacks(
     let mut runtime = RuntimeBodies::default();
     let mut sites = fx_map();
     for call in &pass.sites {
-        sites.insert((&call.file, call.offset, &call.source_callee), call);
+        sites.insert((call.file.as_ref(), call.offset, call.source_callee.as_ref()), call);
         runtime
             .bodies
             .entry(super::site_source_node(call))
@@ -29,7 +29,7 @@ pub(super) fn runtime_callbacks(
     for (site, target) in &requests {
         runtime
             .entries
-            .entry((&site.file, site.offset))
+            .entry((site.file.as_ref(), site.offset))
             .or_insert_with(Vec::new)
             .push(target);
         let callee =
@@ -87,7 +87,7 @@ pub(super) fn runtime_callbacks(
             for &call in runtime.body(node) {
                 // Probe each physical callee expression once without evaluating
                 // parameters. Ordinary calls require no per-occurrence work.
-                let location = (&call.file, call.offset, &call.source_callee);
+                let location = (call.file.as_ref(), call.offset, call.source_callee.as_ref());
                 if *dependent
                     .entry(location)
                     .or_insert_with(|| project(call, &incoming, &probe, false).1)
@@ -168,8 +168,9 @@ pub(super) fn runtime_callbacks(
             if !callbacks.is_empty() {
                 catalog
                     .imports
-                    .entry(site.file.clone())
+                    .entry(std::sync::Arc::clone(&site.file))
                     .or_default()
+                    .extras_mut()
                     .runtime_callbacks
                     .insert(
                         (site.offset, target.clone()),

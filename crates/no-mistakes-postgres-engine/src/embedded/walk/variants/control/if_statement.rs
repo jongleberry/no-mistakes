@@ -18,6 +18,7 @@ pub(in crate::embedded::walk) fn if_statement<'a>(
 
 fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &IfStatement<'a>) {
     let (id, truth_arm) = conditions::choice_id(visitor, &statement.test, statement.span.start);
+    visitor.note_output_guard(statement, id);
     let taken = conditions::truth_at(visitor, &statement.test);
     visitor.visit_variant_guard(&statement.test);
     let original = visitor.variant_snapshot();
@@ -36,10 +37,11 @@ fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &I
         guard.include = !guard.include;
         guard
     });
-    visitor.restore_variants(&paths::restrict(&original, &yes));
+    visitor.restore_reachable(&original, &yes);
     visitor.variant_paths = yes;
     let outer_write = visitor.optional_write;
     visitor.optional_write = optional_write(statement, taken);
+    let choice_yes = visitor.push_choice_truthy_guard(&statement.test, true);
     visitor.push_domain_guard(&yes_guard);
     visitor.with_domain_condition(tainted_test, |visitor| {
         visit_arm::<TRACK>(
@@ -49,6 +51,7 @@ fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &I
         );
     });
     visitor.pop_domain_guard(&yes_guard);
+    visitor.pop_choice_truthy_guards(choice_yes);
     visitor.optional_write = outer_write;
     let left = visitor.variant_snapshot();
     let transaction_left = transaction_before.as_ref().map(|before| {
@@ -56,14 +59,16 @@ fn visit_if<'a, const TRACK: bool>(visitor: &mut ScopeVisitor<'a>, statement: &I
         before.restore(visitor);
         left
     });
-    visitor.restore_variants(&paths::restrict(&original, &no));
+    visitor.restore_reachable(&original, &no);
     visitor.variant_paths = no;
     if let Some(alternate) = &statement.alternate {
+        let choice_no = visitor.push_choice_truthy_guard(&statement.test, false);
         visitor.push_domain_guard(&no_guard);
         visitor.with_domain_condition(tainted_test, |visitor| {
             visit_arm::<TRACK>(visitor, alternate, exclusive.map(|id| (id, false)));
         });
         visitor.pop_domain_guard(&no_guard);
+        visitor.pop_choice_truthy_guards(choice_no);
     }
     let right = visitor.variant_snapshot();
     let (left, right) = if let Some((yes, no)) = correlated {

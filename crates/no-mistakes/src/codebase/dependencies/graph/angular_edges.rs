@@ -11,17 +11,17 @@ use std::sync::Arc;
 
 /// Why an edge exists: the entry of a build variant that replaces the original.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) struct ReplacementProvenance {
+pub struct ReplacementProvenance {
     /// The replaced file the importer names.
-    pub(crate) original: PathBuf,
+    pub original: PathBuf,
     /// The `replace` value as declared in the manifest.
-    pub(crate) declared: String,
-    pub(crate) variant: BuildVariant,
+    pub declared: String,
+    pub variant: BuildVariant,
 }
 
 /// Angular workspace facts kept with the graph. Empty without Angular.
 #[derive(Default)]
-pub(crate) struct AngularGraphData {
+pub struct AngularGraphData {
     workspace: Arc<AngularWorkspace>,
     sets: Vec<VariantReplacements>,
     /// `(importer, replacement)` to every build that substitutes one for the other.
@@ -30,7 +30,7 @@ pub(crate) struct AngularGraphData {
     configuration: Option<String>,
 }
 
-pub(crate) fn loads_module(kind: EdgeKind) -> bool {
+pub fn loads_module(kind: EdgeKind, target: &Path) -> bool {
     matches!(
         kind,
         EdgeKind::Import
@@ -39,7 +39,10 @@ pub(crate) fn loads_module(kind: EdgeKind) -> bool {
             | EdgeKind::Require
             | EdgeKind::ConditionalRequire
             | EdgeKind::WorkspaceImport
-    )
+    ) || (kind == EdgeKind::AssetImport
+        && target
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("json")))
 }
 
 impl AngularGraphData {
@@ -90,7 +93,7 @@ impl AngularGraphData {
                 continue;
             };
             for (to, kind) in targets {
-                let Some(original) = to.as_file().filter(|_| loads_module(*kind)) else {
+                let Some(original) = to.as_file().filter(|path| loads_module(*kind, path)) else {
                     continue;
                 };
                 for (set, index) in replaced.get(original).into_iter().flatten() {
@@ -131,27 +134,23 @@ impl AngularGraphData {
         self.configuration = configuration;
     }
 
-    pub(crate) fn configuration(&self) -> Option<&str> {
+    pub fn configuration(&self) -> Option<&str> {
         self.configuration.as_deref()
     }
 
-    pub(crate) fn workspace(&self) -> &AngularWorkspace {
+    pub fn workspace(&self) -> &AngularWorkspace {
         &self.workspace
     }
 
-    pub(crate) fn sets(&self) -> &[VariantReplacements] {
+    pub fn sets(&self) -> &[VariantReplacements] {
         &self.sets
     }
 
-    pub(crate) fn has_edges(&self) -> bool {
+    pub fn has_edges(&self) -> bool {
         !self.edges.is_empty()
     }
 
-    pub(crate) fn provenance(
-        &self,
-        importer: &Path,
-        replacement: &Path,
-    ) -> &[ReplacementProvenance] {
+    pub fn provenance(&self, importer: &Path, replacement: &Path) -> &[ReplacementProvenance] {
         self.edges
             .get(&(importer.to_path_buf(), replacement.to_path_buf()))
             .map_or(&[], Vec::as_slice)

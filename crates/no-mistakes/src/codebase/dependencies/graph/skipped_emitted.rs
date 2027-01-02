@@ -145,7 +145,8 @@ impl GraphFiles {
             .then_some(self.skipped.emitted.pairs.as_slice())
     }
 
-    pub(crate) fn emitted_pairs(&self) -> &[(PathBuf, PathBuf)] {
+    #[doc(hidden)]
+    pub fn emitted_pairs(&self) -> &[(PathBuf, PathBuf)] {
         &self.skipped.emitted.pairs
     }
 
@@ -153,7 +154,8 @@ impl GraphFiles {
         &self.skipped.emitted.outputs
     }
 
-    pub(crate) fn unparsed_emitted_outputs(&self) -> &[PathBuf] {
+    #[doc(hidden)]
+    pub fn unparsed_emitted_outputs(&self) -> &[PathBuf] {
         &self.skipped.emitted.unparsed_outputs
     }
 
@@ -161,7 +163,8 @@ impl GraphFiles {
         contains_sorted_path(&self.skipped.emitted.outputs, path)
     }
 
-    pub(crate) fn is_unparsed_emitted_output(&self, path: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn is_unparsed_emitted_output(&self, path: &Path) -> bool {
         contains_sorted_path(&self.skipped.emitted.unparsed_outputs, path)
     }
 }

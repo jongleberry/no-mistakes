@@ -1,3 +1,4 @@
+use crate::server_routes::model::FileFactsMap;
 use super::{relative_string, Diagnostic, FileFacts, Severity};
 use crate::server_routes::{mounts::ResolvedMount, Framework};
 #[path = "autoload/prefix.rs"]
@@ -15,7 +16,7 @@ pub(in crate::server_routes) struct Modules<'a> {
 
 pub(super) fn resolve(
     root: &Path,
-    facts: &HashMap<PathBuf, FileFacts>,
+    facts: &FileFactsMap,
     modules: Option<Modules<'_>>,
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
     mounts: &mut Vec<ResolvedMount>,
@@ -169,7 +170,7 @@ fn sibling_loads<'a>(
 type Candidates<'a> = HashMap<Option<&'a Path>, Vec<(&'a PathBuf, &'a FileFacts, &'a Path)>>;
 
 fn group_candidates<'a>(
-    facts: &'a HashMap<PathBuf, FileFacts>,
+    facts: &'a FileFactsMap,
     dirs: impl Iterator<Item = Option<&'a Path>>,
 ) -> (Candidates<'a>, HashSet<&'a Path>) {
     let mut candidates: HashMap<_, Vec<_>> = dirs.map(|dir| (dir, Vec::new())).collect();

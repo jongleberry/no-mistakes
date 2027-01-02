@@ -20,7 +20,7 @@ pub(super) fn record(
         return false;
     }
     let parameters = &visitor.scoped.parameters;
-    let Some((start, path, request)) = visitor
+    let Some((start, path, mut request)) = visitor
         .parameter_path(receiver)
         .and_then(|(start, path)| Some((start, path.clone(), parameters.request(start, path)?)))
         .or_else(|| {
@@ -34,6 +34,7 @@ pub(super) fn record(
     else {
         return false;
     };
+    request.allow_absent();
     let callback = path
         .is_empty()
         .then(|| visitor.scoped.callback_owners.get(&start))

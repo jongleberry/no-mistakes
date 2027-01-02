@@ -34,9 +34,9 @@ fn scenario_ownership_projection_preserves_ordinary_call_queries() {
         .resolved_call_sites()
         .iter()
         .find(|site| {
-            site.file == root.join("scripts/runner/run.mts")
+            site.file.as_ref() == root.join("scripts/runner/run.mts").as_path()
                 && site.caller.as_deref() == Some("main")
-                && site.source_callee == "scenario.run"
+                && site.source_callee == std::sync::Arc::from("scenario.run")
         })
         .unwrap();
     assert!(main.has_unknown_target());
@@ -55,7 +55,10 @@ fn scenario_ownership_projection_preserves_ordinary_call_queries() {
         let mixed = ownership
             .assertion_call_sites()
             .iter()
-            .find(|site| site.caller.as_deref() == Some(caller) && site.source_callee == "row.run")
+            .find(|site| {
+                site.caller.as_deref() == Some(caller)
+                    && site.source_callee == std::sync::Arc::from("row.run")
+            })
             .unwrap();
         assert!(mixed.has_unknown_target());
         assert!(mixed.target_nodes().any(

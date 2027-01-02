@@ -84,7 +84,8 @@ impl crate::codebase::test_discovery::PreparedTestProjects {
     /// Automatic discovery uses the runner catalog even when a shared plan
     /// has no Rust graph. A failed manifest covers the files below it, though
     /// one that cannot be parsed gets no read diagnostic.
-    pub(crate) fn cargo_covers(&self, file: &Path) -> bool {
+    #[doc(hidden)]
+    pub fn cargo_covers(&self, file: &Path) -> bool {
         self.cargo_targets.as_ref().is_some_and(|catalog| {
             catalog.owners(file).next().is_some()
                 || file

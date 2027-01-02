@@ -26,7 +26,7 @@ pub(super) fn value<'s, 'a>(expression: &'s Expression<'a>) -> Option<Value<'s, 
         Expression::ArrowFunctionExpression(f) => {
             let body = match &f.body {
                 ArrowFunctionBody::FunctionBody(block) => Body::Block(block),
-                _ => Body::Expression,
+                _ => Body::Expression(f.body.as_expression()?),
             };
             Some(Value::Function(&f.params, body))
         }

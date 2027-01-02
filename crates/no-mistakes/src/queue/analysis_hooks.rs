@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use super::extract::{extract_program_with_scoping, WaitScopes};
-use super::extract_prefilter::source_may_have_queue_facts;
+use super::extract_prefilter::{may_call_sender, may_define_sender, source_may_have_queue_facts};
 
 mod waits;
 
@@ -34,6 +34,7 @@ fn collect(
         .then(|| extract_queue_usage_from_program(program, source, scoping));
     let definitions = queue_definitions(program, path, source, plan, context);
     let queue_project = plan.queue_project.then(|| {
+        no_mistakes_ts_facts::hooks::record_work("ts_facts.queue_project_files", 1);
         extract_program_with_scoping(
             path,
             source,
@@ -82,6 +83,8 @@ fn scope_seeds(
     plan: &CheckFactPlan,
 ) -> BTreeSet<PathBuf> {
     let mut seeds = BTreeSet::new();
+    let mut callers = Vec::new();
+    let mut possible_factory = false;
     let waits = std::cell::OnceCell::new();
     for path in files {
         if !matches!(
@@ -96,21 +99,32 @@ fn scope_seeds(
             seeds.insert(normalize_path(path));
             continue;
         };
-        if source_may_have_queue_facts(
-            &source,
-            &plan.queue_factory_names,
-            &plan.queue_factory_roles,
-        ) || ((!plan
-            .queue_factory_roles
-            .enqueue_and_wait_patterns
-            .is_empty()
-            || source.contains('\\'))
-            && waits
-                .get_or_init(|| WaitScopes::new(&plan.queue_factory_roles.wait_scopes))
-                .matches(path, root))
+        possible_factory = possible_factory || may_define_sender(&source);
+        let caller = may_call_sender(&source);
+        if (possible_factory && caller)
+            || source_may_have_queue_facts(
+                &source,
+                &plan.queue_factory_names,
+                &plan.queue_factory_roles,
+            )
+            || ((!plan
+                .queue_factory_roles
+                .enqueue_and_wait_patterns
+                .is_empty()
+                || source.contains('\\'))
+                && waits
+                    .get_or_init(|| WaitScopes::new(&plan.queue_factory_roles.wait_scopes))
+                    .matches(path, root))
         {
             seeds.insert(normalize_path(path));
+        } else if caller {
+            callers.push(path);
         }
+    }
+    // Check chooses its fact families before parsing. Keep all possible
+    // callers when the shared source inventory cannot rule out a factory.
+    if possible_factory {
+        seeds.extend(callers.into_iter().map(|path| normalize_path(path)));
     }
     seeds
 }

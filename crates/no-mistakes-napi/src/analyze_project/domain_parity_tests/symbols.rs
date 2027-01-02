@@ -179,5 +179,26 @@ fn mixed_check_and_symbols_keep_explicit_ignored_targets_in_the_one_parse_scope(
     assert!(!counts.contains_key(&root.join("ignored-transitive/Button.test.tsx")));
 }
 
+include!("symbols/initializer.rs");
 include!("symbols/playwright.rs");
 include!("symbols/playwright_flow.rs");
+include!("symbols/star_chain.rs");
+
+#[test]
+fn signature_impact_side_effects_match_in_shared_graph() {
+    let root = analysis_fixture("tests-impact-symbol").join("side-effects");
+    let standalone = parse_json(crate::symbols_json_impl(json!({
+        "root": root, "files": ["source.mts"], "mode": "signature-impact", "symbol": "measure"
+    })).unwrap());
+    let batch = analyze_project_json_impl(crate::options::test_json_arg(json!({
+        "root": root,
+        "reports": [
+            {"type": "symbols", "files": ["source.mts"], "mode": "signature-impact", "symbol": "measure"},
+            {"type": "dependents", "files": ["source.mts"]}
+        ]
+    }))).unwrap();
+    let reports = report_results(&batch);
+    assert_eq!(reports[0], standalone);
+    assert_eq!(standalone["productionCallers"].as_array().unwrap().len(), 2);
+    assert!(reports[1]["files"].as_array().unwrap().iter().any(|file| file["path"] == "setup.mts"));
+}

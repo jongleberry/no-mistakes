@@ -74,7 +74,7 @@ fn swift_condition_clauses_else_and_ambiguous_lookups() {
     assert!(
         matches!(
             &if_sites[2].target,
-            ResolvedCallTarget::RepositoryFunction { scope, .. } if scope == "globalCondTarget"
+            ResolvedCallTarget::RepositoryFunction { scope, .. } if scope.as_ref() == "globalCondTarget"
         ),
         "else branch must still resolve to outer globalCondTarget: {:?}",
         if_sites[2].target
@@ -90,7 +90,7 @@ fn swift_condition_clauses_else_and_ambiguous_lookups() {
     assert!(
         matches!(
             &guard_sites[1].target,
-            ResolvedCallTarget::RepositoryFunction { scope, .. } if scope == "globalCondTarget"
+            ResolvedCallTarget::RepositoryFunction { scope, .. } if scope.as_ref() == "globalCondTarget"
         ),
         "guard else branch must still resolve to outer globalCondTarget: {:?}",
         guard_sites[1].target
@@ -108,7 +108,7 @@ fn swift_condition_clauses_else_and_ambiguous_lookups() {
     for site in &ambig_init_sites[..2] {
         assert!(matches!(
             &site.target,
-            ResolvedCallTarget::RepositoryFunction { scope, .. } if scope == "MultiInit.init()"
+            ResolvedCallTarget::RepositoryFunction { scope, .. } if scope.as_ref() == "MultiInit.init()"
         ));
     }
     assert_eq!(ambig_init_sites[2].target, ResolvedCallTarget::Unknown);

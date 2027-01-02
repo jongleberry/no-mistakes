@@ -4,58 +4,24 @@ use super::shared::{rel_str, resolve_target_with_config};
 use crate::codebase::ts_symbols::Export;
 use anyhow::{Context, Result};
 use is_terminal::IsTerminal;
-use serde::Serialize;
-use std::io;
-use std::process::ExitCode;
+use std::{io, path::Path, process::ExitCode};
 
 mod angular;
 mod args;
+mod extensions;
 mod framework;
 mod language;
 mod next;
 mod render;
+mod router;
 mod tanstack;
 mod vite;
 pub use args::DeadExportsArgs;
 pub use language::language_report_with_prepared;
+pub use render::DeadExportsReport;
+use render::DeadResult;
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct DeadResult {
-    name: String,
-    referenced: bool,
-    importer_count: usize,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    uncertain: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    reason: Option<&'static str>,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    generated: bool,
-}
-
-impl DeadResult {
-    /// An uncertain export is reported, but it is not a finding.
-    fn dead(&self) -> bool {
-        !self.referenced && !self.uncertain && self.reason.is_none()
-    }
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DeadExportsReport {
-    file: String,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    generated: bool,
-    results: Vec<DeadResult>,
-    any_dead: bool,
-    #[serde(flatten)]
-    diagnostics: super::diagnostics::QueryDiagnostics,
-}
-
-fn compute_with_config(
-    args: &DeadExportsArgs,
-    config: Option<&std::path::Path>,
-) -> Result<DeadExportsReport> {
+fn compute_with_config(args: &DeadExportsArgs, config: Option<&Path>) -> Result<DeadExportsReport> {
     if let Some(rows) =
         super::lang_refs::language_dead_rows(&args.file, &args.names, args.root.as_deref(), config)?
     {
@@ -67,7 +33,7 @@ fn compute_with_config(
         args.tsconfig.as_deref(),
         config,
     )?;
-    language::reject_unsupported_component(&target)?;
+    super::ensure_module_target(&target, "dead-exports")?;
     let v2_config = target.config(target.explicit_config.as_deref())?;
     let source = target
         .sources
@@ -82,6 +48,7 @@ fn compute_with_config(
     let (mut analysis, vitest) = framework::analyze(&target, &v2_config)?;
     let angular = angular::inspect(&target);
     angular::apply_malformed(&angular, &mut analysis.diagnostics, &target.root);
+    let router = router::select(&target, &analysis);
     let tanstack = tanstack::TanstackContext::analyze(&target, &source);
     let symbols = analysis.symbols(&target)?;
     let mut diagnostics = analysis.diagnostics;
@@ -99,6 +66,7 @@ fn compute_with_config(
             .map(|name| (name.clone(), find_export(&symbols, name)))
             .collect()
     };
+    let extension = extensions::classify(&target, &analysis.catalog, &entries);
     let mut results: Vec<DeadResult> = entries
         .iter()
         .map(|(name, export)| {
@@ -140,23 +108,28 @@ fn compute_with_config(
                         _ => (None, false),
                     },
                 };
+            let reason = reason.or_else(|| router.as_ref()?.reason((*export)?));
             let uncertain = importers.is_empty()
-                && (export.is_none()
+                && (reason == Some("react-router-unknown")
+                    || export.is_none()
                     || tanstack_uncertain
                     || (vitest == framework::Selection::Unknown
                         && export.is_some_and(next::is_default_value)));
-            Ok(DeadResult {
+            let mut row = DeadResult {
                 reason,
+                additional_reasons: Vec::new(),
                 name: name.clone(),
                 referenced: !importers.is_empty(),
                 importer_count: importers.len(),
                 uncertain,
                 generated,
-            })
+            };
+            extension.apply(*export, &mut row);
+            Ok(row)
         })
         .collect::<Result<_>>()?;
 
-    if diagnostics.has_versioned_reader() || !angular.malformed_manifests.is_empty() {
+    if diagnostics.has_unknown_reader() || !angular.malformed_manifests.is_empty() {
         for row in &mut results {
             row.uncertain |= row.dead();
         }
@@ -188,12 +161,11 @@ pub fn run_json(args: DeadExportsArgs) -> Result<String> {
     run_json_with_config(args, None)
 }
 
-pub fn run_json_with_config(
-    args: DeadExportsArgs,
-    config: Option<&std::path::Path>,
-) -> Result<String> {
+pub fn run_json_with_config(args: DeadExportsArgs, config: Option<&Path>) -> Result<String> {
     to_json(&compute_with_config(&args, config)?)
 }
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod router_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

@@ -12,6 +12,7 @@ pub fn has_server_route_shape_from_program(
     let mut visitor = ServerRouteVisitor::new(path, source, program);
     visitor.hono.collect_factories(program);
     visitor.visit_program(program);
+    visitor.collect_tanstack_start_routes(program);
     let facts = visitor.facts;
     let has_known_route = facts.routes.iter().any(|route| {
         facts

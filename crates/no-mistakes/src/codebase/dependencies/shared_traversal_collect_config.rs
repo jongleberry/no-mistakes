@@ -72,3 +72,65 @@ fn queue_glob_diagnostics(
         )
     })
 }
+
+fn angular_manifest_diagnostics(
+    use_symbols: bool,
+    shared: &SharedTraversalContext,
+    allowed: Option<&std::collections::HashSet<EdgeKind>>,
+    roots: &[NodeId],
+    reached: &[NodeId],
+) -> Result<Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>> {
+    use crate::codebase::angular_workspace::UnreadableKind;
+    use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+
+    if allowed.is_some_and(|kinds| !kinds.contains(&EdgeKind::AngularFileReplacement)) {
+        return Ok(Vec::new());
+    }
+    let has_manifest = shared
+        .graph_files
+        .resource_candidates()
+        .iter()
+        .chain(shared.graph_files.all())
+        .any(|path| {
+            matches!(
+                path.file_name().and_then(|name| name.to_str()),
+                Some("angular.json" | "project.json")
+            )
+        });
+    if !has_manifest {
+        return Ok(Vec::new());
+    }
+    let graph = report_graph(use_symbols, shared, allowed)?;
+    let unreadable = &graph.angular().workspace().unreadable;
+    if unreadable.is_empty() {
+        return Ok(Vec::new());
+    }
+    let files: Vec<&Path> = roots
+        .iter()
+        .chain(reached.iter())
+        .filter_map(NodeId::as_file)
+        .collect();
+    let mut diagnostics = Vec::new();
+    for manifest in unreadable {
+        if manifest
+            .manifest
+            .parent()
+            .is_some_and(|dir| files.iter().any(|file| file.starts_with(dir)))
+        {
+            let what = match manifest.kind {
+                UnreadableKind::Read => "read",
+                UnreadableKind::Parse => "parsed",
+            };
+            let rel = crate::codebase::ts_source::relative_slash_path(&shared.root, &manifest.manifest);
+            diagnostics.push(TsConfigDiagnostic::config(
+                TsConfigDiagnosticKind::AngularConfigUnreadable,
+                &manifest.manifest,
+                format!(
+                    "`{rel}` could not be {what} ({}). Angular `fileReplacements` cannot be followed there.",
+                    manifest.message
+                ),
+            ));
+        }
+    }
+    Ok(diagnostics)
+}

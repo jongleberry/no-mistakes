@@ -427,3 +427,88 @@ test("prepared symbols preserve the supported entry next to Vue", { skip: !compi
     error.message.includes(`src/Card.vue: ${reason}`),
   );
 });
+
+test(
+  "React render fetches agree across standalone and batched reports",
+  { skip: !compiled },
+  async () => {
+    const api = require("../index.js");
+    const root = join(
+      __dirname,
+      "../../../test-cases/react-traits-components/render-fetch/fixture",
+    );
+    const targets = ["Timing.tsx"];
+    const target = "Timing.tsx#Eager";
+    const analysis = await api.reactAnalyze({ root, targets });
+    const usages = await api.reactUsages({ root, target });
+    assert.deepEqual(analysis.find((row) => row.name === "Deferred").fetches, []);
+    assert.equal(usages.target.fetches.length, 6);
+    assert.deepEqual(usages.target.fetches, analysis.find((row) => row.name === "Eager").fetches);
+    const batch = await api.analyzeProject({
+      root,
+      reports: [
+        { type: "reactAnalyze", targets },
+        { type: "reactUsages", target },
+      ],
+    });
+    assert.deepEqual(batch.reports[0].result, analysis);
+    assert.deepEqual(batch.reports[1].result, usages);
+  },
+);
+
+test("React render fetches respect scan and target boundaries", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const fixtures = join(__dirname, "../../../test-cases/react-traits-usages");
+  for (const [path, target, targets] of [
+    ["outside-prepared-props/fixture/app", "../shared/Badge.tsx#Badge", ["Plain.tsx"]],
+    ["recovered-target/fixture", "lib/Tag.tsx#Tag", ["src/Page.tsx"]],
+    ["recovered-target/fixture", "lib/Card.js#Card", ["src/CardPage.tsx"]],
+  ]) {
+    const root = join(fixtures, path);
+    const standalone = await api.reactUsages({ root, target, targets });
+    const batch = await api.analyzeProject({
+      root,
+      reports: [{ type: "reactUsages", target, targets }],
+    });
+    assert.deepEqual(batch.reports[0].result, standalone, target);
+  }
+});
+
+test("React selected render fetches", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const root = join(__dirname, "../../../test-cases/react-traits-usages/selected-fetch/fixture");
+  const cases = [
+    ["Components.tsx#Button", ["GET /button"]],
+    ["Components.tsx#Icon", ["GET /icon"]],
+    ["Components.tsx#default", ["GET /panel"]],
+    ["Components.tsx#Factory", []],
+    ["barrel.ts#Button", ["GET /button"]],
+    ["barrel.ts#Action", ["GET /button"]],
+    ["barrel.ts#default", ["GET /panel"]],
+    ["index.ts#Action", ["GET /button"]],
+    ["index.ts#Panel", ["GET /panel"]],
+    ["barrel.ts#Missing", undefined],
+    ["barrel.ts#Typo", undefined],
+    ["external.ts#Public", ["GET /remote"]],
+    ["conflict.ts#Button", undefined],
+    ["conflict.ts#Cycle", undefined],
+  ];
+  const reports = cases.map(([target]) => ({ type: "reactUsages", target }));
+  const batch = await api.analyzeProject({ root, reports });
+  for (const [i, [target, expected]] of cases.entries()) {
+    const report = await api.reactUsages({ root, target });
+    assert.deepEqual(batch.reports[i].result, report);
+    assert.equal(report.target.file + "#" + report.target.symbol, target);
+    assert.deepEqual(
+      report.target.fetches?.map((request) => request.shape),
+      expected,
+      target,
+    );
+    if (expected === undefined) {
+      assert.equal(report.incompleteFiles[0].file, report.target.file);
+      assert.equal(report.incompleteFiles[0].reason, "missing-facts");
+    } else {
+      assert.equal(report.incompleteFiles, undefined, target);
+    }
+  }
+});

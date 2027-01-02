@@ -1,3 +1,4 @@
+use crate::CheckFactMapPostgresExt as _;
 use no_mistakes_core::codebase::ts_source::SourceStore;
 pub(crate) use no_mistakes_postgres_rules::fk_index::{
     compile_options, CompiledOptions, RuleOptions as Options,

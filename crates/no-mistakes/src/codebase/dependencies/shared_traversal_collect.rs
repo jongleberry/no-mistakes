@@ -151,7 +151,7 @@ pub fn collect_and_filter_entries_prepared(
     crate::invocation::check_timeout()?;
     let before = reached_before_filters(&entries);
     runtime_diagnostics.extend(import_source_diagnostics(
-        args, shared, allowed.as_ref(), direction, &roots, &entries,
+        args, shared, allowed.as_ref(), direction, &roots, &entries, &runtime_diagnostics,
     )?);
     runtime_diagnostics.extend(checkout_diagnostic(args, shared, allowed.as_ref(), direction, &roots));
     runtime_diagnostics.extend(build_output_skip_diagnostics(
@@ -187,13 +187,7 @@ pub fn collect_and_filter_entries_prepared(
     runtime_diagnostics.extend(frontend_diagnostics(shared, allowed.as_ref()));
     let build_plan = graph::GraphBuildPlan::from_allowed(allowed.as_ref());
     runtime_diagnostics.extend(configuration_diagnostics(shared, build_plan, &roots));
-    let diagnostics =
-        ordinary_report_diagnostics(shared, runtime_diagnostics, ordinary_excluded.as_ref());
-    Ok(TraversalResult {
-        entries,
-        root: shared.root.clone(),
-        diagnostics,
-        tsconfig_provenance,
-        projection: args.projection,
-    })
+    runtime_diagnostics.extend(angular_manifest_diagnostics(use_symbols, shared, allowed.as_ref(), &roots, &before)?);
+    let diagnostics = ordinary_report_diagnostics(shared, runtime_diagnostics, ordinary_excluded.as_ref());
+    Ok(TraversalResult { entries, root: shared.root.clone(), diagnostics, tsconfig_provenance, projection: args.projection })
 }

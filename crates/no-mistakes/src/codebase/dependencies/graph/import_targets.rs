@@ -1,48 +1,27 @@
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum ImportTarget<P = PathBuf> {
+pub enum ImportTarget<P = Arc<Path>> {
     File(P),
     /// A node builtin or external package. It cannot import a project module.
     External,
     Unresolved,
     Ambiguous,
 }
-pub type ImportTargetMap = FxHashMap<PathBuf, FileImportTargets>;
+pub type ImportTargetMap = FxHashMap<Arc<Path>, FileImportTargets>;
 include!("import_targets_dynamic.rs");
+include!("import_targets_extras.rs");
 
 #[derive(Default)]
 pub struct FileImportTargets {
-    used_exports: Vec<Option<PathBuf>>,
-    ambiguous_exports: Box<[PathBuf]>,
-    runtime_callbacks: FxHashMap<(u32, NodeId), RuntimeBodyCallbacks>,
-    runtime_members: FxHashMap<String, FxHashMap<String, NodeId>>,
+    used_exports: Box<[Option<Arc<Path>>]>,
+    records: FxHashMap<Arc<str>, SpecifierImportTargets>,
+    extras: Option<Box<FileImportExtras>>,
     // Lazy runner mappings need the emitted load after the resolver is gone.
     static_require: bool,
-    /// Factory-free runner calls awaiting project-specific Jest resolution.
-    manual_mocks: ManualMockLoads,
-    unknown_mock_lines: Vec<ManualWarning>,
-    injected: Vec<PathBuf>,
-    /// Unconfirmed imports retained for test selection alone.
-    possible_edges: Vec<Edge>,
-    /// `import.meta.glob` alias patterns or bases that no tsconfig path names.
-    pub(crate) unresolved_glob_aliases: Vec<(String, u32)>,
-    /// Targets matched by readable `import.meta.glob` calls in this file.
-    pub(crate) glob_targets: Vec<GlobImportTarget>,
-    /// Code-matching parts of `import.meta.glob` calls whose targets are unknown.
-    pub(crate) unresolved_globs: Vec<no_mistakes_ts_facts::extract::ComputedGlob>,
-    /// Classified prefixes for non-relative template `import()` / `require()` calls.
-    pub(crate) template_prefixes: FxHashMap<String, TemplatePrefixTarget>,
-    records: FxHashMap<String, SpecifierImportTargets>,
-}
-
-#[derive(Default)]
-struct SpecifierImportTargets {
-    aggregate: Option<ImportTargetRecord>,
-    by_kind: FxHashMap<ImportKind, ImportTargetRecord>,
 }
 
 #[derive(Clone)]
 pub struct ImportTargetRecord {
-    target: ImportTarget,
+    target: ImportTarget<Arc<Path>>,
     // A paths alias can shadow a distinct runtime workspace entry.
     workspace_entry: Option<FileNode>,
     runtime_preference: RuntimePreference,
@@ -75,6 +54,14 @@ pub(crate) const fn import_edge_bit(kind: EdgeKind) -> u8 {
 }
 
 impl FileImportTargets {
+    pub(crate) fn extras(&self) -> Option<&FileImportExtras> {
+        self.extras.as_deref()
+    }
+
+    pub(crate) fn extras_mut(&mut self) -> &mut FileImportExtras {
+        self.extras.get_or_insert_with(Box::default)
+    }
+
     fn record_static_load(
         &mut self,
         resolver: &dyn ImportResolution,
@@ -90,14 +77,18 @@ impl FileImportTargets {
         if self.static_require && *kind == ImportKind::Static { ImportKind::Require } else { *kind }
     }
 
-    pub fn get(&self, specifier: &str) -> Option<&ImportTarget> {
+    pub fn get(&self, specifier: &str) -> Option<&ImportTarget<Arc<Path>>> {
         self.records
             .get(specifier)
-            .and_then(|records| records.aggregate.as_ref())
+            .and_then(SpecifierImportTargets::aggregate)
             .map(|record| &record.target)
     }
 
-    pub fn get_for_kind(&self, specifier: &str, kind: ImportKind) -> Option<&ImportTarget> {
+    pub fn get_for_kind(
+        &self,
+        specifier: &str,
+        kind: ImportKind,
+    ) -> Option<&ImportTarget<Arc<Path>>> {
         self.record_for_kind(specifier, kind)
             .map(|record| &record.target)
     }
@@ -107,33 +98,31 @@ impl FileImportTargets {
         specifier: &str,
         kind: ImportKind,
     ) -> Option<&ImportTargetRecord> {
-        self.records.get(specifier)?.by_kind.get(&kind)
+        self.records.get(specifier)?.get_kind(kind)
     }
 
     fn merge(
         &mut self,
-        specifier: String,
+        specifier: Arc<str>,
         kind: ImportKind,
         next: ImportTargetRecord,
         include_in_aggregate: bool,
     ) {
-        let records = self.records.entry(specifier).or_default();
-        match records.by_kind.entry(kind) {
+        match self.records.entry(specifier) {
             std::collections::hash_map::Entry::Occupied(mut entry) => {
-                merge_record(entry.get_mut(), next.clone());
+                entry.get_mut().merge(kind, next, include_in_aggregate);
             }
             std::collections::hash_map::Entry::Vacant(entry) => {
-                entry.insert(next.clone());
+                entry.insert(SpecifierImportTargets::new(kind, next, include_in_aggregate));
             }
         }
-        if !include_in_aggregate {
-            return;
+    }
+
+    pub(crate) fn shrink_to_fit(&mut self) {
+        for value in self.records.values_mut() {
+            value.shrink_to_fit();
         }
-        if let Some(aggregate) = &mut records.aggregate {
-            merge_record(aggregate, next);
-        } else {
-            records.aggregate = Some(next);
-        }
+        self.records.shrink_to_fit();
     }
 }
 
@@ -153,8 +142,8 @@ fn merge_record(current: &mut ImportTargetRecord, next: ImportTargetRecord) {
 
 include!("import_pass.rs");
 
-impl From<ImportTarget> for ImportTargetRecord {
-    fn from(target: ImportTarget) -> Self {
+impl From<ImportTarget<Arc<Path>>> for ImportTargetRecord {
+    fn from(target: ImportTarget<Arc<Path>>) -> Self {
         Self {
             target,
             workspace_entry: None,
@@ -166,15 +155,16 @@ impl From<ImportTarget> for ImportTargetRecord {
     }
 }
 
+#[cfg(any(test, feature = "test-support"))]
 pub(crate) fn merge_import_target_for_kind(
     map: &mut ImportTargetMap,
-    importer: &Path,
-    specifier: impl Into<String>,
+    importer: Arc<Path>,
+    specifier: Arc<str>,
     kind: ImportKind,
     next: impl Into<ImportTargetRecord>,
     include_in_aggregate: bool,
 ) {
-    map.entry(importer.to_path_buf()).or_default().merge(
-        specifier.into(), kind, next.into(), include_in_aggregate,
+    map.entry(importer).or_default().merge(
+        specifier, kind, next.into(), include_in_aggregate,
     );
 }

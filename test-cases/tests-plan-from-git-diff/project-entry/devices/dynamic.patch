@@ -1,0 +1,13 @@
+diff --git a/playwright.config.ts b/playwright.config.ts
+--- a/playwright.config.ts
++++ b/playwright.config.ts
+@@ -1 +1,2 @@
++const deviceName = 'Desktop Firefox'
+ import { defineConfig, devices } from '@playwright/test'
+@@ -12,3 +13,5 @@
+     { name: 'chromium', dependencies: ['setup'], timeout },
+-    { name: 'firefox', use: devices['Desktop Firefox'] },
++    { name: 'firefox',
++      use: { ...devices[deviceName] },
++    },
+   ],

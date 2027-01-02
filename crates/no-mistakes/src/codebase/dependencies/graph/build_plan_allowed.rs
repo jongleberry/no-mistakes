@@ -57,6 +57,7 @@ impl GraphBuildPlan {
                 || allowed.contains(&EdgeKind::WorkflowUses)
                 || allowed.contains(&EdgeKind::WorkflowRun)
                 || allowed.contains(&EdgeKind::WorkflowArtifact),
+            recall_route_matching: false,
             routes: allowed.contains(&EdgeKind::RouteRef),
             queues: allowed.contains(&EdgeKind::QueueEnqueue)
                 || allowed.contains(&EdgeKind::QueueWorker),
@@ -66,7 +67,8 @@ impl GraphBuildPlan {
             playwright_selectors: allowed.contains(&EdgeKind::Selector),
             http: allowed.contains(&EdgeKind::HttpCall),
             process: allowed.contains(&EdgeKind::ProcessSpawn),
-            assets: allowed.contains(&EdgeKind::AssetImport),
+            assets: allowed.contains(&EdgeKind::AssetImport)
+                || allowed.contains(&EdgeKind::AngularFileReplacement),
             resources: allowed.contains(&EdgeKind::Resource),
             generated_sources: allowed.contains(&EdgeKind::GeneratedSource),
             angular_replacements: allowed.contains(&EdgeKind::AngularFileReplacement),

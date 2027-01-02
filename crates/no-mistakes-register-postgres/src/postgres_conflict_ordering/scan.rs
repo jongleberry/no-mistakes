@@ -1,3 +1,4 @@
+use crate::CheckFactMapPostgresExt as _;
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_postgres_rules::conflict_ordering::{
     analysis, exact, gate, requires_check, should_report_residual,
@@ -6,9 +7,9 @@ mod sql_sources;
 mod verdicts;
 
 use super::{CompiledOptions, RULE_ID};
+use crate::postgres::{recovered_sql_needs_insert_check, EmbeddedSqlKind};
 use crate::postgres_lock_ordering::directive::has_safe_variant_directive;
 use anyhow::{Context, Result};
-use no_mistakes_core::codebase::postgres::{recovered_sql_needs_insert_check, EmbeddedSqlKind};
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::{Path, PathBuf};
@@ -32,10 +33,7 @@ pub(super) fn scan_with_sources(
     for path in files.iter().filter(|path| {
         no_mistakes_core::codebase::dependencies::extract::is_indexable(path)
             || (opts.allow_rust
-                && no_mistakes_core::codebase::postgres::prepared::rust_sql::supports(
-                    path,
-                    &opts.embedded,
-                ))
+                && crate::postgres::prepared::rust_sql::supports(path, &opts.embedded))
     }) {
         let file = prepared
             .embedded_sql(path, &opts.embedded)
@@ -96,14 +94,21 @@ pub(super) fn scan_with_sources(
                 &call,
             ) {
                 residual_reported = Some(call_index);
-                findings.push(unanalyzable_sql(&rel, call.line, DYNAMIC_INSERT_MESSAGE));
+                findings.push(crate::query_gap::unread(
+                    facts,
+                    file,
+                    call_index,
+                    unanalyzable_sql(&rel, call.line, DYNAMIC_INSERT_MESSAGE),
+                ));
             }
-            let Some(sql) = checkable_sql(&call, opts, &rel, &mut findings) else {
+            let Some(sql) = checkable_sql(&call, opts, &rel, |finding| {
+                findings.push(crate::query_gap::unread(facts, file, call_index, finding));
+            }) else {
                 continue;
             };
             // Conflict-only preparation omits exact statements without a possible
             // INSERT conflict, including ordinary INSERTs. Dynamic SQL stays above.
-            if !no_mistakes_core::codebase::postgres::may_have_insert_conflict(sql) {
+            if !crate::postgres::may_have_insert_conflict(sql) {
                 continue;
             }
             let statement = statements.get(&(call_index, variant_index)).copied();
@@ -135,7 +140,7 @@ pub(super) fn scan_with_sources(
                 && opts.fail_unanalyzable
                 && analysis::contains_insert_conflict(sql)
             {
-                dedup.push(&mut findings, statement, no_mistakes_core::codebase::postgres::statements::SqlFactSite::Origin, Some(&source), analysis::finding(&rel, call.line as usize, "unanalyzable-sql", "keep INSERT ... ON CONFLICT SQL statically parseable so canonical ordering can be checked"));
+                dedup.push(&mut findings, statement, crate::postgres::statements::SqlFactSite::Origin, Some(&source), analysis::finding(&rel, call.line as usize, "unanalyzable-sql", "keep INSERT ... ON CONFLICT SQL statically parseable so canonical ordering can be checked"));
             }
             for (index, finding) in analysis::findings_for_inserts(
                 &rel,
@@ -147,7 +152,7 @@ pub(super) fn scan_with_sources(
                 dedup.push(
                     &mut findings,
                     statement,
-                    no_mistakes_core::codebase::postgres::statements::SqlFactSite::Conflict(index),
+                    crate::postgres::statements::SqlFactSite::Conflict(index),
                     Some(&source),
                     finding,
                 );
@@ -160,10 +165,10 @@ pub(super) fn scan_with_sources(
 }
 
 fn checkable_sql<'a>(
-    call: &'a no_mistakes_core::codebase::postgres::EmbeddedSqlCall,
+    call: &'a crate::postgres::EmbeddedSqlCall,
     opts: &CompiledOptions,
     rel: &str,
-    findings: &mut no_mistakes_core::codebase::rules::PostgresFindings,
+    mut emit: impl FnMut(RuleFinding),
 ) -> Option<&'a str> {
     let sql = call.sql_text.as_deref();
     if call.kind == EmbeddedSqlKind::Dynamic && call.variants.is_empty() {
@@ -173,12 +178,12 @@ fn checkable_sql<'a>(
             } else {
                 DYNAMIC_INSERT_MESSAGE
             };
-            findings.push(unanalyzable_sql(rel, call.line, message));
+            emit(unanalyzable_sql(rel, call.line, message));
         }
         return None;
     }
     if sql.is_none() && opts.fail_unanalyzable {
-        findings.push(unanalyzable_sql(rel, call.line, OPAQUE_SQL_MESSAGE));
+        emit(unanalyzable_sql(rel, call.line, OPAQUE_SQL_MESSAGE));
     }
     sql
 }

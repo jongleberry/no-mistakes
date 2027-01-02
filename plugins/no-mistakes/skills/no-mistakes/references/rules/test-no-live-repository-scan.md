@@ -145,8 +145,12 @@ an owned directory and a bounded relative pattern. A dynamic child, parent
 escape, or absolute pattern still needs review.
 
 A sibling export can still have known callers when another test reads
-`helpers.label`, `helpers["label"]`, or a default literal. Passing the whole
-namespace or invoking a receiver-dependent method keeps the conservative check.
+`helpers.label`, `helpers["label"]`, or a default literal. A direct Vitest spy on a receiver-safe
+sibling function selects only that function. A spy on the scanner, a dynamic
+key or an escaped namespace still leaves its callers uncertain. A literal
+fixture path passed to a named helper can establish a bounded read. A
+`for…of` loop evaluates the iterable once, so it can read a fresh URL before
+entering the loop. Passing the whole namespace or invoking a receiver-dependent method keeps the conservative check.
 
 Only module directories below the analysis root contribute glob syntax.
 A forwarded default uses the directory where the default was defined.
@@ -341,6 +345,23 @@ binding. An unknown direct member scan at the load's own offset is reported once
 Unknown export containers, including `fs.promises`, retain the fallback until
 their enumeration uses are accounted for. Configured descendant exports also
 keep their container visible.
+
+To pass a fresh directory through a helper, use a named import, call it with
+no arguments, and pass the result through a `const` directly to the scanner.
+In the synchronous helper, bind the one-argument Node `mkdtempSync` result to
+a local `const` and return it unconditionally. Cleanup registration may read
+that string before the return.
+
+For a CommonJS file that exports its result, prefer named ES exports so the
+reader can follow the path argument. A direct call such as `disk.readdirSync(dir)`
+can still account for a `const disk = require("node:fs")` load. An unknown
+argument stays reported at the call. Avoid passing the binding to other code
+or extracting its methods into aliases.
+
+For nested file URLs, use a module-relative directory ending in `/`, such as
+`const base = new URL("./data/", import.meta.url)`. Use `base` only as the
+second argument of native URL constructors, for example
+`new URL("fixtures/", base)`. Mutating or exporting the base loses the proof.
 
 Node loader forms also retain an unresolved-root fallback at the load itself:
 

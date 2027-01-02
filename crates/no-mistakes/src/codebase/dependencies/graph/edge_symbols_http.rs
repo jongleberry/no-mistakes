@@ -3,7 +3,7 @@ fn collect_symbol_http_route_defs(
     all_files: &[PathBuf],
     facts: &dyn TsFactLookup,
     config_options: Option<&GraphConfigOptions>,
-) -> Vec<(PathBuf, String)> {
+) -> Vec<RouteDef> {
     let Some(config_options) = config_options else {
         return Vec::new();
     };
@@ -16,7 +16,7 @@ fn collect_symbol_http_route_defs(
     ) {
         (Some(backend_pattern), Some(register_object)) => compile_graph_glob(&backend_pattern)
             .map(|gs| {
-                collect_backend_routes_from_graph_inputs(
+                collect_backend_typed_routes_from_graph_inputs(
                     root,
                     all_files,
                     &register_object,
@@ -28,6 +28,11 @@ fn collect_symbol_http_route_defs(
             .unwrap_or_default(),
         _ => Vec::new(),
     };
-    route_defs.extend(collect_next_route_handler_defs(root, all_files, config_options));
+    route_defs.extend(collect_next_route_handler_defs(
+        root,
+        all_files,
+        config_options,
+        Some(facts),
+    ));
     route_defs
 }

@@ -36,11 +36,8 @@ pub(crate) fn check_with_files_sources_and_facts(
                     let opts: Options = rule.try_rule_options()?;
                     let compiled = compile_options(&opts)?;
                     let files = super::selected_rule_files(root, config, rule, all_files)?;
-                    let sql_paths = no_mistakes_core::codebase::postgres::postgres_sql_paths(
-                        root,
-                        &files,
-                        &compiled.schema,
-                    )?;
+                    let sql_paths =
+                        crate::postgres::postgres_sql_paths(root, &files, &compiled.schema)?;
                     let sql =
                         no_mistakes_core::codebase::check_facts::PathMembership::new(&sql_paths);
                     let files: Vec<PathBuf> = files
@@ -49,7 +46,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                             compiled.includes(
                                 &relative_slash_path(root, path),
                                 sql.contains(path),
-                                no_mistakes_core::codebase::postgres::supports_non_ts_sql,
+                                crate::postgres::supports_non_ts_sql,
                             )
                         })
                         .collect();
@@ -60,10 +57,7 @@ pub(crate) fn check_with_files_sources_and_facts(
                         let files = files
                             .into_iter()
                             .filter(|path| {
-                                !no_mistakes_core::codebase::postgres::supports_non_ts_sql(
-                                    path,
-                                    &compiled.embedded,
-                                )
+                                !crate::postgres::supports_non_ts_sql(path, &compiled.embedded)
                             })
                             .collect::<Vec<_>>();
                         return low::scan(root, &compiled, &files, facts, index, rule, sources);

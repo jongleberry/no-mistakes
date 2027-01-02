@@ -395,3 +395,67 @@ fn computed_declarations_keep_the_full_suite_trigger() {
         }
     }
 }
+
+#[test]
+fn missing_swift_baseline_keeps_only_explicit_manifest_triggers() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/swift-manifest-trigger")
+        .canonicalize()
+        .unwrap();
+    for (package, triggered) in [("ink", true), ("paper", false)] {
+        let changed = root.join(package).join("Package.swift");
+        let plan =
+            no_mistakes_test_plan::plan::detailed_plan(&plan_args(&root, changed, None, false))
+                .unwrap();
+        assert_eq!(plan.fallback_triggered, triggered, "{plan:#?}");
+        assert!(plan
+            .warnings
+            .iter()
+            .any(|warning| warning.r#type == "swift-manifest-no-baseline"));
+        if triggered {
+            assert!(plan
+                .fallback_reason
+                .as_deref()
+                .unwrap()
+                .contains("toolchain"));
+            assert_eq!(
+                plan.selected_tests
+                    .iter()
+                    .map(|test| test.test_file.as_str())
+                    .collect::<Vec<_>>(),
+                [
+                    "ink/Tests/InkTests/InkTests.swift",
+                    "paper/Tests/PaperTests/PaperTests.swift"
+                ]
+            );
+        } else {
+            assert!(plan.selected_tests.is_empty(), "{plan:#?}");
+        }
+    }
+}
+
+#[test]
+fn missing_swift_baseline_keeps_triggers_for_unreadable_base_and_diff_only() {
+    let fixture = materialize_saved_fixture(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/swift-manifest-trigger"),
+    );
+    let root = fixture.path().canonicalize().unwrap();
+    git_init(&root);
+    git_commit_all(&root, "base");
+    for (base, expected) in [("absent", "Could not read"), ("HEAD", "Provide `--head`")] {
+        let mut args = plan_args(&root, root.join("ink/Package.swift"), Some(base), false);
+        if base == "HEAD" {
+            args.changed_file.clear();
+            args.diff = Some(root.join("settings.diff"));
+        }
+        let plan = no_mistakes_test_plan::plan::detailed_plan(&args).unwrap();
+        assert!(plan.fallback_triggered, "{plan:#?}");
+        assert!(
+            plan.warnings.iter().any(|warning| {
+                warning.r#type == "swift-manifest-no-baseline" && warning.message.contains(expected)
+            }),
+            "{plan:#?}"
+        );
+    }
+}

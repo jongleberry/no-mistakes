@@ -14,6 +14,8 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
         no_mistakes_core::config::v2::load_v2_config(&root, Some(&root.join("query.yml"))).unwrap();
     let files = [
         "query-entry.ts",
+        "query-cycle.ts",
+        "query-broken.ts",
         "query-chunk.ts",
         "query-unused.ts",
         "recovered.ts",
@@ -70,7 +72,7 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
     assert!(
         sites
             .iter()
-            .any(|site| site.source_callee == "load"
+            .any(|site| site.source_callee.as_ref() == "load"
                 && graph.failed_call_sources(site).next().is_some()),
         "{sites:?}"
     );
@@ -94,12 +96,18 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
         .unwrap()
         .ends_with("broken.ts"));
     for file in [
+        "query-cycle.ts",
         "query-barrel.ts",
         "query-star.ts",
         "query-recovered.ts",
         "query-chunk.ts",
     ] {
-        let mut selected = config.clone();
+        let mut selected = if file == "query-cycle.ts" {
+            no_mistakes_core::config::v2::load_v2_config(&root, Some(&root.join("query-cycle.yml")))
+                .unwrap()
+        } else {
+            config.clone()
+        };
         selected.rules[0].include = vec![file.to_string()];
         let scoped = session.scoped_checks();
         super::super::check_with_graph_and_session(
@@ -118,7 +126,13 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
             "{file}: {:?}",
             scoped.check_failures()
         );
-        let failed = if file == "query-recovered.ts" {
+        let failed = if file == "query-cycle.ts" {
+            assert!(scoped
+                .check_file_analysis_gaps()
+                .iter()
+                .any(|(rule, path)| rule == RULE_ID && path.ends_with(file)));
+            "query-broken.ts"
+        } else if file == "query-recovered.ts" {
             "recovered.ts"
         } else {
             "broken.ts"
@@ -128,7 +142,7 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
             .as_ref()
             .unwrap()
             .ends_with(failed));
-        if file == "query-chunk.ts" {
+        if matches!(file, "query-chunk.ts" | "query-cycle.ts") {
             let error = super::super::check_with_graph_and_session(
                 &root,
                 &selected,
@@ -142,16 +156,14 @@ fn called_malformed_import_is_incomplete_but_unused_import_is_not() {
             let failure = error
                 .downcast_ref::<no_mistakes_core::codebase::check_outcome::CheckInputFailure>()
                 .unwrap();
-            assert_eq!(
-                failure.file.as_deref(),
-                Some(root.join("broken.ts").as_path())
-            );
+            assert_eq!(failure.file.as_deref(), Some(root.join(failed).as_path()));
         }
         if file == "query-recovered.ts" {
             assert!(graph
                 .call_sites_in_file(&root.join(file))
                 .iter()
-                .any(|site| site.source_callee == "load" && site.target_nodes().next().is_some()));
+                .any(|site| site.source_callee.as_ref() == "load"
+                    && site.target_nodes().next().is_some()));
         }
     }
     let mut unused = config.clone();
@@ -235,11 +247,11 @@ fn reachable_call_chain_reports_deep_failed_sources_and_honors_exclusions() {
     let sites = graph.call_sites_in_file(&path);
     let entry = sites
         .iter()
-        .find(|site| site.source_callee == "helper")
+        .find(|site| site.source_callee.as_ref() == "helper")
         .unwrap();
     let leaf = sites
         .iter()
-        .find(|site| site.source_callee == "leaf")
+        .find(|site| site.source_callee.as_ref() == "leaf")
         .unwrap();
     let error = require_reachable(&graph, [(entry, None)], &[], None).unwrap_err();
     let failure = error

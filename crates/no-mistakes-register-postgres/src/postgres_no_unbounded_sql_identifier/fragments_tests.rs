@@ -1,7 +1,7 @@
 use super::*;
+use crate::postgres::EmbeddedSqlCall;
 use crate::postgres_sql_cross_file::{compile, Options};
 use no_mistakes_core::codebase::check_facts::CheckFileFacts;
-use no_mistakes_core::codebase::postgres::EmbeddedSqlCall;
 use no_mistakes_core::codebase::ts_source::facts::{collect_ts_facts, TsFactPlan};
 use std::sync::Arc;
 

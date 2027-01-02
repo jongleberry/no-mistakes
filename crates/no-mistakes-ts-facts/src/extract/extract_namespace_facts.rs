@@ -104,6 +104,8 @@ pub struct NamespaceFacts {
     /// Import index and call offset for loader reads that may lack semantic selectors.
     #[doc(hidden)]
     pub loader_reads: Vec<(usize, u32)>,
+    /// Root export selected by a qualified import type, keyed by import index.
+    pub type_qualifiers: std::collections::BTreeMap<usize, String>,
     /// Literal loader calls retain their base and instance-field marker until indexing.
     #[doc(hidden)]
     pub created_loads: Vec<(ExtractedImport, RequireBase, bool, u32)>,

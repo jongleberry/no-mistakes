@@ -41,6 +41,7 @@ pub use no_mistakes_rule_kernel::config::rules::{
 };
 pub use project_postgres::{
     ProjectPostgresConfig, ProjectPostgresExecutors, ProjectPostgresTrustedSqlTag,
+    SqlIdentifierHelper,
 };
 pub use test_config::{
     CargoTestRunner, DartConfig, DotnetConfig, DotnetProjectConfig, ElixirConfig, GoBuild,
@@ -62,6 +63,8 @@ pub struct NoMistakesConfig {
     pub legacy_ignore_routes: serde::de::IgnoredAny,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub value_flow_exclude: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub sql_identifier_helpers: Vec<SqlIdentifierHelper>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub effort: Option<super::Effort>,
     #[serde(skip_serializing_if = "Option::is_none")]

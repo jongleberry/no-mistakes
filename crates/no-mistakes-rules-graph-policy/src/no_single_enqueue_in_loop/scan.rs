@@ -128,7 +128,7 @@ fn finding(
         file: relative_slash_path(root, file),
         line: line as usize,
         message,
-        import: Some(site.source_callee.clone()),
+        import: Some(site.source_callee.to_string()),
         target: Some(target),
     }
 }

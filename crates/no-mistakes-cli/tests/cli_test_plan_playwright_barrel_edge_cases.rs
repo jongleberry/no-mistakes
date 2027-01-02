@@ -108,3 +108,41 @@ fn selects_spec_through_non_pure_barrel_module() {
     );
     assert_eq!(plan["warnings"], json!([]));
 }
+
+#[test]
+fn lazy_barrel_reads_keep_unknown_names_and_initializers() {
+    let root = fixture("playwright-lazy-names");
+    let selected = |changed: &str| {
+        let output = run(&[
+            "tests",
+            "plan",
+            "playwright",
+            "--root",
+            root.to_str().unwrap(),
+            "--changed-file",
+            changed,
+            "--full-suite-threshold",
+            "off",
+            "--format",
+            "paths",
+        ]);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        stdout(&output)
+            .lines()
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(selected("red.ts"), ["e2e/mixed.spec.ts", "e2e/red.spec.ts"]);
+    assert_eq!(
+        selected("blue.ts"),
+        ["e2e/blue.spec.ts", "e2e/mixed.spec.ts"]
+    );
+    assert_eq!(
+        selected("stamp.ts"),
+        ["e2e/blue.spec.ts", "e2e/mixed.spec.ts", "e2e/red.spec.ts"]
+    );
+}

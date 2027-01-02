@@ -7,6 +7,7 @@ mod candidates;
 pub mod config;
 mod effect;
 mod prerequisites;
+mod recursion;
 pub(crate) mod traces;
 
 use crate::call_site_allow as allow;
@@ -83,6 +84,7 @@ pub fn check_with_graph_and_session(
         let effects = if scoped_sites.is_empty()
             && table_calls.is_empty()
             && !param_index.has_any()
+            && !options.check_recursion
             && graph.parse_errors().next().is_none()
         {
             if let Some(observer) = &observer {

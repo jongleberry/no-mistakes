@@ -458,3 +458,28 @@ fn issue_3931_clause_coverage_check_json_snapshot() {
     assert_eq!(report["advisories"], serde_json::json!([]));
     assert_eq!(reports["clause_only"]["exitCode"], 1);
 }
+
+#[test]
+fn mapped_const_join_preserves_inline_verdict_until_mutation_or_escape() {
+    let root = rules_path("postgres-sql-statement-policy", "fixture", "issue-11391");
+    let reports = assert_saved_fixture_report(
+        "postgres_mapped_const_join",
+        &[("mapped", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+    let rows = reports["mapped"]["report"]["sqlVerdicts"]
+        .as_array()
+        .unwrap();
+    assert_eq!(rows.len(), 13);
+    for row in rows {
+        match row["file"].as_str().unwrap() {
+            "sample.mts" | "after.mts" => {
+                assert_eq!(row["status"], "proven-clear", "{row}");
+                assert_eq!(row["evidence"], "exhaustive-union", "{row}");
+            }
+            "unsafe.mts" | "escape.mts" => assert_eq!(row["status"], "abstain", "{row}"),
+            file => panic!("unexpected verdict for {file}"),
+        }
+    }
+}

@@ -1,0 +1,9 @@
+diff --git a/sql/old.sql b/sql/view.sql
+similarity index 0%
+copy from sql/old.sql
+copy to sql/view.sql
+--- a/sql/old.sql
++++ b/sql/view.sql
+@@ -1 +1 @@
+-SELECT 1;
++CREATE VIEW v AS SELECT 1;

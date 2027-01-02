@@ -1,0 +1,12 @@
+diff --git a/playwright.config.ts b/playwright.config.ts
+--- a/playwright.config.ts
++++ b/playwright.config.ts
+@@ -1,2 +1,2 @@
+-import { defineConfig, devices } from '@playwright/test'
++import { defineConfig as configure, devices } from 'playwright/test'
+ // Shared across Chromium runs.
+@@ -4,3 +4,3 @@
+ // Browser settings
+-export default defineConfig({
++export default configure({
+   testDir: './tests',

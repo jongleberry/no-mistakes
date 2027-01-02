@@ -17,7 +17,8 @@ mod unlisted;
 
 /// Which package compiles which file, without the names in the files. A Cargo plan
 /// needs no more than that.
-pub(crate) fn collect_compiled_files(
+#[doc(hidden)]
+pub fn collect_compiled_files(
     root: &Path,
     all_files: &[PathBuf],
     packages: &[String],

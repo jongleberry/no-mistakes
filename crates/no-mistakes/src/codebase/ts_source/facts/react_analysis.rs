@@ -46,13 +46,20 @@ type ComponentExtractor = fn(
     &TsFactContext,
     Option<&oxc_semantic::Scoping>,
 ) -> Arc<Vec<component::ComponentFacts>>;
-type UsageExtractor = fn(&Path, &str, &Program<'_>) -> usages::UsageFileFacts;
+type UsageExtractor =
+    fn(&Path, &str, &Program<'_>, Option<&oxc_semantic::Semantic<'_>>) -> usages::UsageFileFacts;
 type ServerRouteExtractor = fn(&Path, &str, &Program<'_>) -> server::FileFacts;
+pub(crate) struct ServerRouteProjectionFiles<'a> {
+    pub(crate) route_files: &'a [PathBuf],
+    pub(crate) all_files: &'a [PathBuf],
+    pub(crate) metadata_apps: &'a [crate::server_routes::next_metadata::MetadataApp],
+}
+
 type ServerRouteProjector = fn(
     &Path,
     &TsConfig,
     Option<&TsConfigCatalog>,
-    &[PathBuf],
+    ServerRouteProjectionFiles<'_>,
     &dyn TsFactLookup,
     &AnalysisSession,
 ) -> crate::server_routes::ProjectReport;
@@ -74,6 +81,7 @@ pub(crate) struct Hooks {
     pub(crate) extract_server_routes: ServerRouteExtractor,
     pub(crate) project_server_routes: ServerRouteProjector,
     pub(crate) extract_nested_controls: NestedControlsExtractor,
+    pub(crate) extract_shared_pending_id: NestedControlsExtractor,
     pub(crate) extract_server_route_client_boundary: ServerRouteClientBoundaryExtractor,
 }
 

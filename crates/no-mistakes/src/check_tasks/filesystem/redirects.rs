@@ -123,6 +123,10 @@ pub fn run(
         super::nested_controls::run(root, config, files, &prepared, facts, defer_suppression)?;
     diagnostics.append(nested_control_diagnostics);
     let config = config.as_ref();
+    let (config, shared_pending_diagnostics) =
+        super::shared_pending_id::run(root, config, files, &prepared, facts, defer_suppression)?;
+    diagnostics.append(shared_pending_diagnostics);
+    let config = config.as_ref();
     let (config, native_test_diagnostics) =
         super::native_test_rules::run(root, config, files, &prepared, facts, defer_suppression)?;
     diagnostics.append(native_test_diagnostics);

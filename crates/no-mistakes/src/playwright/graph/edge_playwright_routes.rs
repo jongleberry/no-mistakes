@@ -20,12 +20,14 @@ mod playwright_direct_edges;
 mod playwright_navigations;
 #[path = "edge_playwright_route_layouts.rs"]
 mod playwright_route_layouts;
-pub(crate) use playwright_route_layouts::collect_layout_chain_files_from_file_set;
+#[doc(hidden)]
+pub use playwright_route_layouts::collect_layout_chain_files_from_file_set;
 use playwright_route_layouts::{collect_intercepted_pages, route_and_layout_edges, with_layouts};
 
 /// Build Playwright route-test edges for every resolved frontend app.
 /// Ad hoc callers without prepared settings load a single app from disk.
-pub(crate) fn collect_playwright_route_edges_from_snapshot(
+#[doc(hidden)]
+pub fn collect_playwright_route_edges_from_snapshot(
     root: &Path,
     config_path: Option<&Path>,
     all_files: &[PathBuf],

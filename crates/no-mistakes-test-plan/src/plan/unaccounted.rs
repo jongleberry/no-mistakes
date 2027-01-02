@@ -1,22 +1,23 @@
+use crate::configured_plan::cargo_docs::append_unaccounted;
+use crate::configured_plan::finalize::attach_command_warnings;
+use crate::configured_plan::{discover_framework_tests_from_prepared, environment, CargoPlanView};
+use crate::configured_plan_candidates::selected_from_paths;
+use crate::prepared_plan::PreparedTestPlanRequest;
 use anyhow::Result;
 use no_mistakes_core::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
-use no_mistakes_core::tests::configured_plan::finalize::attach_command_warnings;
-use no_mistakes_core::tests::configured_plan::{
-    discover_framework_tests_from_prepared, environment,
-};
-use no_mistakes_core::tests::configured_plan_candidates::selected_from_paths;
-use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
-use no_mistakes_core::tests::{PlanArgs, TestPlan, TestPlanGroupResult};
+use no_mistakes_core::tests::{PlanArgs, TestFramework, TestPlan, TestPlanGroupResult};
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
+
+mod accounted;
 
 pub(super) fn apply(
     args: &PlanArgs,
     prepared: &PreparedTestPlanRequest,
     plan: &mut TestPlan,
-    cargo: Option<no_mistakes_core::tests::configured_plan::CargoPlanView>,
+    cargo: Option<&CargoPlanView>,
 ) -> Result<()> {
     let enabled = match args.framework {
         Some(framework) if !args.direct_test_owner => {
@@ -26,7 +27,7 @@ pub(super) fn apply(
         _ => false,
     };
     let mut accounted = HashSet::new();
-    if let Some(view) = cargo.as_ref().filter(|_| enabled) {
+    if let Some(view) = cargo.filter(|_| enabled) {
         let graph = prepared.graph()?;
         let facts = graph.rust_test_facts();
         if !view.disabled_changes.is_empty()
@@ -50,7 +51,7 @@ pub(super) fn apply(
             }));
         }
     }
-    account_selections(args, prepared, plan, &mut accounted)?;
+    accounted::account_selections(args, prepared, plan, &mut accounted)?;
     plan.unaccounted_changed_files = plan
         .changed_files
         .iter()
@@ -60,7 +61,7 @@ pub(super) fn apply(
 
     if !enabled
         && !args.direct_test_owner
-        && no_mistakes_core::tests::prepared_plan::javascript_dependency_framework(args.framework)
+        && crate::prepared_plan::javascript_dependency_framework(args.framework)
     {
         prepared.warn_unaccounted_tsconfigs(plan);
     }
@@ -74,12 +75,27 @@ pub(super) fn apply(
         return Ok(());
     }
 
+    expand_with_all_eligible(args, prepared, plan, framework, cargo)
+}
+
+fn expand_with_all_eligible(
+    args: &PlanArgs,
+    prepared: &PreparedTestPlanRequest,
+    plan: &mut TestPlan,
+    framework: TestFramework,
+    cargo: Option<&CargoPlanView>,
+) -> Result<()> {
     // Preserve the evidence that prompted fallback, including earlier scoped picks.
-    let discovered = match cargo {
-        Some(view) => view.unfiltered_discovered,
-        None => discover_framework_tests_from_prepared(args, framework, prepared)?,
+    let ordinary = std::mem::take(&mut plan.selected_tests);
+    let discovered_owned;
+    let (discovered, cargo_view) = match cargo {
+        Some(view) => (&view.unfiltered_discovered, Some(view)),
+        None => {
+            discovered_owned = discover_framework_tests_from_prepared(args, framework, prepared)?;
+            (&discovered_owned, None)
+        }
     };
-    let mut selected = std::mem::take(&mut plan.selected_tests)
+    let mut selected = ordinary
         .into_iter()
         .map(|test| (test.test_file.clone(), test))
         .collect::<BTreeMap<_, _>>();
@@ -97,7 +113,17 @@ pub(super) fn apply(
         }
     }
     plan.selected_tests = selected.into_values().collect();
-    attach_command_warnings(plan, &prepared.root, &discovered);
+    if let Some(view) = cargo_view {
+        append_unaccounted(
+            &prepared.root,
+            prepared.graph()?.rust_test_facts(),
+            view,
+            plan,
+        );
+        plan.selected_tests
+            .sort_by(|a, b| a.test_file.cmp(&b.test_file));
+    }
+    attach_command_warnings(plan, &prepared.root, discovered);
     added.sort();
     plan.groups.push(TestPlanGroupResult {
         r#type: "unaccounted".into(),
@@ -161,29 +187,4 @@ fn is_excluded_entry(facts: &RustTestFacts, file: &Path, runnable: &RunnableTarg
                     })
                 })
         })
-}
-
-fn account_selections<'a>(
-    args: &PlanArgs,
-    prepared: &'a PreparedTestPlanRequest,
-    plan: &'a TestPlan,
-    accounted: &mut HashSet<&'a String>,
-) -> Result<()> {
-    for test in &plan.selected_tests {
-        accounted.insert(&test.test_file);
-        accounted.extend(test.reasons.iter().map(|reason| &reason.changed_file));
-    }
-    super::warnings::account_lockfile_gaps(plan, accounted);
-    if args.framework == Some(no_mistakes_core::tests::TestFramework::Php)
-        && prepared.graph_is_initialized()
-    {
-        let incomplete = super::symfony::incomplete_services(prepared.graph()?, prepared);
-        accounted.retain(|file| !incomplete.contains(*file));
-    }
-    for (alias, target) in &prepared.collected.manual_aliases {
-        if accounted.contains(target) {
-            accounted.insert(alias);
-        }
-    }
-    Ok(())
 }

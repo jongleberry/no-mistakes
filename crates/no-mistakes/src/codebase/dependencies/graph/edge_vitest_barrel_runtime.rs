@@ -1,5 +1,7 @@
 #[derive(Default)]
 struct VitestInitialization {
+    possible_loaders: Vec<NodeId>,
+    broad_readers: OnceLock<FxHashSet<NodeId>>,
     effectful_files: FxHashSet<FileNode>,
     eager_imports: FxHashSet<(FileNode, FileNode)>,
 }
@@ -14,6 +16,7 @@ fn merge_vitest_barrel_runtime(
     let Some(barrels) = &sites.pure_barrel_files else {
         return;
     };
+    sites.vitest_initialization.possible_loaders = possible_vitest_loaders(inputs, facts);
     sites.vitest_initialization.effectful_files = forward
         .values()
         .flatten()
@@ -28,7 +31,7 @@ fn merge_vitest_barrel_runtime(
         })
         .collect();
     sites.vitest_initialization.eager_imports = eager_vitest_imports(inputs, facts, import_targets);
-    let edges = import_targets
+    let loads: Vec<_> = import_targets
         .par_iter()
         .flat_map_iter(|(importer, targets)| {
             facts
@@ -46,15 +49,16 @@ fn merge_vitest_barrel_runtime(
                     };
                     let barrel = FileNode::new(inputs.interner.intern_path(target));
                     barrels.contains(&barrel).then(|| {
-                        (
-                            NodeId::file_in(&inputs.interner, importer),
-                            NodeId::File(barrel),
-                            EdgeKind::DynamicImport,
-                        )
+                        (FileNode::new(inputs.interner.intern_path(importer)), barrel)
                     })
                 })
         })
         .collect();
+    // importActual and importMock share the file edge with import().
+    let edges = loads.into_iter().map(|pair| {
+        sites.named_dynamic_imports.remove(&pair);
+        (NodeId::File(pair.0), NodeId::File(pair.1), EdgeKind::DynamicImport)
+    }).collect();
     merge_edges(forward, edges);
 }
 
@@ -112,7 +116,8 @@ fn eager_vitest_imports(
 
 impl DepGraph {
     /// A removed initializer can affect consumers that still load the module.
-    pub(crate) fn retain_previous_initialization(&mut self, path: &Path) {
+    #[doc(hidden)]
+    pub fn retain_previous_initialization(&mut self, path: &Path) {
         let file = FileNode::new(path.into());
         if let Some(inert) = &mut self.selector_import_sites.inert_modules {
             inert.remove(&file);
@@ -128,7 +133,8 @@ impl DepGraph {
 impl DepGraph {
     /// Under Vitest's standard loader, JSON provides a value but cannot
     /// initialize the importer. Keep the eager edge so registration still runs.
-    pub(crate) fn classify_json_data(
+    #[doc(hidden)]
+    pub fn classify_json_data(
         &mut self,
         changed: &[PathBuf],
         sources: &SourceStore,
@@ -172,7 +178,7 @@ impl DepGraph {
                 };
                 let targets_json = |specifier: &str, kind: ImportKind| {
                     matches!(self.import_target_for_kind(path.as_ref(), specifier, kind),
-                    Some(ImportTarget::File(target)) if target.as_path() == file.as_ref())
+                    Some(ImportTarget::File(target)) if target.as_ref() == file.as_ref())
                 };
                 !module.imports.iter().any(|import| {
                     import.re_export

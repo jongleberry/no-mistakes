@@ -51,6 +51,17 @@ module.exports = {
   },
   create(context) {
     const options = context.options[0] || {};
+    // Without custom entry points every launcher needs one of these literal
+    // module sources. Escapes can hide a source, including in a template.
+    const text = context.sourceCode.text;
+    if (
+      !options.wrappers?.length &&
+      !options.factoryWrappers?.length &&
+      !options.checkStandaloneArrays &&
+      typeof text === "string" &&
+      !/child_process|execa|\\/.test(text)
+    )
+      return {};
     const resolveWrapper = createWrapperResolver(context, options.wrappers || []);
     const resolveFactory = createFactoryResolver(context, options.factoryWrappers || []);
     const matcherContext = Object.create(context);

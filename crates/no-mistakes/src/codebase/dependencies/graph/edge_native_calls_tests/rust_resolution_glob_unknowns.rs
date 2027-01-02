@@ -19,7 +19,7 @@ fn rust_repository_globs_leave_ambiguous_missing_and_shadowed_matches_unknown() 
 
     let qualified = sites_in_caller(&graph, &file, "calls_qualified_path")
         .into_iter()
-        .find(|s| s.source_callee == "<SelfClient as QualifiedMake>::qualified_make")
+        .find(|s| s.source_callee == std::sync::Arc::from("<SelfClient as QualifiedMake>::qualified_make"))
         .expect("qualified path call site");
     assert_eq!(qualified.target, ResolvedCallTarget::Unknown);
     assert!(!has_call_edge(
@@ -32,7 +32,7 @@ fn rust_repository_globs_leave_ambiguous_missing_and_shadowed_matches_unknown() 
 
     let ambiguous = sites_in_caller(&graph, &file, "calls_ambiguous_glob")
         .into_iter()
-        .find(|s| s.source_callee == "duplicate")
+        .find(|s| s.source_callee == std::sync::Arc::from("duplicate"))
         .expect("duplicate call site");
     // Two functions are possible, so the call names both and has no edge.
     assert!(ambiguous.has_unknown_target());
@@ -55,25 +55,25 @@ fn rust_repository_globs_leave_ambiguous_missing_and_shadowed_matches_unknown() 
 
     let private_transitive = sites_in_caller(&graph, &file, "calls_private_transitive_glob")
         .into_iter()
-        .find(|s| s.source_callee == "private_forwarded_helper")
+        .find(|s| s.source_callee == std::sync::Arc::from("private_forwarded_helper"))
         .expect("private transitive glob call site");
     assert_eq!(private_transitive.target, ResolvedCallTarget::Unknown);
 
     let missing = sites_in_caller(&graph, &file, "calls_missing_glob")
         .into_iter()
-        .find(|s| s.source_callee == "missing_helper")
+        .find(|s| s.source_callee == std::sync::Arc::from("missing_helper"))
         .expect("missing glob call site");
     assert_eq!(missing.target, ResolvedCallTarget::Unknown);
 
     let unresolved = sites_in_caller(&graph, &file, "calls_unresolved_glob")
         .into_iter()
-        .find(|s| s.source_callee == "missing_helper")
+        .find(|s| s.source_callee == std::sync::Arc::from("missing_helper"))
         .expect("unresolved glob call site");
     assert_eq!(unresolved.target, ResolvedCallTarget::Unknown);
 
     let shadowed = sites_in_caller(&graph, &file, "glob_shadowed_by_parameter")
         .into_iter()
-        .find(|s| s.source_callee == "helper")
+        .find(|s| s.source_callee == std::sync::Arc::from("helper"))
         .expect("shadowed helper call site");
     assert_eq!(shadowed.target, ResolvedCallTarget::Unknown);
     assert!(!has_call_edge(
@@ -86,13 +86,13 @@ fn rust_repository_globs_leave_ambiguous_missing_and_shadowed_matches_unknown() 
 
     let external = sites_in_caller(&graph, &file, "calls_external_glob")
         .into_iter()
-        .find(|s| s.source_callee == "from_str")
+        .find(|s| s.source_callee == std::sync::Arc::from("from_str"))
         .expect("external glob call site");
     assert_eq!(external.target, ResolvedCallTarget::Unknown);
 
     let private_reexport = sites_in_caller(&graph, &file, "calls_private_named_reexport")
         .into_iter()
-        .find(|s| s.source_callee == "privately_reexported_helper")
+        .find(|s| s.source_callee == std::sync::Arc::from("privately_reexported_helper"))
         .expect("private named re-export call site");
     assert_eq!(private_reexport.target, ResolvedCallTarget::Unknown);
     assert!(!has_call_edge(
@@ -105,7 +105,7 @@ fn rust_repository_globs_leave_ambiguous_missing_and_shadowed_matches_unknown() 
 
     let inner_block = sites_in_caller(&graph, &file, "calls_inner_block_external_glob")
         .into_iter()
-        .find(|s| s.source_callee == "helper")
+        .find(|s| s.source_callee == std::sync::Arc::from("helper"))
         .expect("inner block glob call site");
     assert!(inner_block.has_unknown_target());
     assert_eq!(inner_block.target_nodes().count(), 1);
@@ -120,7 +120,7 @@ fn rust_repository_globs_leave_ambiguous_missing_and_shadowed_matches_unknown() 
     // `pub(self)` reads as private, so the item never leaves its module.
     let self_visible = sites_in_caller(&graph, &file, "calls_self_visible_glob")
         .into_iter()
-        .find(|s| s.source_callee == "self_visible_helper")
+        .find(|s| s.source_callee == std::sync::Arc::from("self_visible_helper"))
         .expect("self-visible call site");
     assert_eq!(self_visible.target, ResolvedCallTarget::Unknown);
 
@@ -128,7 +128,7 @@ fn rust_repository_globs_leave_ambiguous_missing_and_shadowed_matches_unknown() 
     // imports its type.
     let hidden_method = sites_in_caller(&graph, &file, "calls_private_glob_method")
         .into_iter()
-        .find(|s| s.source_callee == "GlobClient::hidden_method")
+        .find(|s| s.source_callee == std::sync::Arc::from("GlobClient::hidden_method"))
         .expect("hidden method call site");
     assert_eq!(hidden_method.target, ResolvedCallTarget::Unknown);
 }

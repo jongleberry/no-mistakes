@@ -1,6 +1,8 @@
 use super::super::{ResolutionKind, ResolvedPackage};
-use regex::Regex;
-use std::sync::OnceLock;
+
+#[path = "gomod_replace.rs"]
+mod replace;
+pub use replace::GoModLocalReplaces;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct GoModError;
@@ -17,6 +19,21 @@ pub(crate) fn parse(content: &str) -> Vec<ResolvedPackage> {
 }
 
 pub(crate) fn parse_checked(content: &str) -> Result<Vec<ResolvedPackage>, GoModError> {
+    parse_internal(content, None)
+}
+
+pub(crate) fn parse_local_replaces_checked(
+    content: &str,
+) -> Result<GoModLocalReplaces, GoModError> {
+    let mut local_replaces = GoModLocalReplaces::default();
+    parse_internal(content, Some(&mut local_replaces))?;
+    Ok(local_replaces)
+}
+
+fn parse_internal(
+    content: &str,
+    mut local_replaces: Option<&mut GoModLocalReplaces>,
+) -> Result<Vec<ResolvedPackage>, GoModError> {
     let mut out = Vec::new();
     let mut block = None;
     let mut saw_module = false;
@@ -39,10 +56,15 @@ pub(crate) fn parse_checked(content: &str) -> Result<Vec<ResolvedPackage>, GoMod
                 saw_module |= matches!(active, Block::Module(true));
                 block = None;
             } else {
-                read_block_entry(active, line, &mut out)?;
+                read_block_entry(active, line, &mut out, local_replaces.as_deref_mut())?;
             }
         } else {
-            block = read_directive(line, &mut saw_module, &mut out)?;
+            block = read_directive(
+                line,
+                &mut saw_module,
+                &mut out,
+                local_replaces.as_deref_mut(),
+            )?;
         }
     }
     if block.is_some() || !saw_module {
@@ -55,13 +77,14 @@ fn read_block_entry(
     block: &mut Block,
     line: &str,
     out: &mut Vec<ResolvedPackage>,
+    local_replaces: Option<&mut GoModLocalReplaces>,
 ) -> Result<(), GoModError> {
     match block {
         Block::Module(seen) if !*seen && has_one_token(line) => *seen = true,
         Block::Module(_) => return Err(GoModError),
         Block::Requirements => push_require(line, out)?,
-        Block::Replacements if !replacement_fields(line) => return Err(GoModError),
-        Block::Replacements | Block::Other => {}
+        Block::Replacements => replace::record_replacement(line, local_replaces)?,
+        Block::Other => {}
     }
     Ok(())
 }
@@ -70,6 +93,7 @@ fn read_directive(
     line: &str,
     saw_module: &mut bool,
     out: &mut Vec<ResolvedPackage>,
+    local_replaces: Option<&mut GoModLocalReplaces>,
 ) -> Result<Option<Block>, GoModError> {
     let end = line.find(|ch: char| ch.is_whitespace() || ch == '(');
     let (directive, rest) = line.split_at(end.unwrap_or(line.len()));
@@ -82,7 +106,7 @@ fn read_directive(
         "require" if rest == "(" => return Ok(Some(Block::Requirements)),
         "require" => push_require(rest, out)?,
         "replace" if rest == "(" => return Ok(Some(Block::Replacements)),
-        "replace" if replacement_fields(rest) => {}
+        "replace" => replace::record_replacement(rest, local_replaces)?,
         "exclude" | "retract" | "godebug" | "tool" | "ignore" if rest == "(" => {
             return Ok(Some(Block::Other));
         }
@@ -96,24 +120,6 @@ fn inline_empty_block(rest: &str) -> bool {
     rest.strip_prefix('(')
         .and_then(|rest| rest.strip_suffix(')'))
         .is_some_and(|inside| inside.trim().is_empty())
-}
-
-fn replacement_fields(line: &str) -> bool {
-    static REPLACEMENT: OnceLock<Regex> = OnceLock::new();
-    REPLACEMENT
-        .get_or_init(|| {
-            let atom = r#""(?:[^"\\]|\\.)*"|`[^`]*`|[^\s"`()\[\]{},]+"#;
-            let operands = format!(r"({atom})(?:\s+({atom}))?");
-            Regex::new(&format!(r"^{operands}\s+=>\s+{operands}$")).expect("Go module replacement")
-        })
-        .captures(line)
-        .is_some_and(|parts| {
-            parts
-                .iter()
-                .skip(1)
-                .flatten()
-                .all(|part| part.as_str() != "=>")
-        })
 }
 
 fn has_one_token(rest: &str) -> bool {

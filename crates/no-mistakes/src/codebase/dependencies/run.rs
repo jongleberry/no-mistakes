@@ -23,7 +23,8 @@ pub fn run(mut args: TraverseArgs, direction: Direction) -> Result<()> {
             crate::diagnostics::print_stderr(format_args!("warning: {}", diagnostic.detail));
         }
         if let (
-            crate::codebase::ts_resolver::TsConfigDiagnosticKind::EmptyQueueGlob,
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::EmptyQueueGlob
+            | crate::codebase::ts_resolver::TsConfigDiagnosticKind::AngularConfigUnreadable,
             Some(config),
         ) = (kind, &diagnostic.config)
         {

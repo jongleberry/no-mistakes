@@ -1,5 +1,12 @@
 //! PostgreSQL rule registration above `no-mistakes-core`.
 
+pub mod analysis_hooks;
+#[cfg(feature = "test-instrumentation")]
+pub mod annotation_modules;
+pub mod postgres;
+pub use analysis_hooks::ANALYSIS_HOOKS;
+pub use postgres::check_analysis::ext::{CheckFactMapPostgresExt, CheckFileFactsPostgresExt};
+
 use no_mistakes_core::codebase::rules::rule_set::{
     PostgresHeldClientHooks, PostgresLockInventoryHooks, PostgresRules, PostgresSqlShapePolicyHooks,
 };
@@ -10,6 +17,7 @@ mod empty_replay;
 mod entrypoints;
 mod graph_rules;
 mod native_sql_advice;
+mod query_gap;
 mod schema_rules;
 mod simple_schema_rule;
 mod sql_glob_rules;
@@ -75,9 +83,9 @@ pub mod postgres_unanalyzable_schema;
 pub mod postgres_undeclared_executors;
 pub mod postgres_unmatched_executors;
 
-pub(crate) use entrypoints::{
-    check_prepared_sql_rule, prepared_rule_entrypoints, schema_rule_with_config_entries,
-};
+#[doc(hidden)]
+pub use entrypoints::check_prepared_sql_rule;
+pub(crate) use entrypoints::{prepared_rule_entrypoints, schema_rule_with_config_entries};
 pub(crate) use no_mistakes_core::codebase::rules::selected_files::{
     selected_rule_files, RuleGlobFilter,
 };

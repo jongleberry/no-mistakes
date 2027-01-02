@@ -4,7 +4,7 @@ use crate::config::v2::schema::NoMistakesConfig;
 use no_mistakes_register_ops::queues::{transaction::RULE, transaction_typescript::check};
 
 fn is_ambiguous(site: &ResolvedCallSite) -> bool {
-    !site.alternatives.is_empty() || matches!(site.target, ResolvedCallTarget::Alternatives(_))
+    !site.alternatives().is_empty() || matches!(site.target, ResolvedCallTarget::Alternatives(_))
 }
 
 #[test]
@@ -18,7 +18,7 @@ fn repeated_receiver_replacement_produces_known_only_ambiguous_candidates() {
     for callee in ["queueClient.send", "safeClient.send"] {
         let site = sites
             .iter()
-            .find(|site| site.source_callee == callee)
+            .find(|site| site.source_callee.as_ref() == callee)
             .unwrap_or_else(|| panic!("missing call site {callee}"));
         assert!(is_ambiguous(site), "{callee}: {site:?}");
         assert!(!site.has_unknown_target(), "{callee}: {site:?}");

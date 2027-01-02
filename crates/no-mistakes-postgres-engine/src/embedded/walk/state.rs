@@ -12,6 +12,7 @@ mod collect;
 pub(crate) use collected::CollectedCalls;
 mod forwarded;
 mod fragment;
+pub(crate) mod shared;
 pub(crate) use collect::collect_calls;
 use forwarded::ForwardedState;
 #[derive(Clone)]
@@ -43,6 +44,7 @@ pub(crate) struct BindingState {
 }
 
 pub(crate) struct ScopeVisitor<'a> {
+    pub(super) reuse_signals: Option<&'a shared::WalkReuseSignals>,
     pub(super) file_queries: Option<&'a HashMap<u32, std::sync::Arc<str>>>,
     pub(super) outputs: Option<Box<super::outputs::State>>,
     pub(super) composed_builders: Vec<super::composed_builders::ComposedBuilder>,
@@ -69,6 +71,7 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) with_depth: u32,
     /// Parameters never written again: their tests must agree.
     pub(super) stable_tests: FxHashSet<u32>,
+    pub(super) choice_truthy_guards: Vec<(u32, String)>,
     pub(super) const_bind_origins: FxHashMap<NonZeroU32, super::stable_binds::BindOrigins>,
     pub(super) scalar_literals: FxHashMap<NonZeroU32, String>,
     pub(crate) head_calls_only: bool,
@@ -168,6 +171,7 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(crate) exported_const_records:
         FxHashMap<String, super::super::helpers::ExportedConstRecord>,
     pub(super) imported_record_escapes: FxHashSet<super::super::helpers::ImportedRecordEscape>,
+    pub(super) fragment_uses: super::imported::static_append::FragmentUses,
     pub(super) plain: super::plain_returns::PlainState,
     pub(super) call_fragment_state: super::call_fragments::CallFragmentState,
     pub(super) frozen_aliases: Vec<FrozenAlias>,

@@ -6,13 +6,15 @@ use std::sync::Arc;
 
 /// What the Playwright specs of a graph open.
 #[derive(Default)]
-pub(crate) struct PlaywrightRouteEdges {
-    pub(crate) edges: Vec<Edge>,
+#[doc(hidden)]
+pub struct PlaywrightRouteEdges {
+    #[doc(hidden)]
+    pub edges: Vec<Edge>,
     pub(crate) navigations: PlaywrightNavigations,
 }
 
 #[derive(Default)]
-pub(crate) struct PlaywrightNavigations {
+pub struct PlaywrightNavigations {
     pub(crate) limited: std::collections::BTreeSet<PathBuf>,
     pub(crate) config_warnings: std::collections::BTreeMap<PathBuf, String>,
     pub(crate) uncertain_suites: std::collections::BTreeSet<(PathBuf, u32, String)>,
@@ -26,7 +28,7 @@ pub(crate) struct PlaywrightNavigations {
 impl PlaywrightNavigations {
     /// Adds the specs that open each URL through a page object, fixture or helper
     /// to dependents that were read from the spec files alone.
-    pub(crate) fn add_route_dependents(
+    pub fn add_route_dependents(
         &self,
         routes: &mut HashMap<String, Vec<PathBuf>>,
         all_tests: &[PathBuf],
@@ -65,6 +67,7 @@ impl PlaywrightNavigations {
 pub(crate) struct UnreadNavigation {
     pub(crate) spec: PathBuf,
     pub(crate) file: PathBuf,
+    pub(crate) helper: Option<String>,
     /// The `goto` call, or `None` when the whole file does not parse.
     pub(crate) line: Option<u32>,
     /// The pages and layouts the navigation can open without a link to them.

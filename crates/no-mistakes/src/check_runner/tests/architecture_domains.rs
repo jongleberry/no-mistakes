@@ -4,10 +4,6 @@ fn aggregate_prepared_domains_do_not_reload_the_unified_config() {
         include_str!("../prepared.rs"),
         include_str!("../prepared/session_entry.rs")
     );
-    let playwright = concat!(
-        include_str!("../../playwright/rules/prepared_entrypoints.rs"),
-        include_str!("../../playwright/rules/prepared.rs"),
-    );
     let graph = concat!(
         include_str!("../../codebase/dependencies/graph/files_config_prepared.rs"),
         include_str!("../../playwright/graph/settings.rs")
@@ -28,15 +24,6 @@ fn aggregate_prepared_domains_do_not_reload_the_unified_config() {
     );
     assert!(!aggregate.contains("load_v2_config_from_visible"));
     assert!(!aggregate.contains("prepare_check_from_visible"));
-    let aggregate_playwright = playwright
-        .split("pub fn prepare_from_snapshot")
-        .nth(1)
-        .and_then(|source| source.split("fn prepare_with_settings").next())
-        .expect("aggregate Playwright preparation body");
-    assert!(aggregate_playwright.contains("settings_from_loaded_v2"));
-    assert!(!aggregate_playwright.contains("load_settings_from_visible"));
-    assert!(playwright.contains("load_settings_from_visible"));
-    assert!(playwright.contains("prepared_selections"));
     assert!(graph.contains("settings_from_loaded_v2"));
     assert!(!graph.contains("load_settings_from_visible"));
     let aggregate_rules = rules

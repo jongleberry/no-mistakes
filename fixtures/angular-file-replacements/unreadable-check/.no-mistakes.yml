@@ -1,0 +1,8 @@
+rules:
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots:
+        - src/app.ts
+      forbiddenFiles:
+        - src/secret.ts

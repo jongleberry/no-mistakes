@@ -1,0 +1,12 @@
+version: 2
+projects:
+  orders:
+    type: server
+    root: .
+    queues:
+      enqueues: ["**/*.ts"]
+      workers: ["**/*.ts"]
+queues:
+  factories:
+    enqueue:
+      - { callee: makeEnqueue, queueName: orders, job: { arg: 0, property: name }, optionsOnReturnedCall: 1 }

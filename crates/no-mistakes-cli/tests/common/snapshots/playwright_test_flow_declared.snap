@@ -1,0 +1,533 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "configured": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/absent.spec.ts",
+          "message": "test on line 4: could not establish whether the navigation helper confirms the destination or performs a user action at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/absent.spec.ts",
+          "message": "test on line 4: could not read the Playwright navigation target at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/ambiguous.spec.ts",
+          "message": "test on line 4: could not establish one page for the configured navigation helper at the statement on line 6, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/callback.spec.ts",
+          "message": "test on line 4: could not analyze Playwright operations inside an inline callback at the statement on line 5"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/earlier-unknown.spec.ts",
+          "message": "test on line 4: could not establish whether the navigation helper confirms the destination or performs a user action at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/earlier-unknown.spec.ts",
+          "message": "test on line 4: could not read the Playwright navigation target at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/indexed.spec.ts",
+          "message": "test on line 4: could not establish whether the navigation helper confirms the destination or performs a user action at the statement on line 5, in the call to `desk.visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/local-forward.spec.ts",
+          "message": "test on line 4: could not establish the full navigation count after a partial helper at the statement on line 5, in the call to `visitForward`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/local-forward.spec.ts",
+          "message": "test on line 4: could not establish whether the navigation helper confirms the destination or performs a user action at the statement on line 5, in the call to `visitForward`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/local-unknown-action.spec.ts",
+          "message": "test on line 4: could not establish the full navigation count after a partial helper at the statement on line 5, in the call to `visitForward`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/local-unknown-action.spec.ts",
+          "message": "test on line 4: could not establish whether the navigation helper performs a user action at the statement on line 5, in the call to `visitForward`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/missing.spec.ts",
+          "message": "test on line 4: could not establish whether the navigation helper confirms the destination or performs a user action at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/namespace-shadow.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 6, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/options.spec.ts",
+          "message": "test on line 4: could not exclude Playwright operations in navigation helper arguments at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/other-page.spec.ts",
+          "message": "test on line 4: could not establish whether the navigation helper confirms the destination at the statement on line 6, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/page-last.spec.ts",
+          "message": "test on line 4: could not establish whether the navigation helper confirms the destination or performs a user action at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/parameter.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/partial-proof.spec.ts",
+          "message": "test on line 4: could not establish the full navigation count after a partial helper at the statement on line 5, in the call to `prefix`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/partial.spec.ts",
+          "message": "test on line 4: could not establish whether the navigation helper confirms the destination or performs a user action at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/partial.spec.ts",
+          "message": "test on line 4: could not read the Playwright navigation target at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/prefix.spec.ts",
+          "message": "test on line 4: could not read the Playwright navigation target at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/reused.spec.ts",
+          "message": "test on line 10: could not establish whether the navigation helper performs a user action at the statement on line 11, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/second.spec.ts",
+          "message": "test on line 4: could not establish whether the navigation helper confirms the destination at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/spread.spec.ts",
+          "message": "test on line 4: could not resolve spread arguments at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/template.spec.ts",
+          "message": "test on line 4: could not establish whether the navigation helper confirms the destination or performs a user action at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/unawaited.spec.ts",
+          "message": "test on line 4: could not establish when the navigation promise completes at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/unknown.spec.ts",
+          "message": "test on line 4: could not read the Playwright navigation target at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/wrapped.spec.ts",
+          "message": "test on line 4: could not establish whether the navigation helper confirms the destination or performs a user action at the statement on line 5, in the call to `visit`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "cases/indexed.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `desk.visit`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await desk.visit(page, \"/public\", \"/private\");"
+        },
+        {
+          "file": "cases/local-bare.spec.ts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"local-bare\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/local-bare.spec.ts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `visitBare`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await visitBare(page, \"/a\");"
+        },
+        {
+          "file": "cases/local-forward.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `visitForward`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await visitForward(page, \"/private\");"
+        },
+        {
+          "file": "cases/local-policy.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `visitClick`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"local-policy\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/local-policy.spec.ts",
+          "line": 7,
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `visitClick`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await visitClick(page, \"/private\");"
+        },
+        {
+          "file": "cases/local-twice.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `visit`, `visitTwice`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"local-twice\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/local-twice.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `visit`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await visitTwice(page, \"/private\");"
+        },
+        {
+          "file": "cases/native.spec.ts",
+          "line": 10,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `visit`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"unchecked native navigation\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/native.spec.ts",
+          "line": 12,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/private\");"
+        },
+        {
+          "file": "cases/native.spec.ts",
+          "line": 12,
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/private\");"
+        },
+        {
+          "file": "cases/page-last.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `visit`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await visit(\"/private\", page);"
+        },
+        {
+          "file": "cases/partial-proof.spec.ts",
+          "line": 10,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `twiceThenUnknown`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"earlier unchecked navigation\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/partial-proof.spec.ts",
+          "line": 11,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `twiceThenUnknown`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await twiceThenUnknown(page, \"/bay\");"
+        },
+        {
+          "file": "cases/partial-proof.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `prefix`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await prefix(page, \"/bay\");"
+        },
+        {
+          "file": "cases/second.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `visit`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"second\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/second.spec.ts",
+          "line": 6,
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `visit`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await visit(page, \"caption\", \"/private\");"
+        },
+        {
+          "file": "cases/template.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/private/${...}` matches disallowed pattern `^/private`. Navigated by helper `visit`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await visit(page, 7, `/private/${id}`);"
+        },
+        {
+          "file": "cases/wrapped.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `visit`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await cruise(page);"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unconfigured": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/absent.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/ambiguous.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 6, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/callback.spec.ts",
+          "message": "test on line 4: could not analyze Playwright operations inside an inline callback at the statement on line 5"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/confirmed.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/earlier-unknown.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/indexed.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/local-forward.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `delegate`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/local-unknown-action.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `delegate`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/missing.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/namespace-shadow.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 6, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/options.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/other-page.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 6, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/page-last.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/parameter.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/partial-proof.spec.ts",
+          "message": "test on line 10: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 11, in the call to `delegate`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/partial-proof.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `delegate`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/partial.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/prefix.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/reused.spec.ts",
+          "message": "test on line 10: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 11, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/second.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/spread.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/template.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/unawaited.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/unknown.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `visit`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/wrapped.spec.ts",
+          "message": "test on line 4: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 5, in the call to `visit`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "cases/local-bare.spec.ts",
+          "line": 4,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"local-bare\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/local-bare.spec.ts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `visitBare`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await visitBare(page, \"/a\");"
+        },
+        {
+          "file": "cases/local-forward.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `visitForward`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await visitForward(page, \"/private\");"
+        },
+        {
+          "file": "cases/local-policy.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `visitClick`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"local-policy\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/local-policy.spec.ts",
+          "line": 7,
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `visitClick`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await visitClick(page, \"/private\");"
+        },
+        {
+          "file": "cases/local-twice.spec.ts",
+          "line": 4,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `visit`, `visitTwice`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"local-twice\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/local-twice.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `visit`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await visitTwice(page, \"/private\");"
+        },
+        {
+          "file": "cases/native.spec.ts",
+          "line": 10,
+          "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `visit`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test(\"unchecked native navigation\", async ({ page }) => {"
+        },
+        {
+          "file": "cases/native.spec.ts",
+          "line": 12,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/private\");"
+        },
+        {
+          "file": "cases/native.spec.ts",
+          "line": 12,
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/private\");"
+        },
+        {
+          "file": "cases/partial-proof.spec.ts",
+          "line": 11,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `twiceThenUnknown`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await twiceThenUnknown(page, \"/bay\");"
+        },
+        {
+          "file": "cases/partial-proof.spec.ts",
+          "line": 5,
+          "message": "Navigation target `/private` matches disallowed pattern `^/private`. Navigated by helper `prefix`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await prefix(page, \"/bay\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

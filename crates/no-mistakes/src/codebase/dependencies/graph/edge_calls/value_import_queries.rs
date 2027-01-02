@@ -1,7 +1,7 @@
 impl DepGraph {
     /// Defining files of runtime imports actually read, with an unknown entry
     /// when the possible origins cannot be enumerated.
-    pub fn used_export_files(&self, file: &Path) -> &[Option<PathBuf>] {
+    pub fn used_export_files(&self, file: &Path) -> &[Option<Arc<Path>>] {
         self.import_targets
             .get(file)
             .map_or(&[], |targets| &targets.used_exports)
@@ -11,7 +11,8 @@ impl DepGraph {
     pub fn ambiguous_export_files(&self, file: &Path) -> &[PathBuf] {
         self.import_targets
             .get(file)
-            .map_or(&[], |targets| &targets.ambiguous_exports)
+            .and_then(FileImportTargets::extras)
+            .map_or(&[], |extras| &extras.ambiguous_exports)
     }
 
     fn imported_selector_target(

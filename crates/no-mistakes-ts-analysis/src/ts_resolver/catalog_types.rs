@@ -42,6 +42,7 @@ pub enum TsConfigDiagnosticKind {
     UnreadableMarkdown,
     BuildOutputImportsSkipped,
     IncompleteCheckout,
+    AngularConfigUnreadable,
 }
 impl TsConfigDiagnostic {
     #[doc(hidden)]
@@ -56,7 +57,6 @@ impl TsConfigDiagnostic {
         }
     }
 }
-
 /// The configuration selected for an importing source file.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct TsConfigProvenance {
@@ -68,6 +68,7 @@ pub struct TsConfigProvenance {
 /// Request-scoped, deterministic TypeScript configuration ownership.
 #[doc(hidden)]
 pub struct TsConfigCatalog {
+    direct_inputs: ConfigInputMap,
     configs: Vec<CatalogConfig>,
     ownership_by_dir: crate::fx::FxHashMap<PathBuf, Vec<usize>>,
     fallback_by_dir: crate::fx::FxHashMap<PathBuf, Vec<usize>>,
@@ -132,6 +133,7 @@ struct CatalogConfig {
     identity: Vec<PathBuf>,
     references: Vec<PathBuf>,
     linked_dirs: Vec<PathBuf>,
+    implicit_emit: Option<ImplicitEmit>,
     emit_layout: Option<EmitLayout>,
     ancestor_only: bool,
     /// The legacy catalog loads this candidate root or reachable reference.
@@ -148,11 +150,12 @@ impl CatalogConfig {
         let resolves_json = effective.as_ref().is_some_and(EffectiveConfig::resolves_json);
         let possible_bundler = effective.as_ref().and_then(EffectiveConfig::possible_bundler);
         let configured = effective.as_ref().is_some_and(EffectiveConfig::mode_is_known);
+        let implicit_emit = effective.as_ref().and_then(EffectiveConfig::implicit_emit);
         let emit_layout = effective.as_ref().and_then(EffectiveConfig::emit_layout);
         let emit = effective.as_ref().map(|c| c.emit.clone()).unwrap_or_default();
         let module_suffixes = effective.as_ref().and_then(|c| c.module_suffixes.clone());
         let module = effective.and_then(|config| config.module.flatten());
-        Self { path, config, matcher, emit, configured, possible_bundler, module_suffixes, custom_conditions, possible_custom_conditions, module_resolution, module, resolves_json, verbatim_module_syntax, identity: Vec::new(), references: Vec::new(), linked_dirs: Vec::new(), emit_layout, ancestor_only: false, rooted: true }
+        Self { path, config, matcher, emit, configured, possible_bundler, module_suffixes, custom_conditions, possible_custom_conditions, module_resolution, module, resolves_json, verbatim_module_syntax, identity: Vec::new(), references: Vec::new(), linked_dirs: Vec::new(), implicit_emit, emit_layout, ancestor_only: false, rooted: true }
     }
 
     fn automatic(path: PathBuf, effective: EffectiveConfig, ancestor_only: bool, rooted: bool) -> Self {
@@ -166,16 +169,17 @@ impl CatalogConfig {
         let possible_custom_conditions = effective.possible_custom_conditions();
         let possible_bundler = effective.possible_bundler();
         let configured = effective.mode_is_known();
+        let implicit_emit = effective.implicit_emit();
         let emit_layout = effective.emit_layout();
         let emit = effective.emit;
         let identity = effective.identity.into_iter().collect();
         let linked_dirs = effective.linked_dirs.into_iter().collect();
         let references = effective.references.iter().map(|reference| normalize_path(reference)).collect();
-        Self { path, config, matcher, emit, configured, possible_bundler, module_suffixes: effective.module_suffixes, custom_conditions, possible_custom_conditions, module_resolution, module, resolves_json, verbatim_module_syntax, identity, references, linked_dirs, emit_layout, ancestor_only, rooted }
+        Self { path, config, matcher, emit, configured, possible_bundler, module_suffixes: effective.module_suffixes, custom_conditions, possible_custom_conditions, module_resolution, module, resolves_json, verbatim_module_syntax, identity, references, linked_dirs, implicit_emit, emit_layout, ancestor_only, rooted }
     }
 
     fn owns_source(&self, file: &Path) -> bool {
-        (!self.ancestor_only || self.matcher.linked.is_some() || file.starts_with(&self.matcher.real_dir))
+        (!self.ancestor_only || self.matcher.linked.is_some() || os_path_starts_with(file, &self.matcher.real_dir))
             && self.matcher.owns_source(file)
     }
 }
@@ -194,8 +198,4 @@ struct ConfigMatcher {
 }
 
 #[derive(Clone)]
-struct GlobRule {
-    base: PathBuf,
-    matcher: globset::GlobMatcher,
-    absolute: bool,
-}
+struct GlobRule { base: PathBuf, matcher: globset::GlobMatcher, absolute: bool }

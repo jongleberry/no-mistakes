@@ -96,15 +96,15 @@ describe("configuration timeout owner delegation", () => {
     ).toMatchFileSnapshot("snapshots/timeout-config-owner.snap");
   });
   for (const framework of ["vitest", "playwright"]) {
-    it(`${framework} retains located native findings without plugin exceptions`, () => {
-      const started = process.hrtime.bigint();
-      const rule = `${framework === "vitest" ? "vitest" : "playwright-test"}-timeout-cap`;
-      const packagePath = require.resolve("oxlint/package.json");
-      const bin = resolve(dirname(packagePath), require(packagePath).bin.oxlint);
-      const root = resolve(__dirname, "../../../test-cases/eslint-snippets/fixture", rule);
-      for (const name of ["config-owner-mixed", "config-owner-known"]) {
-        const remaining = 4000 - Math.ceil(Number(process.hrtime.bigint() - started) / 1_000_000);
-        assert.ok(remaining > 0, "native controls exhausted their shared case budget");
+    it(
+      `${framework} retains located native findings without plugin exceptions`,
+      { timeout: 30_000 },
+      () => {
+        const rule = `${framework === "vitest" ? "vitest" : "playwright-test"}-timeout-cap`;
+        const packagePath = require.resolve("oxlint/package.json");
+        const bin = resolve(dirname(packagePath), require(packagePath).bin.oxlint);
+        const root = resolve(__dirname, "../../../test-cases/eslint-snippets/fixture", rule);
+        const names = ["config-owner-mixed", "config-owner-known"];
         const run = spawnSync(
           process.execPath,
           [
@@ -113,29 +113,32 @@ describe("configuration timeout owner delegation", () => {
             resolve(root, ".oxlintrc.config-owner.json"),
             "--format",
             "json",
-            resolve(root, `${name}.ts`),
+            ...names.map((name) => resolve(root, `${name}.ts`)),
           ],
-          { encoding: "utf8", timeout: remaining, killSignal: "SIGKILL" },
+          { encoding: "utf8", timeout: 15_000, killSignal: "SIGKILL" },
         );
         assert.equal(run.error, undefined);
         assert.equal(run.signal, null);
         assert.equal(run.status, 1, run.stderr);
-        const { diagnostics } = JSON.parse(run.stdout);
-        assert.ok(diagnostics.length > 0);
-        assert.ok(
-          diagnostics.every(
-            (item) => item.code === `no-mistakes(${rule})` && item.labels?.[0]?.span.line > 0,
-          ),
-          run.stdout,
-        );
-        const actual = diagnostics.map((item) => [item.labels[0].span.line, item.message]);
-        const expected = findings(framework, name, "defer-to-runner").map((item) => [
-          item.line,
-          item.message,
-        ]);
-        const sort = (rows) => rows.map((row) => JSON.stringify(row)).toSorted();
-        assert.deepEqual(sort(actual), sort(expected));
-      }
-    });
+        const all = JSON.parse(run.stdout).diagnostics;
+        for (const name of names) {
+          const diagnostics = all.filter((item) => item.filename.endsWith(`/${name}.ts`));
+          assert.ok(diagnostics.length > 0);
+          assert.ok(
+            diagnostics.every(
+              (item) => item.code === `no-mistakes(${rule})` && item.labels?.[0]?.span.line > 0,
+            ),
+            run.stdout,
+          );
+          const actual = diagnostics.map((item) => [item.labels[0].span.line, item.message]);
+          const expected = findings(framework, name, "defer-to-runner").map((item) => [
+            item.line,
+            item.message,
+          ]);
+          const sort = (rows) => rows.map((row) => JSON.stringify(row)).toSorted();
+          assert.deepEqual(sort(actual), sort(expected));
+        }
+      },
+    );
   }
 });

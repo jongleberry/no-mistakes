@@ -25,8 +25,9 @@ Malformed runner globs stop a complete check even without this rule. Fix the
 pattern at the reported index or remove the entry. For example, replace
 `jest.config.[js` with `jest.config.js` to name that file.
 
-`tests.playwright.navigationHelpers` contains bare or dotted callee names,
-not filesystem paths. Names such as `navigateTo` and `navigation.navigateTo`
+`tests.playwright.navigationHelpers` accepts bare or dotted callee names
+with an optional zero-based destination argument index (`name[index]`).
+Entries such as `navigateTo`, `navigation.navigateTo` and `navigation.navigateTo[1]`
 do not require corresponding files.
 
 ## Options and defaults

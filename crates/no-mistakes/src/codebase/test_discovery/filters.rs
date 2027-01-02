@@ -51,7 +51,7 @@ pub(super) fn compile_primary_filter(project: &ConfigProject) -> anyhow::Result<
 
 /// The tests that a config can own because its `root` can be any folder. They count
 /// only for a test that no project matches.
-pub(crate) fn compile_any_folder_filter(
+pub fn compile_any_folder_filter(
     project: &ConfigProject,
 ) -> anyhow::Result<Option<ProjectTestFilter>> {
     let patterns = &project.any_folder;
@@ -81,22 +81,7 @@ pub(super) fn swift_exclusions(
         .collect()
 }
 
-// Unmatched files below a resolved test root are outside the manifest's
-// membership. Keep conventional fallback for unrelated or unresolved roots.
-pub(super) fn swift_target_covers(
-    project: &ConfigProject,
-    filter: &ProjectTestFilter,
-    rel: &str,
-) -> bool {
-    project.runner_project_arg.is_some()
-        && (filter.excludes(rel)
-            || project
-                .scope
-                .as_deref()
-                .is_some_and(|scope| std::path::Path::new(rel).starts_with(scope)))
-}
-
-pub(crate) fn fallback_runner_match(runner: TestRunner, rel: &str) -> bool {
+pub fn fallback_runner_match(runner: TestRunner, rel: &str) -> bool {
     if crate::codebase::testing_analysis::snapshot_files::is_snapshot_path(rel) {
         return false;
     }

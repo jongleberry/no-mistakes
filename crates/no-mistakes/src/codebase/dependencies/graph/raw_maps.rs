@@ -74,8 +74,8 @@ impl DepGraph {
     ) {
         merge_import_target_for_kind(
             &mut self.import_targets,
-            importer,
-            specifier,
+            Arc::from(importer),
+            Arc::from(specifier.into()),
             ImportKind::Static,
             target,
             true,

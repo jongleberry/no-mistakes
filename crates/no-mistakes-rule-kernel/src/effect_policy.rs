@@ -35,5 +35,6 @@ pub struct QueryReachedPerItemOptions {
     pub effects: Vec<String>,
     pub allow: Vec<Allowance>,
     pub exempt_capped_cursor_page_reads: bool,
+    pub check_recursion: bool,
     pub languages: Vec<String>,
 }

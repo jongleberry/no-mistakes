@@ -31,7 +31,7 @@ impl<'a> index::Index<'a> {
                     if site.invocation != InvocationKind::Call
                         || site.has_unknown_target()
                         || site.targets().count() != 1
-                        || !site.alternatives.is_empty()
+                        || !site.alternatives().is_empty()
                         || graph.failed_call_sources(site).next().is_some()
                     {
                         self.bad_helpers.insert(helper);

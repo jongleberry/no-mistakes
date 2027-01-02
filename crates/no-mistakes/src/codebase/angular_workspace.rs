@@ -8,10 +8,12 @@ mod model;
 pub(crate) mod parse;
 mod replacements;
 
-pub(crate) use effective::BuildChoice;
+pub use effective::{BuildChoice, UnitTestRun};
 pub(crate) use load::load;
-pub(crate) use model::{AngularProject, AngularWorkspace, BuilderKind, TargetKind, UnreadableKind};
-pub(crate) use replacements::{BuildVariant, VariantReplacements};
+pub use model::{
+    AngularProject, AngularWorkspace, BuilderKind, TargetKind, UnreadableKind, UnreadableManifest,
+};
+pub use replacements::{BuildVariant, Layer, Replacement, VariantReplacements};
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

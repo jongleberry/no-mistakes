@@ -32,6 +32,16 @@ impl ScopeVisitor<'_> {
 
     pub(super) fn output_expression(&self, expr: &Expression<'_>, depth: u8) -> Option<Value> {
         match unwrap_ts_wrappers(expr) {
+            Expression::StaticMemberExpression(member) if member.property.name == "text" => {
+                // A string snapshots contributors. Later writes to the builder
+                // cannot mutate this copy or prove the SQL complete.
+                let part = self.output_value(&member.object, depth)?;
+                Some(Value {
+                    helpers: part.helpers,
+                    unresolved: true,
+                    ..Value::default()
+                })
+            }
             Expression::CallExpression(call) => self.output_invocation(expr, call, depth),
             Expression::ConditionalExpression(c) => {
                 self.parts([&c.consequent, &c.alternate], depth)

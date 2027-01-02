@@ -1,8 +1,9 @@
-use anyhow::Result;
-use no_mistakes_core::codebase::check_facts::{CheckFactMap, SqlFactContext};
-use no_mistakes_core::codebase::postgres::{
+use crate::postgres::{
     record_sql_policy_verdicts, EmbeddedSqlFileFacts, SchemaCatalog, SqlPolicyVerdictContext,
 };
+use crate::CheckFactMapPostgresExt as _;
+use anyhow::Result;
+use no_mistakes_core::codebase::check_facts::{CheckFactMap, SqlFactContext};
 use no_mistakes_core::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_core::config::v2::NoMistakesConfig;
@@ -73,6 +74,7 @@ fn scan(
         opts,
         &inputs.embedded,
         &unanalyzable_message,
+        |file, index, finding| crate::query_gap::unread(prepared, file, index, finding),
     ));
     let mut dedup = VariantFindingDedup::for_root(root, sources);
     for (file_index, file) in inputs.statements.iter().copied().enumerate() {

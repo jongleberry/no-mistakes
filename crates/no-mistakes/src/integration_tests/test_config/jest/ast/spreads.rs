@@ -8,19 +8,19 @@ use oxc_ast::ast::{Expression, Program};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-pub(super) struct Scope<'a> {
+pub(in super::super) struct Scope<'a> {
     pub(super) callback: bool,
     pub(super) path: &'a Path,
     pub(super) program: &'a Program<'a>,
     resolver: &'a dyn ImportResolution,
     pub(super) at_root: bool,
-    pub(super) imports: BTreeMap<String, project_imports::ImportBinding>,
+    pub(in super::super) imports: BTreeMap<String, project_imports::ImportBinding>,
     ancestors: BTreeSet<PathBuf>,
     local_callees: BTreeSet<u32>,
 }
 
 impl<'a> Scope<'a> {
-    pub(super) fn new(
+    pub(in super::super) fn new(
         program: &'a Program<'a>,
         path: &'a Path,
         resolver: &'a dyn ImportResolution,
@@ -73,7 +73,7 @@ impl<'a> Scope<'a> {
         )
     }
 
-    pub(super) fn resolve_local_import_with_bindings(
+    pub(in super::super) fn resolve_local_import_with_bindings(
         &self,
         expr: &Expression<'_>,
         bindings: &BTreeMap<String, &Expression<'_>>,
@@ -88,7 +88,7 @@ impl<'a> Scope<'a> {
         )
     }
 
-    pub(super) fn resolve_specifier(&self, source: &str) -> Option<PathBuf> {
+    pub(in super::super) fn resolve_specifier(&self, source: &str) -> Option<PathBuf> {
         let resolved = self.resolver.resolve(source, self.path)?;
         (!imports::is_node_modules_path(&resolved) && !self.ancestors.contains(&resolved))
             .then_some(resolved)

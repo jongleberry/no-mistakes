@@ -1,13 +1,13 @@
 #[test]
 fn pin_query_reads_survive_correlation_and_temporary_shadowing() {
     let sql = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/pin-query-read-preservation.sql"));
-    assert!(no_mistakes_core::codebase::postgres::parse_postgres_sql(sql).is_ok());
+    assert!(crate::postgres::parse_postgres_sql(sql).is_ok());
 }
 
 #[test]
 fn pin_query_reads_survive_oversized_cte_compaction() {
     let compact = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../test-cases/rules/postgres-bounded-statements/fixture/sql/compacted-pin-query-reads.sql"));
-    assert!(no_mistakes_core::codebase::postgres::parse_postgres_sql(compact).is_ok());
+    assert!(crate::postgres::parse_postgres_sql(compact).is_ok());
 }
 
 #[test]

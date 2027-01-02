@@ -137,12 +137,18 @@ fn collect_swift_route_edges(
 fn push_swift_file_edges(
     edges: &mut Vec<Edge>,
     source: &Path,
-    target_files: &std::collections::BTreeSet<PathBuf>,
+    target_files: &[(&Path, NodeId)],
     kind: EdgeKind,
     interner: &PathInterner,
 ) {
-    for target in target_files.iter().filter(|target| target.as_path() != source) {
-        edges.push((NodeId::file_in(interner, source), NodeId::file_in(interner, target), kind));
+    if target_files.is_empty() {
+        return;
+    }
+    let from = NodeId::file_in(interner, source);
+    for (path, node) in target_files {
+        if *path != source {
+            edges.push((from.clone(), node.clone(), kind));
+        }
     }
 }
 

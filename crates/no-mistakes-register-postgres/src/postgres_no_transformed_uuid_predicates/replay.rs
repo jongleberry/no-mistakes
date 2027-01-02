@@ -12,11 +12,7 @@ pub(crate) fn replay_probe(application: &Application<'_>, index: usize) -> anyho
         .effort
         == no_mistakes_core::config::v2::Effort::Low;
     let files = application.rule_files()?;
-    let sql_paths = no_mistakes_core::codebase::postgres::postgres_sql_paths(
-        application.root,
-        &files,
-        &options.schema,
-    )?;
+    let sql_paths = crate::postgres::postgres_sql_paths(application.root, &files, &options.schema)?;
     let files = super::scoped_files(application.root, &options, files, &sql_paths, low_effort);
     let columns =
         Columns::new(application.catalog).with_transformed_joins(options.check_transformed_joins);

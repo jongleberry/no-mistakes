@@ -18,6 +18,7 @@ impl GraphBuildPlan {
         self.markdown |= other.markdown;
         self.ci |= other.ci;
         self.workflow_topology |= other.workflow_topology;
+        self.recall_route_matching |= other.recall_route_matching;
         self.routes |= other.routes;
         self.queues |= other.queues;
         self.playwright_routes |= other.playwright_routes;

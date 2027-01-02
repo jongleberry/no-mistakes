@@ -497,3 +497,4 @@ fn partial_projects_obey_strict_config_policy() {
 include!("cli_test_plan_playwright_route_scope/run_all.rs");
 include!("cli_test_plan_playwright_route_scope/root_order.rs");
 include!("cli_test_plan_playwright_route_scope/override_diagnostics.rs");
+include!("cli_test_plan_playwright_route_scope/named_visit.rs");

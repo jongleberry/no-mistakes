@@ -35,6 +35,9 @@ fn is_global(name: &str, ctx: &Ctx<'_, '_>) -> bool {
         && !ctx.reassigned.contains(name)
 }
 
+mod cwd;
+pub(super) use cwd::cwd_path;
+
 /// An absolute path that Node's `path` and `url` functions build from this file.
 fn static_path(value: &Expression<'_>, ctx: &Ctx<'_, '_>, names_left: usize) -> Option<PathBuf> {
     let folder = || ctx.path.parent().map(PathBuf::from);
@@ -49,6 +52,14 @@ fn static_path(value: &Expression<'_>, ctx: &Ctx<'_, '_>, names_left: usize) -> 
                 return None;
             }
             static_path(bound, ctx, names_left - 1)
+        }
+        // Storybook's generated ESM config falls back to the file URL when
+        // __dirname is absent. Both branches must denote the same folder.
+        Expression::ConditionalExpression(choice)
+            if choice.consequent.is_specific_id("__dirname") && is_global("__dirname", ctx) =>
+        {
+            let alternate = static_path(&choice.alternate, ctx, names_left)?;
+            folder().filter(|dir| *dir == alternate)
         }
         Expression::StaticMemberExpression(member)
             if member.property.name == "dirname" && is_import_meta(&member.object) =>
@@ -147,4 +158,17 @@ fn is_import_meta(value: &Expression<'_>) -> bool {
 fn is_import_meta_url(value: &Expression<'_>) -> bool {
     matches!(unwrap_ts_wrappers(value), Expression::StaticMemberExpression(member)
         if member.property.name == "url" && is_import_meta(&member.object))
+}
+
+// Keep the dynamic setup diagnostic, but use config-relative paths to
+// rule out unrelated changes even when the project root is unknown.
+pub(super) fn setup_candidates(
+    value: &Expression<'_>,
+    ctx: &Ctx<'_, '_>,
+) -> std::collections::BTreeSet<String> {
+    static_path(value, ctx, ctx.bindings.len())
+        .as_deref()
+        .map(crate::integration_tests::test_config::jest::mapper::slash_path)
+        .into_iter()
+        .collect()
 }

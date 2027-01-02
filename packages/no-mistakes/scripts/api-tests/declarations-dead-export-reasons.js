@@ -4,9 +4,21 @@ test("dead export reasons are named and optional", () => {
   const source = readFileSync(join(packageRoot, "query-types.d.ts"), "utf8");
   assert.match(source, /export type DeadExportReason =/);
   for (const reason of [
+    "vscode-extension",
+    "wxt-background",
     "next-page",
     "next-config",
     "next-route",
+    "next-layout",
+    "next-component",
+    "next-metadata",
+    "next-instrumentation",
+    "next-instrumentation-client",
+    "next-middleware",
+    "next-proxy",
+    "next-mdx-components",
+    "playwright-config",
+    "commitlint-config",
     "tanstack-route",
     "tanstack-start-entry",
     "sveltekit-route",
@@ -19,8 +31,16 @@ test("dead export reasons are named and optional", () => {
     "go-interface",
     "go-test",
     "csharp-extension",
+    "csharp-override",
+    "swift-codable",
+    "swift-override",
+    "swift-protocol",
+    "csharp-interface",
+    "unresolved-base",
+    "same-file",
   ]) {
     assert.match(source, new RegExp(`\\| "${reason}"`));
   }
   assert.match(source, /reason\?: DeadExportReason;/);
+  assert.match(source, /additionalReasons\?: DeadExportReason\[\];/);
 });

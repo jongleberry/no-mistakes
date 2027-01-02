@@ -1,7 +1,9 @@
 use super::{CompiledOptions, RULE_ID};
+use crate::postgres::sql_identifier_syntax::SqlCall;
+use crate::CheckFactMapPostgresExt as _;
+use crate::CheckFileFactsPostgresExt as _;
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::{CheckFactMap, SqlFactContext};
-use no_mistakes_core::codebase::postgres::sql_identifier_syntax::SqlCall;
 use no_mistakes_core::codebase::rules::PostgresFindings;
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_core::config::v2::schema::RuleDef;
@@ -30,12 +32,11 @@ pub(super) fn scan(
         .cloned()
         .collect::<Vec<_>>();
     let mut findings = super::scan::scan(root, opts, &sql_files, context, sources)?;
-    let key =
-        no_mistakes_core::codebase::postgres::sql_identifier_syntax::helper_recovery::ApplicationKey::new(
-            &opts.embedded,
-            RULE_ID,
-            index,
-        );
+    let key = crate::postgres::sql_identifier_syntax::helper_recovery::ApplicationKey::new(
+        &opts.embedded,
+        RULE_ID,
+        index,
+    );
     let owners = ownership::Owners::new(files, facts, &key, sources)?;
     let observer = no_mistakes_core::diagnostics::current();
     for path in files
@@ -74,7 +75,12 @@ pub(super) fn scan(
                 facts.record_low_sql_gap(path, call, &opts.embedded);
             }
             if outcome.unknown && opts.fail_unanalyzable {
-                findings.push(unknown(&rel, call.line));
+                findings.push(crate::query_gap::record(
+                    context,
+                    call.span,
+                    no_mistakes_postgres_engine::SqlResidualReason::OpaqueSqlTail,
+                    unknown(&rel, call.line),
+                ));
             }
             if !context.wants_sql_verdicts() && !(outcome.unknown && opts.advise_unanalyzable) {
                 continue;

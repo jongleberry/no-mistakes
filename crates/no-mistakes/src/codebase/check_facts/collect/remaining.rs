@@ -18,6 +18,7 @@ pub(in crate::codebase::check_facts) fn prepare(
         playwright_fixture_support: plan.playwright_fixture_support,
         test_reliability_project_lists: plan.test_reliability_project_lists,
         nested_control_paths: Arc::clone(&plan.nested_control_paths),
+        shared_pending_id_paths: Arc::clone(&plan.shared_pending_id_paths),
         vitest_default_exclude_paths: Arc::clone(&plan.vitest_default_exclude_paths),
         csp_allowed_origins_paths: Arc::clone(&plan.csp_allowed_origins_paths),
         dynamodb_access_safety_scans: Arc::clone(&plan.dynamodb_access_safety_scans),
@@ -61,6 +62,7 @@ fn collect_missing(
     let missing: std::collections::BTreeSet<_> = supplemental_call_sites
         .iter()
         .chain(plan.nested_control_paths.iter())
+        .chain(plan.shared_pending_id_paths.iter())
         .chain(plan.vitest_default_exclude_paths.iter())
         .chain(plan.csp_allowed_origins_paths.iter())
         .chain(plan.dynamodb_access_safety_scans.keys())

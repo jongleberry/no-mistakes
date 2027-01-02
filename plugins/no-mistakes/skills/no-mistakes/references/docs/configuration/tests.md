@@ -835,6 +835,23 @@ import. `method` is the JavaScript member name. Both `serverApi.get(...)` and
 `method` matches the HTTP verb. `urlArgument` is a zero-based argument index
 and defaults to 0.
 
+For an imported function set `function: true`. Use `method` for the verb
+or supply `methodArgument` for a zero-based argument holding the verb.
+For example, the following declaration matches a renamed import of
+`send` called as `dispatch("POST", "/items/7")`.
+
+```yaml
+tests:
+  playwright:
+    httpClientHelpers:
+      - { module: "@example/transport", export: send, function: true, method: request, methodArgument: 0, urlArgument: 1 }
+```
+
+Use the module specifier at the call site, including an alias, barrel or
+workspace package. A dynamic method keeps every candidate verb. Read
+`server related` and `server edges` diagnostics before assuming a route
+has no callers. Missing helper configuration alone emits no warning.
+
 These declarations apply across Next.js apps. The dependency graph matches
 static, root-relative URLs — including template literals with a static
 root-relative path prefix (such as `` `/v1/orders/${id}` `` matching
@@ -912,11 +929,18 @@ Set `workspace` to add root `go.work` use entries to `modules`. Keep paths
 inside the repository. Omit `build` to retain imports across build variants.
 With `build`, provide both target names and list additional tags explicitly
 (including compiler, release or cgo tags when needed). This filters graph
-inputs only. Run selected packages with the same Go environment and tags.
+inputs, Go test discovery, and Go fallback checks. Unreadable or malformed
+constraint files stay in test discovery and fallback checks, but are left out of
+graph edges and reported. When `--base` or a unified diff (`--diff`, `--diff-stdin`, or `--diff-command`)
+is given, a file whose build constraints excluded it only after the edit still
+triggers Go fallback; bare `--changed-file` runs without `--base` or a diff
+evaluate only the current file's constraints. Run selected packages with the same Go environment and tags.
 
 Run the Go commands of `tests plan`, `tests targets` and `impacted-checks` from
-the repository root. The nearest `go.mod` decides the module of a test, also when `modules`
-leaves it out. A module in a subfolder gets `go -C <module> test ./<package>`,
+the repository root. Test discovery under a parent module stops at a nested
+`go.mod` unless the root `go.work` lists that module. To keep the nested module’s
+tests, add the module to `tests.go.modules` or to a `use` directive in the root
+`go.work`. A module in a subfolder gets `go -C <module> test ./<package>`,
 which needs Go 1.20 or later. When the root `go.work` lists the module, the
 command is `go test ./<module>/<package>`, with or without `workspace`. In JSON,
 run `base_command` and `runner_args` from the root too, not from the folder in

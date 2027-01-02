@@ -31,6 +31,11 @@ rules:
 The standard rule and project `include` and `exclude` filters further restrict
 the scope. The rule works without ShellCheck.
 
+A `while` or `until` loop in an `if` or `elif` condition can read redirected
+input, including when `!` negates the loop.
+Its body can run zero times, so an append inside it cannot guarantee a
+nonempty array after the loop.
+
 ## What it catches
 
 The finding points to the expansion line. The check tracks direct array

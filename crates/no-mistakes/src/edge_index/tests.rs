@@ -326,3 +326,45 @@ fn cached_source_key_flatten_matches_source_comparator() {
         &[edge("a", "y", 2), edge("a", "x", 1), edge("c", "z", 1)]
     );
 }
+
+#[test]
+fn node_id_table_grows_rehashes_and_preserves_lookups() {
+    let mut nodes: Vec<String> = Vec::new();
+    let mut table = super::node_table::NodeIdTable::with_capacity(2);
+    for i in 0..200_u32 {
+        let key = format!("node-{i}");
+        assert_eq!(table.get(&nodes, &key), None);
+        nodes.push(key);
+        table.insert(&nodes, i);
+    }
+    assert_eq!(table.len(), 200);
+    assert!(table.slots_len() >= 286);
+    for i in 0..200_u32 {
+        assert_eq!(table.get(&nodes, &format!("node-{i}")), Some(i));
+    }
+    assert_eq!(table.get(&nodes, &"missing".to_owned()), None);
+}
+
+#[test]
+fn edge_index_builds_and_extends_with_exact_capacity() {
+    let mut forward = FxHashMap::default();
+    for i in 0..100_u32 {
+        forward.insert(
+            format!("s-{i}"),
+            vec![(format!("t-{i}"), 1_u8), (format!("u-{i}"), 2_u8)],
+        );
+    }
+    let idx = EdgeIndex::from_normalized_forward_map_by_source(forward, Ord::cmp);
+    assert_eq!(idx.nodes.capacity(), idx.nodes.len());
+    assert_eq!(idx.edges.capacity(), idx.edges.len());
+
+    let extra = (0..50_u32)
+        .map(|i| edge(&format!("e-{i}"), &format!("f-{i}"), 3))
+        .collect::<Vec<_>>();
+    let mut extended = idx.clone();
+    extended.extend_edges_preserving_ordinals(extra);
+    assert_eq!(extended.nodes.capacity(), extended.nodes.len());
+    assert_eq!(extended.edges.capacity(), extended.edges.len());
+    assert_eq!(extended.edges.len(), idx.edges.len() + 50);
+    assert_eq!(&extended.edges_vec()[..idx.edges.len()], idx.edges_vec());
+}

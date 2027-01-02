@@ -1,5 +1,6 @@
 fn scoped_import_map_with_graph_files(
     imports: &[ExtractedImport],
+    facts: Option<&dyn TsFactLookup>,
     path: &Path,
     resolver: &dyn ImportResolution,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
@@ -8,7 +9,8 @@ fn scoped_import_map_with_graph_files(
 ) -> HashMap<String, Vec<(NodeId, EdgeKind)>> {
     const TOP_LEVEL_SIDE_EFFECT_SCOPE: &str = "";
     let mut map: HashMap<String, Vec<(NodeId, EdgeKind)>> = HashMap::new();
-    for import in imports {
+    let source = facts.and_then(|facts| facts.get_ts_facts(path));
+    for (index, import) in imports.iter().enumerate() {
         if import.computed {
             continue;
         }
@@ -30,7 +32,20 @@ fn scoped_import_map_with_graph_files(
         ) else {
             continue;
         };
-        map.entry(scope.to_string()).or_default().push((node, kind));
+        // Keep the file dependency, but connect the enclosing function
+        // directly to the selected export when it is declared here. A
+        // barrel or namespace may forward it under a different name.
+        let selected = source.and_then(|source| source.namespaces.type_qualifiers.get(&index));
+        let direct = selected.and_then(|name| {
+            let target = node.as_file()?;
+            let symbols = facts?.get_ts_facts(target)?.symbols.as_ref()?;
+            symbols.exports.iter().find(|export| {
+                export.name == *name && !export.is_type_only
+                    && !matches!(export.kind, ExportKind::ReExport { .. })
+            })?;
+            Some(NodeId::symbol_in(interner, target, name.clone()))
+        });
+        map.entry(scope.to_string()).or_default().push((direct.unwrap_or(node), kind));
     }
     for imports in map.values_mut() {
         imports.sort();

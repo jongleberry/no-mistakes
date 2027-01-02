@@ -37,9 +37,9 @@ fn scoped_calls_select_only_referenced_declarations() {
         .iter()
         .map(|site| match &site.target {
             ResolvedCallTarget::ModuleExport {
-                repository_target: Some((path, scope)),
+                repository_target: Some(repo_target),
                 ..
-            } if path == &rel(&root, "Parcel/Delivery.cs") => scope.as_str(),
+            } if repo_target.0.as_ref() == rel(&root, "Parcel/Delivery.cs").as_path() => repo_target.1.as_ref(),
             _ => "?",
         })
         .collect();
@@ -59,9 +59,9 @@ fn scoped_calls_select_only_referenced_declarations() {
             .into_iter()
             .map(|site| match &site.target {
                 ResolvedCallTarget::ModuleExport {
-                    repository_target: Some((_, scope)),
+                    repository_target: Some(repo_target),
                     ..
-                } => scope.as_str(),
+                } => repo_target.1.as_ref(),
                 _ => "?",
             })
             .collect();
@@ -69,7 +69,7 @@ fn scoped_calls_select_only_referenced_declarations() {
     }
     for scope in ["Parcel.Mailer..ctor(int)", "Parcel.Mailer..ctor(string)"] {
         assert!(graph.call_sites_in_file(&file).iter().any(|site|
-            site.caller.is_none() && matches!(&site.target, ResolvedCallTarget::ModuleExport {repository_target: Some((_, target)), ..} if target == scope)));
+            site.caller.is_none() && matches!(&site.target, ResolvedCallTarget::ModuleExport {repository_target: Some(repo_target), ..} if repo_target.1.as_ref() == scope)));
     }
 }
 
@@ -156,7 +156,7 @@ fn syntax_recovery_distinguishes_generic_and_numbered_overloads() {
             let scope = format!("Demo.App.Api.{method}");
             let mark = sites_in_caller(&graph, &file, &scope)
                 .into_iter()
-                .find(|site| site.source_callee == "Mark")
+                .find(|site| site.source_callee == std::sync::Arc::from("Mark"))
                 .unwrap_or_else(|| panic!("missing Mark call in {scope}"));
             let offset = mark.offset as usize;
             let gaps = graph.relevant_native_syntax_gaps(&file, Some(&scope), offset);

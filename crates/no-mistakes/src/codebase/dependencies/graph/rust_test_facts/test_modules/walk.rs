@@ -1,0 +1,67 @@
+use super::targets::target_for_node;
+use super::{libtest, Modules, TargetWalkOut, TargetWalkSeed};
+use crate::fx::fx_set;
+use std::collections::VecDeque;
+
+pub(super) fn walk_target(
+    out: &mut TargetWalkOut<'_>,
+    seed: TargetWalkSeed<'_>,
+    modules: &Modules<'_>,
+) {
+    let mut filters = libtest::Filters::default();
+    let mut visited = fx_set();
+    let mut queue = VecDeque::from([(
+        seed.entry,
+        Vec::<String>::new(),
+        false,
+        vec![seed.entry],
+        Vec::<String>::new(),
+    )]);
+    while let Some((file, segs, in_test_mod, ancestors, gates)) = queue.pop_front() {
+        if !visited.insert((file, segs.clone(), gates.clone())) {
+            continue;
+        }
+        let parsed = modules.inventory.get(file).map(|(_, p)| *p);
+        filters.observe(&segs, parsed);
+        let child_links = modules.child_file_links(file);
+        let include_links = modules.includes_for_file(file);
+        let has_children = !child_links.is_empty() || !include_links.is_empty();
+        if let Some(target) = target_for_node(&seed, file, &segs, in_test_mod, parsed) {
+            if target.module_path.is_none()
+                && seed.flag == "--test"
+                && file == seed.entry
+                && has_children
+                && parsed.is_some_and(|p| !p.has_test_functions && p.inline.is_empty())
+            {
+                out.harness_containers.insert(file.to_path_buf());
+            }
+            filters.push(file, target, parsed, &segs, gates.clone());
+        }
+        for (inline_scope, mod_name, child, test_only, features) in child_links {
+            if ancestors.contains(child) {
+                continue;
+            }
+            let child_test = in_test_mod || *test_only;
+            let mut next_segs = segs.clone();
+            next_segs.extend(inline_scope.iter().cloned());
+            next_segs.push((*mod_name).to_string());
+            let mut next_ancestors = ancestors.clone();
+            next_ancestors.push(*child);
+            let mut next_gates = gates.clone();
+            next_gates.extend_from_slice(features);
+            queue.push_back((*child, next_segs, child_test, next_ancestors, next_gates));
+        }
+        for (scope, child, _) in include_links {
+            let child = *child;
+            if ancestors.contains(&child) {
+                continue;
+            }
+            let mut next_ancestors = ancestors.clone();
+            next_ancestors.push(child);
+            let mut next_segs = segs.clone();
+            next_segs.extend(scope.iter().cloned());
+            queue.push_back((child, next_segs, in_test_mod, next_ancestors, gates.clone()));
+        }
+    }
+    filters.finish(out, seed.meta);
+}

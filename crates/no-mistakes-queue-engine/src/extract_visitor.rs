@@ -22,7 +22,6 @@ mod helpers;
 mod import_reference;
 mod owners;
 mod processor;
-pub(super) use owners::WorkerOwners;
 pub(crate) use processor::{arms, ProcessorBindings};
 mod queue_bindings;
 mod rate_limit;
@@ -34,6 +33,7 @@ pub(super) struct QueueVisitor<'a> {
     pub path: &'a Path,
     pub source: &'a str,
     pub facts: FileData,
+    pub sender_imports: crate::enqueue_wrapper::returned::imports::Pending<'a>,
     pub processor_consts: ProcessorBindings<'a>,
     pub const_strings: HashMap<String, String>,
     pub dispatch_strings: FxHashMap<SymbolId, String>,
@@ -62,23 +62,23 @@ pub(super) struct QueueVisitor<'a> {
     pub record_waits: bool,
     pub scoping: Option<&'a oxc_semantic::Scoping>,
     pub wait_aliases: FxHashMap<SymbolId, u32>,
-    pub current_case: Option<String>,
+    pub current_case: Option<crate::dedup_case::DedupCase>,
     pub entry_guard: Option<u32>,
     pub sweep_labels: Vec<String>,
     pub single_flight: super::single_flight::State,
+    pub queue_require: bool,
     pub requires: no_mistakes_ts_facts::commonjs::Requires<'a>,
     pub namespace_imports: HashMap<String, String>,
     pub processor_spans: Vec<(u32, u32, u32)>, // (start, end, worker declaration start)
     pub claimed_processors: Vec<usize>,
     pub active_processor: Option<u32>, // Function start of its parameters.
-    pub workers: WorkerOwners,
+    pub workers: owners::WorkerOwners,
     pub dispatch_scopes: HashSet<u32>, // Functions that noted a job.
     pub function_stack: Vec<u32>,
     pub top_level_callables: u32,
     pub worker_rate_limit: super::extract_worker_rate_limit::State,
     pub shared_rate_limit: rate_limit::State,
 }
-
 impl<'a> Visit<'a> for QueueVisitor<'a> {
     fn visit_import_declaration(&mut self, import: &ImportDeclaration<'a>) {
         self.register_import(import);

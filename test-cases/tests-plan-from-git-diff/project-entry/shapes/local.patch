@@ -1,0 +1,8 @@
+diff --git a/playwright.config.ts b/playwright.config.ts
+--- a/playwright.config.ts
++++ b/playwright.config.ts
+@@ -1,2 +1,3 @@
+-import { defineConfig, devices } from '@playwright/test'
++import { devices } from '@playwright/test'
++const defineConfig = config => config
+ // Shared across Chromium runs.

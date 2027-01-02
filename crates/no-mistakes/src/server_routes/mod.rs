@@ -5,7 +5,9 @@ mod hono_imports;
 mod lang;
 pub mod model;
 mod mounts;
+pub(crate) mod next_metadata;
 pub use no_mistakes_ts_analysis::server_routes_extract::normalize;
+pub(crate) mod http_index;
 mod related;
 mod remix;
 mod route_paths;
@@ -26,10 +28,14 @@ pub use graph::{
 };
 pub use model::{PreparedProjectReport, ProjectReport};
 pub use related::related;
-pub use types::{Diagnostic, Edge, EdgeKind, Framework, ServerRoute, Severity, Summary};
+pub use types::{
+    Diagnostic, Edge, EdgeKind, Framework, HttpCallSite, ServerRoute, Severity, Summary,
+};
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "extract/tests.rs"]
 mod extract_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tanstack_start_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub(crate) mod tests;

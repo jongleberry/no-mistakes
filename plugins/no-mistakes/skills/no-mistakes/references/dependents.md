@@ -40,7 +40,9 @@ no-mistakes dependents src/utils.mts --root /path/to/project --test vitest
 no-mistakes dependents src/utils.mts --root /path/to/project --relationship import
 
 # Editing an Angular fileReplacements file reaches the importers of the file it replaces
-# (`via: angular-file-replacement`, one build at a time). Use --relationship angular-file-replacement to see only those edges.
+# (`via: angular-file-replacement`, one build at a time, including FILE#SYMBOL and JSON imports).
+# Use --relationship angular-file-replacement to see only those edges.
+# Unreadable angular.json or Angular project.json manifests emit an `angular-config-unreadable` diagnostic.
 no-mistakes dependents src/environments/environment.production.ts --root /path/to/project
 
 # Find conservative Playwright route-module importers

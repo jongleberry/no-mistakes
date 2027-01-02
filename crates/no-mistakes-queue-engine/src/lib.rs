@@ -5,6 +5,7 @@ mod class_worker;
 use no_mistakes_ts_analysis::ts_queues::object_bindings;
 
 mod cycles;
+mod dedup_case;
 mod enqueue_wrapper;
 mod export_origin;
 pub mod extract;

@@ -9,13 +9,13 @@ use no_mistakes_postgres_sql::dml::writes::positional_hits;
 /// An opaque tail may introduce another write even when recovered targets
 /// are literal and untracked. Only an empty applicable catalog is safe.
 pub fn extend_unanalyzable<'a>(
-    findings: &mut impl FnMut(no_mistakes_rule_kernel::finding::RuleFinding),
+    findings: &mut impl FnMut(usize, no_mistakes_rule_kernel::finding::RuleFinding),
     file: &str,
     embedded: &EmbeddedSqlFileFacts,
     _statements: &[SqlStatementFileFacts],
     lookup: &dyn Fn(usize, usize) -> &'a Catalogs,
 ) {
-    for call in &embedded.calls {
+    for (index, call) in embedded.calls.iter().enumerate() {
         let line = call.line.max(1) as usize;
         if call.is_unanalyzable()
             && no_mistakes_postgres_engine::embedded::recovered_sql_may_write_columns(
@@ -23,7 +23,7 @@ pub fn extend_unanalyzable<'a>(
             )
             && !lookup(line, 0).combined.is_empty()
         {
-            findings(unanalyzable_finding(file, line));
+            findings(index, unanalyzable_finding(file, line));
         }
     }
 }

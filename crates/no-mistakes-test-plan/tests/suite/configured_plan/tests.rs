@@ -2,8 +2,8 @@ use no_mistakes_core::config::v2::schema::{
     NoMistakesConfig, Project, StringOrList, TestPlanIgnoredChangedTestsFramework,
     TestPlanProjectDependency, TestPlanTargetedProjectDependency,
 };
-use no_mistakes_core::tests::configured_plan::{dep_triggers, dependency_triggers};
 use no_mistakes_core::tests::{PlanArgs, TestFramework};
+use no_mistakes_test_plan::configured_plan::{dep_triggers, dependency_triggers};
 use std::collections::HashSet;
 use std::path::PathBuf;
 
@@ -412,7 +412,7 @@ fn dependency_trigger_ignores_changed_test_discovery_errors_for_source_changes()
         configuration: None,
     };
     let prepared =
-        no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest::prepare(&plan_args)
+        no_mistakes_test_plan::prepared_plan::PreparedTestPlanRequest::prepare(&plan_args)
             .expect("fixture request should prepare");
 
     let trigger = dependency_triggers(

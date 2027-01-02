@@ -538,7 +538,9 @@ The ordinary `SELECT ... FOR UPDATE` autocommit finding remains enabled.
 
 ## Fix
 
-Remove the parent lock and rely on the foreign-key check. When a read precedes
+Before removing a parent lock, check competing writes and lock order. Keep the
+lock if it protects a decision or enforces that order. The foreign-key check
+protects only referential integrity. When a read precedes
 an update, lock the exact row to update, using the same column and bound value.
 Replace table/global locks with entity-specific coordination and keep row locks
 inside the transaction that performs the write.

@@ -24,13 +24,19 @@ pub(super) fn push_factor(factor: &TableFactor, ctes: &[String], out: &mut Vec<B
     }
     let start = out.len();
     scope::push_factor(factor, ctes, out);
-    if let TableFactor::Table { name, alias, .. } = factor {
-        for relation in &mut out[start..] {
-            relation.table = object_name_identity(name);
-            relation.alias = alias
-                .as_ref()
-                .map(|alias| relation_part_key(&crate::idents::ident_key(&alias.name)));
+    let alias = match factor {
+        TableFactor::Table { name, alias, .. } => {
+            out[start].table = object_name_identity(name);
+            alias.as_ref()
         }
+        TableFactor::Derived { alias, .. }
+        | TableFactor::Function { alias, .. }
+        | TableFactor::TableFunction { alias, .. }
+        | TableFactor::UNNEST { alias, .. } => alias.as_ref(),
+        _ => None,
+    };
+    if let Some(alias) = alias {
+        out[start].alias = Some(relation_part_key(&ident_key(&alias.name)));
     }
     if let TableFactor::Table {
         args: Some(_),
@@ -120,6 +126,10 @@ pub(super) fn outer_column(
     )
 }
 
+fn opaque(relation: &BaseRel) -> bool {
+    relation.alias.is_none() && relation.table.is_empty()
+}
+
 pub(super) fn correlation(
     expr: &Expr,
     local: &[BaseRel],
@@ -127,14 +137,14 @@ pub(super) fn correlation(
     positions: super::super::value::PlaceholderPositions<'_>,
 ) -> Option<SqlCorrelation> {
     // An opaque intervening source can shadow a more distant table.
-    if outer.is_empty() || outer.iter().any(|r| r.unknown && r.alias.is_none()) {
+    if outer.is_empty() || outer.iter().any(opaque) {
         return None;
     }
     let (_, column) = super::super::select::uses::columns::bare(expr, positions)?;
     let name = qualifier(expr)?;
     if local
         .iter()
-        .any(|r| (r.unknown && r.alias.is_none()) || matches_qualifier(r, &name))
+        .any(|r| opaque(r) || matches_qualifier(r, &name))
     {
         return None;
     }

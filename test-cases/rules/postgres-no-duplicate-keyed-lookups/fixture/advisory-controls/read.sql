@@ -40,3 +40,11 @@ SELECT d.id FROM depots d WHERE EXISTS (
     SELECT 1 FROM parcels p WHERE p.depot = d.id AND p.id::text = $2
   )
 );
+-- Unrelated outer sources leave d.id available as a leading key bound.
+SELECT d.id FROM depots d, (SELECT 1 AS n) s WHERE EXISTS (
+  SELECT 1 FROM parcels p WHERE p.depot = d.id AND p.id::text = $1
+);
+WITH seeds AS (SELECT 1 AS n)
+SELECT d.id FROM depots d, seeds WHERE EXISTS (
+  SELECT 1 FROM parcels p WHERE p.depot = d.id AND p.id::text = $1
+);

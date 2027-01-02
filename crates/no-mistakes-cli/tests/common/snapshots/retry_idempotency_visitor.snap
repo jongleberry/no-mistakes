@@ -463,6 +463,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "values.ts",
+          "line": 52,
+          "message": "Cannot prove whether key `idempotencyKey` stays stable across retries (cannot trace this expression). Capture one key outside the retry callback before sending.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "retry(() => send({ idempotencyKey: (last ??= crypto.randomUUID()) }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.ts",
+          "line": 55,
+          "message": "Cannot prove whether key `idempotencyKey` stays stable across retries (key may come from a fresh producer or an existing value). Capture one key outside the retry callback before sending.",
+          "rule": "no-fresh-idempotency-key-in-retry",
+          "sourceLine": "send({ idempotencyKey: payload[\"key\"] });",
+          "target": "unanalyzable"
+        },
+        {
           "file": "wiring.ts",
           "line": 14,
           "message": "Cannot prove whether key `idempotencyKey` stays stable across retries (cannot trace the producer through this call). Capture one key outside the retry callback before sending.",

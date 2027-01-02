@@ -3,20 +3,16 @@
 use super::super::facts::{ExprFact, FnId, SymId};
 use super::body::ExtractCtx;
 use super::callee::{resolve_target, unwrap_expr};
-use oxc_ast::ast::{BinaryOperator, ChainElement, Expression, LogicalOperator};
+use oxc_ast::ast::{
+    AssignmentExpression, BinaryOperator, ChainElement, ComputedMemberExpression, Expression,
+    LogicalOperator,
+};
 
 impl ExtractCtx<'_, '_> {
     pub(super) fn expr_fact(&mut self, fn_id: FnId, raw: &Expression<'_>) -> ExprFact {
         let expr = unwrap_expr(raw);
         match expr {
-            Expression::AssignmentExpression(assign) => {
-                let value = self.expr_fact(fn_id, &assign.right);
-                if assign.operator == oxc_ast::ast::AssignmentOperator::Assign {
-                    value
-                } else {
-                    ExprFact::Opaque(vec![value])
-                }
-            }
+            Expression::AssignmentExpression(assign) => self.assignment_value(fn_id, assign),
             Expression::SequenceExpression(seq) => seq
                 .expressions
                 .last()
@@ -39,17 +35,7 @@ impl ExtractCtx<'_, '_> {
             Expression::StaticMemberExpression(member) => {
                 self.member_expr_fact(expr, &member.object, member.property.name.as_str())
             }
-            Expression::ComputedMemberExpression(comp) => match unwrap_expr(&comp.expression) {
-                Expression::StringLiteral(lit) => self.member_expr_fact(
-                    expr,
-                    &comp.object,
-                    &no_mistakes_core::ast::js_literal(lit),
-                ),
-                Expression::NumericLiteral(num) => {
-                    self.member_expr_fact(expr, &comp.object, &num.value.to_string())
-                }
-                _ => ExprFact::Opaque(vec![self.expr_fact(fn_id, &comp.object)]),
-            },
+            Expression::ComputedMemberExpression(comp) => self.computed_value(fn_id, expr, comp),
             Expression::TemplateLiteral(tpl) => {
                 let items = tpl
                     .expressions
@@ -94,6 +80,33 @@ impl ExtractCtx<'_, '_> {
                 _ => ExprFact::Unknown,
             },
             _ => ExprFact::Unknown,
+        }
+    }
+
+    fn assignment_value(&mut self, fn_id: FnId, assign: &AssignmentExpression<'_>) -> ExprFact {
+        let value = self.expr_fact(fn_id, &assign.right);
+        // Compound assignments also depend on the previous value.
+        if assign.operator == oxc_ast::ast::AssignmentOperator::Assign {
+            value
+        } else {
+            ExprFact::Opaque(vec![value])
+        }
+    }
+
+    fn computed_value(
+        &mut self,
+        fn_id: FnId,
+        expr: &Expression<'_>,
+        comp: &ComputedMemberExpression<'_>,
+    ) -> ExprFact {
+        match unwrap_expr(&comp.expression) {
+            Expression::StringLiteral(lit) => {
+                self.member_expr_fact(expr, &comp.object, &no_mistakes_core::ast::js_literal(lit))
+            }
+            Expression::NumericLiteral(num) => {
+                self.member_expr_fact(expr, &comp.object, &num.value.to_string())
+            }
+            _ => ExprFact::Opaque(vec![self.expr_fact(fn_id, &comp.object)]),
         }
     }
 

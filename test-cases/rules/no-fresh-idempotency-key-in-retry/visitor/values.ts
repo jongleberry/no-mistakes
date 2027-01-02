@@ -49,3 +49,8 @@ retry(() => {
 retry(() => send({ idempotencyKey: crypto.randomUUID().replaceAll("-", "") }));
 retry(() => send({ idempotencyKey: crypto.randomUUID().substring(0) }));
 retry(() => send({ idempotencyKey: crypto.randomUUID().substr(0) }));
+retry(() => send({ idempotencyKey: (last ??= crypto.randomUUID()) }));
+retry(() => {
+  const payload = { ...order, key: crypto.randomUUID() };
+  send({ idempotencyKey: payload["key"] });
+});

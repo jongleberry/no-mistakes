@@ -1,7 +1,6 @@
 pub use crate::extract_model::{FileFacts, ProducerSite, WorkerSite};
 use crate::extract_visitor::QueueVisitor;
 use oxc_ast::ast::Program;
-use oxc_ast_visit::Visit;
 use oxc_semantic::Scoping;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -11,6 +10,7 @@ pub use super::enqueue_wrapper::needs_scoping as needs_enqueue_scoping;
 pub fn needs_dispatch_scoping(source: &str) -> bool {
     no_mistakes_ts_facts::commonjs::may_need_scoping(source)
         || source.contains("Broadcast")
+        || (source.contains("class") && source.contains("new "))
         || (source.contains("name") || source.contains('\\'))
             && (source.contains("==") || source.contains("!=") || source.contains("switch"))
 }
@@ -146,7 +146,7 @@ fn extract_queue_facts<'a>(
     super::extract_processor::exports::index(&mut visitor, program);
     visitor.note_wrapper_replacements(program);
     super::enqueue_wrapper::returned::index(&mut visitor, program);
-    visitor.visit_program(program);
+    visitor.visit_with_members(program);
     visitor.publish_commonjs(program);
     visitor.publish_exports(program);
     super::enqueue_wrapper::returned::finish(&mut visitor, program);

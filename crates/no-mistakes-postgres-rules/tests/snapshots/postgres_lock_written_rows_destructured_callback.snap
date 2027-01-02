@@ -38,7 +38,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/orders.ts",
           "line": 6,
-          "message": "src/orders.ts:6: table-lock: LOCK TABLE widens contention on `line_items`; lock only the row being written",
+          "message": "src/orders.ts:6: table-lock: LOCK TABLE widens contention on `line_items`. Check whether DDL requires this lock or a specific lock order before narrowing it to the rows being written",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"LOCK TABLE line_items IN SHARE MODE\");",
           "target": "table-lock"

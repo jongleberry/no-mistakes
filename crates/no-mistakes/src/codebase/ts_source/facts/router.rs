@@ -1,9 +1,14 @@
 //! Project only the default export of framework configuration modules.
 use oxc_ast::ast::{AssignmentTarget, Expression, Program, Statement};
+use oxc_semantic::SemanticBuilderReturn;
 use std::path::Path;
 mod options;
 mod routes;
 mod vite;
+mod vite_bindings;
+mod vite_reach;
+mod vite_require;
+mod vite_walk;
 
 #[derive(Default, Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Directory {
@@ -27,9 +32,15 @@ pub(crate) struct Config {
 pub(crate) struct Flat {
     pub root: Option<String>,
     pub ignored: Vec<String>,
+    pub root_unknown: bool,
+    pub ignored_unknown: bool,
 }
 
-pub(crate) fn collect(path: &Path, program: &Program<'_>) -> Option<Box<Config>> {
+pub(crate) fn collect(
+    path: &Path,
+    program: &Program<'_>,
+    semantic: Option<&SemanticBuilderReturn<'_>>,
+) -> Option<Box<Config>> {
     let stem = path.file_stem()?.to_str()?;
     let is_routes = match stem {
         "routes" => true,
@@ -37,6 +48,10 @@ pub(crate) fn collect(path: &Path, program: &Program<'_>) -> Option<Box<Config>>
         _ => return None,
     };
     let mut config = Config::default();
+    if stem == "vite.config" {
+        vite::remix(program, semantic, &mut config)?;
+        return Some(Box::new(config));
+    }
     let default = program.body.iter().find_map(|stmt| match stmt {
         Statement::ExportDefaultDeclaration(d) => d.declaration.as_expression(),
         Statement::ExpressionStatement(s) if !is_routes => {
@@ -50,10 +65,6 @@ pub(crate) fn collect(path: &Path, program: &Program<'_>) -> Option<Box<Config>>
         }
         _ => None,
     });
-    if stem == "vite.config" {
-        vite::remix(program, default?, &mut config)?;
-        return Some(Box::new(config));
-    }
     if !is_routes {
         if let Some(expr) = default {
             let mut flat = Flat::default();

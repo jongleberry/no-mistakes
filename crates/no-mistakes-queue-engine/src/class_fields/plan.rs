@@ -31,16 +31,20 @@ pub(crate) struct KnownField<'a> {
 #[derive(Default)]
 pub(crate) struct FieldQueues<'a> {
     this_classes: FxHashMap<u32, (usize, bool)>,
-    ids: Vec<FxHashMap<String, u32>>,
+    pub owners: super::owners::Owners,
+    pub reassigned: FxHashSet<u32>,
+    pub ids: Vec<FxHashMap<String, u32>>,
     pub imported_types: FxHashMap<u32, Vec<crate::publishers::Import>>,
     pub publish_only: FxHashSet<u32>,
     pub broadcast_types: FxHashSet<u32>,
     /// Calls and constructors are candidates only for publish, never ordinary enqueue.
     pub publish_calls: FxHashMap<u32, &'a Expression<'a>>,
+    pub ordinary: Vec<(usize, String)>,
     pub known: Vec<KnownField<'a>>,
     pub unresolved: Vec<u32>,
     pub flows: Vec<u32>,
-    /// Untyped fields whose one source is an alias of an import.
+    /// Untyped import aliases and member read IDs. Recording a read once
+    /// avoids duplicate candidates for uncertain local receivers.
     pub maybe_imported: FxHashSet<u32>,
     /// Starts of the `new` expressions that a variable or field owns.
     pub claimed: FxHashSet<u32>,
@@ -56,6 +60,7 @@ impl<'a> FieldQueues<'a> {
         scope: Option<&oxc_semantic::Scoping>,
     ) -> Self {
         let mut planned = Self {
+            owners: fields.owners,
             this_classes: fields.this_classes,
             ..Self::default()
         };
@@ -86,6 +91,16 @@ impl<'a> FieldQueues<'a> {
                 if let Some(ty) = field.annotation {
                     names.broadcast.record(ty, scope, id, &mut planned);
                 }
+                if field.sources.len() > 1 || field.sources.iter().any(|source| !source.direct) {
+                    planned.reassigned.insert(id);
+                }
+                if field
+                    .direct_value()
+                    .is_some_and(|value| names.ordinary(value, bindings))
+                {
+                    planned.ordinary.push((index, name));
+                    continue;
+                }
                 if planned.add(&names, bindings, &name, id, field) {
                     ids.insert(name, id);
                 } else if planned.imported_types.contains_key(&id) {
@@ -108,38 +123,36 @@ impl<'a> FieldQueues<'a> {
     ) -> bool {
         let typed = self.broadcast_types.contains(&id)
             || field.annotation.is_some_and(|ty| names.is_queue_type(ty));
-        if let [source] = field.sources.as_slice() {
-            if let (true, Some(value)) = (source.direct, source.value) {
-                let value = value.get_inner_expression();
-                let kind = names.kind(value, bindings, 0);
-                if kind == Kind::Other
-                    && !typed
-                    && matches!(
-                        value,
-                        Expression::NewExpression(_) | Expression::CallExpression(_)
-                    )
-                {
-                    self.publish_calls.insert(id, value);
-                    return true;
+        if let Some(value) = field.direct_value() {
+            let value = value.get_inner_expression();
+            let kind = names.kind(value, bindings, 0);
+            if kind == Kind::Other
+                && !typed
+                && matches!(
+                    value,
+                    Expression::NewExpression(_) | Expression::CallExpression(_)
+                )
+            {
+                self.publish_calls.insert(id, value);
+                return true;
+            }
+            if kind != Kind::Other {
+                if matches!(value, Expression::NewExpression(_)) {
+                    self.claimed.insert(value.span().start);
                 }
-                if kind != Kind::Other {
-                    if matches!(value, Expression::NewExpression(_)) {
-                        self.claimed.insert(value.span().start);
-                    }
-                    if kind == Kind::Imported && !typed {
-                        self.maybe_imported.insert(id);
-                    }
-                    if kind == Kind::Flow {
-                        self.flows.push(id);
-                    }
-                    self.known.push(KnownField {
-                        name: name.to_string(),
-                        id,
-                        value,
-                        typed,
-                    });
-                    return true;
+                if kind == Kind::Imported && !typed {
+                    self.maybe_imported.insert(id);
                 }
+                if kind == Kind::Flow {
+                    self.flows.push(id);
+                }
+                self.known.push(KnownField {
+                    name: name.to_string(),
+                    id,
+                    value,
+                    typed,
+                });
+                return true;
             }
         }
         let constructs = field

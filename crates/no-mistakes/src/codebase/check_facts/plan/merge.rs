@@ -33,6 +33,7 @@ impl CheckFactPlan {
             &mut self.shared_pending_id_paths,
             &other.shared_pending_id_paths,
         );
+        self.retry_idempotency |= other.retry_idempotency;
         if !other.test_reliability_paths.is_empty() {
             let paths = Arc::make_mut(&mut self.test_reliability_paths);
             for (path, demand) in other.test_reliability_paths.iter() {

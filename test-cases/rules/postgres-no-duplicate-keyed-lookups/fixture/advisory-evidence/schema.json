@@ -1,0 +1,16 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "depots": { "columns": { "id": { "dataType": "uuid" } } },
+    "parcels": {
+      "columns": {
+        "id": { "dataType": "uuid" },
+        "depot": { "dataType": "uuid" }
+      },
+      "primaryKey": { "definition": "PRIMARY KEY (depot, id)", "columns": ["depot", "id"] }
+    }
+  },
+  "views": {},
+  "functions": {}
+}

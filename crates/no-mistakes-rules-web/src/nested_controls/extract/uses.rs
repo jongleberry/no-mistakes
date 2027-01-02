@@ -141,10 +141,12 @@ impl<'a> Collector<'_, '_, 'a> {
             return;
         }
         if !reported_opening {
+            let reason =
+                UnanalyzableReason::ChildSpread(spread.span.source_text(self.source).to_owned());
             let item = if interactive_opening {
-                Item::UnanalyzableUnlessInteractive(UnanalyzableReason::ChildSpread)
+                Item::UnanalyzableUnlessInteractive(reason)
             } else {
-                Item::Unanalyzable(UnanalyzableReason::ChildSpread)
+                Item::Unanalyzable(reason)
             };
             self.record(offset, item, outer);
         }

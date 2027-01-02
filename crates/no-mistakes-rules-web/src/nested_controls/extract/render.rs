@@ -15,6 +15,7 @@ use oxc_semantic::SymbolId;
 
 #[derive(Clone)]
 pub(crate) enum Render {
+    Field(String, String),
     Absent,
     Text,
     Unknown,
@@ -23,6 +24,7 @@ pub(crate) enum Render {
     UncertainInteractive(UncertainInteractive, Box<Self>),
     Children,
     Many(Vec<Self>),
+    Formatter(String),
     Call(String, Box<Self>, Supply),
 }
 
@@ -88,8 +90,11 @@ impl Collector<'_, '_, '_> {
                 self.render(&l.left, item),
                 self.render(&l.right, item),
             ]),
-            Expression::CallExpression(call) => self.list(call).unwrap_or(Unknown),
-            _ => Unknown,
+            Expression::CallExpression(call) => self
+                .list(call)
+                .or_else(|| self.formatter(call))
+                .unwrap_or(Unknown),
+            _ => self.label(inner).unwrap_or(Unknown),
         }
     }
 

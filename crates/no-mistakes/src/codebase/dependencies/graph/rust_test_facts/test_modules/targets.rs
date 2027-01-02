@@ -20,9 +20,24 @@ pub struct RustTestModuleTarget {
     pub module_path: Option<String>,
     pub unjudgeable_macro: bool,
     pub features: Vec<String>,
+    /// Viable sibling gates needed if dispatch removes the module filter.
+    pub(super) whole_target_features: Option<std::sync::Arc<[String]>>,
     pub exact_tests: Vec<String>,
     /// Whether the file, or a module below it, may hold a test.
     pub(in super::super) holds_tests: bool,
+}
+
+impl RustTestModuleTarget {
+    pub(in super::super) fn widen_for_dispatch(&mut self) {
+        self.unjudgeable_macro = true;
+        self.module_path = None;
+        self.exact_tests.clear();
+        if let Some(features) = self.whole_target_features.take() {
+            self.features.extend_from_slice(&features);
+            self.features.sort();
+            self.features.dedup();
+        }
+    }
 }
 
 pub(super) fn target_for_node(
@@ -85,6 +100,7 @@ pub(super) fn target_for_node(
         target_flag: seed.flag,
         target_name: seed.name.to_string(),
         features: seed.meta.features.required(seed.flag, seed.name).to_vec(),
+        whole_target_features: None,
         exact_tests: Vec::new(),
         holds_tests: true,
         module_path,

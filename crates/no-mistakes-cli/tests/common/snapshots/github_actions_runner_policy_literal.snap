@@ -71,7 +71,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/ci.yml",
           "line": 10,
-          "message": ".github/workflows/ci.yml:10: job `test` has a fixed runner label, but cannot verify that any matrix row survives (`strategy.matrix.include` is not a static sequence). Provide a static matrix to verify the expected assignment.",
+          "message": ".github/workflows/ci.yml:10: job `test` has fixed runner label `ubuntu-latest`, but cannot verify that any matrix row survives for `requiredJobs` (`strategy.matrix.include` is `${{ fromJSON(needs.plan.outputs.m) }}`, not a static sequence). Replace `strategy.matrix.include` with a non-empty static YAML sequence (for example `[{ os: ubuntu-latest }]`), or remove the job from `requiredJobs` if a zero-row matrix is intended.",
           "rule": "github-actions-runner-policy",
           "sourceLine": "runs-on: ubuntu-latest",
           "target": "test"

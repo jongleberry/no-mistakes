@@ -72,7 +72,7 @@ fn resolve_cross_file_dotnet_helpers(
                 continue;
             };
             let lookup = |call: &crate::codebase::dotnet::csharp_file_reads::HelperDelegate| {
-                lookup_dotnet_helper(
+                lookup_dotnet_helpers(
                     visibility,
                     *caller_scope,
                     &snapshot,
@@ -124,7 +124,7 @@ fn emit_dotnet_file_read_edges(
             for idx in chosen {
                 let helper = &resolved[idx].2;
                 let Some((template, reader)) = helper.apply(call, &|nested| {
-                    lookup_dotnet_helper(
+                    lookup_dotnet_helpers(
                         visibility,
                         caller_scope,
                         resolved,
@@ -136,7 +136,7 @@ fn emit_dotnet_file_read_edges(
                     continue;
                 };
                 if reader || entry.inside_sink {
-                    if let Some(segments) = template.as_literals() {
+                    for segments in template.literal_paths() {
                         push_resolved_reads(
                             index, &file.path, owner_root, &segments, edges, interner,
                         );

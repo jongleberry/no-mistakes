@@ -81,12 +81,38 @@ const nested = <button><Frame><More /></Frame></button>;
 
 Primitive literals, template strings, stable constants derived from them and
 primitive operator results cannot render controls. The check uses explicit
-TypeScript string and number parameter contracts for stable bindings, including
-destructured fields. It still checks the caller's `children`. It can follow
-a JSX constant read once and inspect inline arrow returns in `.map()` on
-array literals and single-use local arrays of primitives. Conditional children
-pass when each possible value passes. A proven control in one branch remains
-a finding even if a different branch is unknown.
+TypeScript scalar types for stable parameters and record fields. Strings,
+numbers, `bigint` values, booleans, null, undefined, literals and unions of
+these types cannot supply a nested control. The check follows local type aliases,
+interfaces and destructured fields with scalar defaults. A field
+such as `row.title` can be read more than once when each use of the object
+is a field read. Assigning the field or handing the object to another
+function prevents that proof. The check still follows the caller's `children`.
+
+A direct call to a stable function declaration can supply a text label when
+the check can prove every argument and return value is primitive. This also
+works through a static import. A helper that returns its input can pass a
+nested control straight through, so `label(props.icon)` keeps an advisory
+when `props` is untyped or `icon` has type `any`.
+
+```tsx
+type Entry = { title: string | null };
+function label(value: string | null) { return value ?? "Open"; }
+function Row({ entry }: { entry: Entry }) {
+  return <button title={entry.title}>{label(entry.title)}</button>;
+}
+```
+
+A typed array can establish the item type inside a direct `.map()`
+callback. A length comparison before the call preserves the field proof.
+The result of a call on an arbitrary receiver still needs its own proof.
+The check follows JSX constants read once and inline arrow returns in
+`.map()` on array literals and single-use local arrays of primitives.
+Conditional children pass when each possible value passes. A proven control
+in one branch remains a finding even if a different branch is unknown.
+
+When the check cannot prove a child expression is safe, the advisory names
+the expression and suggests a rewrite for that kind of label.
 
 The `unanalyzable` policy (`advise` by default, or `report` / `ignore`) applies
 when the check cannot establish what renders. This includes the following cases.
@@ -249,9 +275,21 @@ export function ItemActions() {
 ## Fix
 
 Move the inner control outside the outer control and render them as sibling
-elements. Use the surrounding layout for row styling. When an unanalyzable shape
-is reported, rewrite it to a static literal `href` and supported wrappers,
-suppress the line with a reason, or configure `options.unanalyzable`.
+elements. Use the surrounding layout for row styling.
+
+- For unknown callers, replace unrestricted `children` with a `label: string`
+  prop if the control only needs text. Otherwise put the content beside it.
+- For an unknown call or field, pass the text as a separate scalar prop or
+  use a named helper with proven primitive arguments and return values.
+- For a mapped label, read a field of a typed array item in an inline arrow.
+  The record type can be local or a direct type import. An alias that escapes,
+  a write, an optional map call or a missing module can prevent this proof.
+- For an unresolved component, inline its static markup or place it outside
+  the control. For a spread, list the attributes and supply text explicitly.
+- For an uncertain link, use a literal `href` after the last spread.
+
+If the code must stay dynamic, suppress the line with a reason or configure
+`options.unanalyzable`.
 
 ## Suppression
 
@@ -283,6 +321,10 @@ rule report uses, but the
 component may live in any script file of the repository. The library entry points
 that take only a file list follow components of the same file and keep the
 advisory on an exported component.
+
+A callback with callers the rule cannot trace keeps an advisory when it
+renders their `children` inside a control. Any caller could supply another
+button or link. An icon name alone also says nothing about the returned JSX.
 
 Static SVG icons can use sprites (`<use>`), text, gradients and masks.
 The check still inspects their JSX children for controls. With

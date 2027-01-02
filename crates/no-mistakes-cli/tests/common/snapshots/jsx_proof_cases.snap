@@ -1,0 +1,403 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "example": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "uncertain": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "rows.tsx",
+          "line": 101,
+          "message": "The field `props.children` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "export const label = (props: { children: unknown }) => <button>{props.children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 17,
+          "message": "The field `row.extra` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button>{row.caption} {row.extra} {row.children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 20,
+          "message": "The field `row.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button>{row.caption}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 24,
+          "message": "The field `row.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button>{row.caption}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 28,
+          "message": "The field `row.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button>{row.caption}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 33,
+          "message": "The field `alias.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button>{row.caption} {alias.caption}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 33,
+          "message": "The field `row.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button>{row.caption} {alias.caption}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 37,
+          "message": "The field `row.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return (row: Row) => <button>{row.caption}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 40,
+          "message": "The field `row?.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button>{row?.caption}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 43,
+          "message": "A branch of `flag ? row.caption : unknown` may render a control inside this button or link. Return text in every branch or render the conditional content beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button>{flag ? row.caption : unknown} {flag ? row.caption : <a href=\"/\">Go</a>}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 46,
+          "message": "The field `a.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button>{a.caption} {b.caption} {c.caption}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 46,
+          "message": "The field `b.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button>{a.caption} {b.caption} {c.caption}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 46,
+          "message": "The field `c.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button>{a.caption} {b.caption} {c.caption}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 57,
+          "message": "The field `item.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return data.map(item => <button>{item.caption}</button>);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 62,
+          "message": "The field `item.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button>{item.caption}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 66,
+          "message": "The field `item.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return data.map(item => <button>{item.caption}</button>);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 69,
+          "message": "Cannot prove what `value` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "{[\"one\", unknown].map(value => <button>{value}</button>)}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 70,
+          "message": "Cannot prove what `value` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "{[\"one\"].map?.(value => <button>{value}</button>)}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 71,
+          "message": "Cannot prove what `value` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "{[\"one\"]?.map(value => <button>{value}</button>)}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 72,
+          "message": "Cannot prove what `value` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "{[\"one\"].map((value = unknown) => <button>{value}</button>)}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 73,
+          "message": "Cannot prove what `value` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "{[\"one\"].map(value => { value = unknown; return <button>{value}</button>; })}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 75,
+          "message": "A branch of `flag ? value : unknown` may render a control inside this button or link. Return text in every branch or render the conditional content beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "{[\"one\"].map(value => <button>{flag ? value : unknown}</button>)}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 83,
+          "message": "The field `record.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button>{record.caption}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 87,
+          "message": "The field `value.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return alias.map(value => <button>{value.caption}</button>);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 90,
+          "message": "The field `value.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return items?.map(value => <button>{value.caption}</button>);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 95,
+          "message": "The field `value.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button>{value.caption}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 99,
+          "message": "A branch of `flag ? item.extra : item.extra` may render a control inside this button or link. Return text in every branch or render the conditional content beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button>{flag ? item.extra : item.extra}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 17,
+          "message": "Cannot prove whether `other` spread on <Mark> contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "{other ? <Mark {...other} /> : null}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 19,
+          "message": "Cannot prove whether `unsafe` spread on <Mark> contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Mark {...unsafe} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 20,
+          "message": "Cannot prove whether `changed` spread on <Mark> contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Mark {...changed} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 21,
+          "message": "Cannot prove whether `(flag ? bag : null)` spread on <Mark> contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Mark {...(flag ? bag : null)} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 23,
+          "message": "Cannot prove whether `bag` spread on <Mark> contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Mark {...fields} {...bag} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 25,
+          "message": "Cannot resolve <Unavailable> to check whether spreading `bag` forwards 'data-testid'. Use a direct import of its implementation or pass only named props, using 'data-pw' for test IDs.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Unavailable {...bag} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 26,
+          "message": "Cannot prove where <Switch> forwards 'data-testid' from `bag`. Destructure only the props it needs or pass 'data-pw' directly to the DOM element.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Switch {...bag} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 29,
+          "message": "Cannot prove whether `fields` spread on <Mark> contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "return fields ? <Mark {...fields} /> : null;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 39,
+          "message": "Cannot prove whether `mixed` spread on <Mark> contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Mark {...mixed} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 40,
+          "message": "Cannot prove whether `forwarded` spread on <Mark> contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Mark {...forwarded} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 41,
+          "message": "Cannot prove whether `open` spread on <Mark> contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Mark {...open} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 42,
+          "message": "Cannot prove where <Unclear> forwards 'data-testid' from `bag`. Destructure only the props it needs or pass 'data-pw' directly to the DOM element.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Unclear {...bag} />",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "rows.tsx",
+          "line": 43,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button>{flag ? row.caption : unknown} {flag ? row.caption : <a href=\"/\">Go</a>}</button>;"
+        },
+        {
+          "file": "rows.tsx",
+          "line": 74,
+          "message": "<button> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "{[\"one\"].map(value => <button>{flag ? value : <button />}</button>)}"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 18,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <i> at spreads.tsx:5.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Mark {...always} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 24,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <i> at spreads.tsx:5.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Mark {...bag} {...{ \"data-testid\": \"old\" }} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 49,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This explicit attribute reaches <i> at spreads.tsx:5.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "export const explicit = <Badge data-testid=\"badge\" />;",
+          "target": "data-testid"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 50,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <i> at spreads.tsx:5.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "export const guarded = always ? <Mark {...always} /> : null;",
+          "target": "data-testid"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-consistent-component-attribute"
+          ]
+        },
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

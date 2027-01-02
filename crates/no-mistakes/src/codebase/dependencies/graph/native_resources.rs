@@ -23,44 +23,50 @@ pub(super) fn merge(
         return;
     };
     let resources = inputs.graph_files.resource_candidates();
-    // Standalone resource queries (e.g. `dependents --relationship resource`)
-    // skip the full native edge builders, so emit native file-read edges here.
-    if !inputs.plan.dotnet && !inputs.plan.swift {
-        if !options.dotnet_projects.is_empty() {
-            let owned = inputs.dotnet_facts.is_none().then(|| {
-                crate::codebase::dotnet::collect_dotnet_facts_with_sources(
-                    inputs.root,
-                    inputs.graph_files.all(),
-                    &options.dotnet_projects,
-                    Some(sources),
-                )
-            });
-            if let Some(facts) = inputs.dotnet_facts.or(owned.as_ref()) {
-                let mut dotnet_edges = Vec::new();
-                super::collect_dotnet_file_read_edges(
-                    inputs.root, facts, resources, &mut dotnet_edges, &inputs.interner,
-                );
-                merge_seeded_edges(forward, dotnet_edges);
-            }
+    // Each native builder supplies its own reads. A mixed query can skip just one.
+    if !inputs.plan.dotnet && !options.dotnet_projects.is_empty() {
+        let owned = inputs.dotnet_facts.is_none().then(|| {
+            crate::codebase::dotnet::collect_dotnet_facts_with_sources(
+                inputs.root,
+                inputs.graph_files.all(),
+                &options.dotnet_projects,
+                Some(sources),
+            )
+        });
+        if let Some(facts) = inputs.dotnet_facts.or(owned.as_ref()) {
+            let mut dotnet_edges = Vec::new();
+            super::collect_dotnet_file_read_edges(
+                inputs.root,
+                facts,
+                resources,
+                &mut dotnet_edges,
+                &inputs.interner,
+            );
+            merge_seeded_edges(forward, dotnet_edges);
         }
-        if !options.swift_packages.is_empty() || !options.swift_xcode.is_empty() {
-            let owned = inputs.swift_facts.is_none().then(|| {
-                crate::codebase::swift::collect_swift_facts_with_config(
-                    inputs.root,
-                    inputs.graph_files.all(),
-                    &options.swift_packages,
-                    options.swift_toolchain_version.as_deref(),
-                    &options.swift_xcode,
-                    Some(sources),
-                )
-            });
-            if let Some(facts) = inputs.swift_facts.or(owned.as_ref()) {
-                let mut swift_edges = Vec::new();
-                super::collect_swift_file_read_edges(
-                    inputs.root, facts, resources, &mut swift_edges, &inputs.interner,
-                );
-                merge_seeded_edges(forward, swift_edges);
-            }
+    }
+    if !inputs.plan.swift && (!options.swift_packages.is_empty() || !options.swift_xcode.is_empty())
+    {
+        let owned = inputs.swift_facts.is_none().then(|| {
+            crate::codebase::swift::collect_swift_facts_with_config(
+                inputs.root,
+                inputs.graph_files.all(),
+                &options.swift_packages,
+                options.swift_toolchain_version.as_deref(),
+                &options.swift_xcode,
+                Some(sources),
+            )
+        });
+        if let Some(facts) = inputs.swift_facts.or(owned.as_ref()) {
+            let mut swift_edges = Vec::new();
+            super::collect_swift_file_read_edges(
+                inputs.root,
+                facts,
+                resources,
+                &mut swift_edges,
+                &inputs.interner,
+            );
+            merge_seeded_edges(forward, swift_edges);
         }
     }
     // Cargo projects its own wider fixture edges, including uncertain readers.

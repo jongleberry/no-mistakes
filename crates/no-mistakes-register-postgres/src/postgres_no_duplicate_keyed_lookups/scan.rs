@@ -137,16 +137,43 @@ pub(super) fn scan(
                 crate::query_gap::invalid_since(facts, statement, &rel, &mut findings, before);
             }
             for (index, lookup) in statement.duplicate_keyed_lookups.iter().enumerate() {
+                let site = SqlFactSite::DuplicateKeyedLookup(index);
+                let (first_file, caller) =
+                    lookup_origins(root, statement, index).unwrap_or_default();
                 dedup.push(
                     &mut findings,
                     statement,
-                    SqlFactSite::DuplicateKeyedLookup(index),
+                    site,
                     source.as_deref(),
-                    finding(&rel, lookup),
+                    finding(&rel, lookup, first_file.as_deref(), caller),
                 );
             }
         }
     }
     findings.sort();
     Ok(findings)
+}
+
+// Both SQL offsets can point at one fragment line, even though the query
+// renders it twice. Retain the executor in that case to identify the query.
+fn lookup_origins(
+    root: &Path,
+    statement: &crate::postgres::SqlStatementFileFacts,
+    index: usize,
+) -> Option<(Option<String>, Option<usize>)> {
+    let locations = statement.variant_locations.as_ref()?;
+    let origin = |site| {
+        locations.position(site).map(|position| {
+            (
+                position.source_path.as_ref().unwrap_or(&statement.path),
+                position.source_line,
+            )
+        })
+    };
+    let (first, first_line) = origin(SqlFactSite::DuplicateKeyedLookupFirst(index))?;
+    let (second, line) = origin(SqlFactSite::DuplicateKeyedLookup(index))?;
+    let first_file = (first != second).then(|| relative_slash_path(root, first));
+    let caller = (first == second && second != &statement.path && first_line == line)
+        .then_some(locations.original_call_line as usize);
+    Some((first_file, caller))
 }

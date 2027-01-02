@@ -2784,12 +2784,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/executor-uses.mts",
           "line": 13,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "tx.client()",
           "sourceLine": "await tx.client().query('SELECT id FROM jobs FOR UPDATE')"
         },
         {
           "file": "src/executor-uses.mts",
           "line": 18,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('SELECT id FROM jobs FOR UPDATE')"
         }
@@ -2964,12 +2966,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/executor-uses.mts",
           "line": 13,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "tx.client()",
           "sourceLine": "await tx.client().query('SELECT id FROM jobs FOR UPDATE')"
         },
         {
           "file": "src/executor-uses.mts",
           "line": 18,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('SELECT id FROM jobs FOR UPDATE')"
         }
@@ -3966,12 +3970,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/executor-uses.mts",
           "line": 13,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "tx.client()",
           "sourceLine": "await tx.client().query('SELECT id FROM jobs FOR UPDATE')"
         },
         {
           "file": "src/executor-uses.mts",
           "line": 18,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('SELECT id FROM jobs FOR UPDATE')"
         }
@@ -5514,12 +5520,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/executor-uses.mts",
           "line": 13,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "tx.client()",
           "sourceLine": "await tx.client().query('SELECT id FROM jobs FOR UPDATE')"
         },
         {
           "file": "src/executor-uses.mts",
           "line": 18,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('SELECT id FROM jobs FOR UPDATE')"
         }

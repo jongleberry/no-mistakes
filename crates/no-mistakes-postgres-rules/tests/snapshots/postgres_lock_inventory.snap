@@ -173,6 +173,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "queries.ts",
           "line": 8,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "tx",
           "sourceLine": "await tx.query(\"SELECT id FROM jobs WHERE id = 2 FOR SHARE\");"
         }

@@ -723,12 +723,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/loops.ts",
           "line": 180,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query(\"ROLLBACK\");"
         },
         {
           "file": "src/unsafe-forms.ts",
           "line": 35,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query(\"ROLLBACK\");"
         }
@@ -1444,12 +1446,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/loops.ts",
           "line": 180,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query(\"ROLLBACK\");"
         },
         {
           "file": "src/unsafe-forms.ts",
           "line": 35,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query(\"ROLLBACK\");"
         }
@@ -2073,6 +2077,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/loops.ts",
           "line": 180,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query(\"ROLLBACK\");"
         }
@@ -2801,42 +2806,49 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/handle/clean.ts",
           "line": 62,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "transaction[\"client\"]",
           "sourceLine": "await transaction[\"client\"].query(\"ROLLBACK\");"
         },
         {
           "file": "src/handle/clean.ts",
           "line": 72,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query(\"ROLLBACK\");"
         },
         {
           "file": "src/handle/clean.ts",
           "line": 82,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query(\"ROLLBACK\");"
         },
         {
           "file": "src/handle/clean.ts",
           "line": 92,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "connection",
           "sourceLine": "await connection.query(\"ROLLBACK\");"
         },
         {
           "file": "src/handle/reported-escapes.ts",
           "line": 80,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "transaction.raw",
           "sourceLine": "await transaction.raw.query(\"COMMIT\");"
         },
         {
           "file": "src/handle/reported.ts",
           "line": 104,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "transaction.client",
           "sourceLine": "await transaction.client.query(\"COMMIT\");"
         },
         {
           "file": "src/handle/reported.ts",
           "line": 115,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query(\"COMMIT\");"
         },
@@ -3025,6 +3037,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/issue/forms.ts",
           "line": 34,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "transaction.client",
           "sourceLine": "await transaction.client.query(\"ROLLBACK\");"
         }
@@ -3144,6 +3157,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/issue/forms.ts",
           "line": 34,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "transaction.client",
           "sourceLine": "await transaction.client.query(\"ROLLBACK\");"
         }

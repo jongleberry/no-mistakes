@@ -9,8 +9,9 @@ use std::path::{Path, PathBuf};
 #[doc(hidden)]
 pub type Projects<'a> = (&'a DotnetFactMap, &'a DiscoveredTests);
 
-/// Narrow only when every first hop is a known project input edge. A source
-/// edit or a separate consumer of the input still needs ordinary traversal.
+/// Ignore resource hops from file readers when checking project ownership.
+/// Every other first hop must be a known project input edge. Source edits
+/// and other consumers still need ordinary traversal.
 pub(super) fn input_projects(
     graph: &DepGraph,
     facts: &DotnetFactMap,

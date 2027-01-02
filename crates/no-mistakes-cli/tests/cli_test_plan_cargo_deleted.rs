@@ -419,3 +419,44 @@ fn deleted_or_renamed_build_modules_select_script_consumers() {
         );
     }
 }
+
+#[test]
+fn bench_reader_deletion_keeps_resource_and_include_readers() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/test-plan/cargo-bench-plan/bench-readers");
+    for file in [
+        "app/benches/input.rs",
+        "app/benches/helper.rs",
+        "app/benches/unused.rs",
+    ] {
+        let dir = saved_fixture::materialize_path(&root);
+        let path = dir.path().join(file);
+        let diff = delete_diff(file, &std::fs::read_to_string(&path).unwrap());
+        std::fs::remove_file(path).unwrap();
+        let plan = plan_json_stdin(dir.path(), &diff);
+        let warnings = plan["warnings"].as_array().unwrap();
+        if file == "app/benches/unused.rs" {
+            assert!(
+                warnings.iter().any(|w| w["type"] == "cargo-bench-skipped"),
+                "{plan}"
+            );
+            assert_eq!(plan["fallback_triggered"], false, "{plan}");
+            continue;
+        }
+        assert!(
+            !warnings.iter().any(|w| w["type"] == "cargo-bench-skipped"),
+            "{plan}"
+        );
+        assert!(
+            warnings
+                .iter()
+                .any(|w| w["type"] == "untraced-deleted-file" && w["file"] == file),
+            "{plan}"
+        );
+        assert!(target_projects(&plan).contains(&("app", "read")), "{plan}");
+        assert!(
+            target_projects(&plan).contains(&("other", "uncertain")),
+            "{plan}"
+        );
+    }
+}

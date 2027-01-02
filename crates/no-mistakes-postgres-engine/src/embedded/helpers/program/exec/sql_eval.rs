@@ -19,7 +19,15 @@ impl Machine<'_> {
             let mut parts = Vec::with_capacity(values.len());
             for (value, (_, mark)) in values.iter().zip(holes) {
                 let Val::Str(text) = value else { return None };
-                parts.push(self.plain_text(&text.value, *mark)?);
+                // A single line can be pinned to the hole. For multiple
+                // lines retain the literal's exact positions or abstain.
+                let part = self.plain_text(&text.value, *mark).or_else(|| {
+                    if text.value.contains(['\u{10FFFE}', '\u{10FFFF}']) {
+                        return None;
+                    }
+                    text.prov.clone()
+                })?;
+                parts.push(part);
             }
             let text = self.weave(pieces, parts)?;
             let value = Val::Str(Text {

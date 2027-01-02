@@ -459,9 +459,13 @@ Reflection and some alias forms can still hide a dead class.
   namespaces. Runtime-only package entries can fall back to `@types` when no
   conflicting declaration sidecar exists. A resolved non-Error class such as
   `React.Component` is skipped; a declared Error subclass is judged. Supported
-  versioned `types` conditions use the consuming project's installed TypeScript
-  version, including through declaration reexports; conflicting applicable
-  targets remain uncertain. `typesVersions` is ignored when `exports` owns
+  versioned `types` conditions use the nearest TypeScript installation visible
+  to the importing workspace package. Check `node_modules/typescript/package.json`
+  starting in the importer's directory and walking up through its ancestors.
+  For importers inside `node_modules`, the search starts at the consumer root.
+  A missing manifest allows the search to continue. An unreadable or invalid
+  nearer manifest leaves the version uncertain. Conflicting applicable targets
+  remain uncertain. `typesVersions` is ignored when `exports` owns
   resolution; legacy version maps, export patterns, missing compiler versions
   needed by conditions, opaque aliases/functions and unsupported conditions stay
   unknown and advisory unless `options.unanalyzable: ignore` omits them.

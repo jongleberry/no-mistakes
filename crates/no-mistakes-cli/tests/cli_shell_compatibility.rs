@@ -311,6 +311,16 @@ fn proof_cases_static_array_unset() {
 }
 
 #[test]
+fn proof_cases_scoped_array_unset() {
+    let cases = [case(
+        "scoped_array_unset",
+        "test-cases/rules/shell-compatibility/scoped-array-unset",
+        "check.yml",
+    )];
+    assert_saved_fixture_report("bash_scoped_array_unset", &cases, &[], &[]);
+}
+
+#[test]
 fn proof_cases_condition_loops() {
     let cases = [case(
         "conditions",

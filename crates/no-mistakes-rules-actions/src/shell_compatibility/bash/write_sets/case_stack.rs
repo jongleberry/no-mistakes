@@ -2,13 +2,14 @@ use super::super::super::lex::{Boundary, CaseArm, Word};
 use super::super::case_unset::{
     has_catchall, subject_vars_from_header, CaseLiterals, CaseUnsetCtx, ResolvedUnset,
 };
-use super::Command;
-use rustc_hash::FxHashMap;
+use super::{Command, State};
+use rustc_hash::{FxHashMap, FxHashSet};
 
 enum CaseSlot {
     FnBarrier(
         FxHashMap<String, (String, bool)>,
         FxHashMap<String, Vec<String>>,
+        FxHashSet<String>,
         bool,
     ),
     Case {
@@ -22,10 +23,24 @@ pub(super) struct WriteCaseStack {
     slots: Vec<CaseSlot>,
     pub derived: FxHashMap<String, (String, bool)>,
     pub static_elements: FxHashMap<String, Vec<String>>,
+    pub static_blocked: FxHashSet<String>,
     pub nocasematch: bool,
 }
 
 impl WriteCaseStack {
+    pub fn command_state(&mut self, unconditional: bool) -> State {
+        let mut state = State::collect_writes();
+        state.derived_from = std::mem::take(&mut self.derived);
+        state.static_blocked = std::mem::take(&mut self.static_blocked);
+        state.static_elements = if unconditional {
+            std::mem::take(&mut self.static_elements)
+        } else {
+            self.static_elements.clone()
+        };
+        state.nocasematch = self.nocasematch;
+        state
+    }
+
     pub fn open_isolated(&mut self, function: bool) {
         let (saved, saved_static) = if function {
             (
@@ -35,15 +50,21 @@ impl WriteCaseStack {
         } else {
             (self.derived.clone(), self.static_elements.clone())
         };
-        self.slots
-            .push(CaseSlot::FnBarrier(saved, saved_static, self.nocasematch));
+        // Functions can inherit attributes, but expand arrays only when called.
+        self.slots.push(CaseSlot::FnBarrier(
+            saved,
+            saved_static,
+            self.static_blocked.clone(),
+            self.nocasematch,
+        ));
     }
 
     pub fn close_isolated(&mut self) {
         while let Some(slot) = self.slots.pop() {
-            if let CaseSlot::FnBarrier(saved, saved_static, nocasematch) = slot {
+            if let CaseSlot::FnBarrier(saved, saved_static, blocked, nocasematch) = slot {
                 self.derived = saved;
                 self.static_elements = saved_static;
+                self.static_blocked = blocked;
                 self.nocasematch = nocasematch;
                 return;
             }
@@ -136,9 +157,9 @@ impl CaseUnsetCtx for WriteCaseStack {
 
 pub(super) fn invalidate_static(
     map: &mut FxHashMap<String, Vec<String>>,
-    touches: &rustc_hash::FxHashSet<String>,
-    empties: &rustc_hash::FxHashSet<String>,
-    ci_empties: &rustc_hash::FxHashSet<String>,
+    touches: &FxHashSet<String>,
+    empties: &FxHashSet<String>,
+    ci_empties: &FxHashSet<String>,
     clear_all: bool,
 ) {
     if clear_all {

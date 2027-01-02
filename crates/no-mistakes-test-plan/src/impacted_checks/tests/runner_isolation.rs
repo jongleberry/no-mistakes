@@ -33,6 +33,7 @@ fn impacted_checks_reuse_one_parse_pass_without_cross_runner_tests() {
         timings: false,
         full_warning_files: false,
         diagnose_empty: false,
+        configuration: None,
     };
 
     no_mistakes_core::ast::begin_parse_count(&root);

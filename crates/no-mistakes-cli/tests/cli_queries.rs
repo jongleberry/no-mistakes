@@ -469,4 +469,5 @@ fn dead_exports_keeps_rust_enum_variants_and_trait_items_uncertain() {
 
 include!("cli_queries/retained.rs");
 include!("cli_queries/generated_sources.rs");
+include!("cli_queries/angular_file_replacements.rs");
 include!("cli_queries/playwright_request.rs");

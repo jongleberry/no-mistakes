@@ -37,6 +37,7 @@ pub(super) fn plan_args(
         full_warning_files: false,
         include_comment: false,
         include_glob: Vec::new(),
+        configuration: None,
     }
 }
 

@@ -162,3 +162,31 @@ pub(super) fn component_gaps(
         })
         .collect()
 }
+
+pub(super) fn angular_manifest_gaps(
+    root: &std::path::Path,
+    graph: &no_mistakes_core::codebase::dependencies::graph::DepGraph,
+    reached: &no_mistakes_core::fx::PathSet,
+    allowed: Option<&std::collections::HashSet<EdgeKind>>,
+) -> Vec<RuleFinding> {
+    use no_mistakes_core::codebase::angular_workspace::UnreadableKind;
+    use no_mistakes_core::codebase::ts_source::relative_slash_path;
+    if allowed.is_some_and(|edges| !edges.contains(&EdgeKind::AngularFileReplacement)) {
+        return Vec::new();
+    }
+    graph.angular().workspace().unreadable.iter().filter(|manifest| {
+        manifest.manifest.parent().is_some_and(|dir| reached.iter().any(|file| file.starts_with(dir)))
+    }).map(|manifest| {
+        let what = match manifest.kind { UnreadableKind::Read => "read", UnreadableKind::Parse => "parsed" };
+        RuleFinding {
+            rule: RULE_ID.into(),
+            file: relative_slash_path(root, &manifest.manifest),
+            line: 1,
+            message: format!("cannot check Angular fileReplacements because manifest could not be {what}: {}", manifest.message),
+            target: Some("unanalyzable".into()),
+            import: None,
+            causes: Vec::new(),
+            uncovered_lines: Vec::new(),
+        }
+    }).collect()
+}

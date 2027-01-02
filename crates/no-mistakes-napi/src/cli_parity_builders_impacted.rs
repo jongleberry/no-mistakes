@@ -44,5 +44,6 @@ pub(crate) fn build_impacted_checks_args(
         timings: false,
         full_warning_files: options.full_warning_files,
         diagnose_empty: false,
+        configuration: options.configuration,
     })
 }

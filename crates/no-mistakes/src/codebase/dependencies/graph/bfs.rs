@@ -91,6 +91,9 @@ fn bfs_with_file_universe<'a>(
                 if is_symbol_owner_bridge(node, neighbor) && !owner_bridge_allowed {
                     continue;
                 }
+                if roles.is_some_and(|view| !view.admits(node, neighbor, *kind)) {
+                    continue;
+                }
                 if !edge_allowed(node, neighbor, *kind, allowed, owner_bridge_allowed) {
                     continue;
                 }

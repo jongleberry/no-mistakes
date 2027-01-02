@@ -41,6 +41,7 @@ fn extra_warning_type(kind: TsConfigDiagnosticKind) -> Option<&'static str> {
         TsConfigDiagnosticKind::UnreadableMarkdown => "unreadable-markdown",
         TsConfigDiagnosticKind::IncompleteCheckout => "incomplete-checkout",
         TsConfigDiagnosticKind::BuildOutputImportsSkipped => "build-output-imports-skipped",
+        TsConfigDiagnosticKind::AngularConfigUnreadable => "angular-config-unreadable",
         _ => return None,
     })
 }

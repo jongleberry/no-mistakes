@@ -1,0 +1,17 @@
+{
+  "projects": {
+    "reef": {
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "fileReplacements": [{ "replace": "src/coral.ts", "with": "src/coral.alt.ts" }]
+          }
+        },
+        "test": { "builder": "@angular/build:karma" }
+      }
+    }
+  }
+}

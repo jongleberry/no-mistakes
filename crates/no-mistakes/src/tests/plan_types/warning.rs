@@ -27,6 +27,8 @@ impl Warning {
                 | "cargo-bench-skipped"
                 | "cargo-doctest-path"
                 | "source-parse-error"
+                | "angular-config-unreadable"
+                | "angular-build-unresolved"
                 | crate::tests::plan_config::UNTRACED_DELETED_FILE_WARNING
                 | "go-module-not-in-go-work"
                 | "go-work-unreadable"

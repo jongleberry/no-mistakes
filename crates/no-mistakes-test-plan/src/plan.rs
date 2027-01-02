@@ -22,6 +22,7 @@ use no_mistakes_core::tests::{
 pub use run::run;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
+pub mod angular;
 mod changed_inventory;
 pub mod changes;
 pub mod deleted_imports;
@@ -38,6 +39,7 @@ mod swift_warnings;
 pub mod symfony;
 pub mod threshold;
 pub mod trace_changed;
+mod trace_warnings;
 mod unaccounted;
 mod unconfigured_runner;
 pub mod unread_sources;
@@ -71,13 +73,11 @@ fn generate_plan_with_prepared_inner(
     let (graph, json_assets) = prepared.graph_with_json_assets()?;
     let (test_filter, all_test_files, native_test_set) =
         no_mistakes_core::perf_trace::trace("tests_plan.discovery", || -> Result<_> {
+            use no_mistakes_core::tests::TestFramework::{Dotnet, Swift};
             let test_filter = prepared.test_filter().clone();
             let all_test_files = global_config::discover_all_tests_from_prepared(prepared);
             let mut native_test_set = HashSet::new();
-            for framework in [
-                no_mistakes_core::tests::TestFramework::Swift,
-                no_mistakes_core::tests::TestFramework::Dotnet,
-            ] {
+            for framework in [Swift, Dotnet] {
                 native_test_set.extend(prepared.discover_tests(framework)?.tests);
             }
             Ok((test_filter, all_test_files, native_test_set))

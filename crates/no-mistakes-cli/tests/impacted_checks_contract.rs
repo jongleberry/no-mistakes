@@ -25,6 +25,7 @@ fn impacted_checks_consumer_combines_test_targets_and_generic_commands() {
         timings: false,
         full_warning_files: false,
         diagnose_empty: false,
+        configuration: None,
     };
     args.generic_only = false;
     let report = generate_impacted_checks(&args).unwrap();

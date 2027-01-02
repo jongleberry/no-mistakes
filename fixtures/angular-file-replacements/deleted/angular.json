@@ -1,0 +1,30 @@
+{
+  "projects": {
+    "harbor": {
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "defaultConfiguration": "production",
+          "configurations": {
+            "development": {
+              "fileReplacements": [{ "replace": "src/tide.ts", "with": "src/tide.dev.ts" }]
+            },
+            "production": {
+              "fileReplacements": [{ "replace": "src/tide.ts", "with": "src/tide.prod.ts" }]
+            }
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "defaultConfiguration": "ci",
+          "configurations": {
+            "ci": { "buildTarget": "harbor:build:production" },
+            "local": { "buildTarget": "harbor:build:development" }
+          }
+        }
+      }
+    }
+  }
+}

@@ -417,6 +417,7 @@ fn playwright_and_tsconfig_diagnostics_keep_distinct_warning_types() {
         (Kind::UnplacedRustName, "unplaced-rust-name"),
         (Kind::EmptyQueueGlob, "empty-queue-glob"),
         (Kind::UnreadableMarkdown, "unreadable-markdown"),
+        (Kind::AngularConfigUnreadable, "angular-config-unreadable"),
     ] {
         assert_eq!(
             crate::unresolved_config::warning_type(kind),

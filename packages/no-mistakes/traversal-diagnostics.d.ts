@@ -27,7 +27,8 @@ export type TsConfigDiagnosticKind =
   | "empty-queue-glob"
   | "unreadable-markdown"
   | "build-output-imports-skipped"
-  | "incomplete-checkout";
+  | "incomplete-checkout"
+  | "angular-config-unreadable";
 
 export interface TsConfigDiagnostic {
   kind: TsConfigDiagnosticKind;

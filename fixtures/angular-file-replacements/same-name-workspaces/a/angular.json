@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "projects": {
+    "app": {
+      "root": "",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "configurations": {
+            "development": {}
+          }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {}
+        }
+      }
+    }
+  }
+}

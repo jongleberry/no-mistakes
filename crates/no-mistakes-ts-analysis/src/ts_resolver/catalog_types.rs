@@ -42,6 +42,7 @@ pub enum TsConfigDiagnosticKind {
     UnreadableMarkdown,
     BuildOutputImportsSkipped,
     IncompleteCheckout,
+    AngularConfigUnreadable,
 }
 impl TsConfigDiagnostic {
     #[doc(hidden)]

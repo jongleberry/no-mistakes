@@ -43,6 +43,7 @@ fn explicit_ignored_changed_sources_impact_visible_tests_without_ignored_shadows
             full_warning_files: false,
             include_comment: false,
             include_glob: Vec::new(),
+            configuration: None,
         })
         .unwrap();
         let selected = plan

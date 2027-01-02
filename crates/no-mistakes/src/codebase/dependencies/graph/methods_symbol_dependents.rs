@@ -36,7 +36,7 @@ impl DepGraph {
         direct.barrels.retain(|node, _| !direct.users.contains_key(node));
         let onward = self.barrel_dependents(&mut direct, allowed, symbol_index, excluded);
 
-        let (mut entries, role_view) = (fx_map(), EdgeRoleView::reverse(self));
+        let mut entries = fx_map();
         for (starts, depth) in [(&direct.users, 1), (&direct.barrels, 1), (&onward, 2)] {
             if max_depth.is_some_and(|max| depth > max) { continue; }
             for (node, via) in starts {
@@ -48,11 +48,18 @@ impl DepGraph {
             let mut starts: Vec<NodeId> = starts.keys().cloned().collect();
             starts.sort();
             let remaining = max_depth.map(|max| max.saturating_sub(depth));
-            for mut entry in bfs_excluding_files(&starts, reverse, remaining, allowed, excluded, Some(role_view)) {
+            let reached = self.isolating_builds(true, |scope| {
+                let role_view = EdgeRoleView::reverse(self).scoped(scope);
+                bfs_excluding_files(&starts, reverse, remaining, allowed, excluded, Some(role_view))
+            });
+            for mut entry in reached {
                 entry.depth += depth;
                 merge_symbol_dependent(&mut entries, entry);
             }
         }
+        self.add_angular_replacement_symbol_dependents(
+            file, symbol, max_depth, allowed, symbol_index, excluded, &mut entries,
+        );
         let mut entries: Vec<_> = entries.into_values().collect();
         entries.sort_by(|a, b| (a.depth, &a.node).cmp(&(b.depth, &b.node)));
         entries
@@ -152,6 +159,7 @@ impl DepGraph {
 }
 
 include!("symbol_import_kinds.rs");
+include!("methods_symbol_dependents_angular.rs");
 
 /// Keeps the shortest depth. An importer of the symbol itself (depth 1) keeps
 /// only the relationship that carries the symbol.

@@ -78,6 +78,7 @@ pub(crate) fn plan_args_for(
         full_warning_files: args.full_warning_files,
         include_comment: false,
         include_glob: Vec::new(),
+        configuration: args.configuration.clone(),
     }
 }
 

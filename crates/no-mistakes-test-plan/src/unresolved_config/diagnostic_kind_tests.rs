@@ -30,6 +30,7 @@ fn assert_exhaustive(kind: Kind) -> &'static str {
         Kind::UnreadableMarkdown => "unreadable-markdown",
         Kind::IncompleteCheckout => "incomplete-checkout",
         Kind::BuildOutputImportsSkipped => "build-output-imports-skipped",
+        Kind::AngularConfigUnreadable => "angular-config-unreadable",
     }
 }
 
@@ -63,6 +64,7 @@ fn warning_type_covers_every_diagnostic_kind() {
         Kind::UnreadableMarkdown,
         Kind::IncompleteCheckout,
         Kind::BuildOutputImportsSkipped,
+        Kind::AngularConfigUnreadable,
     ];
     for kind in kinds {
         assert_eq!(warning_type(kind), assert_exhaustive(kind));

@@ -1,91 +1,28 @@
 use super::super::super::shared::Target;
 use super::AngularManifest;
+use crate::codebase::angular_workspace::{AngularProject, BuilderKind, TargetKind};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::PathSet;
 use serde_json::Value;
 use std::path::Path;
 
-#[derive(Clone, Copy)]
-pub(super) struct BuilderKind {
-    pub(super) server_option: bool,
-    pub(super) server_main: bool,
-}
-
-pub(super) fn mentions_angular_executor(source: &str) -> bool {
-    source.contains("@angular/build:")
-        || source.contains("@angular-devkit/build-angular:")
-        || source.contains("@nx/angular:")
-        || source.contains("@nrwl/angular:")
-}
-
-pub(super) fn inspect_project_targets(
+pub(super) fn inspect_project(
     target: &Target,
-    base_dir: &Path,
-    project: &Value,
+    project: &AngularProject,
     visible: &PathSet,
     out: &mut AngularManifest,
 ) {
-    for key in ["architect", "targets"] {
-        let Some(targets) = project.get(key).and_then(Value::as_object) else {
+    for declared in &project.targets {
+        let TargetKind::Build(kind) = declared.kind else {
             continue;
         };
-        for target_val in targets.values() {
-            let Some(kind) = builder_kind(target_val) else {
-                continue;
-            };
-            if let Some(options) = target_val.get("options") {
-                inspect_options(target, base_dir, options, kind, visible, out);
-            }
-            if let Some(configs) = target_val.get("configurations").and_then(Value::as_object) {
-                for cfg in configs.values() {
-                    inspect_options(target, base_dir, cfg, kind, visible, out);
-                }
-            }
+        let layers = declared
+            .options
+            .iter()
+            .chain(declared.configurations.iter().map(|(_, value)| value));
+        for options in layers {
+            inspect_options(target, &project.base_dir, options, kind, visible, out);
         }
-    }
-}
-
-fn builder_kind(target_val: &Value) -> Option<BuilderKind> {
-    let builder = target_val
-        .get("builder")
-        .or_else(|| target_val.get("executor"))
-        .and_then(Value::as_str)?;
-    if let Some(suffix) = builder
-        .strip_prefix("@angular/build:")
-        .or_else(|| builder.strip_prefix("@angular-devkit/build-angular:"))
-    {
-        return Some(match suffix {
-            "application" => BuilderKind {
-                server_option: true,
-                server_main: false,
-            },
-            "server" => BuilderKind {
-                server_option: false,
-                server_main: true,
-            },
-            _ => BuilderKind {
-                server_option: false,
-                server_main: false,
-            },
-        });
-    }
-    let suffix = builder
-        .strip_prefix("@nx/angular:")
-        .or_else(|| builder.strip_prefix("@nrwl/angular:"))?;
-    match suffix {
-        "application" => Some(BuilderKind {
-            server_option: true,
-            server_main: false,
-        }),
-        "browser-esbuild" | "webpack-browser" => Some(BuilderKind {
-            server_option: false,
-            server_main: false,
-        }),
-        "webpack-server" => Some(BuilderKind {
-            server_option: false,
-            server_main: true,
-        }),
-        _ => None,
     }
 }
 

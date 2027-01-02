@@ -68,32 +68,30 @@
         } else {
             Default::default()
         };
-        let dotnet_configured_projects = config_options
-            .filter(|_| plan.dotnet)
-            .into_iter()
-            .flat_map(|options| &options.dotnet_projects)
-            .map(|project| {
-                (
-                    crate::codebase::ts_resolver::normalize_path(
-                        &no_mistakes_invocation::RepoPath::resolve_os_path(root, &project.project),
-                    ),
-                    project.test,
+        let angular = if plan.angular_replacements || plan.angular_workspace {
+            crate::perf_trace::trace("graph.angular_replacements", || {
+                let inputs = (root, graph_files, edge_sources.as_ref());
+                angular_edges::AngularGraphData::build(
+                    inputs,
+                    &mut forward,
+                    &edge_inputs.interner,
+                    plan.angular_replacements,
                 )
             })
-            .collect();
+        } else {
+            Default::default()
+        };
+        let dotnet_configured_projects = configured_dotnet_projects(root, config_options, plan);
         let mut dotnet_solution_errors = config_options
             .filter(|_| plan.dotnet || plan.csharp_calls)
             .map(|options| options.dotnet_solution_errors.clone())
             .unwrap_or_default();
         let mut dotnet_project_diagnostics = if plan.dotnet { dotnet_diagnostics } else { Vec::new() };
         if plan.dotnet || plan.csharp_calls {
-            dotnet_solution_errors
-                .sort_by(|left, right| (&left.path, &left.message).cmp(&(&right.path, &right.message)));
-            dotnet_solution_errors.dedup();
-            dotnet_project_diagnostics
-                .sort_by(|left, right| (&left.path, &left.message).cmp(&(&right.path, &right.message)));
-            dotnet_project_diagnostics.dedup();
+            sort_dotnet_diagnostics(&mut dotnet_solution_errors);
+            sort_dotnet_diagnostics(&mut dotnet_project_diagnostics);
         }
+
         let mut graph = Self {
             root: root.to_path_buf(),
             rust_test_facts: rust_test_facts.with_shared_files(rust_names.as_ref()),
@@ -156,6 +154,7 @@
             import_targets,
             visible_files: graph_files.all_shared(),
             backend_route_files: collect_backend_route_files(&edge_inputs, &session),
+            angular,
             root_mock_boundaries: fx_map(),
             vitest_mock_plan: Default::default(),
         };

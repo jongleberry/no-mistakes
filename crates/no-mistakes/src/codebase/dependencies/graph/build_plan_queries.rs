@@ -9,6 +9,8 @@ impl GraphBuildPlan {
             injected_require: true,
             recall_route_matching: true,
             route_imports: false,
+            // Test planning follows a replacement per test target instead of as an edge.
+            angular_replacements: false,
             ..Self::all()
         }
     }

@@ -144,6 +144,11 @@ export interface TestPlanWarning {
    * `unreadable-markdown` names a Markdown page whose links are unknown. The
    * tests that depend on the page are selected, because it could link to a
    * changed file.
+   * `angular-config-unreadable` names an Angular `angular.json` or `project.json`
+   * manifest that could not be read or parsed; no replacement edge is added there.
+   * `angular-build-unresolved` names a changed replacement file whose Angular
+   * unit-test build could not be resolved; every replacement array of that build
+   * target stays possible.
    * For `test-plan-group-truncated`, file identifies the capped group (e.g. `vitest.groups[0]`).
    * `unconfigured-test-runner` means a named framework plan stayed empty while
    * the requested runner is not configured, another runner is, and planner

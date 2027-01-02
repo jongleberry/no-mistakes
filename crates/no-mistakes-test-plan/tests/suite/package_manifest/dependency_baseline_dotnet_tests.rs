@@ -46,6 +46,7 @@ fn plan(
         full_warning_files: false,
         include_comment: true,
         include_glob: Vec::new(),
+        configuration: None,
     })
     .unwrap()
 }

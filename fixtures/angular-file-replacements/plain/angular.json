@@ -1,0 +1,12 @@
+{
+  "projects": {
+    "dune": {
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": { "builder": "@angular/build:application" },
+        "test": { "builder": "@angular/build:unit-test" }
+      }
+    }
+  }
+}

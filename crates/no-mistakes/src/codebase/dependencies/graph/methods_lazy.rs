@@ -75,7 +75,10 @@ impl DepGraph {
         allowed: Option<&HashSet<EdgeKind>>,
     ) -> Vec<NodeEntry> {
         let roots = normalize_nodes(roots);
-        bfs(&roots, self.traversal_edges(), max_depth, allowed, Some(EdgeRoleView::forward(self)))
+        self.isolating_builds(false, |scope| {
+            let roles = EdgeRoleView::forward(self).scoped(scope);
+            bfs(&roots, self.traversal_edges(), max_depth, allowed, Some(roles))
+        })
     }
 
     pub fn deps_of_in_file_universe(
@@ -86,8 +89,10 @@ impl DepGraph {
         file_universe: &crate::fx::PathSet,
     ) -> Vec<NodeEntry> {
         let roots = normalize_nodes(roots);
-        let role_view = EdgeRoleView::forward(self);
-        bfs_in_file_universe(&roots, self.traversal_edges(), max_depth, allowed, file_universe, Some(role_view))
+        self.isolating_builds(false, |scope| {
+            let role_view = EdgeRoleView::forward(self).scoped(scope);
+            bfs_in_file_universe(&roots, self.traversal_edges(), max_depth, allowed, file_universe, Some(role_view))
+        })
     }
 
     /// Find all nodes that transitively reference `roots` (reverse direction).
@@ -98,7 +103,10 @@ impl DepGraph {
         allowed: Option<&HashSet<EdgeKind>>,
     ) -> Vec<NodeEntry> {
         let roots = normalize_nodes(roots);
-        bfs(&roots, self.traversal_edges().reverse_view(), max_depth, allowed, Some(EdgeRoleView::reverse(self)))
+        self.isolating_builds(true, |scope| {
+            let roles = EdgeRoleView::reverse(self).scoped(scope);
+            bfs(&roots, self.traversal_edges().reverse_view(), max_depth, allowed, Some(roles))
+        })
     }
 
     /// Reverse traversal for symbol roots. The graph includes file -> symbol
@@ -111,8 +119,10 @@ impl DepGraph {
         allowed: Option<&HashSet<EdgeKind>>,
     ) -> Vec<NodeEntry> {
         let roots = normalize_nodes(roots);
-        let role_view = EdgeRoleView::reverse(self);
-        bfs_skipping_symbol_owner_files(&roots, self.traversal_edges().reverse_view(), max_depth, allowed, Some(role_view))
+        self.isolating_builds(true, |scope| {
+            let role_view = EdgeRoleView::reverse(self).scoped(scope);
+            bfs_skipping_symbol_owner_files(&roots, self.traversal_edges().reverse_view(), max_depth, allowed, Some(role_view))
+        })
     }
 
     /// Find all files that import `symbol` from `file`, transitively.

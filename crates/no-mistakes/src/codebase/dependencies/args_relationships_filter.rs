@@ -81,6 +81,7 @@ fn non_workflow_relationship_edges(relationship: &RelationshipArg) -> &'static [
         RelationshipArg::React => &[EdgeKind::ReactRender],
         RelationshipArg::Resource => &[EdgeKind::Resource],
         RelationshipArg::GeneratedSource => &[EdgeKind::GeneratedSource],
+        RelationshipArg::AngularFileReplacement => &[EdgeKind::AngularFileReplacement],
         RelationshipArg::Trpc => &[EdgeKind::TrpcCall, EdgeKind::TrpcProcedure],
         _ => unreachable!("handled before non-workflow relationship mapping"),
     }
@@ -166,6 +167,7 @@ fn standard_relationship_edges() -> std::collections::HashSet<EdgeKind> {
         EdgeKind::DartReference,
         EdgeKind::Resource,
         EdgeKind::GeneratedSource,
+        EdgeKind::AngularFileReplacement,
     ]
     .into_iter()
     .collect()

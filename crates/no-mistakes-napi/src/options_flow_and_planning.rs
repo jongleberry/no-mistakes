@@ -67,6 +67,7 @@ pub(crate) struct TestsPlanOptions {
     pub(crate) direct_test_owner: bool,
     pub(crate) include_comment: bool,
     pub(crate) include_glob: Vec<String>,
+    pub(crate) configuration: Option<String>,
     pub(crate) format: JsonOutputFormat,
 }
 

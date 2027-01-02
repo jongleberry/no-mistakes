@@ -35,6 +35,7 @@ pub(super) fn request(
         timings: false,
         full_warning_files: false,
         diagnose_empty: false,
+        configuration: None,
     }
 }
 

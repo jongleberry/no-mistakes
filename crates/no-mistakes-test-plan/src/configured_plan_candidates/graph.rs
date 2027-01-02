@@ -68,22 +68,25 @@ fn graph_candidates(
         let rel_changed = relative_path(root, changed);
         let php_support = framework == no_mistakes_core::tests::args::TestFramework::Php
             && context.support.contains(changed);
-        let reachable_tests = if barrels.is_empty() || php_support {
+        crate::plan::angular::push_angular_warnings(graph, root, changed, warnings, warnings_seen);
+        let mut reachable_tests: Vec<_> = if barrels.is_empty() || php_support {
             let scope = context.dotnet
                 .filter(|_| framework == no_mistakes_core::tests::args::TestFramework::Dotnet)
                 .and_then(|(facts, _)| dotnet_links::Scope::new(facts, changed));
             let (hits, parents) = search_from(
                 graph, std::slice::from_ref(&start_node), all_test_set, php_support, scope.as_ref(),
             );
-            hits.into_iter()
-                .map(|(test, kinds)| {
-                    let path = path_to_test(&test, kinds.len(), &parents);
-                    (test, path)
-                })
-                .collect()
+            hits.into_iter().map(|(test, kinds)| (test.clone(), path_to_test(&test, kinds.len(), &parents))).collect()
         } else {
             graph.barrel_aware_reverse_bfs(&start_node, all_test_set, &barrels)
         };
+        append_angular_reachable_tests(
+            graph,
+            &start_node,
+            all_test_set,
+            php_support,
+            &mut reachable_tests,
+        );
 
         let owners = context.dotnet.filter(|_| framework == no_mistakes_core::tests::args::TestFramework::Dotnet)
             .and_then(|(facts, _)| dotnet_inputs::input_projects(graph, facts, changed));
@@ -118,10 +121,8 @@ fn graph_candidates(
             if used.contains(&rel_test) {
                 continue;
             }
-            let path = match context.vitest_mocks.map(|f| f.check_path(test_path.as_ref(), changed, &path)) {
-                Some(vitest_mocks::MockPathDecision::Drop) => continue,
-                Some(vitest_mocks::MockPathDecision::KeepAlternate(replacement)) => std::borrow::Cow::Owned(replacement),
-                Some(vitest_mocks::MockPathDecision::KeepOriginal) | None => std::borrow::Cow::Borrowed(path.as_slice()),
+            let Some(path) = filter_vitest_mock_path(context.vitest_mocks, test_path.as_ref(), changed, &path) else {
+                continue;
             };
             let edge_path: Vec<_> = path.iter().map(|(_, kind)| *kind).collect();
             if selected.len() > context.reason_limit {
@@ -163,33 +164,8 @@ fn graph_candidates(
     if framework == no_mistakes_core::tests::args::TestFramework::Kotlin && group == TestPlanGroupType::Dependencies {
         kotlin_extensions::add_possible(context, &mut selected);
     }
-    if group == TestPlanGroupType::Coverage && !hints.is_empty() {
-        append_removed_id_candidates(
-            context.hint_scope(),
-            &hints.removed_selectors,
-            &hints.selector_dependents,
-            EdgeKind::Selector,
-            &mut selected,
-        );
-        append_route_hint_candidates(
-            context.hint_scope(),
-            &hints.removed_route_paths,
-            &hints.route_path_dependents,
-            &mut selected,
-        );
-        append_queue_hint_candidates(
-            context.hint_scope(),
-            &hints.removed_queue_jobs,
-            &hints.queue_job_dependents,
-            &mut selected,
-        );
-        append_removed_id_candidates(
-            context.hint_scope(),
-            &hints.removed_http_paths,
-            &hints.http_path_dependents,
-            EdgeKind::HttpCall,
-            &mut selected,
-        );
+    if group == TestPlanGroupType::Coverage {
+        append_coverage_hint_candidates(context, hints, &mut selected);
     }
     selected
         .into_values()

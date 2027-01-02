@@ -99,6 +99,7 @@ fn playwright_crate_edits_route_to_crate_and_contract_without_fallback() {
             timings: false,
             full_warning_files: false,
             diagnose_empty: false,
+            configuration: None,
         })
         .expect("run impacted-checks");
         assert!(!report.fallback_triggered, "{file}: {report:?}");

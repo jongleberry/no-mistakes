@@ -49,6 +49,7 @@ pub fn impact_reason_label(edge: EdgeKind) -> &'static str {
         | EdgeKind::AssetImport
         | EdgeKind::Resource
         | EdgeKind::GeneratedSource
+        | EdgeKind::AngularFileReplacement
         | EdgeKind::ReactRender
         | EdgeKind::Selector
         | EdgeKind::TerraformReference

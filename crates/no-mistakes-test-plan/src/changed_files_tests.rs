@@ -174,3 +174,16 @@ fn production_test_planning_subprocesses_use_deadline_aware_output() {
 
     assert!(sources.iter().all(|source| !source.contains(".output()")));
 }
+
+#[test]
+fn angular_config_warnings_reach_stderr_in_formats_without_warnings() {
+    let warning = |kind: &str| no_mistakes_core::tests::Warning {
+        r#type: kind.to_string(),
+        message: "Angular configuration problem".to_string(),
+        file: "angular.json".to_string(),
+        line: None,
+    };
+    assert!(warning("angular-config-unreadable").belongs_on_stderr());
+    assert!(warning("angular-build-unresolved").belongs_on_stderr());
+    assert!(!warning("angular-other").belongs_on_stderr());
+}

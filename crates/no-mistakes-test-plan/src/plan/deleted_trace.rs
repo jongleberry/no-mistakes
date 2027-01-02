@@ -18,6 +18,11 @@ pub fn trace_deleted_files(
 ) {
     let deletions = import_deletions(prepared);
     for deleted in &deletions {
+        for warning in super::angular::angular_warnings(graph, root, deleted) {
+            if warnings_seen.insert(warning_key(&warning)) {
+                warnings.push(warning);
+            }
+        }
         crate::storage_candidates::select(root, graph, test_filter, deleted, selected_map);
         let start_node = NodeId::file(deleted.clone());
         let rel_deleted = relative_path(root, deleted);

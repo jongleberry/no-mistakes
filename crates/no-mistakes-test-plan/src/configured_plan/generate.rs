@@ -79,18 +79,16 @@ pub fn generate_configured_plan_with_prepared(
         warnings.extend(json_assets.into_iter().flat_map(|assets| assets.warnings.iter().cloned()));
         if framework == TestFramework::Playwright {
             warnings.extend(playwright_coverage_warnings::for_plan(
-                root,
-                config,
-                graph,
-                changed_files,
-                discovered_tests,
-                &test_filter,
-                prepared.server_route_closures(),
+                root, config, graph, changed_files, discovered_tests, &test_filter, prepared.server_route_closures(),
             )?);
         }
         let mut warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
         for changed in changed_files {
             push_resource_diagnostics_for_framework(graph, root, changed, Some(framework), &mut warnings, &mut warnings_seen);
+        }
+        if crate::prepared_plan::javascript_dependency_framework(Some(framework)) {
+            let removed = crate::plan::import_deletions(prepared);
+            crate::plan::angular::push_deleted_angular_warnings(graph, root, &removed, &mut warnings, &mut warnings_seen);
         }
         warnings.extend(vitest_setup_warnings.into_iter().chain(dependency_triggers.warnings));
         let warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();

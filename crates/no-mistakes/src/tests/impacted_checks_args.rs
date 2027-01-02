@@ -64,4 +64,7 @@ pub struct ImpactedChecksArgs {
     /// Explain a successful empty result on stderr.
     #[arg(long, default_value_t = false)]
     pub diagnose_empty: bool,
+    /// Angular configuration(s), comma separated, that `ng test` runs with.
+    #[arg(long = "configuration")]
+    pub configuration: Option<String>,
 }

@@ -29,6 +29,12 @@ impl RouteDef {
     }
 }
 
+struct RouteDefMeta<'a> {
+    method: &'a str,
+    implicit_head: bool,
+    is_page: bool,
+}
+
 fn expand_rewrites_typed(
     rewrites: &[crate::config::v2::schema::RewriteRule],
     real_routes: &[RouteDef],
@@ -40,24 +46,28 @@ fn expand_rewrites_typed(
         .iter()
         .map(|route| (route.file.clone(), route.pattern.clone()))
         .collect();
-    let by_key: HashMap<(PathBuf, String), Vec<(&str, bool, bool)>> =
+    let by_key: HashMap<(PathBuf, String), Vec<RouteDefMeta<'_>>> =
         real_routes.iter().fold(HashMap::new(), |mut acc, route| {
             acc.entry((route.file.clone(), route.pattern.clone()))
                 .or_default()
-                .push((route.method.as_str(), route.implicit_head, route.is_page));
+                .push(RouteDefMeta {
+                    method: route.method.as_str(),
+                    implicit_head: route.implicit_head,
+                    is_page: route.is_page,
+                });
             acc
         });
     let expanded = crate::routes::rewrites::expand_rewrites_with_sources(rewrites, &tuples);
     let mut out = Vec::new();
     for (file, pattern, source_pattern) in expanded {
         if let Some(methods) = by_key.get(&(file.clone(), source_pattern)) {
-            for (method, implicit_head, is_page) in methods {
+            for meta in methods {
                 out.push(RouteDef {
                     file: file.clone(),
                     pattern: pattern.clone(),
-                    method: (*method).to_string(),
-                    implicit_head: *implicit_head,
-                    is_page: *is_page,
+                    method: meta.method.to_string(),
+                    implicit_head: meta.implicit_head,
+                    is_page: meta.is_page,
                 });
             }
         } else {

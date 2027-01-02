@@ -499,7 +499,6 @@ crates/no-mistakes/src/codebase/dependencies/graph/tests/call_site_index.rs
 crates/no-mistakes/src/codebase/dependencies/graph/tests/call_traversal.rs
 crates/no-mistakes/src/codebase/dependencies/graph/tests/call_traversal_decorators.rs
 crates/no-mistakes/src/codebase/dependencies/graph/tests/call_traversal_tagged_templates.rs
-crates/no-mistakes/src/codebase/dependencies/graph/tests/config_route_helpers_unresolved_namespace.rs
 crates/no-mistakes/src/codebase/dependencies/graph/tests/core.rs
 crates/no-mistakes/src/codebase/dependencies/graph/tests/core_resolution.rs
 crates/no-mistakes/src/codebase/dependencies/graph/tests/extra_defensive.rs

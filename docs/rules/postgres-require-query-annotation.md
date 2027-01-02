@@ -3,9 +3,12 @@
 At low effort, a local builder can return a statement alongside metadata.
 For example, after `` const stmt = sql`/* ledger */ SELECT amount FROM ledger` ``,
 a single `return { stmt, size }` preserves the annotation through
-`const { stmt } = ledger(size)` and `read(stmt)`. Omitting the comment
-produces a finding. Duplicate fields and spreads leave the call unresolved
-because they can replace the statement.
+`const { stmt } = ledger(size)` and `read(stmt)`. Trusted suffix appends
+before that return or before the executor do not invalidate the proof, and
+the caller may destructure the field beside other plain fields or under a
+local rename. Omitting the comment produces a finding. Duplicate fields and spreads leave the call unresolved
+because they can replace the statement; reassignment, escapes, duplicate or default/rest
+destructuring, and optional appends stay unproven.
 
 A caller can also extract sibling fields or rename the statement, as in
 `const { stmt: page, size } = ledger(limit)`. A trusted append preserves a

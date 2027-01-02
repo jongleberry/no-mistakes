@@ -125,7 +125,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "entry.mts",
           "import": "run",
           "line": 13,
-          "message": "per-item callback argument to `run` has an unresolved target via run → cb (entry.mts:5)",
+          "message": "per-item callback argument to `run` has an unresolved target via run → cb (entry.mts:5); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await run(...[write[key]]);"
         },
@@ -143,7 +143,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "entry.mts",
           "import": "run",
           "line": 15,
-          "message": "per-item callback argument to `run` has an unresolved target via run → cb (entry.mts:5)",
+          "message": "per-item callback argument to `run` has an unresolved target via run → cb (entry.mts:5); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await run(...tuple);"
         },
@@ -161,7 +161,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "entry.mts",
           "import": "run",
           "line": 26,
-          "message": "per-item callback argument to `run` has an unresolved target via run → cb (entry.mts:5)",
+          "message": "per-item callback argument to `run` has an unresolved target via run → cb (entry.mts:5); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await run(...callbacks);"
         },
@@ -179,7 +179,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "entry.mts",
           "import": "withDefault",
           "line": 41,
-          "message": "per-item callback argument to `withDefault` has an unresolved target via withDefault → cb (entry.mts:32)",
+          "message": "per-item callback argument to `withDefault` has an unresolved target via withDefault → cb (entry.mts:32); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await withDefault(...[flag ? write[key] : clean]);"
         }
@@ -244,7 +244,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "domain": "advisories",
           "file": "entry.mts",
           "line": 20,
-          "reason": "per-item callback argument to `run` has an unresolved target via run → cb (entry.mts:5)",
+          "reason": "per-item callback argument to `run` has an unresolved target via run → cb (entry.mts:5); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceFile": "entry.mts",
           "sourceLine": "await run(...[write[key]]);"
@@ -270,7 +270,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "domain": "advisories",
           "file": "entry.mts",
           "line": 28,
-          "reason": "per-item callback argument to `run` has an unresolved target via run → cb (entry.mts:5)",
+          "reason": "per-item callback argument to `run` has an unresolved target via run → cb (entry.mts:5); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceFile": "entry.mts",
           "sourceLine": "await run(...callbacks);"

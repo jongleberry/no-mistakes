@@ -23,7 +23,10 @@ pub(super) fn collect(
         .any(|id| {
             matches!(
                 id.as_str(),
-                "postgres-lock-reason" | "postgres-lock-ordering" | "postgres-conflict-ordering"
+                "postgres-lock-reason"
+                    | "postgres-lock-ordering"
+                    | "postgres-conflict-ordering"
+                    | "postgres-lock-written-rows-only"
             )
         });
     let exporter = fragment_reasons

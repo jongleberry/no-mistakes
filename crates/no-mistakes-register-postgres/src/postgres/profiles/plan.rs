@@ -194,6 +194,7 @@ mod write_patterns;
 pub(super) use write_patterns::{write_patterns, write_ratchet_scopes};
 pub(super) mod projections;
 pub(super) use projections::{
-    embedded_query_complexity_requested, grouping_requested, query_complexity_requested,
+    embedded_query_complexity_requested, grouping_requested, guard_locks_requested,
+    query_complexity_requested,
 };
 pub(super) use projections::{sql_failure_lines_requested, trigger_sql_patterns};

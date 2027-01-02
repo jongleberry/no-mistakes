@@ -39,7 +39,10 @@ pub(super) fn unresolved_transactions(
                                 || facts.relation_identity_changed
                                 || facts.dynamic_setting_name
                                 || !version.setting_uses.is_empty()
-                                || !facts.ddl_events.is_empty()
+                                || facts
+                                    .ddl_events
+                                    .iter()
+                                    .any(|event| !matches!(event, DdlEvent::Read(_)))
                         })
                 }))
         {

@@ -1,46 +1,48 @@
-use super::super::{DepGraph, ResolvedCallSite};
-use super::index::{FileEagerParents, FileParamTargets};
+use super::super::ResolvedCallSite;
+mod context;
 use super::propagate::repetition_within;
-use super::{node_callable_key, usable_ts, CheckFactMap, NodeId, ParamIndices, Route};
-use no_mistakes_core::codebase::dependencies::extract::ValueExpression;
-use no_mistakes_core::fx::FxHashMap;
-use std::collections::{BTreeMap, BTreeSet};
+use super::{
+    node_callable_key, usable_ts, ForeignProvenParams, ParamIndices, ProofParams, ProvenParams,
+    Route,
+};
+pub(super) use context::PropagateCtx;
+use no_mistakes_core::codebase::dependencies::extract::{CallableId, ValueExpression};
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 #[cfg(test)]
 #[path = "forward_tests.rs"]
 mod tests;
 
+#[cfg(test)]
+#[path = "forward/proof_tests.rs"]
+mod proof_tests;
+
+include!("forward/proof.rs");
+
 pub(super) fn incomplete_params(ctx: &PropagateCtx<'_>) -> ParamIndices {
     let mut params = ParamIndices::new();
     if ctx.graph.parse_errors().next().is_some() {
         let sites = ctx.graph.failed_call_sites();
-        let pending = propagate_sites(ctx, sites, &mut params, true);
-        propagate_callers(ctx, &mut params, pending);
+        let mut proofs = ProofParams::default();
+        let pending = propagate_sites(ctx, sites, &mut params, true, &mut proofs);
+        propagate_callers(ctx, &mut params, pending, &mut proofs);
     }
     params
 }
 
-pub(super) struct PropagateCtx<'a> {
-    pub repetition: &'a super::repetition::Repetition<'a>,
-    pub graph: &'a DepGraph,
-    pub callers_by_target: &'a super::CallersByTarget,
-    pub facts: &'a CheckFactMap,
-    pub file_params: &'a FileParamTargets,
-    pub file_calls: &'a BTreeMap<PathBuf, FxHashMap<(u32, String), usize>>,
-    pub file_eager: &'a FileEagerParents,
-    pub excluded_sites: &'a BTreeSet<(PathBuf, u32, String)>,
-    pub excluded: &'a [NodeId],
-}
-
-pub(super) fn propagate_transitive(ctx: &PropagateCtx<'_>, params: &mut ParamIndices) {
+pub(super) fn propagate_transitive(
+    ctx: &PropagateCtx<'_>,
+    params: &mut ParamIndices,
+    proofs: &mut ProofParams,
+) {
     let pending = params
         .keys()
         .filter_map(|target| ctx.callers_by_target.get(target))
         .flatten()
         .copied()
         .collect();
-    propagate_callers(ctx, params, pending);
+    propagate_callers(ctx, params, pending, proofs);
 }
 
 // Only calls targeting a changed parameter owner can forward a new or shorter
@@ -49,11 +51,12 @@ fn propagate_callers(
     ctx: &PropagateCtx<'_>,
     params: &mut ParamIndices,
     mut pending: BTreeSet<usize>,
+    proofs: &mut ProofParams,
 ) {
     let sites = ctx.graph.resolved_call_sites();
     while !pending.is_empty() {
         let callers = pending.into_iter().map(|ordinal| &sites[ordinal]);
-        pending = propagate_sites(ctx, callers, params, false);
+        pending = propagate_sites(ctx, callers, params, false, proofs);
     }
 }
 
@@ -62,6 +65,7 @@ fn propagate_sites<'a>(
     sites: impl IntoIterator<Item = &'a ResolvedCallSite>,
     params: &mut ParamIndices,
     seed_failed_calls: bool,
+    proofs: &mut ProofParams,
 ) -> BTreeSet<usize> {
     let mut pending = BTreeSet::new();
     for site in sites {
@@ -88,24 +92,33 @@ fn propagate_sites<'a>(
         };
         let eager = ctx.file_eager.get(site.file.as_ref());
         // A failed target leaves every forwarded parameter's role unresolved.
+        let mut single_target = false;
         let forwarded: Vec<_> = if seed_failed_calls {
             (0..call.arguments.len())
-                .map(|idx| (idx, Route::default(), Vec::new()))
+                .map(|idx| (idx, Route::default(), Vec::new(), None))
                 .collect()
         } else {
-            site.target_nodes()
+            let single_dispatch_target = complete_single_dispatch_target(site);
+            let targets: Vec<_> = site
+                .target_nodes()
                 .filter(|node| ctx.excluded.binary_search(node).is_err())
                 .filter_map(|node| node_callable_key(ctx.facts, node))
-                .filter_map(|key| params.get(&key))
-                .flatten()
-                .flat_map(|(&idx, routes)| {
-                    routes
-                        .iter()
-                        .map(move |(&route, path)| (idx, route, path.clone()))
+                .filter_map(|key| params.get(&key).map(|found| (key, found)))
+                .collect();
+            single_target = single_dispatch_target && targets.len() == 1;
+            targets
+                .into_iter()
+                .flat_map(|(key, found)| {
+                    found.iter().flat_map(move |(&idx, routes)| {
+                        routes.iter().map({
+                            let key = key.clone();
+                            move |(&route, path)| (idx, route, path.clone(), Some(key.clone()))
+                        })
+                    })
                 })
                 .collect()
         };
-        for (idx, mut route, mut path) in forwarded {
+        for (idx, mut route, mut path, target_key) in forwarded {
             use super::spreads::ExpandedArg;
             let arg = match super::spreads::expanded_argument_at(ts, call, idx) {
                 ExpandedArg::Exact(arg) | ExpandedArg::Element(arg) => arg,
@@ -120,6 +133,7 @@ fn propagate_sites<'a>(
                 continue;
             };
             if let Some((owner, caller_idx)) = param_map.get(&(*scope, name.clone())) {
+                let caller_key = (site.file.to_path_buf(), *owner, *caller_idx);
                 let Some(repeated) = repetition_within(
                     &site.file,
                     site.caller_id,
@@ -131,6 +145,19 @@ fn propagate_sites<'a>(
                     continue;
                 };
                 let target = (site.file.to_path_buf(), *owner);
+                let proof_changed = update_proof(
+                    &mut proofs.current,
+                    single_target,
+                    target_key.clone(),
+                    idx,
+                    caller_key.clone(),
+                ) | update_foreign_proof(
+                    &mut proofs.foreign,
+                    single_target,
+                    target_key,
+                    idx,
+                    caller_key,
+                );
                 let routes = params
                     .entry(target.clone())
                     .or_default()
@@ -141,14 +168,23 @@ fn propagate_sites<'a>(
                     path.insert(0, site.source_callee.to_string());
                 }
                 // A cycle can never improve the shortest witness.
-                if routes
+                let improved = if routes
                     .get(&route)
                     .is_none_or(|old| (path.len(), &path) < (old.len(), old))
                 {
                     routes.insert(route, path);
-                    if let Some(callers) = ctx.callers_by_target.get(&target) {
-                        pending.extend(callers.iter().copied());
-                    }
+                    true
+                } else {
+                    proof_changed
+                };
+                if improved {
+                    pending.extend(
+                        ctx.callers_by_target
+                            .get(&target)
+                            .into_iter()
+                            .flatten()
+                            .copied(),
+                    );
                 }
             }
         }

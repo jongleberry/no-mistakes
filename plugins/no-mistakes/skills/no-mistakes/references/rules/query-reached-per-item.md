@@ -154,6 +154,14 @@ reports `mixed → forward → combine → readEach → execute (entry.mts:37) �
 Forwarding an executor to a helper that invokes it once creates no per-item
 finding on its own.
 
+The leaf invocation may be selected by a typed executor, a returned
+executor, or a configured target. Exact parameter forwarding preserves that
+evidence when the caller's value is a factory result or another opaque
+expression. A transaction-function spelling proves the helper body but not the
+caller's opaque value, so it does not forward. Executor evidence for one
+configured effect family does not seed a different family; overlapping
+selectors still belong to both.
+
 When a page query is intentional, a justified `no-mistakes-disable-line` or
 `no-mistakes-disable-next-line` on the repeated invocation also covers callers
 that forward the executor to that invocation. A file directive there works

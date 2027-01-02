@@ -33,7 +33,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "queries.ts",
           "line": 26,
-          "message": "queries.ts:26: unresolved relation `public.events_202603` for SELECT * in SQL fragment. Replace the wildcard with the required columns or put the projection and its source in one literal SQL fragment.",
+          "message": "queries.ts:26: unresolved relation `public.events_202603` for SELECT * in SQL fragment; list explicit columns or make the relation and its output columns statically visible",
           "rule": "postgres-explicit-columns",
           "sourceLine": "? \"SELECT * FROM public.events_202603\"",
           "target": "select-star"

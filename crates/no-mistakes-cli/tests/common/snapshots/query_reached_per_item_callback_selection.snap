@@ -20,7 +20,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "forEachRow",
           "line": 32,
-          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14)",
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await forEachRow(rows, cleanChoice);"
         },
@@ -38,7 +38,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "forEachRow",
           "line": 37,
-          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14)",
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await forEachRow(rows, flag ? make() : clean);"
         },
@@ -56,7 +56,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "forEachRow",
           "line": 39,
-          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14)",
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await forEachRow(rows, make()[key]);"
         },
@@ -74,7 +74,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "forEachRow",
           "line": 41,
-          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14)",
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await forEachRow(rows, registry[key]);"
         },
@@ -92,7 +92,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "forEachRow",
           "line": 42,
-          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14)",
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await forEachRow(rows, flag ? make()[key] : clean);"
         },
@@ -110,7 +110,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "forEachRow",
           "line": 44,
-          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14)",
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await forEachRow(rows, selectedRegistry);"
         },
@@ -128,7 +128,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "forEachRow",
           "line": 49,
-          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14)",
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await forEachRow(rows, handlers[key]);"
         },
@@ -146,7 +146,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "forEachRow",
           "line": 50,
-          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14)",
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await forEachRow(rows, flag ? handlers[key] : clean);"
         },
@@ -164,7 +164,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "forEachRow",
           "line": 52,
-          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14)",
+          "message": "per-item callback argument to `forEachRow` has an unresolved target via forEachRow → callback (src/entry.mts:14); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await forEachRow(rows, selectedHandler);"
         }

@@ -5,7 +5,7 @@ use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde::Deserialize;
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
 };
 mod policy;
@@ -15,7 +15,8 @@ pub(crate) use no_mistakes_core::codebase::rules::postgres_lock_written_rows_onl
 };
 pub use no_mistakes_postgres_rules::lock_written_rows_only::RULE_ID;
 pub(crate) use no_mistakes_postgres_rules::lock_written_rows_only::{
-    ANNOTATION_CLAIMS_LOCK, CHECKS, REDUNDANT_PRELOCK, SHARE_LOCK_THEN_WRITE, TRIGGER_LOCK,
+    ANNOTATION_CLAIMS_LOCK, CHECKS, GUARD_EXISTS, REDUNDANT_PRELOCK, SHARE_LOCK_THEN_WRITE,
+    TRIGGER_LOCK,
 };
 use policy::{Allow, Mode, WriteSet};
 impl CompiledOptions {
@@ -47,6 +48,8 @@ pub(crate) struct Options {
     write_sets: Vec<WriteSet>,
 }
 pub(crate) struct CompiledOptions {
+    lock_reason_markers: Vec<String>,
+    lock_reason_helpers: BTreeSet<String>,
     schema_catalog_path: Option<String>,
     trigger_sql: globset::GlobSet,
     paths: super::RuleGlobFilter,
@@ -74,6 +77,8 @@ pub(crate) fn check_with_files_sources_and_facts(
         RULE_ID,
         |rule| {
             let mut compiled = compile(&rule.try_rule_options()?)?;
+            compiled.lock_reason_markers = configured_lock_reason_markers(config);
+            compiled.lock_reason_helpers = configured_lock_reason_helpers(config);
             compiled.delegate_sql_gaps = rule.delegate_sql_gaps;
             let filter = super::path_filter::RulePathFilter::new(root, config, rule)?;
             compiled.schema_catalog_path = compiled
@@ -155,7 +160,39 @@ pub(crate) fn compile(options: &Options) -> Result<CompiledOptions> {
         checks: options.checks.clone(),
         allow: options.allow.clone(),
         write_sets: options.write_sets.clone(),
+        lock_reason_markers: vec![
+            no_mistakes_postgres_rules::lock_reason::DEFAULT_MARKER.to_string()
+        ],
+        lock_reason_helpers: BTreeSet::new(),
     })
+}
+
+fn configured_lock_reason_rules(
+    config: &NoMistakesConfig,
+) -> impl Iterator<Item = &no_mistakes_rule_kernel::config::rules::RuleDef> {
+    config.rules.iter().filter(|rule| {
+        rule.rule == no_mistakes_postgres_rules::lock_reason::RULE_ID
+            && config.rule_has_effective_target(rule)
+    })
+}
+
+fn configured_lock_reason_helpers(config: &NoMistakesConfig) -> BTreeSet<String> {
+    configured_lock_reason_rules(config)
+        .filter_map(|rule| rule.options.get("helpers"))
+        .filter_map(|helpers| helpers.as_sequence())
+        .flatten()
+        .filter_map(|helper| helper.as_str().map(str::to_string))
+        .collect()
+}
+
+fn configured_lock_reason_markers(config: &NoMistakesConfig) -> Vec<String> {
+    let mut markers =
+        BTreeSet::from([no_mistakes_postgres_rules::lock_reason::DEFAULT_MARKER.to_string()]);
+    markers.extend(
+        configured_lock_reason_rules(config)
+            .filter_map(|rule| rule.options.string("marker").map(str::to_string)),
+    );
+    markers.into_iter().collect()
 }
 #[cfg(test)]
 mod tests;

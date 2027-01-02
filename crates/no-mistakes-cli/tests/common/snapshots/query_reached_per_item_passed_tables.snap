@@ -20,7 +20,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unknown.ts",
           "import": "nestedOptions",
           "line": 23,
-          "message": "per-item callback argument to `nestedOptions` has an unresolved target via nestedOptions → given.queue.tasks[at] (src/helpers.ts:164)",
+          "message": "per-item callback argument to `nestedOptions` has an unresolved target via nestedOptions → given.queue.tasks[at] (src/helpers.ts:164); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await nestedOptions({ queue: { tasks: makeTasks(ids) } }); // advisory"
         },
@@ -38,7 +38,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unknown.ts",
           "import": "options",
           "line": 22,
-          "message": "per-item callback argument to `options` has an unresolved target via options → given.tasks[at] (src/helpers.ts:44)",
+          "message": "per-item callback argument to `options` has an unresolved target via options → given.tasks[at] (src/helpers.ts:44); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await options({ tasks: makeTasks(ids), limit: 5 }); // advisory"
         },
@@ -56,7 +56,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unknown.ts",
           "import": "options",
           "line": 24,
-          "message": "per-item callback argument to `options` has an unresolved target via options → given.tasks[at] (src/helpers.ts:44)",
+          "message": "per-item callback argument to `options` has an unresolved target via options → given.tasks[at] (src/helpers.ts:44); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await options({ ...extraOptions, tasks: makeTasks(ids) }); // advisory"
         },
@@ -74,7 +74,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unknown.ts",
           "import": "repeated",
           "line": 19,
-          "message": "per-item callback argument to `repeated` has an unresolved target via repeated → task (src/pool.ts:18)",
+          "message": "per-item callback argument to `repeated` has an unresolved target via repeated → task (src/pool.ts:18); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await repeated(makeTask(\"a\"), 5); // advisory"
         },
@@ -92,7 +92,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unknown.ts",
           "import": "repeated",
           "line": 32,
-          "message": "per-item callback argument to `repeated` has an unresolved target via repeated → task (src/pool.ts:18)",
+          "message": "per-item callback argument to `repeated` has an unresolved target via repeated → task (src/pool.ts:18); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await repeated(...pair); // advisory"
         },
@@ -110,7 +110,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unknown.ts",
           "import": "restWithLimit",
           "line": 34,
-          "message": "per-item callback argument to `restWithLimit` has an unresolved target via restWithLimit → tasks[at] (src/helpers.ts:171)",
+          "message": "per-item callback argument to `restWithLimit` has an unresolved target via restWithLimit → tasks[at] (src/helpers.ts:171); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await restWithLimit(...withLimit); // advisory"
         },
@@ -128,7 +128,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unknown.ts",
           "import": "withConcurrency",
           "line": 20,
-          "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9)",
+          "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await withConcurrency(makeTasks(ids), 5); // advisory"
         },
@@ -146,7 +146,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unknown.ts",
           "import": "withConcurrency",
           "line": 21,
-          "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9)",
+          "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await withConcurrency(ids.map((id) => makeTask(id)), 5); // advisory"
         },
@@ -164,7 +164,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unknown.ts",
           "import": "withConcurrency",
           "line": 33,
-          "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9)",
+          "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await withConcurrency(...pool); // advisory"
         }
@@ -592,7 +592,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unknown.ts",
           "import": "nestedOptions",
           "line": 23,
-          "message": "per-item callback argument to `nestedOptions` has an unresolved target via nestedOptions → given.queue.tasks[at] (src/helpers.ts:164)",
+          "message": "per-item callback argument to `nestedOptions` has an unresolved target via nestedOptions → given.queue.tasks[at] (src/helpers.ts:164); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await nestedOptions({ queue: { tasks: makeTasks(ids) } }); // advisory"
         },
@@ -610,7 +610,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unknown.ts",
           "import": "options",
           "line": 22,
-          "message": "per-item callback argument to `options` has an unresolved target via options → given.tasks[at] (src/helpers.ts:44)",
+          "message": "per-item callback argument to `options` has an unresolved target via options → given.tasks[at] (src/helpers.ts:44); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await options({ tasks: makeTasks(ids), limit: 5 }); // advisory"
         },
@@ -628,7 +628,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unknown.ts",
           "import": "options",
           "line": 24,
-          "message": "per-item callback argument to `options` has an unresolved target via options → given.tasks[at] (src/helpers.ts:44)",
+          "message": "per-item callback argument to `options` has an unresolved target via options → given.tasks[at] (src/helpers.ts:44); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await options({ ...extraOptions, tasks: makeTasks(ids) }); // advisory"
         },
@@ -646,7 +646,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unknown.ts",
           "import": "repeated",
           "line": 19,
-          "message": "per-item callback argument to `repeated` has an unresolved target via repeated → task (src/pool.ts:18)",
+          "message": "per-item callback argument to `repeated` has an unresolved target via repeated → task (src/pool.ts:18); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await repeated(makeTask(\"a\"), 5); // advisory"
         },
@@ -664,7 +664,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unknown.ts",
           "import": "repeated",
           "line": 32,
-          "message": "per-item callback argument to `repeated` has an unresolved target via repeated → task (src/pool.ts:18)",
+          "message": "per-item callback argument to `repeated` has an unresolved target via repeated → task (src/pool.ts:18); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await repeated(...pair); // advisory"
         },
@@ -682,7 +682,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unknown.ts",
           "import": "restWithLimit",
           "line": 34,
-          "message": "per-item callback argument to `restWithLimit` has an unresolved target via restWithLimit → tasks[at] (src/helpers.ts:171)",
+          "message": "per-item callback argument to `restWithLimit` has an unresolved target via restWithLimit → tasks[at] (src/helpers.ts:171); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await restWithLimit(...withLimit); // advisory"
         },
@@ -700,7 +700,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unknown.ts",
           "import": "withConcurrency",
           "line": 20,
-          "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9)",
+          "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await withConcurrency(makeTasks(ids), 5); // advisory"
         },
@@ -718,7 +718,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unknown.ts",
           "import": "withConcurrency",
           "line": 21,
-          "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9)",
+          "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await withConcurrency(ids.map((id) => makeTask(id)), 5); // advisory"
         },
@@ -736,7 +736,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/unknown.ts",
           "import": "withConcurrency",
           "line": 33,
-          "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9)",
+          "message": "per-item callback argument to `withConcurrency` has an unresolved target via withConcurrency → tasks[index] (src/pool.ts:9); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await withConcurrency(...pool); // advisory"
         }

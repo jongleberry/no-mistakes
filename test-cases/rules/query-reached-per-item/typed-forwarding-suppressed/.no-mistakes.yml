@@ -1,0 +1,10 @@
+effects:
+  postgres:
+    transactionFunctions: [query]
+    typedExecutors:
+      - { module: './types.mts', export: QueryExecutor }
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [postgres]

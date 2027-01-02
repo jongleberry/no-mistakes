@@ -20,7 +20,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "routes.mts",
           "import": "load",
           "line": 6,
-          "message": "per-item callback argument to `load` may run in a default initializer via load → pages → execute (pages.mts:5)",
+          "message": "per-item callback argument to `load` may run in a default initializer via load → pages → execute (pages.mts:5); pass the callback explicitly or make the initializer target statically visible",
           "rule": "query-reached-per-item",
           "sourceLine": "function uncertain(page = load(write)) { return page; }"
         }

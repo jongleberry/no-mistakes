@@ -128,18 +128,31 @@ fn reachable_parse_error_seeds_incomplete_callbacks() {
     );
 
     let mut seeded = super::ParamIndices::new();
-    let pending = super::propagate_sites(&ctx, graph.failed_call_sites(), &mut seeded, true);
+    let mut proven = super::ProofParams::default();
+    let pending = super::propagate_sites(
+        &ctx,
+        graph.failed_call_sites(),
+        &mut seeded,
+        true,
+        &mut proven,
+    );
     assert!(!pending.is_empty() && pending.len() < graph.resolved_call_sites().len());
     assert!(!seeded.contains_key(&owner));
     let mut reference = seeded.clone();
     loop {
         let before = reference.clone();
-        super::propagate_sites(&ctx, graph.resolved_call_sites(), &mut reference, false);
+        super::propagate_sites(
+            &ctx,
+            graph.resolved_call_sites(),
+            &mut reference,
+            false,
+            &mut super::ProofParams::default(),
+        );
         if reference == before {
             break;
         }
     }
-    super::propagate_transitive(&ctx, &mut seeded);
+    super::propagate_transitive(&ctx, &mut seeded, &mut proven);
     assert!(seeded == reference && params == reference);
     assert_eq!(
         params[&(site.file.to_path_buf(), site.caller_id.unwrap())]

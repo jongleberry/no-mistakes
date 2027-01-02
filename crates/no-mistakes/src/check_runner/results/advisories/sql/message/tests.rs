@@ -161,3 +161,22 @@ fn translates_rule_wording_placeholders_and_prose_prefixes() {
         }
     }
 }
+
+#[test]
+fn shared_fragment_rewrite_starts_a_new_sentence_after_actionable_prose() {
+    let rewritten = format!(
+        "unresolved interpolated relation for RETURNING * in SQL fragment. {FRAGMENT_REWRITE}"
+    );
+    let verdict = row(
+        "postgres-explicit-columns",
+        &[
+            rewritten.as_str(),
+            "unresolved relation `set` for RETURNING * in SQL fragment; list explicit columns or make the relation and its output columns statically visible",
+        ],
+    );
+    let text = format_advisory(&verdict, &[&verdict], 2, false, false);
+    assert!(
+        text.contains("statically visible. Replace the wildcard"),
+        "{text}"
+    );
+}

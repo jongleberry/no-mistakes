@@ -70,7 +70,13 @@ fn format_reasons(rule: &str, file: &str, rows: &[&SqlObligationVerdict]) -> Str
     let mut out = String::new();
     for part in parts {
         if !out.is_empty() {
-            out.push_str(if out.ends_with('.') { " " } else { "; " });
+            out.push_str(if out.ends_with('.') {
+                " "
+            } else if part.as_ref() == FRAGMENT_REWRITE {
+                ". "
+            } else {
+                "; "
+            });
         }
         out.push_str(&part);
     }

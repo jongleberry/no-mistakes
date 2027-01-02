@@ -163,5 +163,5 @@ pub fn fragment_uncertainty(
     catalog
         .view_relation(relation)
         .is_none()
-        .then(|| format!("unresolved relation `{relation}` for {kind} in SQL fragment"))
+        .then(|| format!("unresolved relation `{relation}` for {kind} in SQL fragment; list explicit columns or make the relation and its output columns statically visible"))
 }

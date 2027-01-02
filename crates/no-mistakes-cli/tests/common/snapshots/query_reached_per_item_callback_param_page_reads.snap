@@ -64,7 +64,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/app.mts",
           "import": "deleteEach",
           "line": 17,
-          "message": "per-item callback argument to `deleteEach` has an unresolved target via deleteEach → query (src/app.mts:8)",
+          "message": "per-item callback argument to `deleteEach` has an unresolved target via deleteEach → query (src/app.mts:8); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await deleteEach(ids, pickRunner());"
         }

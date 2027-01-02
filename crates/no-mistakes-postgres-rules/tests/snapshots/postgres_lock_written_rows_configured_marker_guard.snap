@@ -1,0 +1,44 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "configured": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/custom.ts",
+          "line": 11,
+          "message": "src/custom.ts:11: PostgreSQL for-update lock has no `because-lock:` comment. Add one in the same statement or on the line directly above naming what the lock prevents and the competing writer, for example: `because-lock: prevents: <outcome>; writer: <competing writer>`",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "FOR UPDATE);",
+          "target": "for-update"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/unmarked.ts",
+          "line": 4,
+          "message": "src/unmarked.ts:4: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: items.",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "run(\"UPDATE items SET value = 1 WHERE EXISTS (SELECT 1 FROM items locked WHERE locked.id = items.id FOR UPDATE)\");",
+          "target": "guard-exists-lock"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason",
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -1,0 +1,42 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "documented": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/main.rs",
+          "line": 10,
+          "message": "src/main.rs:10: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: items.",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "sqlx::query(\"UPDATE items SET value = 2 WHERE EXISTS (SELECT 1 FROM items locked WHERE locked.id = items.id FOR UPDATE)\")",
+          "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/main.rs",
+          "line": 18,
+          "message": "src/main.rs:18: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: items.",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "sqlx::query(\"UPDATE items SET value = 3 WHERE EXISTS (SELECT 1 FROM items locked WHERE locked.id = items.id FOR UPDATE)\")",
+          "target": "guard-exists-lock"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

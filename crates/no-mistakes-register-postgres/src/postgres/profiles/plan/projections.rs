@@ -19,7 +19,8 @@ pub(super) fn configure(
     plan.postgres_schema |= !trigger_patterns.is_empty();
     plan.postgres_sql_include.extend(trigger_patterns);
     plan.postgres_lock_inventory |= config.rule_configured("postgres-lock-inventory")
-        || config.rule_configured("postgres-lock-reason");
+        || config.rule_configured("postgres-lock-reason")
+        || guard_locks_requested(config);
     plan.postgres_lock_reason |= config.rule_configured("postgres-lock-reason");
     if catalog_sql_requested(config) {
         plan.postgres_schema = true;
@@ -59,6 +60,19 @@ fn catalog_sql_requested(config: &NoMistakesConfig) -> bool {
         .iter()
         .any(|rule| {
             no_mistakes_core::codebase::rules::postgres_catalog_counts::sql_shapes_requested(rule)
+        })
+}
+
+pub(crate) fn guard_locks_requested(config: &NoMistakesConfig) -> bool {
+    config
+        .rule_applications("postgres-lock-written-rows-only")
+        .iter()
+        .any(|rule| {
+            rule.options
+                .get("checks")
+                .and_then(|checks| checks.get("guard-exists-lock"))
+                .and_then(|mode| mode.as_str())
+                .is_some_and(|mode| mode != "ignore")
         })
 }
 

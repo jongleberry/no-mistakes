@@ -1,4 +1,4 @@
-use super::super::super::check_json_snapshot::assert_saved_fixture;
+use super::super::super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_report};
 use super::rule;
 
 #[test]
@@ -94,6 +94,81 @@ fn query_reached_per_item_callback_followups_check_json_snapshot() {
                 ".no-mistakes.yml",
             ),
         ],
+    );
+}
+
+#[test]
+fn query_reached_per_item_typed_forwarding_check_json_snapshot() {
+    let cases = [rule(
+        "typed_forwarding",
+        "query-reached-per-item/typed-forwarding-fixture",
+        ".no-mistakes.yml",
+    )];
+    let report =
+        assert_saved_fixture_report("query_reached_per_item_typed_forwarding", &cases, &[], &[]);
+    let findings = report["typed_forwarding"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    assert!(findings
+        .iter()
+        .any(|finding| finding["sourceLine"] == "walk(writeCache)"));
+    assert!(findings
+        .iter()
+        .any(|finding| finding["line"] == 6 && finding["import"] == "executor"));
+    assert!(findings
+        .iter()
+        .any(|finding| finding["line"] == 62 && finding["import"] == "run"));
+    assert!(!findings.iter().any(|finding| {
+        matches!(
+            finding["sourceLine"].as_str(),
+            Some("await typedLeaf(executor)")
+                | Some("await forwardTyped(executor)")
+                | Some("walk(make())")
+                | Some("walk(shadowed)")
+                | Some("walk(reassigned)")
+                | Some("walk(mixed)")
+                | Some("walk(console.log)")
+                | Some("walk(log)")
+                | Some("walk(chosen)")
+                | Some("walk(console?.log)")
+                | Some("walk(log ?? console.log)")
+                | Some("walk(log || console.log)")
+                | Some("walk(flag && console.log)")
+                | Some("walk(fourth)")
+                | Some("await selected(run)")
+                | Some("await forwardMaybe(flag, run)")
+        )
+    }));
+}
+
+#[test]
+fn query_reached_per_item_typed_forwarding_suppressed_check_json_snapshot() {
+    let cases = [rule(
+        "typed_forwarding_suppressed",
+        "query-reached-per-item/typed-forwarding-suppressed",
+        ".no-mistakes.yml",
+    )];
+    let report = assert_saved_fixture_report(
+        "query_reached_per_item_typed_forwarding_suppressed",
+        &cases,
+        &[],
+        &[],
+    );
+    let findings = report["typed_forwarding_suppressed"]["report"]["rules"]
+        .as_array()
+        .unwrap();
+    let lines: Vec<_> = findings
+        .iter()
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect();
+    // Control 1: caller that loops over the excused helper (line 58).
+    // Control 2: undirected chain reports once, at the leaf loop (line 65).
+    assert_eq!(lines, [58, 65]);
+    assert!(
+        report["typed_forwarding_suppressed"]["report"]["advisories"]
+            .as_array()
+            .unwrap()
+            .is_empty()
     );
 }
 

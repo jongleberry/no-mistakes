@@ -1,0 +1,15 @@
+effects:
+  postgres:
+    targets:
+      - { module: './database.mts', export: write }
+    transactionFunctions: [query]
+    typedExecutors:
+      - { module: './database.mts', export: TransactionQuery }
+  valkey:
+    targets:
+      - { module: './database.mts', export: writeCache }
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [postgres, valkey]

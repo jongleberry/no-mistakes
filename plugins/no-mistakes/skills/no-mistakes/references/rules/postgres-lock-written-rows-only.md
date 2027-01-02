@@ -117,6 +117,15 @@ a prior-value rewrite. A bare `RETURNING *` can include
 values from the locking CTE.
 A guard configured to fail takes precedence over rewrite advice. A rewrite
 configured to fail takes precedence when the catalog proves it safe.
+
+A guard finding is suppressed when every row lock in that recovered statement
+carries a complete lock reason: `prevents:` and `writer:` in a SQL,
+TypeScript, or Rust comment placed as `postgres-lock-reason` accepts it. The default
+`lock-reason` marker and every marker configured on `postgres-lock-reason` are
+recognized. Documentation never proves that a rewrite is safe; it only answers
+why the remaining explicit lock exists, so rewrite-oriented checks still follow
+their own catalog proof.
+
 A prior-row read in `SET` can still affect the write. Keep the prelock when
 such a read remains or when it establishes the order for an ordered key-only
 batch. Removing a key-only CTE also requires `SET` and `RETURNING` to work

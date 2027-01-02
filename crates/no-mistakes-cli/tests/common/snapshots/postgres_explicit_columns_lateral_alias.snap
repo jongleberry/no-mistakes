@@ -105,7 +105,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/split-pieces.ts",
           "line": 25,
-          "message": "src/split-pieces.ts:25: unresolved relation `loaded` for SELECT * in SQL fragment. Replace the wildcard with the required columns or put the projection and its source in one literal SQL fragment.",
+          "message": "src/split-pieces.ts:25: unresolved relation `loaded` for SELECT * in SQL fragment; list explicit columns or make the relation and its output columns statically visible",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(sql`WITH loaded AS (`.append(inner).append(sql`) SELECT loaded.* FROM loaded`));",
           "target": "select-star"
@@ -113,7 +113,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/split-pieces.ts",
           "line": 29,
-          "message": "src/split-pieces.ts:29: unresolved relation `ranked` for SELECT * in SQL fragment. Replace the wildcard with the required columns or put the projection and its source in one literal SQL fragment.",
+          "message": "src/split-pieces.ts:29: unresolved relation `ranked` for SELECT * in SQL fragment; list explicit columns or make the relation and its output columns statically visible",
           "rule": "postgres-explicit-columns",
           "sourceLine": "return query(sql`WITH ranked AS (`.append(inner).append(sql`) SELECT * FROM ranked`));",
           "target": "select-star"
@@ -137,7 +137,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unresolved-relations.ts",
           "line": 5,
-          "message": "src/unresolved-relations.ts:5: unresolved relation `view_missing` for SELECT * in SQL fragment. Replace the wildcard with the required columns or put the projection and its source in one literal SQL fragment.",
+          "message": "src/unresolved-relations.ts:5: unresolved relation `view_missing` for SELECT * in SQL fragment; list explicit columns or make the relation and its output columns statically visible",
           "rule": "postgres-explicit-columns",
           "sourceLine": "const q = sql`SELECT * FROM view_missing WHERE`;",
           "target": "select-star"

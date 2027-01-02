@@ -72,12 +72,20 @@ impl EffectParamIndex<'_> {
         (target_file, owner): (PathBuf, CallableId),
     ) -> ArgOutcome {
         let mut out = ArgOutcome::default();
+        let proof_key = (target_file.clone(), owner, idx);
+        let proven = self.proven_params.contains(&proof_key)
+            || self.foreign_proven_params.contains(&proof_key);
 
         use super::spreads::ExpandedArg;
+        let mut supplied = false;
         let use_default = match super::spreads::expanded_argument_at(ctx.ts, call, idx) {
-            ExpandedArg::Element(arg) => resolve_element(ctx, arg, &mut out),
+            ExpandedArg::Element(arg) => {
+                supplied = true;
+                resolve_element(ctx, arg, &mut out)
+            }
             ExpandedArg::Exact(ValueExpression::Undefined) | ExpandedArg::Omitted => true,
             ExpandedArg::Exact(arg) => {
+                supplied = true;
                 resolve::resolve_arg(ctx, arg, &mut out);
                 false
             }
@@ -87,22 +95,23 @@ impl EffectParamIndex<'_> {
             }
         };
         if use_default {
-            let Some(default_expr) =
+            if let Some(default_expr) =
                 self.shared
                     .param_defaults
                     .get(&(target_file.clone(), owner, idx))
-            else {
-                return out;
-            };
-            let Some(ts) = usable_ts(ctx.facts, &target_file) else {
-                return out;
-            };
-            let target = resolve::ResolveContext {
-                ts,
-                file: &target_file,
-                ..*ctx
-            };
-            resolve::resolve_arg(&target, default_expr, &mut out);
+            {
+                if let Some(ts) = usable_ts(ctx.facts, &target_file) {
+                    let target = resolve::ResolveContext {
+                        ts,
+                        file: &target_file,
+                        ..*ctx
+                    };
+                    resolve::resolve_arg(&target, default_expr, &mut out);
+                }
+            }
+        }
+        if supplied && !use_default && !out.has_targets() && proven {
+            out.unresolved = false;
         }
         out
     }

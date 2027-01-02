@@ -49,6 +49,9 @@ opt-in and stay disabled unless listed in `checks`. `fail` emits a failing
 finding for `share-lock-then-write`; `redundant-prelock` accepts only `advise`
 or `ignore`, and configuration with `fail` is invalid. `ignore` disables a
 check. Never interpret an unresolved statement as a proven write.
+For the opt-in guard check, a complete `lock-reason` explanation is evidence
+that the explicit lock is deliberate; it suppresses only that guard finding,
+never the rewrite proof or the other lock checks.
 
 With schema evidence from migrations or an optional complete catalog, trigger write evidence includes `MERGE` actions
 on the target table. The `USING` relation supplies rows to the merge.

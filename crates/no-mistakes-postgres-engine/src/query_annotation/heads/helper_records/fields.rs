@@ -1,5 +1,5 @@
-//! One field of a fresh record, read once at a confirmed executor.
-use super::{destructure::single_read, Bindings, Span, Summary, Syntax};
+//! One field of a fresh record, reached at a confirmed executor after suffix appends.
+use super::{Bindings, Span, Summary, Syntax};
 use crate::fx::{FxHashMap, FxHashSet};
 use no_mistakes_ts_facts::{ast::property_key_name, syntax_helpers::unwrap_ts_wrappers};
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
@@ -65,10 +65,10 @@ pub(super) fn proof(
         || syntax.repeated_calls.contains(init)
         || !bindings.declaration_safe(declaration)
         || bindings.exported(result)
-        || !single_read(syntax, result, reference)
     {
         return None;
     }
+    let caller_appended = single_read_or_trusted_appends(syntax, result, reference)?;
     let helper = bindings.owner(*callee).filter(|owner| !owner.imported)?;
     let helper_span = super::source::stable_declaration(syntax, bindings, helper)?;
     let (_, field) = syntax
@@ -79,16 +79,16 @@ pub(super) fn proof(
         .find(|(name, _)| name == key)?;
     let local = bindings.owner(*field).filter(|owner| !owner.imported)?;
     let root = (local.span.start, local.span.end);
-    if root.1 >= field.0 || !bindings.declaration_safe(root) || !single_read(syntax, local, *field)
-    {
+    if root.1 >= field.0 || !bindings.declaration_safe(root) {
         return None;
     }
+    let local_appended = single_read_or_trusted_appends(syntax, local, *field)?;
     let head = *syntax.constants.get(&root)?;
     // A trusted append preserves a complete leading comment, but an
     // incomplete prefix cannot prove that the final annotation is missing.
     let proof = match head {
         super::super::syntax::Head::AppendPrefixTag => super::HeadProof::Literal,
-        _ => head.proof(false),
+        _ => head.proof(caller_appended || local_appended),
     };
     if !head.tagged()
         || proof == super::HeadProof::Unproven
@@ -99,4 +99,37 @@ pub(super) fn proof(
     let tag = *syntax.append_tags.get(&root)?;
     let owner = bindings.owner(tag)?;
     (owner.imported && bindings.trusted_import(owner.id)).then_some(Summary::Builder { proof, tag })
+}
+
+fn single_read_or_trusted_appends(
+    syntax: &Syntax,
+    owner: &no_mistakes_ts_facts::module_facts::ModuleBinding,
+    wanted: Span,
+) -> Option<bool> {
+    let declaration = (owner.span.start, owner.span.end);
+    let context = syntax.contexts.get(&declaration);
+    let mut reads = 0;
+    let mut appended = false;
+    for usage in &owner.references {
+        let span = (usage.span.start, usage.span.end);
+        if !usage.runtime
+            || syntax.contexts.get(&span) != context
+            || syntax.assignments.writes.contains_key(&span)
+            || syntax.assignments.unsupported_writes.contains(&span)
+        {
+            return None;
+        }
+        if span == wanted {
+            reads += 1;
+            continue;
+        }
+        if syntax.repeated_append_refs.contains(&span)
+            || !(syntax.discarded_appends.contains(&span)
+                || syntax.prefix_discarded_appends.contains(&span))
+        {
+            return None;
+        }
+        appended = true;
+    }
+    (reads == 1).then_some(appended)
 }

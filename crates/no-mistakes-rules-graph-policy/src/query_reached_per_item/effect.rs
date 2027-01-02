@@ -1,6 +1,7 @@
 use super::{
-    allow, callback_params, candidate_policy, config::Sinks, prerequisites, traces, EffectCheck,
-    SINK_SITES_METRIC,
+    allow, callback_params, candidate_policy,
+    config::{self, Sinks},
+    prerequisites, traces, EffectCheck, SINK_SITES_METRIC,
 };
 use anyhow::Result;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
@@ -31,17 +32,19 @@ pub(super) fn check_effect(
         .copied()
         .filter(|(site, position)| policy.includes(site, position))
         .collect();
-    let effect_params = ctx.param_index.for_effect(
-        ctx.graph,
-        ctx.facts,
-        effect,
-        &excluded,
-        ctx.options.exempt_capped_cursor_page_reads,
-    );
     let callback_sinks = callback_params::CallbackSinks {
         current: &configured_sinks,
         known_imports: ctx.known_imports,
     };
+    let other_sinks = config::other_sinks(ctx.config, ctx.options, kind, ctx.graph);
+    let effect_params = ctx.param_index.for_effect(
+        ctx.graph,
+        ctx.facts,
+        &configured_sinks,
+        &other_sinks,
+        &excluded,
+        ctx.options.exempt_capped_cursor_page_reads,
+    );
     let mut arg_candidates = effect_params.collect_candidates(
         ctx.graph,
         ctx.facts,

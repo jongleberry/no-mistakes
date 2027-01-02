@@ -1,0 +1,5 @@
+import { query as run } from "@example/db";
+
+export function unmarked() {
+  run("UPDATE items SET value = 1 WHERE EXISTS (SELECT 1 FROM items locked WHERE locked.id = items.id FOR UPDATE)");
+}

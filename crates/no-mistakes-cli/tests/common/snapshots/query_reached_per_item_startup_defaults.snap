@@ -153,7 +153,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "idle-entry.mts",
           "import": "runBatch",
           "line": 12,
-          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (idle-entry.mts:7)",
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (idle-entry.mts:7); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await registry.cb);"
         }
@@ -194,7 +194,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "delayed-entry.mts",
           "import": "runBatch",
           "line": 12,
-          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (delayed-entry.mts:7)",
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (delayed-entry.mts:7); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await registry.cb);"
         },
@@ -212,7 +212,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "generator-entry.mts",
           "import": "runBatch",
           "line": 12,
-          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (generator-entry.mts:7)",
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (generator-entry.mts:7); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await registry.cb);"
         }
@@ -262,7 +262,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "idle-entry.mts",
           "import": "runBatch",
           "line": 12,
-          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (idle-entry.mts:7)",
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (idle-entry.mts:7); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await registry.cb);"
         }
@@ -303,7 +303,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "idle-entry.mts",
           "import": "batch",
           "line": 9,
-          "message": "per-item callback argument to `batch` has an unresolved target via batch → callback (idle-entry.mts:4)",
+          "message": "per-item callback argument to `batch` has an unresolved target via batch → callback (idle-entry.mts:4); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "return batch([\"a\", \"b\"], await (Promise.resolve(clean) ?? ((id) => write(id))));"
         }
@@ -353,7 +353,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "exported-entry.mts",
           "import": "runBatch",
           "line": 12,
-          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (exported-entry.mts:7)",
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (exported-entry.mts:7); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await registry.cb);"
         },
@@ -371,7 +371,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "idle-entry.mts",
           "import": "runBatch",
           "line": 12,
-          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (idle-entry.mts:7)",
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (idle-entry.mts:7); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await registry.cb);"
         }
@@ -412,7 +412,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "idle-entry.mts",
           "import": "runBatch",
           "line": 12,
-          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (idle-entry.mts:7)",
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (idle-entry.mts:7); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await registry.cb);"
         }
@@ -453,7 +453,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "early-entry.mts",
           "import": "runBatch",
           "line": 12,
-          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (early-entry.mts:7)",
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (early-entry.mts:7); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await registry.cb);"
         }
@@ -494,7 +494,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "idle-entry.mts",
           "import": "runBatch",
           "line": 12,
-          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (idle-entry.mts:7)",
+          "message": "per-item callback argument to `runBatch` has an unresolved target via runBatch → callback (idle-entry.mts:7); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "await runBatch(rows, await registry.cb);"
         }
@@ -535,7 +535,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "idle-entry.mts",
           "import": "batch",
           "line": 9,
-          "message": "per-item callback argument to `batch` has an unresolved target via batch → callback (idle-entry.mts:4)",
+          "message": "per-item callback argument to `batch` has an unresolved target via batch → callback (idle-entry.mts:4); pass a statically visible function or call the query helper directly in the loop",
           "rule": "query-reached-per-item",
           "sourceLine": "return batch([\"a\", \"b\"], await (Promise.resolve(clean) ?? ((id) => write(id))));"
         }

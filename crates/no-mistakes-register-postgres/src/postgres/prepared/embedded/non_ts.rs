@@ -8,6 +8,7 @@ use std::path::Path;
 use std::sync::Arc;
 mod executions;
 mod rust_lex;
+mod selection;
 pub(super) type NonTsCallCache = OnceCell<Result<Result<NonTsCalls, String>, Arc<std::io::Error>>>;
 pub(super) fn is_non_ts_extension(extension: Option<&str>) -> bool {
     matches!(extension, Some("rs" | "py" | "cs" | "swift"))
@@ -26,22 +27,7 @@ impl NonTsCalls {
     pub(super) fn select(&self, profile: &EmbeddedSqlOptions) -> Vec<EmbeddedSqlCall> {
         match self {
             Self::Python(calls) => python_sql::select_calls(calls, profile),
-            Self::Embedded(calls, _, _) => calls
-                .iter()
-                .filter(|call| {
-                    profile.executor_names.contains(&call.callee)
-                        && call
-                            .unproven_receiver_evidence
-                            .as_ref()
-                            .is_none_or(|evidence| {
-                                evidence.retains_candidate(
-                                    &profile.executor_factory_names,
-                                    &profile.executor_type_names,
-                                )
-                            })
-                })
-                .cloned()
-                .collect(),
+            Self::Embedded(calls, _, _) => selection::select(calls, profile),
         }
     }
 

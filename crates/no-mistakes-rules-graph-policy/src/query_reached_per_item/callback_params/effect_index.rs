@@ -5,7 +5,7 @@ use super::{
     node_callable_key, resolve, usable_ts, CallbackArgCandidate, CallbackSinks, EffectParamIndex,
     ParamIndices,
 };
-use no_mistakes_core::codebase::dependencies::extract::CallableId;
+use no_mistakes_core::codebase::dependencies::extract::{CallableId, ValueExpression};
 use no_mistakes_core::codebase::rules::path_filter::RulePathFilter;
 use no_mistakes_core::config::v2::schema::EffectKindConfig;
 use std::path::PathBuf;
@@ -115,6 +115,18 @@ impl EffectParamIndex<'_> {
                 await_result: false,
             };
             let repeated = self.repetition.repeated(site);
+            let callee_parameter = match &call.callee {
+                ValueExpression::Named {
+                    name,
+                    scope: Some(scope),
+                    ..
+                } => self
+                    .shared
+                    .file_params
+                    .get(site.file.as_ref())
+                    .is_some_and(|params| params.contains_key(&(*scope, name.clone()))),
+                _ => false,
+            };
             for (params, incomplete) in [(known_params, false), (incomplete_params, true)] {
                 for (idx, owner, routes) in params {
                     let outcome = self.resolve_argument(&ctx, call, idx, owner);
@@ -129,6 +141,7 @@ impl EffectParamIndex<'_> {
                     candidates.push(CallbackArgCandidate {
                         site,
                         known,
+                        callee_parameter,
                         incomplete,
                         routes,
                         repeated,

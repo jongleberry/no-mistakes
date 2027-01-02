@@ -45,29 +45,32 @@ pub(super) fn project_packages(
     resolver: &ImportResolver<'_>,
 ) {
     project_forwarded_factories(files, resolver);
-    let mut package_roots = HashMap::<String, PathBuf>::new();
-    for (path, facts) in &mut *files {
-        let Some(postgres) = facts.postgres_if_present_mut() else {
-            continue;
-        };
-        for (options, embedded) in &mut postgres.embedded_sql {
-            if !embedded.pending_relative.needs_projection() {
-                continue;
+    let mut pending: Vec<_> = files
+        .into_iter()
+        .filter_map(|(path, facts)| Some((path, facts.postgres_if_present_mut()?)))
+        .collect();
+    super::batches::map(&mut pending, |batch| {
+        let mut package_roots = HashMap::new();
+        for (path, postgres) in batch {
+            for (options, embedded) in &mut postgres.embedded_sql {
+                if !embedded.pending_relative.needs_projection() {
+                    continue;
+                }
+                let package_root = cached_package_root(
+                    &mut package_roots,
+                    &options.import_specifier,
+                    path,
+                    workspace,
+                    resolver,
+                );
+                project_relative_scoped_facts(
+                    std::sync::Arc::make_mut(embedded),
+                    package_root.as_deref(),
+                    |specifier| resolver.resolve(specifier, path),
+                );
             }
-            let package_root = cached_package_root(
-                &mut package_roots,
-                &options.import_specifier,
-                path,
-                workspace,
-                resolver,
-            );
-            project_relative_scoped_facts(
-                std::sync::Arc::make_mut(embedded),
-                package_root.as_deref(),
-                |specifier| resolver.resolve(specifier, path),
-            );
         }
-    }
+    });
 }
 
 /// A local barrel can forward a configured factory without living inside the

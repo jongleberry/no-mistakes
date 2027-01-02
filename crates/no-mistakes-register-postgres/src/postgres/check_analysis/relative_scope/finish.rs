@@ -16,13 +16,13 @@ type RetainedQueries = FxHashMap<Arc<EmbeddedSqlOptions>, FxHashSet<PathBuf>>;
 pub(super) fn finish_projection(files: &mut FileIdMap<CheckFileFacts>) -> u32 {
     let keep_queries = collect_retained_queries(files);
     let vacant = Arc::default();
-    let mut aliases = Vec::new();
+    let mut pending = Vec::new();
     let mut shared_options: Vec<Arc<EmbeddedSqlOptions>> = Vec::new();
     for (path, facts) in &mut *files {
         let Some(postgres) = facts.postgres_if_present_mut() else {
             continue;
         };
-        postgres.caller_alias = Default::default();
+        // Keep the first occurrence canonical across batches.
         for (options, _) in &mut postgres.embedded_sql {
             if let Some(shared) = shared_options.iter().find(|prior| *prior == options) {
                 *options = Arc::clone(shared);
@@ -30,14 +30,21 @@ pub(super) fn finish_projection(files: &mut FileIdMap<CheckFileFacts>) -> u32 {
                 shared_options.push(Arc::clone(options));
             }
         }
-        compact_profiles(
-            path,
-            &mut postgres.embedded_sql,
-            &vacant,
-            &keep_queries,
-            &mut aliases,
-        );
+        pending.push((path, postgres));
     }
+    super::batches::map(&mut pending, |batch| {
+        let mut aliases = Vec::new();
+        for (path, postgres) in batch {
+            postgres.caller_alias = Default::default();
+            compact_profiles(
+                path,
+                &mut postgres.embedded_sql,
+                &vacant,
+                &keep_queries,
+                &mut aliases,
+            );
+        }
+    });
     let count = unproven::count_unproven_member_queries(files.values());
     unproven::note_unproven_member_queries(count);
     count

@@ -2,7 +2,6 @@
 //! through any alias, namespace, or re-export poisons every lookup of that record.
 
 use super::super::program::Shared;
-use crate::postgres::embedded::helpers::ImportedRecordEscape;
 use crate::CheckFileFactsPostgresExt as _;
 use no_mistakes_core::codebase::dependencies::extract::ImportedBindingKind;
 use no_mistakes_core::fx::FxHashSet;
@@ -29,34 +28,29 @@ impl RecordPoison {
 pub fn collect_poisoned_records<R: FnMut(&str, &Path) -> Option<PathBuf>>(
     shared: &mut Shared<'_, R>,
 ) {
-    let escapes: Vec<(PathBuf, usize, ImportedRecordEscape)> = shared
-        .files
-        .iter()
-        .flat_map(|(path, file)| {
+    // Borrow the prepared inputs in file/profile order. Resolution only
+    // mutates the locator, failures and poison sets, never the files.
+    let escapes =
+        shared.files.iter().flat_map(|(from, file)| {
             file.postgres().embedded_sql.iter().enumerate().flat_map(
                 move |(profile, (_, embedded))| {
                     embedded
                         .imported_record_escapes
                         .iter()
-                        .cloned()
-                        .map(move |escape| (path.clone(), profile, escape))
+                        .map(move |escape| (from, profile, escape))
                 },
             )
-        })
-        .collect();
-    if escapes.is_empty() {
-        return;
-    }
+        });
     for (from, profile, escape) in escapes {
-        if escape.member.is_none() && is_namespace_import(shared, &from, &escape.local) {
-            poison_namespace_module(shared, &from, &escape.local);
+        if escape.member.is_none() && is_namespace_import(shared, from, &escape.local) {
+            poison_namespace_module(shared, from, &escape.local);
             continue;
         }
-        let Some((origin, local)) = shared.find(&from, &escape.local, escape.member.as_deref())
+        let Some((origin, local)) = shared.find(from, &escape.local, escape.member.as_deref())
         else {
             continue;
         };
-        if origin == from {
+        if &origin == from {
             continue;
         }
         let Some(path) = &escape.path else {

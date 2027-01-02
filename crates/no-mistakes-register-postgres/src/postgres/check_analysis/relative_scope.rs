@@ -11,6 +11,7 @@ use no_mistakes_core::codebase::{
 use no_mistakes_core::fx::PathSet;
 use std::path::Path;
 
+mod batches;
 mod caller_alias;
 mod declared_modules;
 mod export_trust;

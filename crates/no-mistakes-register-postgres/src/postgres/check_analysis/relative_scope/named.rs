@@ -4,6 +4,7 @@ use crate::CheckFileFactsPostgresExt as _;
 use no_mistakes_core::codebase::dependencies::extract::ImportedBindingKind;
 use no_mistakes_core::fx::{FxHashMap, FxHashSet};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
 
 pub(super) fn needed(files: &FileIdMap<CheckFileFacts>) -> bool {
     files.into_iter().any(|(_, file)| {
@@ -18,39 +19,9 @@ pub(super) fn needed(files: &FileIdMap<CheckFileFacts>) -> bool {
 
 pub(super) fn project(
     files: &mut FileIdMap<CheckFileFacts>,
-    resolve: impl Fn(&str, &Path) -> Option<PathBuf>,
+    resolve: impl Fn(&str, &Path) -> Option<PathBuf> + Sync,
 ) {
-    // Only completed traces are reusable. Each traversal owns its cycle guard.
-    let mut traces = FxHashMap::default();
-    let mut selected = Vec::new();
-    for (path, file) in &*files {
-        let mut origins = FxHashMap::default();
-        for (index, (profile, sql)) in file.postgres().embedded_sql.iter().enumerate() {
-            let module = profile.import_specifier.as_str();
-            for (&seq, (_, call)) in &sql.pending_relative.typed.named_calls {
-                let evidence = origins
-                    .entry((module, call.callee.as_str()))
-                    .or_insert_with(|| {
-                        let (source, name) = imported(file, &call.callee)?;
-                        let target = resolve(source, path)?;
-                        let key = (module, target, name);
-                        Some(
-                            traces
-                                .entry(key)
-                                .or_insert_with_key(|(_, target, _)| {
-                                    trace(files, module, &resolve, target.clone(), name, None)
-                                })
-                                .clone(),
-                        )
-                    });
-                let Some(evidence) = evidence else { continue };
-                if let Some(ambiguous) = evidence.ambiguity(profile) {
-                    selected.push((path.to_owned(), index, seq, ambiguous));
-                }
-            }
-        }
-    }
-    for (path, index, seq, ambiguous) in selected {
+    for (path, index, seq, ambiguous) in selections(files, resolve).into_iter().flatten() {
         let file = files
             .get_mut(&path)
             .unwrap()
@@ -75,6 +46,51 @@ pub(super) fn project(
         }
         pending.typed.proven.insert(seq);
     }
+}
+
+type Selection = (PathBuf, usize, u32, bool);
+
+// Keep trace cells and borrowed callers local to the read phase. Apply the
+// selected calls only after every worker has finished reading export facts.
+fn selections(
+    files: &FileIdMap<CheckFileFacts>,
+    resolve: impl Fn(&str, &Path) -> Option<PathBuf> + Sync,
+) -> Vec<Vec<Selection>> {
+    let traces =
+        dashmap::DashMap::<_, Arc<OnceLock<Evidence>>, _>::with_hasher(rustc_hash::FxBuildHasher);
+    let mut callers: Vec<_> = files.iter().collect();
+    super::batches::map(&mut callers, |batch| {
+        let mut selected = Vec::new();
+        for &(path, file) in &*batch {
+            let mut origins = FxHashMap::default();
+            for (index, (profile, sql)) in file.postgres().embedded_sql.iter().enumerate() {
+                let module = profile.import_specifier.as_str();
+                for (&seq, (_, call)) in &sql.pending_relative.typed.named_calls {
+                    let evidence = origins
+                        .entry((module, call.callee.as_str()))
+                        .or_insert_with(|| {
+                            let (source, name) = imported(file, &call.callee)?;
+                            let target = resolve(source, path)?;
+                            // Release the shard before traversing re-exports. Each walk
+                            // owns its cycle guard and publishes only its result.
+                            let key = (module, target.clone(), name);
+                            let cell = Arc::clone(traces.entry(key).or_default().value());
+                            Some(
+                                cell.get_or_init(|| {
+                                    trace(files, module, &resolve, target, name, None)
+                                })
+                                .clone(),
+                            )
+                        });
+                    let Some(evidence) = evidence else { continue };
+                    if let Some(ambiguous) = evidence.ambiguity(profile) {
+                        selected.push((path.to_owned(), index, seq, ambiguous));
+                    }
+                }
+            }
+        }
+        selected
+    })
 }
 
 fn imported<'a>(file: &'a CheckFileFacts, local: &str) -> Option<(&'a str, &'a str)> {

@@ -14,7 +14,7 @@ paginate(books)
 query(books)
 
 function narrow(target: ReturnType<typeof sql>, active: boolean) {
-  if (active) target.append(sql` WHERE active = ${active}`)
+  target.append(sql` WHERE active = ${active}`)
 }
 
 export function list(active: boolean) {

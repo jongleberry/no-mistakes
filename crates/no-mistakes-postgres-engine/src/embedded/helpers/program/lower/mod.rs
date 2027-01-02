@@ -151,10 +151,8 @@ fn append_receiver(params: &[Param], body: &[Stmt]) -> Option<usize> {
     {
         return None;
     }
-    let (body, guard) = match body {
-        [Stmt::If(Expr::Ident(test), yes, no)] if no.is_empty() => (yes.as_slice(), Some(test)),
-        body => (body, None),
-    };
+    // A scalar argument can lose its truthiness at the call boundary
+    // (for example, 0). A guarded append may never execute.
     let [Stmt::Expr(Expr::Append(target, argument, _))] = body else {
         return None;
     };
@@ -163,10 +161,9 @@ fn append_receiver(params: &[Param], body: &[Stmt]) -> Option<usize> {
         return None;
     };
     let input = |id: &String| id != receiver && params.iter().any(|p| p.name == *id);
-    if !guard.is_none_or(input)
-        || !holes
-            .iter()
-            .all(|(value, _)| matches!(value, Expr::Ident(id) if input(id)))
+    if !holes
+        .iter()
+        .all(|(value, _)| matches!(value, Expr::Ident(id) if input(id)))
     {
         return None;
     }

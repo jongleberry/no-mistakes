@@ -55,8 +55,8 @@ Helpers also compose with the rest of a builder:
   `SQLStatement`-parameter helper appends that helper's fixed fragments to
   `query`, exactly like `query.append(...)`. The argument must be a tracked
   local builder; the other arguments must be literals or plain identifiers.
-  A helper can also take a builder with a named structural type when its entire body
-  appends one parameterized SQL tag, optionally guarded by a parameter.
+  A helper can also take a builder with a named structural type when its
+  entire body unconditionally appends one parameterized SQL tag.
   This works because the caller supplies the builder and the helper never
   aliases it or reads its contents.
 - **Fresh fragments.** A helper can copy a single inline SQL tag followed

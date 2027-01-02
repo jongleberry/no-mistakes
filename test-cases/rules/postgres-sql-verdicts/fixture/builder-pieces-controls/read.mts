@@ -100,3 +100,11 @@ function untyped(target: any) {
 const e = sql`SELECT id FROM books`
 untyped(e)
 query(e)
+
+function addPage(target: ReturnType<typeof sql>, cursor: number) {
+  if (cursor) target.append(sql` OFFSET 13`)
+}
+
+const f = sql`SELECT id FROM books`
+addPage(f, 0)
+query(f)

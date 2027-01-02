@@ -1,6 +1,4 @@
-use no_mistakes_core::codebase::dependencies::graph::{
-    DepGraph, EdgeKind, NodeId, VitestSetupField,
-};
+use no_mistakes_core::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
 use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
 use no_mistakes_core::fx::{fx_map, fx_set, FxHashMap, FxHashSet};
 use no_mistakes_core::integration_tests::types::ConfigProject;
@@ -16,6 +14,21 @@ pub enum MockPathDecision {
     Drop,
     KeepOriginal,
     KeepAlternate(Vec<(NodeId, EdgeKind)>),
+}
+
+/// Guaranteed full hoisted mock sets split by execution scope.
+#[derive(Clone)]
+pub(super) struct BlockedMocks {
+    pub(super) setup: FxHashSet<PathBuf>,
+    pub(super) test: FxHashSet<PathBuf>,
+}
+
+/// Active mock scope along a forward dependency walk from a test file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(super) enum MockScope {
+    Test,
+    Setup,
+    Unmocked,
 }
 
 /// Recall-safe filter that drops Vitest candidate `(test, changed)` pairs only
@@ -90,7 +103,7 @@ impl<'a> VitestMockFilter<'a> {
         };
         // Fast path: if this exact candidate path crosses no blocked mock and no
         // erased mock edge, it is already an unmocked path.
-        if !path_hits_mock(self.graph, test, path, &blocked) {
+        if !walk::path_hits_mock(self.graph, test, path, &blocked) {
             return MockPathDecision::KeepOriginal;
         }
         self.slow_check(test, changed, blocked)
@@ -111,19 +124,21 @@ impl<'a> VitestMockFilter<'a> {
             .is_some_and(|f| f.has_global_bypass)
     }
 
-    /// Computes guaranteed mocked modules for `test`: union of proven full
-    /// hoisted mocks from `test` and its guaranteed `setupFiles`, minus every
-    /// bypass from either `setupFiles` or `test` and minus deleted files.
+    /// Computes guaranteed mocked modules for `test`, separated into setup-scope
+    /// mocks (from guaranteed `setupFiles`) and test-scope mocks (setup union
+    /// test-file full mocks), both minus every bypass and minus deleted files.
     /// Returns `None` if any guaranteed setup or `test` has a global bypass.
-    fn blocked_for_test(&self, test: &Path) -> Option<FxHashSet<PathBuf>> {
-        let mut blocked = fx_set();
+    fn blocked_for_test(&self, test: &Path) -> Option<BlockedMocks> {
+        let mut setup_blocked = fx_set();
+        let mut test_blocked = fx_set();
         let mut bypassed = fx_set();
         for setup in &self.guaranteed_setups(test) {
             if let Some(facts) = self.graph.vitest_mock_facts(setup) {
                 if facts.has_global_bypass {
                     return None;
                 }
-                blocked.extend(facts.full_mocks.iter().cloned());
+                setup_blocked.extend(facts.full_mocks.iter().cloned());
+                test_blocked.extend(facts.full_mocks.iter().cloned());
                 bypassed.extend(facts.bypassed.iter().cloned());
             }
         }
@@ -131,16 +146,21 @@ impl<'a> VitestMockFilter<'a> {
             if facts.has_global_bypass {
                 return None;
             }
-            blocked.extend(facts.full_mocks.iter().cloned());
+            test_blocked.extend(facts.full_mocks.iter().cloned());
             bypassed.extend(facts.bypassed.iter().cloned());
         }
         for target in &bypassed {
-            blocked.remove(target);
+            setup_blocked.remove(target);
+            test_blocked.remove(target);
         }
         for deleted in &self.deleted_set {
-            blocked.remove(deleted);
+            setup_blocked.remove(deleted);
+            test_blocked.remove(deleted);
         }
-        Some(blocked)
+        Some(BlockedMocks {
+            setup: setup_blocked,
+            test: test_blocked,
+        })
     }
 }
 
@@ -151,8 +171,6 @@ pub(super) fn is_mocked_module_edge(kind: EdgeKind) -> bool {
             | EdgeKind::TypeImport
             | EdgeKind::DynamicImport
             | EdgeKind::ConditionalDynamicImport
-            | EdgeKind::Require
-            | EdgeKind::ConditionalRequire
             | EdgeKind::WorkspaceImport
             | EdgeKind::WorkspaceTypeImport
             | EdgeKind::ReactRender
@@ -161,34 +179,6 @@ pub(super) fn is_mocked_module_edge(kind: EdgeKind) -> bool {
             | EdgeKind::SymbolTypeImport
             | EdgeKind::SymbolTypeReexport
     )
-}
-
-fn path_hits_mock(
-    graph: &DepGraph,
-    test: &Path,
-    path: &[(NodeId, EdgeKind)],
-    blocked: &FxHashSet<PathBuf>,
-) -> bool {
-    let mut curr_file: Option<&Path> = Some(test);
-    let mut in_global = false;
-    for (prev_node, kind) in path {
-        if matches!(
-            kind,
-            EdgeKind::VitestSetup(VitestSetupField::GlobalSetup | VitestSetupField::GlobalTeardown)
-        ) {
-            in_global = true;
-        }
-        let next_file = node_file(prev_node);
-        if !in_global && is_mocked_module_edge(*kind) {
-            if let (Some(importer), Some(target)) = (curr_file, next_file) {
-                if blocked.contains(target) || graph.is_erased_vitest_mock_edge(importer, target) {
-                    return true;
-                }
-            }
-        }
-        curr_file = next_file;
-    }
-    false
 }
 
 fn node_file(node: &NodeId) -> Option<&Path> {

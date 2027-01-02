@@ -19,7 +19,8 @@ impl Ctx<'_, '_, '_> {
                 })
             }
             Statement::FunctionDeclaration(f) if !f.generator => {
-                f.body.as_deref().is_some_and(|b| self.nested_fn_body(b))
+                self.fn_params_isolated(&f.params)
+                    && f.body.as_deref().is_some_and(|b| self.nested_fn_body(b))
             }
             _ => false,
         }
@@ -51,19 +52,34 @@ impl Ctx<'_, '_, '_> {
                 self.pattern_isolated(&d.id) && d.init.as_ref().is_none_or(|e| self.expr(e))
             }),
             Statement::FunctionDeclaration(f) if !f.generator => {
-                f.body.as_deref().is_none_or(|b| self.nested_fn_body(b))
+                self.fn_params_isolated(&f.params)
+                    && f.body.as_deref().is_none_or(|b| self.nested_fn_body(b))
             }
             Statement::TryStatement(t) => {
                 t.block.body.iter().all(|s| self.stmt(s))
-                    && t.handler
-                        .as_ref()
-                        .is_none_or(|h| h.body.body.iter().all(|s| self.stmt(s)))
+                    && t.handler.as_ref().is_none_or(|h| {
+                        h.param
+                            .as_ref()
+                            .is_none_or(|p| self.pattern_isolated(&p.pattern))
+                            && h.body.body.iter().all(|s| self.stmt(s))
+                    })
                     && t.finalizer
                         .as_ref()
                         .is_none_or(|f| f.body.iter().all(|s| self.stmt(s)))
             }
             _ => false,
         }
+    }
+
+    fn fn_params_isolated(&mut self, params: &oxc_ast::ast::FormalParameters<'_>) -> bool {
+        params
+            .items
+            .iter()
+            .all(|p| self.pattern_isolated(&p.pattern))
+            && params
+                .rest
+                .as_ref()
+                .is_none_or(|r| self.pattern_isolated(&r.rest.argument))
     }
 
     pub(super) fn pattern_isolated(&mut self, pat: &BindingPattern<'_>) -> bool {

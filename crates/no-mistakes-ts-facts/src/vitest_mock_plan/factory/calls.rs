@@ -31,7 +31,7 @@ impl Ctx<'_, '_, '_> {
         {
             return false;
         }
-        if is_vi_fn_or_chain(call, self.semantic) || is_promise_factory(call, self.semantic) {
+        if is_vi_fn_or_chain(call, self, false) || is_promise_factory(call, self.semantic) {
             return true;
         }
         match unwrap_ts_wrappers(&call.callee) {
@@ -106,7 +106,19 @@ fn is_local_symbol(id: &IdentifierReference<'_>, semantic: &Semantic<'_>, span: 
         .is_some_and(|sym| is_symbol_in_span(sym, semantic, span))
 }
 
-fn is_vi_fn_or_chain(call: &CallExpression<'_>, semantic: &Semantic<'_>) -> bool {
+fn is_vi_fn_or_chain(
+    call: &CallExpression<'_>,
+    ctx: &mut Ctx<'_, '_, '_>,
+    check_args: bool,
+) -> bool {
+    if check_args
+        && !call
+            .arguments
+            .iter()
+            .all(|a| a.as_expression().is_some_and(|e| ctx.expr(e)))
+    {
+        return false;
+    }
     let Some(member) = unwrap_ts_wrappers(&call.callee).as_member_expression() else {
         return false;
     };
@@ -119,14 +131,14 @@ fn is_vi_fn_or_chain(call: &CallExpression<'_>, semantic: &Semantic<'_>) -> bool
     if prop == "fn" {
         return matches!(
             unwrap_ts_wrappers(member.object()),
-            Expression::Identifier(id) if bindings::is_vitest_binding(id, semantic)
+            Expression::Identifier(id) if bindings::is_vitest_binding(id, ctx.semantic)
         );
     }
     MOCK_CHAIN_METHODS.contains(&prop)
         && matches!(
             unwrap_ts_wrappers(member.object()),
             Expression::CallExpression(inner)
-                if !inner.optional && is_vi_fn_or_chain(inner, semantic)
+                if !inner.optional && is_vi_fn_or_chain(inner, ctx, true)
         )
 }
 

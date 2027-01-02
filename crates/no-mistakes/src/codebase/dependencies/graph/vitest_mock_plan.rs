@@ -63,7 +63,12 @@ impl DepGraph {
                     resolver
                         .resolve_for_load(spec, path, ImportKind::Dynamic)
                         .or_else(|| resolver.resolve_for_load(spec, path, ImportKind::Static))
-                        .and_then(|target| inputs.graph_files.visible_path(&target).map(Path::to_path_buf))
+                        .and_then(|target| {
+                            inputs
+                                .graph_files
+                                .visible_path(&target)
+                                .map(Path::to_path_buf)
+                        })
                 };
                 for spec in &raw.bypassed_specifiers {
                     match resolve_spec(spec) {

@@ -44,8 +44,12 @@ pub fn collect(
     program: &Program<'_>,
     semantic: Option<&Semantic<'_>>,
 ) -> Option<VitestMockPlanFacts> {
-    let mut pre = scan::PreScan::default();
+    let mut pre = scan::PreScan {
+        vitest_local_names: scan::collect_vitest_local_names(program),
+        ..Default::default()
+    };
     pre.visit_program(program);
+    pre.has_escaping_vitest_ref = pre.vitest_id_refs > pre.vitest_static_member_objs;
     for stmt in &program.body {
         if let Statement::ExpressionStatement(expr) = stmt {
             if bindings::is_mock_call_shape(&expr.expression) {
@@ -53,12 +57,12 @@ pub fn collect(
             }
         }
     }
-    if !pre.has_top_level_mock && !pre.has_any_bypass_candidate {
+    if !pre.has_top_level_mock && !pre.has_any_bypass_candidate && !pre.has_escaping_vitest_ref {
         return None;
     }
     let mut facts = VitestMockPlanFacts::default();
     let owned_semantic;
-    let semantic = if pre.has_top_level_mock {
+    let semantic = if pre.has_top_level_mock || pre.has_escaping_vitest_ref {
         Some(match semantic {
             Some(s) if !s.nodes().is_empty() => s,
             _ => {
@@ -69,6 +73,9 @@ pub fn collect(
     } else {
         semantic.filter(|s| !s.nodes().is_empty())
     };
+    if pre.has_escaping_vitest_ref && semantic.is_some_and(scan::has_escaping_vitest_binding) {
+        facts.has_global_bypass = true;
+    }
 
     let mut proven_spans = Vec::<Span>::new();
     let mut proven_import_specs = FxHashSet::<String>::default();

@@ -115,18 +115,16 @@ fn is_proven_hoisted_call(
     if call.optional || call.arguments.len() != 1 {
         return false;
     }
-    let Some(member) = unwrap_ts_wrappers(&call.callee).as_member_expression() else {
+    let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
         return false;
     };
-    if member.optional()
-        || member.static_property_name().and_then(|n| n.as_str()) != Some("hoisted")
-    {
+    if member.optional || member.property.name != "hoisted" {
         return false;
     }
-    let Expression::Identifier(obj) = unwrap_ts_wrappers(member.object()) else {
+    let Expression::Identifier(obj) = unwrap_ts_wrappers(&member.object) else {
         return false;
     };
-    if !bindings::is_vitest_binding(obj, semantic) {
+    if !bindings::is_hoisted_vitest_object(obj, semantic) {
         return false;
     }
     let Some(Argument::ArrowFunctionExpression(func)) = call.arguments.first() else {

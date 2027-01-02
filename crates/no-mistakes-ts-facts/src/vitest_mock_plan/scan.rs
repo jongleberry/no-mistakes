@@ -1,21 +1,43 @@
 use super::{bindings, in_spans};
 use oxc_ast::ast::{
     Argument, CallExpression, ExportAllDeclaration, ExportFromDeclaration, Expression,
-    ImportDeclaration, ImportExpression, NewExpression, TSImportEqualsDeclaration, TSImportType,
-    TSModuleReference,
+    ImportDeclaration, ImportExpression, NewExpression, StaticMemberExpression,
+    TSImportEqualsDeclaration, TSImportType, TSModuleReference,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::Semantic;
 use oxc_span::Span;
 use rustc_hash::FxHashSet;
 
+mod escape;
+pub(super) use escape::{collect_vitest_local_names, has_escaping_vitest_binding};
+
 #[derive(Default)]
 pub(super) struct PreScan {
     pub(super) has_top_level_mock: bool,
     pub(super) has_any_bypass_candidate: bool,
+    pub(super) has_escaping_vitest_ref: bool,
+    pub(super) vitest_local_names: FxHashSet<String>,
+    pub(super) vitest_id_refs: usize,
+    pub(super) vitest_static_member_objs: usize,
 }
 
 impl<'a> Visit<'a> for PreScan {
+    fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
+        if let Expression::Identifier(id) =
+            crate::syntax_helpers::unwrap_ts_wrappers(&member.object)
+        {
+            if self.vitest_local_names.contains(id.name.as_str()) {
+                self.vitest_static_member_objs += 1;
+            }
+        }
+        walk::walk_static_member_expression(self, member);
+    }
+    fn visit_identifier_reference(&mut self, id: &oxc_ast::ast::IdentifierReference<'a>) {
+        if self.vitest_local_names.contains(id.name.as_str()) {
+            self.vitest_id_refs += 1;
+        }
+    }
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         if bindings::is_bypass_call_shape(call) || bindings::is_mock_method_shape(call) {
             self.has_any_bypass_candidate = true;

@@ -31,12 +31,6 @@ fn proves_top_level_hoisted_mock_forms() {
             vec![],
         ),
         (
-            "renamed-vi.ts",
-            "import { vi as v } from 'vitest'\nv.mock(import('./dep'), () => ({ x: 1 }) as unknown as typeof import('./dep'))\n",
-            vec!["./dep"],
-            vec!["./dep"],
-        ),
-        (
             "vitest-named.ts",
             "import { vitest } from 'vitest'\nvitest.mock('./dep', () => ({ x: Promise.resolve(1) }))\n",
             vec!["./dep"],
@@ -120,7 +114,7 @@ fn rejects_near_misses_and_records_bypasses() {
             "reassigned-alias.ts",
             "import { vi } from 'vitest'\nlet m = vi\nm = {} as typeof vi\nm.mock('./dep', () => ({}))\n",
             vec!["./dep"],
-            false,
+            true,
         ),
         (
             "reassigned-hoisted.ts",
@@ -272,6 +266,36 @@ fn rejects_near_misses_and_records_bypasses() {
             vec!["./dep"],
             false,
         ),
+        (
+            "renamed-vi-not-hoisted.ts",
+            "import { vi as v } from 'vitest'\nv.mock(import('./dep'), () => ({ x: 1 }))\n",
+            vec!["./dep"],
+            false,
+        ),
+        (
+            "computed-mock-not-hoisted.ts",
+            "import { vi } from 'vitest'\nvi['mock']('./dep', () => ({ x: 1 }))\n",
+            vec!["./dep"],
+            true,
+        ),
+        (
+            "chained-fn-import-actual.ts",
+            "import { vi } from 'vitest'\nvi.mock('./dep', () => ({ load: vi.fn(() => vi.importActual('./dep')).mockName('load') }))\n",
+            vec!["./dep"],
+            false,
+        ),
+        (
+            "detached-import-actual.ts",
+            "import { vi } from 'vitest'\nconst { importActual } = vi\nexport const load = () => importActual('./dep')\n",
+            vec![],
+            true,
+        ),
+        (
+            "computed-import-actual.ts",
+            "import { vi } from 'vitest'\nconst m = 'importActual'\nexport const load = () => vi[m]('./dep')\n",
+            vec![],
+            true,
+        ),
     ];
     for (name, src, expected_bypassed, expected_global) in cases {
         let facts = parse_facts(name, src).unwrap_or_else(|| panic!("expected facts for {name}"));
@@ -359,6 +383,8 @@ fn covers_factory_expressions_statements_hoisted_and_jsx() {
         ("cyclic-const.ts", "import { vi } from 'vitest'\nconst a: unknown = b\nconst b: unknown = a\nvi.mock('./dep', () => ({ a }))\n"),
         ("unknown-new.ts", "import { vi } from 'vitest'\nvi.mock('./dep', () => ({ x: new Date() }))\n"),
         ("optional-call-inside.ts", "import { vi } from 'vitest'\nvi.mock('./dep', () => ({ f: () => vi.fn()?.() }))\n"),
+        ("fn-decl-param-default.ts", "import { vi } from 'vitest'\nimport { real } from './real'\nvi.mock('./dep', () => { function h(x = real()) { return x }; return { h } })\n"),
+        ("catch-param-default.ts", "import { vi } from 'vitest'\nimport { real } from './real'\nvi.mock('./dep', () => ({ f: () => { try {} catch ({ a = real() }) { void a } } }))\n"),
     ];
     for (name, src) in rejected {
         let facts = parse_facts(name, src).unwrap_or_else(|| panic!("expected facts for {name}"));

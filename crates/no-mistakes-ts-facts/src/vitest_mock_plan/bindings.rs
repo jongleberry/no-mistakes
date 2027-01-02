@@ -37,6 +37,13 @@ pub(super) fn member_method_name<'a>(call: &CallExpression<'a>) -> Option<&'a st
     member.static_property_name().and_then(|name| name.as_str())
 }
 
+pub(super) fn is_hoisted_vitest_object(
+    ident: &IdentifierReference<'_>,
+    semantic: &Semantic<'_>,
+) -> bool {
+    matches!(ident.name.as_str(), "vi" | "vitest") && is_vitest_binding(ident, semantic)
+}
+
 pub(super) fn is_vitest_binding(ident: &IdentifierReference<'_>, semantic: &Semantic<'_>) -> bool {
     let Some(ref_id) = ident.reference_id.get() else {
         return false;
@@ -97,14 +104,16 @@ pub(super) fn proven_top_level_mock(
     if call.optional || call.arguments.len() != 2 {
         return None;
     }
-    let member = unwrap_ts_wrappers(&call.callee).as_member_expression()?;
-    if member.optional() || member.static_property_name().and_then(|n| n.as_str()) != Some("mock") {
-        return None;
-    }
-    let Expression::Identifier(obj) = unwrap_ts_wrappers(member.object()) else {
+    let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
         return None;
     };
-    if !is_vitest_binding(obj, semantic) {
+    if member.optional || member.property.name != "mock" {
+        return None;
+    }
+    let Expression::Identifier(obj) = unwrap_ts_wrappers(&member.object) else {
+        return None;
+    };
+    if !is_hoisted_vitest_object(obj, semantic) {
         return None;
     }
     let (spec, is_import_expr) = mock_target_specifier(call.arguments.first()?.as_expression()?)?;

@@ -348,6 +348,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "sourceLine": "await bareClient.query('TRUNCATE bare_disposable')"
         },
         {
+          "file": "shadowed-export.mts",
+          "line": 9,
+          "reason": "unresolved type Disposable",
+          "receiver": "defaultIfaceClient",
+          "sourceLine": "await defaultIfaceClient.query('TRUNCATE shadowed_default_interface')"
+        },
+        {
           "file": "shadowed-generic.mts",
           "line": 13,
           "reason": "unresolved type Disposable",
@@ -360,6 +367,20 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "reason": "unresolved type AsyncDisposable",
           "receiver": "defClient",
           "sourceLine": "await defClient.query('TRUNCATE shadowed_default_import')"
+        },
+        {
+          "file": "shadowed-global.mts",
+          "line": 17,
+          "reason": "unresolved type Disposable",
+          "receiver": "globalClient",
+          "sourceLine": "await globalClient.query('TRUNCATE shadowed_global')"
+        },
+        {
+          "file": "shadowed-global.mts",
+          "line": 22,
+          "reason": "unresolved type AsyncDisposable",
+          "receiver": "defaultClassClient",
+          "sourceLine": "await defaultClassClient.query('TRUNCATE shadowed_default_class')"
         },
         {
           "file": "shadowed.mts",
@@ -383,7 +404,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "sourceLine": "await shAliasClient.query('TRUNCATE shadowed_alias')"
         }
       ],
-      "unprovenMemberQuerySql": 10,
+      "unprovenMemberQuerySql": 13,
       "warnings": []
     }
   },

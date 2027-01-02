@@ -84,6 +84,9 @@ impl Module {
                     }
                 }
                 Statement::ExportDeclaration(export) => self.declaration(&export.declaration, true),
+                Statement::ExportDefaultDeclaration(export) => {
+                    self.shadow_default_export(&export.declaration)
+                }
                 Statement::ExportNamedDeclaration(export) => {
                     for spec in &export.specifiers {
                         if export.export_kind == ImportOrExportKind::Value
@@ -169,12 +172,16 @@ impl Module {
                     class_object(class),
                 )
             }
-            _ => {
-                if !matches!(declaration, Declaration::FunctionDeclaration(_)) {
-                    if let Some(id) = declaration.id() {
-                        self.shadowed_types.insert(id.name.to_string());
+            Declaration::TSGlobalDeclaration(global) => {
+                for stmt in &global.body.body {
+                    if let Some(decl) = stmt.as_declaration() {
+                        self.shadow_declaration(decl);
                     }
                 }
+                return;
+            }
+            _ => {
+                self.shadow_declaration(declaration);
                 return;
             }
         };

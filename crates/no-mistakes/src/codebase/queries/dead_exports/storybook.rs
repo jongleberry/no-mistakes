@@ -3,7 +3,7 @@ use super::super::shared::Target;
 use super::next;
 use crate::codebase::ts_source::facts::TsFactMap;
 use crate::codebase::ts_symbols::{Export, FileSymbols};
-use crate::integration_tests::project_config::build_globset;
+use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -113,7 +113,7 @@ fn classify_story<'a>(
             }
         };
         if !globs.is_empty()
-            && build_globset(&globs).is_ok_and(|matcher| matcher.is_match(rel_target))
+            && build_story_globset(&globs).is_ok_and(|matcher| matcher.is_match(rel_target))
         {
             matched_static = true;
             break;
@@ -145,6 +145,20 @@ fn classify_story<'a>(
         },
         gaps: if matched_static { Vec::new() } else { gaps },
     })
+}
+
+pub(super) fn build_story_globset(patterns: &[String]) -> Result<GlobSet, globset::Error> {
+    let mut builder = GlobSetBuilder::new();
+    for pattern in patterns {
+        let normalized = crate::codebase::glob_normalize::normalize(pattern);
+        builder.add(
+            GlobBuilder::new(&normalized)
+                .backslash_escape(true)
+                .literal_separator(true)
+                .build()?,
+        );
+    }
+    builder.build()
 }
 
 fn is_declaration_file(path: &Path) -> bool {

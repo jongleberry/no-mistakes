@@ -148,4 +148,54 @@ fn storybook_dead_exports_retains_configured_consumers_and_reports_gaps() {
         ".storybook/missing.ts"
     );
     assert_eq!(report["incompleteFiles"][0]["reason"], "operational-error");
+
+    for (project, file, name, reason) in [
+        (
+            "storybook-preview-order",
+            ".storybook/preview.js",
+            "parameters",
+            Some("storybook-preview"),
+        ),
+        (
+            "storybook-preview-order",
+            ".storybook/preview.ts",
+            "parameters",
+            None,
+        ),
+        (
+            "storybook-preview-annotations",
+            ".storybook/preview.ts",
+            "beforeAll",
+            Some("storybook-preview"),
+        ),
+        (
+            "storybook-preview-annotations",
+            ".storybook/preview.ts",
+            "play",
+            None,
+        ),
+        (
+            "storybook-glob-segment",
+            "src/Direct.stories.ts",
+            "Basic",
+            Some("storybook-story"),
+        ),
+        (
+            "storybook-glob-segment",
+            "src/nested/Panel.stories.ts",
+            "Basic",
+            None,
+        ),
+    ] {
+        let options = json!({
+            "file": file,
+            "names": [name],
+            "root": retained.join(project),
+        });
+        let output =
+            dead_exports_json_impl(crate::options::test_json_arg(options.to_string())).unwrap();
+        let report: serde_json::Value = serde_json::from_str(&output).unwrap();
+        assert_eq!(report["results"][0]["reason"].as_str(), reason, "{report}");
+        assert_eq!(report["anyDead"], reason.is_none(), "{report}");
+    }
 }

@@ -170,21 +170,22 @@ or contributes a name to paths output.
   explicitly configured in `tests.storybook.configs`. Each configured `main`
   config retains its default value export (`storybook-config`). The active
   sibling `preview` file in that config directory (first existing match in
-  `.ts`, `.tsx`, `.js`, `.jsx`, `.mts`, `.mjs`, `.cts`, `.cjs` order) retains
-  its default value export and Storybook project-annotation named value exports
-  (`storybook-preview`), while shadowed previews and unrelated helpers remain
-  dead. A non-declaration module with a default value export that matches a
-  configured `main` file's static `stories` globs retains its default export,
-  `__namedExportsOrder`, and named value exports permitted by static
-  `includeStories` and `excludeStories` (`storybook-story`); type-only exports,
-  excluded helpers, modules without a default export, and unmatched story files
-  remain dead. When a configured `main` file is missing, unreadable,
-  unparseable, or has dynamic or unreadable `stories` entries, the report sets
-  `partial: true` with the reason in `incompleteFiles` and marks affected
-  candidate exports `uncertain: true`. When a matched story file's meta export
-  or `includeStories`/`excludeStories` filter cannot be statically evaluated,
-  its default export and `__namedExportsOrder` stay retained while undecided
-  named value exports are marked `uncertain: true`.
+  `.js`, `.ts`, `.jsx`, `.tsx`, `.mjs`, `.mts`, `.mtsx`, `.cjs`, `.cts`,
+  `.ctsx` order) retains its default value export and Storybook
+  project-annotation named value exports (`storybook-preview`), while shadowed
+  previews and unrelated helpers remain dead. A non-declaration module with a
+  default value export that matches a configured `main` file's static `stories`
+  globs (with slash-sensitive `*`, matching Storybook's picomatch semantics)
+  retains its default export, `__namedExportsOrder`, and named value exports
+  permitted by static `includeStories` and `excludeStories` (`storybook-story`);
+  type-only exports, excluded helpers, modules without a default export, and
+  unmatched story files remain dead. When a configured `main` file is missing,
+  unreadable, unparseable, or has dynamic or unreadable `stories` entries, the
+  report sets `partial: true` with the reason in `incompleteFiles` and marks
+  affected candidate exports `uncertain: true`. When a matched story file's meta
+  export or `includeStories`/`excludeStories` filter cannot be statically
+  evaluated, its default export and `__namedExportsOrder` stay retained while
+  undecided named value exports are marked `uncertain: true`.
 - In Angular CLI (`angular.json`) and Nx (`project.json`) projects, parsed as
   JSONC (allowing comments and trailing commas), targets that use
   `@angular/build:*`, `@angular-devkit/build-angular:*`, or the `@nx/angular:*`

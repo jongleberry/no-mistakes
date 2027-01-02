@@ -1,7 +1,6 @@
 use super::ast::{collect_bindings, default_export_object};
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::{relative_slash_path, unwrap_ts_wrappers};
-use crate::integration_tests::project_config::build_globset;
 use crate::integration_tests::test_config::shared::{self, PropertyLookup};
 use crate::integration_tests::test_config::vitest::patterns::escape_literal;
 use oxc_ast::ast::{Expression, Program};
@@ -78,7 +77,7 @@ fn entry_pattern(
     if no_mistakes_ts_facts::glob_braces::has_extglob(&glob) {
         return None;
     }
-    build_globset(std::slice::from_ref(&glob)).ok()?;
+    super::build_story_globset(std::slice::from_ref(&glob)).ok()?;
     Some(glob)
 }
 

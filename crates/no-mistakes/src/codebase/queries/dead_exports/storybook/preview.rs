@@ -5,7 +5,9 @@ use super::{Role, StorybookContext};
 use crate::codebase::ts_symbols::Export;
 use std::path::PathBuf;
 
-const PREVIEW_EXTENSIONS: &[&str] = &["ts", "tsx", "js", "jsx", "mts", "mjs", "cts", "cjs"];
+const PREVIEW_EXTENSIONS: &[&str] = &[
+    "js", "ts", "jsx", "tsx", "mjs", "mts", "mtsx", "cjs", "cts", "ctsx",
+];
 const PREVIEW_NAMED_EXPORTS: &[&str] = &[
     "parameters",
     "decorators",
@@ -18,12 +20,15 @@ const PREVIEW_NAMED_EXPORTS: &[&str] = &[
     "globalTypes",
     "initialGlobals",
     "tags",
+    "beforeAll",
     "beforeEach",
+    "afterEach",
     "render",
-    "play",
-    "mount",
     "renderToCanvas",
     "applyDecorators",
+    "runStep",
+    "mount",
+    "testingLibraryRender",
 ];
 
 pub(super) fn is_preview_export(export: &Export) -> bool {

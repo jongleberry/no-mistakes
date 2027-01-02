@@ -177,16 +177,18 @@ or contributes a name to paths output.
   example `tests.storybook.configs: .storybook/main.ts` or a list of config
   paths). Each configured `main` file retains its default value export
   (`storybook-config`). The active sibling `preview` file in that config
-  directory (first existing match in `.ts`, `.tsx`, `.js`, `.jsx`, `.mts`,
-  `.mjs`, `.cts`, `.cjs` order) retains its default value export and Storybook
-  project-annotation named value exports (`parameters`, `decorators`,
-  `loaders`, `argTypes`, `argTypesEnhancers`, `args`, `argsEnhancers`,
-  `globals`, `globalTypes`, `initialGlobals`, `tags`, `beforeEach`, `render`,
-  `play`, `mount`, `renderToCanvas`, `applyDecorators`) with reason
+  directory (first existing match in `.js`, `.ts`, `.jsx`, `.tsx`, `.mjs`,
+  `.mts`, `.mtsx`, `.cjs`, `.cts`, `.ctsx` order) retains its default value
+  export and Storybook project-annotation named value exports (`parameters`,
+  `decorators`, `loaders`, `argTypes`, `argTypesEnhancers`, `args`,
+  `argsEnhancers`, `globals`, `globalTypes`, `initialGlobals`, `tags`,
+  `beforeAll`, `beforeEach`, `afterEach`, `render`, `renderToCanvas`,
+  `applyDecorators`, `runStep`, `mount`, `testingLibraryRender`) with reason
   `storybook-preview`, while shadowed previews and unrelated helpers remain
   dead. A non-declaration module with a default value export that matches a
   configured `main` file's static `stories` globs (string globs, directory
-  shorthand, or `{ directory, files? }` entries) retains its default export,
+  shorthand, or `{ directory, files? }` entries, with slash-sensitive `*`
+  matching Storybook's picomatch semantics) retains its default export,
   `__namedExportsOrder`, and named value exports permitted by static
   `includeStories` and `excludeStories` arrays or regex literals
   (`storybook-story`); type-only exports, excluded helpers, modules without a

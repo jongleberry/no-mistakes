@@ -123,3 +123,55 @@ fn storybook_human_output_and_reused_parse_count() {
     let collector = StorybookCollector::for_target(&target, &config).unwrap();
     assert_eq!(collector.configs().len(), 1);
 }
+
+#[test]
+fn storybook_preview_order_annotations_and_segment_globs_match_storybook() {
+    let active_preview = run_storybook(
+        "storybook-preview-order",
+        ".storybook/preview.js",
+        &["parameters"],
+    );
+    assert_eq!(active_preview["anyDead"], false, "{active_preview}");
+    assert_eq!(
+        active_preview["results"][0]["reason"], "storybook-preview",
+        "{active_preview}"
+    );
+    let shadowed_preview = run_storybook(
+        "storybook-preview-order",
+        ".storybook/preview.ts",
+        &["parameters"],
+    );
+    assert_eq!(shadowed_preview["anyDead"], true, "{shadowed_preview}");
+    assert!(shadowed_preview["results"][0].get("reason").is_none());
+
+    let annotations = run_storybook(
+        "storybook-preview-annotations",
+        ".storybook/preview.ts",
+        &[
+            "beforeAll",
+            "runStep",
+            "afterEach",
+            "testingLibraryRender",
+            "play",
+        ],
+    );
+    assert_eq!(annotations["anyDead"], true, "{annotations}");
+    let rows = annotations["results"].as_array().unwrap();
+    for (index, expected) in [
+        (0, Some("storybook-preview")),
+        (1, Some("storybook-preview")),
+        (2, Some("storybook-preview")),
+        (3, Some("storybook-preview")),
+        (4, None),
+    ] {
+        assert_eq!(rows[index]["reason"].as_str(), expected, "{annotations}");
+    }
+
+    let direct = run_storybook("storybook-glob-segment", "src/Direct.stories.ts", &[]);
+    assert_eq!(direct["anyDead"], false, "{direct}");
+    let nested = run_storybook("storybook-glob-segment", "src/nested/Panel.stories.ts", &[]);
+    assert_eq!(nested["anyDead"], true, "{nested}");
+    for row in nested["results"].as_array().unwrap() {
+        assert!(row.get("reason").is_none(), "{nested}");
+    }
+}

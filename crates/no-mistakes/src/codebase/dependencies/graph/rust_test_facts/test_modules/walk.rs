@@ -10,8 +10,6 @@ pub(super) fn walk_target(
 ) {
     let mut filters = libtest::Filters::default();
     let mut visited = fx_set();
-    // Integration tests, and bench or example targets with `test = true`, are
-    // compiled as tests themselves. Their helpers share that uncertainty.
     let test_build = matches!(seed.flag, "--test" | "--bench" | "--example");
     let mut queue = VecDeque::from([(
         seed.entry,

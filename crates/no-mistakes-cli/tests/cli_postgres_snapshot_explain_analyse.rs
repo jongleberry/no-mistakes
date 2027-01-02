@@ -80,7 +80,7 @@ fn postgres_explain_write_rollback_embedded_explain_analyse_snapshot() {
 fn postgres_no_generated_column_writes_explain_unknown_option_snapshot() {
     let root = rules_path(
         "postgres-no-generated-column-writes",
-        "fixture",
+        "unit-fixture",
         "explain-unknown-option",
     );
     let reports = assert_saved_fixture_report(

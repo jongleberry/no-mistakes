@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence -- CLI subprocess tests exercise grouped PostgreSQL query findings across the compiled no-mistakes binary
 use serde_json::Value;
 use std::path::Path;
 use std::process::Command;

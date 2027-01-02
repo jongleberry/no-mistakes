@@ -2,6 +2,8 @@
 use super::{modules::Modules, RustTestFacts};
 use std::path::{Path, PathBuf};
 
+mod failed_readers;
+
 #[doc(hidden)]
 pub struct InlineTest {
     pub name: String,

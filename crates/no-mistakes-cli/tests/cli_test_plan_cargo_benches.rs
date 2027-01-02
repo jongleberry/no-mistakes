@@ -3,7 +3,7 @@ use crate::common::{run, stdout};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
-fn bench_fixture(name: &str) -> PathBuf {
+pub(crate) fn bench_fixture(name: &str) -> PathBuf {
     no_mistakes::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/test-plan/cargo-bench-plan")
@@ -11,7 +11,7 @@ fn bench_fixture(name: &str) -> PathBuf {
     )
 }
 
-fn plan_cargo(root: &Path, args: &[&str]) -> Value {
+pub(crate) fn plan_cargo(root: &Path, args: &[&str]) -> Value {
     let mut full = vec![
         "tests",
         "plan",
@@ -44,7 +44,7 @@ fn impacted(root: &Path, args: &[&str]) -> Value {
     serde_json::from_str(&stdout(&output)).unwrap()
 }
 
-fn has_bench_skipped(report: &Value, file: &str) -> bool {
+pub(crate) fn has_bench_skipped(report: &Value, file: &str) -> bool {
     report["warnings"].as_array().is_some_and(|warnings| {
         warnings
             .iter()
@@ -52,7 +52,7 @@ fn has_bench_skipped(report: &Value, file: &str) -> bool {
     })
 }
 
-fn selected_files(plan: &Value) -> Vec<&str> {
+pub(crate) fn selected_files(plan: &Value) -> Vec<&str> {
     plan["selected_tests"]
         .as_array()
         .unwrap()

@@ -113,6 +113,7 @@ struct Frame<'a> {
     call_line: Option<u32>,
     depth: u8,
     helper: Option<std::sync::Arc<str>>,
+    execution: expr_ops::Execution,
 }
 
 pub fn check_tests<'a>(

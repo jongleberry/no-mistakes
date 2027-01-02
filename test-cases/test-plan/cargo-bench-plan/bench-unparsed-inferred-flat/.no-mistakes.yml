@@ -1,0 +1,5 @@
+tests:
+  rust:
+    runner: nextest
+    packages:
+      - flattest

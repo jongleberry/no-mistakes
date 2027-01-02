@@ -2,6 +2,9 @@ use super::helpers::HelperValue;
 use crate::test_flow::BinaryOp;
 use std::sync::Arc;
 
+mod chain;
+pub(super) use chain::{eval_chain_computed_value, is_missing_plain_field, Execution};
+
 pub(super) const BINARY_HOOK: &str =
     "could not prove binary operands are primitives without conversion hooks";
 pub(super) const COND_EFFECT: &str =
@@ -14,6 +17,7 @@ pub(super) const LOGICAL_EFFECT: &str = "could not follow effects inside a logic
 pub(super) const KEY_HOOK: &str =
     "could not prove the computed property key is a primitive without conversion hooks";
 pub(super) const COMPUTED_ERR: &str = "could not resolve a computed member expression";
+pub(super) const ABSENT_MEMBER: &str = "could not resolve a member of an absent value";
 pub(super) const OPTIONAL_ERR: &str = "could not lower an optional chaining expression";
 pub(super) const OPTIONAL_CONTAINER: &str =
     "could not resolve an optional member on a container holding a Playwright fixture";

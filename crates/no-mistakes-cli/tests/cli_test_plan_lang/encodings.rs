@@ -161,7 +161,12 @@ fn a_file_its_compiler_rejects_is_reported() {
     let root = copy.path();
     for (framework, target, test, rejected) in REJECTED {
         let plan = plan(framework, root, target);
-        assert_eq!(selected_files(&plan), [test], "{plan}");
+        if framework == "cargo" {
+            // Cargo builds a discovered test that does not parse, so what it uses is unknown.
+            assert_eq!(selected_files(&plan), [test, rejected], "{plan}");
+        } else {
+            assert_eq!(selected_files(&plan), [test], "{plan}");
+        }
         if framework == "python" {
             assert!(warned(&plan).is_empty(), "{plan}");
             let pytest = ["type", "python-fixture-unanalyzable"];

@@ -1,4 +1,4 @@
-use crate::test_flow::{ContainerFacts, ContainerReferences, TemplatePart, Value};
+use crate::test_flow::{ChainHop, ContainerFacts, ContainerReferences, TemplatePart, Value};
 use oxc_semantic::SymbolId;
 
 fn refs_use(refs: &ContainerReferences, symbol: SymbolId) -> bool {
@@ -56,7 +56,14 @@ pub(in crate::test_flow::evaluate) fn uses_symbol(value: &Value, symbol: SymbolI
                 || uses_symbol(consequent, symbol)
                 || uses_symbol(alternate, symbol)
         }
-        Value::OptionalMember(owner, _) | Value::Member(owner, _) => uses_symbol(owner, symbol),
+        Value::OptionalChain(owner, hops) => {
+            uses_symbol(owner, symbol)
+                || hops.iter().any(|hop| match hop {
+                    ChainHop::Computed { key, .. } => uses_symbol(key, symbol),
+                    ChainHop::Static { .. } => false,
+                })
+        }
+        Value::Member(owner, _) => uses_symbol(owner, symbol),
         Value::ConsoleLog(_, args) => args.iter().any(|arg| uses_symbol(arg, symbol)),
         Value::Call(callee, args, _) | Value::New(callee, args) => {
             uses_symbol(callee, symbol) || args.iter().any(|arg| uses_symbol(arg, symbol))

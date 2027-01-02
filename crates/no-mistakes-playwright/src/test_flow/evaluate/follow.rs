@@ -79,6 +79,7 @@ impl<'a> Frame<'a> {
             call_line: line,
             depth: self.depth + 1,
             helper: Some(name.clone()),
+            execution: self.execution,
         };
         let result = frame
             .run_helper(&function.body, modules, effects)
@@ -142,6 +143,7 @@ impl<'a> Frame<'a> {
             call_line: line,
             depth: self.depth + 1,
             helper: self.helper.clone(),
+            execution: self.execution,
         };
         let result = frame.run_helper(&closure.function.body, modules, effects)?;
         if is_pending_or_awaited_callback(&result) {

@@ -172,7 +172,7 @@ pub(super) fn built(entry: &Path, modules: &Modules<'_>, with_tests: bool) -> Pa
         let includes = modules.includes_for_file(file).iter();
         queue.extend(
             includes
-                .filter(|(_, _, test_only)| with_tests || !test_only)
+                .filter(|(_, _, test_only, _)| with_tests || !test_only)
                 .map(|link| link.1),
         );
     }

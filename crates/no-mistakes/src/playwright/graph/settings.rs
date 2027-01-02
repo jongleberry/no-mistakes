@@ -63,13 +63,7 @@ fn prepare_playwright_settings_with(
                     settings.clear();
                 }
                 for kit in &kit_workspace.apps {
-                    let target = if kit.routes_unreadable {
-                        &kit.package_root
-                    } else {
-                        &kit.routes_dir
-                    };
-                    let rel = crate::codebase::ts_source::relative_slash_path(root, target);
-                    let frontend_root = if rel.is_empty() { ".".to_string() } else { rel };
+                    let frontend_root = kit.frontend_root(root);
                     if settings.iter().any(|s| s.frontend_root == frontend_root) {
                         continue;
                     }

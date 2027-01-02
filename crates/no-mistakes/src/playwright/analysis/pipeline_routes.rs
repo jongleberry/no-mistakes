@@ -163,8 +163,9 @@ pub(crate) fn shared_playwright_routes_with_kit(
     }
 }
 
-/// Whether a visible path can be a page. It runs before there are facts to
-/// share a route list through, and stops at the first page.
+/// Whether a visible path can be a route (Next.js page or SvelteKit route).
+/// Runs before there are facts to share a route list through, stops at the
+/// first Next.js page, and counts unreadable SvelteKit routes as possible.
 pub(crate) fn may_have_routes(
     root: &Path,
     settings: &Settings,

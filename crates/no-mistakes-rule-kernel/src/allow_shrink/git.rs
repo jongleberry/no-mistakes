@@ -26,6 +26,7 @@ pub fn read_config_at_merge_base(
     let toplevel = PathBuf::from(toplevel.trim())
         .canonicalize()
         .context("canonicalize Git toplevel")?;
+    crate::git_partial_clone::warn_if_partial_clone(&toplevel)?;
     let config_file = absolute(root, config_file)?;
     let relative = RepoPath::from_os_path(&toplevel, &config_file).with_context(|| {
         format!(

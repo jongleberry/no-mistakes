@@ -129,6 +129,7 @@ impl<'a> Modules<'a> {
                         inc.scope.clone(),
                         child,
                         inc.test_only,
+                        inc.expr_position,
                     ));
                     pending.push((child, child.parent() == Some(inc_mod_dir.as_path())));
                 }

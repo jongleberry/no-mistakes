@@ -1,10 +1,12 @@
 use super::{
     args::returned_value, expr::carries_fixture, NavCount, NavFrame, NavObject, NavPass, NavValue,
 };
-use crate::test_flow::evaluate::helpers::{self, MAX_DEPTH};
-use crate::test_flow::evaluate::MAX_OBJECT_EXPANSIONS;
-use crate::test_flow::Value;
-use no_mistakes_ts_facts::fx::FxHashMap;
+use crate::test_flow::evaluate::{
+    expr_ops::is_missing_plain_field,
+    helpers::{self, MAX_DEPTH},
+    MAX_OBJECT_EXPANSIONS,
+};
+use crate::test_flow::{CallbackKind, Value};
 use std::rc::Rc;
 
 impl<'a> NavPass<'a, '_, '_> {
@@ -16,6 +18,10 @@ impl<'a> NavPass<'a, '_, '_> {
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
         Ok(match receiver {
+            NavValue::Absent => {
+                let value = frame.execution.on_absent_member()?;
+                return Ok((value, NavCount::Exact(0)));
+            }
             NavValue::Object(object) => {
                 if let Some(value) = object.properties.borrow().get(name) {
                     return Ok((value.clone(), NavCount::Exact(0)));
@@ -46,14 +52,15 @@ impl<'a> NavPass<'a, '_, '_> {
                     "could not resolve a member of a container holding a Playwright fixture",
                 );
             }
-            NavValue::CallbackContainer(kind) => {
-                (NavValue::CallbackContainer(kind), NavCount::Exact(0))
-            }
+            NavValue::CallbackContainer(k) => (NavValue::CallbackContainer(k), NavCount::Exact(0)),
             NavValue::PendingCallback => (NavValue::PendingCallback, NavCount::Exact(0)),
             NavValue::Record(record) => {
                 let value = record.get(name).unwrap_or_else(|| {
                     match record.max_callback_kind(super::expr::callback_kind) {
-                        crate::test_flow::CallbackKind::Safe => NavValue::Other,
+                        CallbackKind::Safe if is_missing_plain_field(&record, name) => {
+                            NavValue::Absent
+                        }
+                        CallbackKind::Safe => NavValue::Other,
                         kind => NavValue::CallbackContainer(kind),
                     }
                 });
@@ -130,14 +137,14 @@ impl<'a> NavPass<'a, '_, '_> {
             return Err("exceeded the page-object expansion limit");
         }
         self.object_expansions += 1;
-        let mut bindings = FxHashMap::default();
-        if let Some(const_strings) = self.modules.const_strings(object.file) {
-            bindings.extend(
-                const_strings
-                    .iter()
-                    .map(|(&id, text)| (id, NavValue::Text(text.clone()))),
-            );
-        }
+        let bindings = self
+            .modules
+            .file_facts(object.file)
+            .map(|facts| &facts.static_values)
+            .into_iter()
+            .flatten()
+            .map(|(&id, val)| (id, helpers::static_to_value(val)))
+            .collect();
         Ok(NavFrame {
             file: object.file,
             bindings,
@@ -145,6 +152,7 @@ impl<'a> NavPass<'a, '_, '_> {
             call_line: Some(line),
             depth: frame.depth + 1,
             helper: frame.helper.clone(),
+            execution: frame.execution,
         })
     }
 

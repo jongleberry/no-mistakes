@@ -26,3 +26,12 @@ fn flow_expressions_safety() {
         &[c("safety", dir, ".no-mistakes.yml")],
     );
 }
+
+#[test]
+fn flow_optional_chain_hops() {
+    let dir = "playwright-test-flow/optional-chain-hops";
+    assert_saved_fixture(
+        "playwright_test_flow_optional_chain_hops",
+        &[c("optional_chain_hops", dir, ".no-mistakes.yml")],
+    );
+}

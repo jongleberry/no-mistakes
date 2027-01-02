@@ -14,11 +14,9 @@ pub(super) fn initial_facts<'ast>(
     program: &'ast Program<'ast>,
     semantic: &Semantic<'ast>,
 ) -> FileFacts {
-    let mut const_strings = FxHashMap::default();
     let mut static_values = FxHashMap::default();
-    collect_consts(program, semantic, &mut const_strings, &mut static_values);
+    collect_consts(program, semantic, &mut static_values);
     FileFacts {
-        const_strings,
         static_values,
         ..FileFacts::default()
     }
@@ -27,7 +25,6 @@ pub(super) fn initial_facts<'ast>(
 fn collect_consts<'ast>(
     program: &'ast Program<'ast>,
     semantic: &Semantic<'ast>,
-    strings: &mut FxHashMap<SymbolId, Arc<str>>,
     values: &mut FxHashMap<SymbolId, StaticValue>,
 ) {
     for statement in &program.body {
@@ -39,7 +36,7 @@ fn collect_consts<'ast>(
             },
             _ => continue,
         };
-        record_const_declaration(decl, exported, semantic, strings, values);
+        record_const_declaration(decl, exported, semantic, values);
     }
 }
 
@@ -47,7 +44,6 @@ fn record_const_declaration<'ast>(
     decl: &'ast VariableDeclaration<'ast>,
     exported: bool,
     semantic: &Semantic<'ast>,
-    strings: &mut FxHashMap<SymbolId, Arc<str>>,
     values: &mut FxHashMap<SymbolId, StaticValue>,
 ) {
     if !(decl.kind.is_const() || decl.kind == oxc_ast::ast::VariableDeclarationKind::Let) {
@@ -68,10 +64,7 @@ fn record_const_declaration<'ast>(
             continue;
         };
         let expr = init.get_inner_expression();
-        if let Some(text) = static_string(expr) {
-            strings.insert(symbol, text.clone());
-            values.insert(symbol, StaticValue::Text(text));
-        } else if let Some(val) = static_primitive(expr) {
+        if let Some(val) = static_primitive(expr) {
             values.insert(symbol, val);
         } else if !exported && only_member_reads(semantic, symbol) {
             if let Some(val) = static_flat_map(expr) {

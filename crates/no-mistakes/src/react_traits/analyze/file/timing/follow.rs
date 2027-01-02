@@ -85,14 +85,26 @@ impl Timing<'_> {
                 state.all_known = false;
                 return Some(Some(None));
             };
-            if let Some(method) = self.class_member(class, name, captured, 0) {
-                return Some(Some(Some(method)));
-            }
-            if let Some(sources) = self.ctor_member_sources(span, class, name, captured) {
-                for (scope, expr, bound) in sources {
-                    state.schedule(Choice::Expr(expr, scope, steps.to_vec(), bound))?;
+            let method = self.class_member(class, name, captured, 0);
+            if !self.has_assigned_member(class, name, captured, true) {
+                if let Some(method) = method {
+                    return Some(Some(Some(method)));
                 }
-                return Some(None);
+            } else {
+                if let Some(method) = method {
+                    state.schedule(Choice::Span(
+                        method,
+                        class,
+                        steps.to_vec(),
+                        captured.clone(),
+                    ))?;
+                }
+                if let Some(sources) = self.ctor_member_sources(span, class, name, captured) {
+                    for (scope, expr, bound) in sources {
+                        state.schedule(Choice::Expr(expr, scope, steps.to_vec(), bound))?;
+                    }
+                    return Some(None);
+                }
             }
             state.all_known = false;
             if state.target_when != When::Deferred && self.selectable(class, Some(name), captured) {

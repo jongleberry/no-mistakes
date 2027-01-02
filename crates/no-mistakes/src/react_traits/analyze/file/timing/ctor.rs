@@ -27,7 +27,9 @@ impl<'a> Timing<'a> {
         if let Some(key) = name {
             self.instances
                 .ctor_members
-                .entry((class, key))
+                .entry(class)
+                .or_default()
+                .entry(key)
                 .or_default()
                 .push(member);
         }
@@ -60,7 +62,8 @@ impl<'a> Timing<'a> {
             if self
                 .instances
                 .ctor_members
-                .contains_key(&(class, name.to_owned()))
+                .get(&class)
+                .is_some_and(|members| members.contains_key(name))
             {
                 return Some(class);
             }
@@ -84,7 +87,8 @@ impl<'a> Timing<'a> {
         let [CtorMember::Param(index)] = self
             .instances
             .ctor_members
-            .get(&(owner, name.to_owned()))?
+            .get(&owner)?
+            .get(name)?
             .as_slice()
         else {
             return None;
@@ -107,7 +111,7 @@ impl<'a> Timing<'a> {
     ) -> Option<Vec<(Span, &'a Expression<'a>, Arguments)>> {
         let mut captured = args.clone();
         let owner = self.ctor_member_owner(class, name, &mut captured, 0)?;
-        let entries = self.instances.ctor_members.get(&(owner, name.to_owned()))?;
+        let entries = self.instances.ctor_members.get(&owner)?.get(name)?;
         let &(site_scope, new_expr) = self.instances.sites.get(&site)?;
         let mut sources = Vec::new();
         for entry in entries {
@@ -134,14 +138,15 @@ impl<'a> Timing<'a> {
         mut class: Span,
         name: &str,
         args: &mut Arguments,
+        include_dynamic: bool,
     ) -> bool {
         for level in 1..32 {
-            if self
-                .instances
-                .assigned
-                .get(&class)
-                .is_some_and(|keys| keys.iter().any(|k| k.as_deref().is_none_or(|n| n == name)))
-            {
+            if self.instances.assigned.get(&class).is_some_and(|keys| {
+                keys.iter().any(|k| match k.as_deref() {
+                    Some(n) => n == name,
+                    None => include_dynamic,
+                })
+            }) {
                 return true;
             }
             let Some(parent) = self.base(class, args, level) else {
@@ -149,6 +154,6 @@ impl<'a> Timing<'a> {
             };
             class = parent;
         }
-        true
+        include_dynamic
     }
 }

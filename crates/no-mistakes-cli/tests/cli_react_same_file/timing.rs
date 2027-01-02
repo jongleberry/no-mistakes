@@ -184,3 +184,43 @@ fn constructor_param_prop_fails_assert_no_fetch() {
     assert_eq!(rows[0]["rule"], "assert-no-fetch");
     assert_eq!(rows[0]["detail"], "GET /load");
 }
+
+#[test]
+fn reassigned_jsx_tags_follow_earlier_values() {
+    assert_rows(
+        "ReassignedJsx.tsx",
+        &[
+            ("ReassignedTag", &[], Some("missing-facts")),
+            ("ReassignedNamespaceTag", &[], Some("missing-facts")),
+            ("NamespaceWithReassignedMember", &[], Some("missing-facts")),
+            ("NamespaceSiblingQuiet", &[], None),
+            ("DeferredReassignedTag", &[], None),
+        ],
+    );
+}
+
+#[test]
+fn dynamic_constructor_write_keeps_unrelated_receivers_quiet() {
+    assert_rows(
+        "DynamicCtorUnrelated.tsx",
+        &[
+            ("SafeUnrelated", &[], None),
+            ("BagCall", &[], Some("missing-facts")),
+        ],
+    );
+}
+
+#[test]
+fn constructor_writes_override_declared_fields_and_methods() {
+    assert_rows(
+        "ConstructorOverrides.tsx",
+        &[
+            ("FieldOverride", &[], Some("missing-facts")),
+            ("MethodOverride", &[], Some("missing-facts")),
+            ("DynamicFieldOverride", &[], Some("missing-facts")),
+            ("ThisFieldOverride", &[], Some("missing-facts")),
+            ("SafeFieldOverride", &[], None),
+            ("SafeMethodOverride", &[], None),
+        ],
+    );
+}

@@ -112,19 +112,13 @@ impl Timing<'_> {
                     {
                         continue;
                     }
-                    let values = call
-                        .arguments
-                        .iter()
-                        .enumerate()
-                        .map(|(i, arg)| {
-                            let expr = arg.as_expression()?;
-                            if !matches!(self.params[&local].get(i), Some(Some(_))) {
-                                self.enqueue(expr, owner, &args, when.min(Unknown), &mut pending);
-                            }
-                            self.argument_value(expr, owner, &mut captured)
-                        })
-                        .collect();
-                    let bound = self.arguments(local, &call.arguments, &captured, values, 0);
+                    let bound = self.bind_call_for(
+                        local,
+                        (call, owner, &args),
+                        &captured,
+                        when.min(Unknown),
+                        &mut pending,
+                    );
                     pending.push((local, bound, when));
                     continue;
                 }

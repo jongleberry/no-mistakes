@@ -8,7 +8,7 @@ use oxc_span::Span;
 #[derive(Default)]
 pub(super) struct Instances<'a> {
     pub(super) assigned: FxHashMap<Span, Vec<Option<String>>>,
-    pub(super) ctor_members: FxHashMap<(Span, String), Vec<super::ctor::CtorMember<'a>>>,
+    pub(super) ctor_members: FxHashMap<Span, FxHashMap<String, Vec<super::ctor::CtorMember<'a>>>>,
     pub(super) global_bases: crate::fx::FxHashSet<Span>,
     pub(super) sites: FxHashMap<Span, (Span, &'a NewExpression<'a>)>,
     pub(super) classes: FxHashMap<Span, &'a Class<'a>>,
@@ -63,9 +63,12 @@ impl<'a> Timing<'a> {
         args: &mut Arguments,
         depth: usize,
     ) -> Option<Span> {
-        let site = match receiver.get_inner_expression() {
+        let class = match receiver.get_inner_expression() {
             Expression::ThisExpression(_) => {
-                return self.class_member(self.enclosing_class(owner)?, name, args, depth);
+                let c = self.enclosing_class(owner)?;
+                return (!self.has_assigned_member(c, name, args, true))
+                    .then(|| self.class_member(c, name, args, depth))
+                    .flatten();
             }
             Expression::Super(_) => {
                 let base = self.base(self.enclosing_class(owner)?, args, depth + 1)?;
@@ -73,19 +76,23 @@ impl<'a> Timing<'a> {
             }
             _ => {
                 let object = self.value(receiver, owner, args, depth + 1)?;
-                if let Some(value) = self
-                    .members
-                    .get(&object)
-                    .and_then(|members| members.get(name))
-                {
+                if let Some(value) = self.members.get(&object).and_then(|m| m.get(name)) {
                     return self.value(value, object, args, depth + 1);
                 }
                 object
             }
         };
+        let site = class;
         let class = self.instance_class(site, args, depth)?;
-        self.class_member(class, name, args, depth)
-            .or_else(|| self.site_ctor_member(site, class, name, args, depth))
+        let member = self.class_member(class, name, args, depth);
+        if self.has_assigned_member(class, name, args, true) {
+            return if member.is_none() {
+                self.site_ctor_member(site, class, name, args, depth)
+            } else {
+                None
+            };
+        }
+        member
     }
 
     pub(super) fn base(&self, class: Span, args: &mut Arguments, depth: usize) -> Option<Span> {
@@ -158,7 +165,7 @@ impl<'a> Timing<'a> {
             return self.enclosing_class(owner).is_some_and(|class| {
                 is_render
                     || name.is_none()
-                    || key.is_some_and(|k| self.has_assigned_member(class, k, args))
+                    || key.is_some_and(|k| self.has_assigned_member(class, k, args, true))
             });
         }
         let Some(site) = self.resolve(receiver, owner, args) else {
@@ -170,7 +177,9 @@ impl<'a> Timing<'a> {
                         if is_render || name.is_none() {
                             self.selectable(class, key, &mut captured)
                         } else {
-                            key.is_some_and(|k| self.has_assigned_member(class, k, &mut captured))
+                            key.is_some_and(|k| {
+                                self.has_assigned_member(class, k, &mut captured, false)
+                            })
                         }
                     })
             });

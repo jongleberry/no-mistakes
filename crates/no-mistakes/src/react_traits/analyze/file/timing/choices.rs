@@ -1,6 +1,10 @@
 //! Step and choice records shared by `lost.rs` while walking uncertain calls,
 //! member reads, and reassigned function bindings.
-use super::{reach::Pending, resolve::Arguments, Timing, When};
+use super::{
+    reach::Pending,
+    resolve::{Arguments, MODULE_OWNER},
+    Timing, When,
+};
 use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_span::Span;
 
@@ -65,6 +69,14 @@ impl<'a> WalkState<'a> {
 }
 
 impl Timing<'_> {
+    pub(super) fn binding_source(&self, span: Span) -> Option<(Span, &Expression<'_>)> {
+        self.argument_sources.get(&span).copied().or_else(|| {
+            self.initializers
+                .get(&span)
+                .map(|&(scope, init)| (scope.unwrap_or(MODULE_OWNER), init))
+        })
+    }
+
     pub(super) fn bind_args(
         &self,
         local: Span,
@@ -89,7 +101,7 @@ impl Timing<'_> {
         pending: &mut Pending,
     ) -> Arguments {
         let (call, call_owner, call_args) = site;
-        let mut caller_args = call_args.clone();
+        let mut outer = captured.clone();
         let values = call
             .arguments
             .iter()
@@ -99,9 +111,16 @@ impl Timing<'_> {
                 if !matches!(self.params[&target].get(i), Some(Some(_))) {
                     self.enqueue(expr, call_owner, call_args, target_when, pending);
                 }
-                self.argument_value(expr, call_owner, &mut caller_args)
+                let mut caller_args = call_args.clone();
+                let value = self.argument_value(expr, call_owner, &mut caller_args);
+                for entry in caller_args {
+                    if !outer.iter().any(|(s, _)| *s == entry.0) {
+                        outer.push(entry);
+                    }
+                }
+                value
             })
             .collect();
-        self.arguments(target, &call.arguments, captured, values, 0)
+        self.arguments(target, &call.arguments, &outer, values, 0)
     }
 }

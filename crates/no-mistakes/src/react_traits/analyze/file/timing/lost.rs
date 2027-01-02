@@ -3,7 +3,7 @@
 use super::{
     choices::{step_keys, Choice, Step, WalkState},
     reach::Pending,
-    resolve::{Arguments, MODULE_OWNER},
+    resolve::Arguments,
     Timing, When,
 };
 use crate::react_traits::analyze::components::react_callee_name;
@@ -11,14 +11,6 @@ use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_span::{GetSpan, Span};
 
 impl Timing<'_> {
-    pub(super) fn binding_source(&self, span: Span) -> Option<(Span, &Expression<'_>)> {
-        self.argument_sources.get(&span).copied().or_else(|| {
-            self.initializers
-                .get(&span)
-                .map(|&(scope, init)| (scope.unwrap_or(MODULE_OWNER), init))
-        })
-    }
-
     pub(super) fn lost(
         &self,
         expr: &Expression<'_>,
@@ -50,7 +42,26 @@ impl Timing<'_> {
         pending: &mut Pending,
     ) {
         let steps = path.into_iter().map(Step::Member).collect();
-        let mut state = WalkState::new(Choice::Expr(expr, owner, steps, args.clone()), when);
+        let initial = Choice::Expr(expr, owner, steps, args.clone());
+        self.run_lost(initial, when, pending);
+    }
+
+    pub(super) fn lost_binding(
+        &self,
+        span: Span,
+        owner: Span,
+        args: &Arguments,
+        path: Vec<Option<&str>>,
+        when: When,
+        pending: &mut Pending,
+    ) {
+        let steps = path.into_iter().map(Step::Member).collect();
+        let initial = Choice::Span(span, owner, steps, args.clone());
+        self.run_lost(initial, when, pending);
+    }
+
+    fn run_lost(&self, initial: Choice<'_>, when: When, pending: &mut Pending) {
+        let mut state = WalkState::new(initial, when);
         if self.walk_choices(&mut state, None, pending).is_none() && when != When::Deferred {
             pending.incomplete = true;
         }

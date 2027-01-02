@@ -70,6 +70,7 @@ impl Module {
                     let source = js_literal(&import.source);
                     for item in import.specifiers.iter().flatten() {
                         let ImportDeclarationSpecifier::ImportSpecifier(spec) = item else {
+                            self.shadowed_types.insert(item.local().name.to_string());
                             continue;
                         };
                         let name = module_export_name(&spec.imported).to_string();
@@ -83,6 +84,9 @@ impl Module {
                     }
                 }
                 Statement::ExportDeclaration(export) => self.declaration(&export.declaration, true),
+                Statement::ExportDefaultDeclaration(export) => {
+                    self.shadow_default_export(&export.declaration);
+                }
                 Statement::ExportNamedDeclaration(export) => {
                     for spec in &export.specifiers {
                         if export.export_kind == ImportOrExportKind::Value
@@ -168,7 +172,18 @@ impl Module {
                     class_object(class),
                 )
             }
-            _ => return,
+            Declaration::TSGlobalDeclaration(global) => {
+                for stmt in &global.body.body {
+                    if let Some(decl) = stmt.as_declaration() {
+                        self.shadow_declaration(decl);
+                    }
+                }
+                return;
+            }
+            _ => {
+                self.shadow_declaration(declaration);
+                return;
+            }
         };
         self.names.insert(name.to_string(), ty);
         if exported {

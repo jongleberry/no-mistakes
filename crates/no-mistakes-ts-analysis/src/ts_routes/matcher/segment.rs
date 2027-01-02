@@ -58,6 +58,38 @@ pub(super) fn outer_affixes<'a>(parts: &[SegmentPiece<'a>]) -> (&'a str, &'a str
     (pre, suf)
 }
 
+pub fn has_affix_or_converter(defined: &str) -> bool {
+    if let Some((prefix, capture)) = defined.split_once('<') {
+        if let Some((parameter, suffix)) = capture.split_once('>') {
+            let kind = parameter.split_once(':').map_or("str", |(kind, _)| kind);
+            return !prefix.is_empty() || !suffix.is_empty() || kind != "str";
+        }
+    }
+    parse_defined_segment(defined).is_some_and(|parts| {
+        let (pre, suf) = outer_affixes(&parts);
+        !pre.is_empty() || !suf.is_empty()
+    })
+}
+
+pub(super) fn is_uncertain_segment_match(reference: &str, defined: &str) -> bool {
+    let Some(ref_parts) = parse_reference_segment(reference) else {
+        return false;
+    };
+    let (r_pre, r_suf) = outer_affixes(&ref_parts);
+    if let Some((prefix, capture)) = defined.split_once('<') {
+        if let Some((parameter, suffix)) = capture.split_once('>') {
+            let kind = parameter.split_once(':').map_or("str", |(kind, _)| kind);
+            return !(r_pre.starts_with(prefix) && r_suf.ends_with(suffix)) || kind != "str";
+        }
+    }
+    let Some(def_parts) = parse_defined_segment(defined) else {
+        return false;
+    };
+    let (d_pre, d_suf) = outer_affixes(&def_parts);
+    (!d_pre.is_empty() && !r_pre.starts_with(d_pre))
+        || (!d_suf.is_empty() && !r_suf.ends_with(d_suf))
+}
+
 fn affixes_compatible(left: &[SegmentPiece<'_>], right: &[SegmentPiece<'_>]) -> bool {
     let (l_pre, l_suf) = outer_affixes(left);
     let (r_pre, r_suf) = outer_affixes(right);

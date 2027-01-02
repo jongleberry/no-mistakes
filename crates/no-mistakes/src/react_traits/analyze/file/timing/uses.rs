@@ -128,13 +128,13 @@ impl<'a> Timing<'a> {
         if let Some(class) = self.class {
             if method.key.is_specific_static_name("constructor") {
                 self.constructor_entry(class, method.value.span);
-                for param in &method.value.params.items {
+                for (index, param) in method.value.params.items.iter().enumerate() {
                     if param.accessibility.is_some() || param.readonly || param.r#override {
                         let name = param
                             .pattern
                             .get_binding_identifier()
                             .map(|id| id.name.to_string());
-                        self.instances.assigned.entry(class).or_default().push(name);
+                        self.record_ctor_member(class, name, super::ctor::CtorMember::Param(index));
                     }
                 }
             } else if method.key.is_specific_static_name("render") {
@@ -190,7 +190,7 @@ impl<'a> Timing<'a> {
         {
             self.handled(value);
             self.locals.push((block, name, value.span()));
-            self.initializers.insert(value.span(), value);
+            self.initializers.insert(value.span(), (self.owner, value));
         } else {
             self.bind(name, value);
         }

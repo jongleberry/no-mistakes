@@ -1,11 +1,19 @@
 pub const ROUTE_HELPER_REF_PATTERN_MARKER: &str = "{route_helper}";
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum RouteRefKind {
+    Navigation,
+    #[default]
+    Request,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct RouteRef {
     pub pattern: String,
     pub file: String,
     pub line: u32,
     pub method: Option<String>,
+    pub kind: RouteRefKind,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,6 +36,7 @@ pub struct RouteHelperRef {
     pub file: String,
     pub line: u32,
     pub method: Option<String>,
+    pub kind: RouteRefKind,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -36,10 +45,21 @@ pub enum PlaywrightTestOrigin {
     Imported { source: String, imported: String },
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PlaywrightFixtureKind {
+    Page,
+    Request,
+    Namespace,
+}
+
+type FixtureList = Vec<(String, PlaywrightFixtureKind)>;
+type FixtureCallback = (PlaywrightTestOrigin, FixtureList);
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlaywrightTestExport {
     pub exported: String,
     pub origin: PlaywrightTestOrigin,
+    pub fixtures: Vec<(String, PlaywrightFixtureKind)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,6 +79,7 @@ pub struct PlaywrightRequestCall {
     pub method: Option<String>,
     pub target: PlaywrightRequestTarget,
     pub origin: PlaywrightTestOrigin,
+    pub custom_fixture: Option<(String, PlaywrightFixtureKind)>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -159,4 +180,7 @@ struct RouterBindings<'a> {
     playwright_request_types: Rc<HashSet<&'a str>>,
     playwright_page_types: Rc<HashSet<&'a str>>,
     playwright_ns_types: Rc<HashSet<&'a str>>,
+    playwright_type_aliases: Rc<HashMap<&'a str, Vec<(String, PlaywrightFixtureKind)>>>,
+    playwright_local_fixtures: Rc<HashMap<&'a str, Vec<(String, PlaywrightFixtureKind)>>>,
+    playwright_candidate_fixtures: Rc<HashMap<&'a str, (PlaywrightTestOrigin, String)>>,
 }

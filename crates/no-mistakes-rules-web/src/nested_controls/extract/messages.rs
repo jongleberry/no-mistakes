@@ -8,11 +8,17 @@ impl Collector<'_, '_, '_> {
         use oxc_ast::ast::ChainElement;
         use UnanalyzableReason::{ChildCall, ChildField, ChildValue, UntracedChildren};
         match expr {
-            Expression::Identifier(id)
-                if super::bindings::symbol(self.scoping, id)
-                    .is_some_and(|sym| self.child_inputs.contains(&sym)) =>
-            {
-                UntracedChildren(value)
+            Expression::Identifier(id) => {
+                let Some(sym) = super::bindings::symbol(self.scoping, id) else {
+                    return ChildValue(value);
+                };
+                if let Some((source, name)) = self.mocks.get(&sym) {
+                    UnanalyzableReason::MockChild(source.clone(), name.clone(), value)
+                } else if self.child_inputs.contains(&sym) {
+                    UntracedChildren(value)
+                } else {
+                    ChildValue(value)
+                }
             }
             Expression::CallExpression(_) => ChildCall(value),
             Expression::StaticMemberExpression(_) | Expression::ComputedMemberExpression(_) => {
@@ -36,7 +42,7 @@ impl UnanalyzableReason {
             Self::UncertainInteractivePlacement => "An interactive descendant is passed to a component that may render its children inside a button or link, so interactive descendant nesting cannot be proven. Pass the descendant as a sibling, or suppress with a reason.".into(),
             Self::UncertainInteractive(u) => u.message(),
             Self::ChildValue(value) => format!("Cannot prove what `{value}` renders inside this button or link. Pass a string or number label and move other content beside the control."),
-            Self::UntracedChildren(value) => format!("The callers supplying `{value}` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control."),
+            Self::MockChild(_, _, value) | Self::UntracedChildren(value) => format!("The callers supplying `{value}` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control."),
             Self::ChildChoice(value) => format!("A branch of `{value}` may render a control inside this button or link. Return text in every branch or render the conditional content beside the control."),
             Self::ChildCall(value) => format!("The call `{value}` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control."),
             Self::ChildField(value) => format!("The field `{value}` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control."),

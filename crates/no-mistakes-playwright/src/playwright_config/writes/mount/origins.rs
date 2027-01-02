@@ -14,6 +14,12 @@ impl Origins {
         !self.paths.is_empty()
     }
 
+    pub(super) fn has_writes_for(&self, symbol: SymbolId) -> bool {
+        self.paths
+            .get(&symbol)
+            .is_some_and(|paths| !paths.is_empty())
+    }
+
     pub(super) fn record(&mut self, target: &Target) {
         self.paths
             .entry(target.symbol)
@@ -39,39 +45,46 @@ impl Origins {
             .min()
     }
 
-    pub(super) fn changed(&self, symbol: SymbolId, keys: &[Option<String>]) -> bool {
+    pub(super) fn changed(
+        &self,
+        symbol: SymbolId,
+        keys: &[Option<String>],
+        tracked_keys: &[&str],
+    ) -> bool {
         if self.paths.is_empty() {
             return false;
         }
-        let path = keys
-            .iter()
-            .rev()
-            .cloned()
-            .chain([Some("basePath".into())])
-            .collect();
-        let mut pending = vec![Target::direct(symbol, path)];
-        let mut seen = BTreeSet::new();
-        while let Some(target) = pending.pop() {
-            if !seen.insert((target.symbol, target.path.clone())) {
-                continue;
+        tracked_keys.iter().any(|tracked| {
+            let path = keys
+                .iter()
+                .rev()
+                .cloned()
+                .chain([Some((*tracked).into())])
+                .collect();
+            let mut pending = vec![Target::direct(symbol, path)];
+            let mut seen = BTreeSet::new();
+            while let Some(target) = pending.pop() {
+                if !seen.insert((target.symbol, target.path.clone())) {
+                    continue;
+                }
+                if target.path.len() > 16 || seen.len() > 4096 {
+                    return true;
+                }
+                if self.paths.get(&target.symbol).is_some_and(|paths| {
+                    paths.iter().any(|path| {
+                        path.iter()
+                            .zip(&target.path)
+                            .all(|(a, b)| a.is_none() || b.is_none() || a == b)
+                    })
+                }) {
+                    return true;
+                }
+                for alias in self.aliases.get(&target.symbol).into_iter().flatten() {
+                    pending.extend(alias.apply(&target.path, Mutation::Write));
+                }
             }
-            if target.path.len() > 16 || seen.len() > 4096 {
-                return true;
-            }
-            if self.paths.get(&target.symbol).is_some_and(|paths| {
-                paths.iter().any(|path| {
-                    path.iter()
-                        .zip(&target.path)
-                        .all(|(a, b)| a.is_none() || b.is_none() || a == b)
-                })
-            }) {
-                return true;
-            }
-            for alias in self.aliases.get(&target.symbol).into_iter().flatten() {
-                pending.extend(alias.apply(&target.path, Mutation::Write));
-            }
-        }
-        false
+            false
+        })
     }
 }
 

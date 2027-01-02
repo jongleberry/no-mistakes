@@ -8,6 +8,7 @@ use oxc_span::GetSpan;
 
 #[path = "find_read.rs"]
 mod find_read;
+pub(super) use find_read::row_symbol;
 #[path = "lookup.rs"]
 pub(super) mod lookup;
 #[path = "records.rs"]

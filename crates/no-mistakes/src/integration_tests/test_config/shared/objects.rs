@@ -5,12 +5,12 @@ use std::collections::{BTreeMap, BTreeSet};
 mod conditional;
 mod exports;
 mod lookup;
-pub(in crate::integration_tests) use exports::default_export_object;
-pub(in crate::integration_tests) use lookup::{
+pub(crate) use exports::default_export_object;
+pub(crate) use lookup::{
     property_expression_deep, property_lookup_deep, property_lookup_literal_deep, PropertyLookup,
 };
 
-pub(in crate::integration_tests) fn expression_config_object<'a>(
+pub(crate) fn expression_config_object<'a>(
     expression: &'a Expression<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     seen: &mut BTreeSet<String>,
@@ -30,7 +30,7 @@ pub(in crate::integration_tests) fn expression_config_object<'a>(
 
 /// Resolves an expression to an object literal, following identifier bindings
 /// without unwrapping `CallExpression`s to their first argument.
-pub(in crate::integration_tests) fn plain_config_object<'a>(
+pub(crate) fn plain_config_object<'a>(
     expression: &'a Expression<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     seen: &mut BTreeSet<String>,

@@ -109,6 +109,7 @@ fn merge_node_entries_keeps_min_depth_and_dedupes_edge_kinds() {
             depth: 3,
             via: vec![EdgeKind::Import],
             roles: graph::ImportRoles::COMPILER,
+            uncertain: false,
         }],
     );
     merge_node_entries(
@@ -118,6 +119,7 @@ fn merge_node_entries_keeps_min_depth_and_dedupes_edge_kinds() {
             depth: 1,
             via: vec![EdgeKind::Import, EdgeKind::TestOf],
             roles: graph::ImportRoles::RUNTIME,
+            uncertain: false,
         }],
     );
 
@@ -156,18 +158,21 @@ fn target_module_filter_keeps_only_matching_module_nodes() {
             depth: 1,
             via: vec![EdgeKind::Import],
             roles: graph::ImportRoles::EMPTY,
+            uncertain: false,
         },
         graph::NodeEntry {
             node: NodeId::module("lodash"),
             depth: 1,
             via: vec![EdgeKind::Import],
             roles: graph::ImportRoles::EMPTY,
+            uncertain: false,
         },
         graph::NodeEntry {
             node: NodeId::file(PathBuf::from("src/local.mts")),
             depth: 1,
             via: vec![EdgeKind::Import],
             roles: graph::ImportRoles::EMPTY,
+            uncertain: false,
         },
     ];
 
@@ -185,18 +190,21 @@ fn target_module_filter_matches_nuget_case_insensitively_only() {
             depth: 1,
             via: vec![EdgeKind::DotnetProjectDependency],
             roles: graph::ImportRoles::EMPTY,
+            uncertain: false,
         },
         graph::NodeEntry {
             node: NodeId::module("Legacy.Json"),
             depth: 1,
             via: vec![EdgeKind::Import],
             roles: graph::ImportRoles::EMPTY,
+            uncertain: false,
         },
         graph::NodeEntry {
             node: NodeId::module("Legacy.Json"),
             depth: 1,
             via: vec![EdgeKind::Import, EdgeKind::DotnetProjectDependency],
             roles: graph::ImportRoles::EMPTY,
+            uncertain: false,
         },
     ];
 
@@ -269,6 +277,7 @@ fn node_entry_from_json(value: serde_json::Value) -> graph::NodeEntry {
         depth: value["depth"].as_u64().unwrap() as usize,
         via,
         roles: graph::ImportRoles::EMPTY,
+        uncertain: false,
     }
 }
 

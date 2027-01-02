@@ -78,6 +78,7 @@ impl ExtractCtx<'_, '_> {
                     }
                     self.record_receiver(sym_id, decl.type_annotation.as_deref(), Some(init));
                 }
+                self.mark_mutated_expr(init);
                 if is_const && !reassigned {
                     if fn_id == 0
                         && self.scoping.symbol_scope_id(sym) == self.scoping.root_scope_id()
@@ -143,6 +144,7 @@ impl ExtractCtx<'_, '_> {
             }
             BindingPattern::ObjectPattern(obj) => {
                 let Some(init) = &decl.init else { return };
+                self.mark_mutated_expr(init);
                 if is_const {
                     if let Some(base) =
                         resolve_target(init, self.facts, self.scoping, self.local_aliases)
@@ -176,6 +178,7 @@ impl ExtractCtx<'_, '_> {
             }
             _ => {
                 if let Some(init) = &decl.init {
+                    self.mark_mutated_expr(init);
                     self.record_pattern(fn_id, decl, init);
                 }
             }

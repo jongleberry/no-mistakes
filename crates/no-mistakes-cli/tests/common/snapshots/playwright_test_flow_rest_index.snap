@@ -11,12 +11,12 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "tests/atlas.spec.mts",
-          "message": "test on line 13: the helper has a statement the check cannot follow at the statement on line 14, in the call to `uncertain`"
+          "message": "test on line 13: could not prove the computed property key is a primitive without conversion hooks at the statement on line 14, in the call to `uncertain`"
         },
         {
           "consumer": "playwright-test-flow",
           "file": "tests/atlas.spec.mts",
-          "message": "test on line 9: the helper has a statement the check cannot follow at the statement on line 10, in the call to `shifted`"
+          "message": "test on line 9: could not resolve a call on a container holding a Playwright fixture at the statement on line 10, in the call to `shifted`"
         }
       ],
       "integration": [],

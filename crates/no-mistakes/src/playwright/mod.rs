@@ -19,6 +19,8 @@ pub mod prepared_facts;
 mod routes;
 pub mod rules;
 pub mod selectors;
+#[doc(hidden)]
+pub mod sveltekit;
 pub(crate) mod test_flow;
 pub(crate) use crate::codebase::playwright_facts::test_file_occurrences;
 #[cfg(test)]

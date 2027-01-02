@@ -32,6 +32,24 @@ fn lock_reason_check_respects_function_scopes() {
     }
 }
 
+#[test]
+fn lock_reason_reads_exported_fragment_outside_rule_paths() {
+    let (standalone, aggregate) = lock_reason_reports("exported-fragment-scope");
+    let findings = standalone["rules"].as_array().unwrap();
+    let mut lines = findings
+        .iter()
+        .map(|finding| {
+            assert_eq!(finding["rule"], "postgres-lock-reason");
+            assert_eq!(finding["file"], "src/run.mts");
+            assert_eq!(finding["target"], "for-share");
+            finding["line"].as_u64().unwrap()
+        })
+        .collect::<Vec<_>>();
+    lines.sort_unstable();
+    assert_eq!(lines, [6], "{findings:?}");
+    assert_eq!(aggregate, standalone);
+}
+
 fn lock_reason_reports(fixture: &str) -> (serde_json::Value, serde_json::Value) {
     let root = repo_fixture(&[
         "test-cases",

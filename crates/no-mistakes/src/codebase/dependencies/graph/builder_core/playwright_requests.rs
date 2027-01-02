@@ -79,7 +79,7 @@ pub(super) fn project(
         return None;
     }
     let projects = load_playwright_projects(edge_inputs, sources);
-    let cache: DashMap<(PathBuf, String, String), imports::Fixture> = DashMap::new();
+    let cache: DashMap<imports::FixtureCacheKey, imports::Fixture> = DashMap::new();
     let entries: Vec<_> = paths
         .par_iter()
         .filter_map(|path| {
@@ -106,7 +106,7 @@ pub(super) fn project(
                     PlaywrightTestOrigin::Playwright => imports::Fixture::Verified,
                     PlaywrightTestOrigin::Imported { source, imported } => {
                         imports::verify_fixture_cached(
-                            path, source, imported, facts, resolver, &cache,
+                            path, source, imported, call.custom_fixture.as_ref(), facts, resolver, &cache,
                         )
                     }
                 };
@@ -116,7 +116,7 @@ pub(super) fn project(
                         detail,
                     );
                 };
-                match fixture.resolve(&call.target, &base) {
+                match fixture.resolve(&call.target, &base, call.custom_fixture.is_some()) {
                     urls::TargetResolution::Refs { patterns, warn } => {
                         if warn {
                             warn_once(base.failure.clone());
@@ -124,7 +124,13 @@ pub(super) fn project(
                         for pattern in patterns {
                             urls::push_route_ref_once(
                                 &mut output.route_refs,
-                                RouteRef { pattern, file: call.file.clone(), line: call.line, method: call.method.clone() },
+                                RouteRef {
+                                    pattern,
+                                    file: call.file.clone(),
+                                    line: call.line,
+                                    method: call.method.clone(),
+                                    kind: crate::codebase::ts_routes::refs::RouteRefKind::Request,
+                                },
                             );
                         }
                     }

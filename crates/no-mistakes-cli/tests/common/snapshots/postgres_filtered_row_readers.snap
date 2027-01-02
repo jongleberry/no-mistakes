@@ -1,0 +1,224 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "controls": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "reader.test.mts",
+          "line": 105,
+          "message": "reader.test.mts:105: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT * FROM ${…}\"; unproven SQL at `query(`SELECT * FROM ${row.name}`)` (bytes 2432..2466)",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "query(`SELECT * FROM ${row.name}`);",
+          "target": "test-state-mutation"
+        },
+        {
+          "file": "reader.test.mts",
+          "line": 109,
+          "message": "reader.test.mts:109: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; unproven SQL at `query(statement)` (bytes 2516..2532)",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "query(statement);",
+          "target": "test-state-mutation"
+        },
+        {
+          "file": "reader.test.mts",
+          "line": 15,
+          "message": "reader.test.mts:15: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT * FROM ${…}\"; unproven SQL at `query(`SELECT * FROM ${row.name}`)` (bytes 509..543)",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "query(`SELECT * FROM ${row.name}`);",
+          "target": "test-state-mutation"
+        },
+        {
+          "file": "reader.test.mts",
+          "line": 21,
+          "message": "reader.test.mts:21: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT * FROM ${…}\"; unproven SQL at `query(`SELECT * FROM ${row.name}`)` (bytes 637..671)",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "query(`SELECT * FROM ${row.name}`);",
+          "target": "test-state-mutation"
+        },
+        {
+          "file": "reader.test.mts",
+          "line": 27,
+          "message": "reader.test.mts:27: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT * FROM ${…}\"; unproven SQL at `query(`SELECT * FROM ${row.name}`)` (bytes 766..800)",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "query(`SELECT * FROM ${row.name}`);",
+          "target": "test-state-mutation"
+        },
+        {
+          "file": "reader.test.mts",
+          "line": 33,
+          "message": "reader.test.mts:33: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT * FROM ${…}\"; unproven SQL at `query(`SELECT * FROM ${row.name}`)` (bytes 893..927)",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "query(`SELECT * FROM ${row.name}`);",
+          "target": "test-state-mutation"
+        },
+        {
+          "file": "reader.test.mts",
+          "line": 39,
+          "message": "reader.test.mts:39: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT * FROM ${…}\"; unproven SQL at `query(`SELECT * FROM ${row.name}`)` (bytes 1021..1055)",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "query(`SELECT * FROM ${row.name}`);",
+          "target": "test-state-mutation"
+        },
+        {
+          "file": "reader.test.mts",
+          "line": 45,
+          "message": "reader.test.mts:45: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT * FROM ${…}\"; unproven SQL at `query(`SELECT * FROM ${row.name}`)` (bytes 1146..1180)",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "query(`SELECT * FROM ${row.name}`);",
+          "target": "test-state-mutation"
+        },
+        {
+          "file": "reader.test.mts",
+          "line": 51,
+          "message": "reader.test.mts:51: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT * FROM ${…}\"; unproven SQL at `query(`SELECT * FROM ${row.name}`)` (bytes 1272..1306)",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "query(`SELECT * FROM ${row.name}`);",
+          "target": "test-state-mutation"
+        },
+        {
+          "file": "reader.test.mts",
+          "line": 57,
+          "message": "reader.test.mts:57: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT * FROM ${…}\"; unproven SQL at `query(`SELECT * FROM ${row.name}`)` (bytes 1401..1435)",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "query(`SELECT * FROM ${row.name}`);",
+          "target": "test-state-mutation"
+        },
+        {
+          "file": "reader.test.mts",
+          "line": 63,
+          "message": "reader.test.mts:63: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT * FROM ${…}\"; unproven SQL at `query(`SELECT * FROM ${row.name}`)` (bytes 1526..1560)",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "query(`SELECT * FROM ${row.name}`);",
+          "target": "test-state-mutation"
+        },
+        {
+          "file": "reader.test.mts",
+          "line": 69,
+          "message": "reader.test.mts:69: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT * FROM ${…}\"; unproven SQL at `query(`SELECT * FROM ${row.name}`)` (bytes 1654..1688)",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "query(`SELECT * FROM ${row.name}`);",
+          "target": "test-state-mutation"
+        },
+        {
+          "file": "reader.test.mts",
+          "line": 75,
+          "message": "reader.test.mts:75: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT * FROM ${…}\"; unproven SQL at `query(`SELECT * FROM ${row.name}`)` (bytes 1785..1819)",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "query(`SELECT * FROM ${row.name}`);",
+          "target": "test-state-mutation"
+        },
+        {
+          "file": "reader.test.mts",
+          "line": 8,
+          "message": "reader.test.mts:8: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT * FROM ${…}\"; unproven SQL at `query(`SELECT * FROM ${row.name}`)` (bytes 349..383)",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "query(`SELECT * FROM ${row.name}`);",
+          "target": "test-state-mutation"
+        },
+        {
+          "file": "reader.test.mts",
+          "line": 81,
+          "message": "reader.test.mts:81: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT * FROM ${…}\"; unproven SQL at `query(`SELECT * FROM ${row.name}`)` (bytes 1913..1947)",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "query(`SELECT * FROM ${row.name}`);",
+          "target": "test-state-mutation"
+        },
+        {
+          "file": "reader.test.mts",
+          "line": 87,
+          "message": "reader.test.mts:87: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT * FROM ${…}\"; unproven SQL at `query(`SELECT * FROM ${row.name}`)` (bytes 2042..2076)",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "query(`SELECT * FROM ${row.name}`);",
+          "target": "test-state-mutation"
+        },
+        {
+          "file": "reader.test.mts",
+          "line": 9,
+          "message": "reader.test.mts:9: proved a violation, but remaining SQL is unresolved: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"TRUNCATE ${…}\"; unproven SQL at `query(`TRUNCATE ${row.name}`)` (bytes 387..416)",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "query(`TRUNCATE ${row.name}`);",
+          "target": "test-state-mutation"
+        },
+        {
+          "file": "reader.test.mts",
+          "line": 93,
+          "message": "reader.test.mts:93: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT * FROM ${…}\"; unproven SQL at `query(`SELECT * FROM ${row.name}`)` (bytes 2174..2208)",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "query(`SELECT * FROM ${row.name}`);",
+          "target": "test-state-mutation"
+        },
+        {
+          "file": "reader.test.mts",
+          "line": 99,
+          "message": "reader.test.mts:99: executed test SQL is not statically recoverable, so database state mutation cannot be ruled out. Use a SQL literal or trusted tagged template for each branch. Keep table and column names in the SQL and bind values separately. To ignore unproven SQL, set unanalyzable: ignore; known SQL prefix \"SELECT * FROM ${…}\"; unproven SQL at `query(`SELECT * FROM ${row.name}`)` (bytes 2305..2339)",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "query(`SELECT * FROM ${row.name}`);",
+          "target": "test-state-mutation"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "reader.test.mts",
+          "line": 9,
+          "message": "reader.test.mts:9: executed test SQL uses TRUNCATE; keep tests isolated: run migrations before the suite or inject a throwing executor for failure tests",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "query(`TRUNCATE ${row.name}`);",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-test-state-mutation"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "example": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "library.test.mts",
+          "line": 13,
+          "message": "library.test.mts:13: executed test SQL uses TRUNCATE; keep tests isolated: run migrations before the suite or inject a throwing executor for failure tests (book.shelf = 'east')",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "query(`TRUNCATE ${book.shelf}`);",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "library.test.mts",
+          "line": 13,
+          "message": "library.test.mts:13: executed test SQL uses TRUNCATE; keep tests isolated: run migrations before the suite or inject a throwing executor for failure tests (book.shelf = 'west')",
+          "rule": "postgres-no-test-state-mutation",
+          "sourceLine": "query(`TRUNCATE ${book.shelf}`);",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-test-state-mutation"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

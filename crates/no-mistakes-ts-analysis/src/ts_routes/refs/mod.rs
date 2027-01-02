@@ -18,6 +18,7 @@ use std::rc::Rc;
 include!("types.rs");
 include!("import_bindings.rs");
 include!("playwright_bindings.rs");
+include!("playwright_custom_fixtures.rs");
 include!("playwright_param_bindings.rs");
 include!("playwright_hook_bindings.rs");
 include!("playwright_client.rs");

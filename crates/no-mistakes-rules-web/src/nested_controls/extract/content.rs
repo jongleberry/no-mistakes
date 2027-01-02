@@ -152,7 +152,9 @@ impl<'a> Collector<'_, '_, 'a> {
             _ if self.primitive(inner, None) => self.read_only(inner),
             _ => {
                 if let Some(outer) = ancestor {
-                    let value = span.source_text(self.source).to_owned();
+                    let value = no_mistakes_rule_kernel::text::source_excerpt(
+                        span.source_text(self.source),
+                    );
                     let reason = if choice {
                         UnanalyzableReason::ChildChoice(value)
                     } else {

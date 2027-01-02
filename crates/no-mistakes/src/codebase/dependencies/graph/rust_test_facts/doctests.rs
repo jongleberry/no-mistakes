@@ -91,7 +91,7 @@ pub(super) fn libraries(
                 modules
                     .includes_for_file(file)
                     .iter()
-                    .filter_map(|(_, child, test)| (!test).then_some(*child)),
+                    .filter_map(|(_, child, test, _)| (!test).then_some(*child)),
             );
             if !enabled {
                 continue;

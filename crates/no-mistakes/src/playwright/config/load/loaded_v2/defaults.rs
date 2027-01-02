@@ -2,15 +2,16 @@ use no_mistakes_invocation::RepoPath;
 use std::path::{Path, PathBuf};
 
 /// Legacy zero-signal fallback: no `type: nextjs` project is configured and
-/// none could be inferred at all, so there is no [`FrontendApp`] to derive a
-/// route root from. Retained unchanged (still only probes `<nextjs_root>/app`,
-/// not `<nextjs_root>/src/app`) because this deepest fallback tier is not the
-/// path #625 reported — that case always has a resolvable [`FrontendApp`],
-/// which already applies the `src/app`-preferred probe.
+/// none could be inferred, so there is no [`FrontendApp`] to derive a route
+/// root from. Probes `<nextjs_root>/app` (not `<nextjs_root>/src/app`, which
+/// [`FrontendApp`] resolution already prefers). Without it, a single detected
+/// SvelteKit app supplies its routes directory, or its package root when the
+/// routes are unreadable.
 pub(super) fn default_frontend_root(
     root: &Path,
     nextjs_root: &str,
     visible_paths: &[PathBuf],
+    snapshot: &crate::playwright::fsutil::VisiblePathSnapshot,
 ) -> String {
     let app_root = RepoPath::parse(nextjs_root)
         .and_then(|base| base.join("app"))
@@ -23,8 +24,13 @@ pub(super) fn default_frontend_root(
     if visible_paths.iter().any(|path| {
         crate::codebase::ts_resolver::normalize_path(path).starts_with(&absolute_app_root)
     }) {
-        app_root
-    } else {
-        nextjs_root.to_string()
+        return app_root;
     }
+    if let [kit] = crate::playwright::sveltekit::detect_sveltekit_workspace(root, snapshot, None)
+        .apps
+        .as_slice()
+    {
+        return kit.frontend_root(root);
+    }
+    nextjs_root.to_string()
 }

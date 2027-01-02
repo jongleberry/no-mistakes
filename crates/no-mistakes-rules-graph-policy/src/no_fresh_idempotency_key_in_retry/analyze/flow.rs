@@ -83,11 +83,18 @@ pub(super) fn analyze_fn(
                 let Some((path, cb_id)) = link.resolve_fn(file, callback) else {
                     continue;
                 };
-                let scope = if path == file {
+                let mut scope = if path == file {
                     env.for_call()
                 } else {
                     Env::default()
                 };
+                if link
+                    .file(&path)
+                    .and_then(|file_facts| file_facts.functions.get(cb_id))
+                    .is_some_and(|cb| !cb.is_arrow)
+                {
+                    scope.arguments = None;
+                }
                 let child = analyze_fn(
                     link,
                     nested.as_ref(),

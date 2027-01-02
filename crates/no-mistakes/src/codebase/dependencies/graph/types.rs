@@ -131,6 +131,7 @@ pub struct NodeEntry {
     pub depth: usize,
     pub via: Vec<EdgeKind>,
     pub roles: ImportRoles,
+    pub uncertain: bool,
 }
 
 pub type DepNeighbors<'a> = crate::edge_index::EdgeNeighbors<'a, NodeId, EdgeKind>;

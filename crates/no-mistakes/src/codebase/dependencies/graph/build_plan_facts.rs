@@ -65,7 +65,10 @@ fn standalone_mapping_paths(
         .filter(|path| {
             path.file_name()
                 .and_then(|name| name.to_str())
-                .is_some_and(|name| crate::codebase::config::NEXT_CONFIG_NAMES.contains(&name))
+                .is_some_and(|name| {
+                    crate::codebase::config::NEXT_CONFIG_NAMES.contains(&name)
+                        || no_mistakes_playwright::sveltekit::SVELTE_CONFIG_NAMES.contains(&name)
+                })
         })
         .cloned()
         .collect()

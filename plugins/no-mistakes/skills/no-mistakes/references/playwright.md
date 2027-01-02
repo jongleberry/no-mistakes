@@ -5,7 +5,8 @@ to find specs that follow redirects or rewrites, including captured paths,
 and direct visits that need the configured mount. Inspect
 `playwright edges --root . --json` for the original URL and destination page.
 Check `nextConfigWarnings` and the plan warning `playwright-next-config-unreadable`
-before relying on missing edges. Use a direct default or CommonJS object
+before relying on missing edges (SvelteKit config warnings also appear in
+`nextConfigWarnings` and as `playwright-sveltekit-config-unreadable`). Use a direct default or CommonJS object
 export, optionally through a const declared immediately before the export.
 An adjacent identity wrapper such as `const wrap = (config) => config` followed
 by `export default wrap({ ... })` also works. Imported plugins are never run.
@@ -307,3 +308,5 @@ or interaction leaves the flow incomplete.
 If a helper delegates navigation to an npm package, list its call name in `tests.playwright.navigationHelpers`. Use `navigateTo` for any receiver or `navigation.navigateTo` to match that dotted name. Playwright plans read constants, loop values and templates at the call site.
 
 When the signature is known, quote the helper name with its zero-based destination index, for example `navigationHelpers: ['visit[1]', 'router.open[0]']`. This reads only the second argument of `visit(page, url)` and the first of `router.open(url, options)`. Omit the index for variable signatures. An earlier unknown argument can then be a destination and trigger a warning. Repeated warnings for one helper list all affected call locations.
+
+For SvelteKit apps (`@sveltejs/kit` in `package.json` or `kit` in `svelte.config.*`), Playwright plans automatically map `+page.*`, `+layout.*`, `+server.*`, `+error.svelte`, hooks, param matchers, and imports from `.svelte` route components to specs through page visits (`page.goto`, link clicks, URL assertions, and configured `navigationHelpers`), honoring route groups, optional/rest/matcher/escaped segments, `+page@layout` resets, `kit.files.routes`, `kit.files.hooks`, and `kit.paths.base`. `request.get(...)` and other `APIRequestContext` calls are not linked. When a `svelte.config.*` setting cannot be read statically, inspect `nextConfigWarnings` in Playwright reports or the `playwright-sveltekit-config-unreadable` plan warning and use literal values if you want narrower plans.

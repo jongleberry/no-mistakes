@@ -87,9 +87,12 @@ pub fn cargo_fallback_selection(inputs: CargoFallbackInputs<'_>) -> CargoFallbac
     let mut uncertain = BTreeSet::new();
     if has_non_bench_change {
         uncertain.extend(ctx.uncertain_readers());
-        uncertain.extend(facts.failed.iter().filter(|path| {
-            facts.test_module_targets.contains_key(*path) || facts.explicit_test_helper(path)
-        }));
+        uncertain.extend(
+            facts
+                .failed
+                .iter()
+                .filter(|path| facts.failed_test_target_or_helper(path)),
+        );
     }
     let mut warnings = Vec::new();
     for path in changes.chain(uncertain) {

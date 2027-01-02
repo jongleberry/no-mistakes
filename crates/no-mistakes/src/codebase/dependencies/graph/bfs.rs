@@ -99,6 +99,11 @@ fn bfs_with_file_universe<'a>(
                 }
 
                 let edge_role = || roles.map_or(ImportRoles::EMPTY, |view| view.get(node, neighbor, *kind));
+                let from_uncertain = result_idx
+                    .get(node)
+                    .is_some_and(|&i| result[i].uncertain);
+                let edge_uncertain = from_uncertain
+                    || roles.is_some_and(|view| view.is_uncertain(node, neighbor, *kind));
                 if visited.insert(neighbor) {
                     let next_depth = depth + 1;
                     if should_emit_node(node, neighbor, *kind, allowed, owner_bridge_allowed) {
@@ -108,6 +113,7 @@ fn bfs_with_file_universe<'a>(
                             depth: next_depth,
                             via: vec![*kind],
                             roles: edge_role(),
+                            uncertain: edge_uncertain,
                         });
                         result_idx.insert(neighbor, index);
                     }
@@ -120,6 +126,9 @@ fn bfs_with_file_universe<'a>(
                 } else if let Some(&index) = result_idx.get(neighbor) {
                     add_via_kind(&mut result[index], *kind);
                     result[index].roles = result[index].roles.union(edge_role());
+                    if result[index].depth == depth + 1 {
+                        result[index].uncertain &= edge_uncertain;
+                    }
                 }
             }
         }

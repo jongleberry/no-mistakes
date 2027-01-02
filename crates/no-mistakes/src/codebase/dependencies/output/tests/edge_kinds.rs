@@ -269,24 +269,28 @@ fn json_file_roles_omitted_when_empty_and_ordered_when_present() {
             depth: 1,
             via: vec![EdgeKind::AssetImport],
             roles: ImportRoles::EMPTY,
+            uncertain: false,
         },
         NodeEntry {
             node: NodeId::file(p("/root/src/compiler.d.ts")),
             depth: 1,
             via: vec![EdgeKind::Import, EdgeKind::WorkspaceImport],
             roles: ImportRoles::COMPILER,
+            uncertain: false,
         },
         NodeEntry {
             node: NodeId::file(p("/root/src/runtime.js")),
             depth: 1,
             via: vec![EdgeKind::Import, EdgeKind::WorkspaceImport],
             roles: ImportRoles::RUNTIME,
+            uncertain: false,
         },
         NodeEntry {
             node: NodeId::file(p("/root/src/both.ts")),
             depth: 1,
             via: vec![EdgeKind::Import],
             roles: ImportRoles::BOTH,
+            uncertain: false,
         },
     ];
     let v = json_value(&["src/a.ts".to_string()], &entries, &root);

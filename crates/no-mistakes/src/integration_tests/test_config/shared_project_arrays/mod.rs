@@ -19,9 +19,8 @@ pub(super) mod object_calls;
 pub(super) mod object_members;
 pub(super) mod static_initializer;
 mod type_only;
-pub(super) use context::{
-    body_written_locals, written_binding_names, Context, ExprMap, ModuleScope, TestScope,
-};
+pub(crate) use context::written_binding_names;
+pub(super) use context::{body_written_locals, Context, ExprMap, ModuleScope, TestScope};
 pub(super) use exports::{imported_reexport, named_export_object, sourced_reexport};
 pub(super) use functions::{parameterless_functions, top_level_function_bodies, FnMap};
 

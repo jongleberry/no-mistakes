@@ -10,7 +10,7 @@ use crate::test_flow::evaluate::MAX_OBJECT_EXPANSIONS;
 use crate::test_flow::{Function, Value};
 use std::{path::Path, sync::Arc};
 
-impl_helper_value!(NavValue<'_>, carries_fixture, callback_kind);
+impl_helper_value!(NavValue<'_>, carries_fixture, callback_kind, Boolean);
 
 impl<'a> NavPass<'a, '_, '_> {
     /// A call of a plain identifier or import that was handed a fixture.
@@ -59,17 +59,23 @@ impl<'a> NavPass<'a, '_, '_> {
             return Err("exceeded the helper expansion limit");
         }
         self.object_expansions += 1;
-        let constants = self.modules.const_strings(file).into_iter().flatten();
+        let static_vals = self
+            .modules
+            .file_facts(file)
+            .map(|facts| &facts.static_values)
+            .into_iter()
+            .flatten();
         let mut child = NavFrame {
             file,
-            bindings: constants
-                .map(|(&id, text)| (id, NavValue::Text(text.clone())))
+            bindings: static_vals
+                .map(|(&id, val)| (id, helpers::static_to_value(val)))
                 .chain(params)
                 .collect(),
             object: None,
             call_line: Some(line),
             depth: frame.depth + 1,
             helper: Some(name.clone()),
+            execution: frame.execution,
         };
         let outcome = self
             .run_block(&mut child, &function.body)

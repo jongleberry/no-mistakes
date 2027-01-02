@@ -31,17 +31,22 @@ pub(super) fn check_body<'a>(
         next_page: 1,
         ..Effects::default()
     };
+    let mut bindings: no_mistakes_ts_facts::fx::FxHashMap<_, _> = module
+        .static_values
+        .iter()
+        .map(|(&id, val)| (id, super::helpers::static_to_value(val)))
+        .collect();
+    if let Some(page) = test.page {
+        bindings.insert(page, Runtime::Page(0));
+    }
     let mut frame = Frame {
         file,
-        bindings: test
-            .page
-            .into_iter()
-            .map(|page| (page, Runtime::Page(0)))
-            .collect(),
+        bindings,
         object: None,
         call_line: None,
         depth: 0,
         helper: None,
+        execution: super::expr_ops::Execution::Certain,
     };
     if let Some(context) = test.context {
         frame.bindings.insert(context, Runtime::Context);

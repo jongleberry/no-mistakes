@@ -1,0 +1,8 @@
+{
+  "name": "storybook-unconfigured",
+  "private": true,
+  "devDependencies": {
+    "storybook": "^11.1.0",
+    "@storybook/vue3-vite": "^11.1.0"
+  }
+}

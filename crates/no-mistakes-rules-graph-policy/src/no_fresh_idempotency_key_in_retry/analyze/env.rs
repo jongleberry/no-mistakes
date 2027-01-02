@@ -5,9 +5,13 @@ use crate::no_fresh_idempotency_key_in_retry::facts::{
 };
 use no_mistakes_core::fx::FxHashMap;
 
+use super::arguments::ArgumentsEnv;
+
 #[derive(Default)]
 pub(super) struct Env {
     states: FxHashMap<SymId, Vec<State>>,
+    pub(super) rest_elements: FxHashMap<SymId, Vec<Freshness>>,
+    pub(super) arguments: Option<ArgumentsEnv>,
     pub(super) defaults: Vec<(std::ops::Range<u32>, super::projection::Selection)>,
 }
 
@@ -34,6 +38,12 @@ impl Env {
     }
     pub(super) fn bind(&mut self, symbol: SymId, result: Freshness, storage: Storage) {
         self.assign(symbol, 0, result, storage, false);
+    }
+    pub(super) fn bind_rest_elements(&mut self, symbol: SymId, elems: Vec<Freshness>) {
+        self.rest_elements.insert(symbol, elems);
+    }
+    pub(super) fn set_arguments(&mut self, args: ArgumentsEnv) {
+        self.arguments = Some(args);
     }
 
     pub(super) fn storage(&self, expr: &ExprFact) -> Storage {
@@ -106,7 +116,11 @@ impl Env {
 
     // Offsets inside a closure describe its definition, not when it runs.
     pub(super) fn for_call(&self) -> Self {
-        let mut child = Self::default();
+        let mut child = Self {
+            rest_elements: self.rest_elements.clone(),
+            arguments: self.arguments.clone(),
+            ..Self::default()
+        };
         for (&sym, writes) in &self.states {
             if let Some(state) = writes.last() {
                 child.bind(sym, state.value.clone(), state.storage.clone());

@@ -23,8 +23,13 @@ fn parses(name: &str, symbols: bool) -> bool {
 
 #[test]
 fn every_javascript_file_may_contain_jsx_and_typescript_only_with_its_extension() {
-    for name in ["a.js", "a.mjs", "a.cjs", "a.jsx", "a.tsx"] {
+    for name in [
+        "a.js", "a.mjs", "a.cjs", "a.jsx", "a.tsx", "a.mtsx", "a.ctsx",
+    ] {
         assert!(source_type(Path::new(name)).unwrap().is_jsx(), "{name}");
+    }
+    for name in ["a.tsx", "a.jsx", "a.mtsx", "a.ctsx"] {
+        assert!(crate::extract::is_tsx_file(Path::new(name)), "{name}");
     }
     for name in ["a.ts", "a.mts", "a.cts", "a.d.ts"] {
         assert!(!source_type(Path::new(name)).unwrap().is_jsx(), "{name}");

@@ -10,7 +10,7 @@ fn native_receiver_impact_keeps_generic_partial_factory_and_extension_uses() {
     let callers = &stamp["productionCallers"];
     assert_eq!(caller_files(callers), ["Kiln/Tray.cs", "Kiln/Turn.cs"]);
     assert!(callers[0].get("possible").is_none());
-    assert_eq!(callers[1]["possible"], true);
+    assert!(callers[1].get("possible").is_none());
     assert_eq!(
         caller_files(&stamp["suggestedTests"]),
         ["Checks/WheelTests.cs"]

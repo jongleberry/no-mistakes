@@ -2,6 +2,7 @@ use super::Index;
 use crate::codebase::dependencies::graph::dotnet_file_scope;
 use crate::codebase::dotnet::{DotnetFactMap, DotnetFileFacts};
 use crate::fx::FxHashMap;
+use std::collections::BTreeSet;
 use std::path::Path;
 
 // A field belongs to one compilation and qualified partial type. Static
@@ -10,12 +11,26 @@ type Field<'a> = (&'a Path, &'a str, &'a str);
 type Factory<'a> = (&'a Path, &'a str, &'a str, bool);
 
 pub(super) fn collect(facts: &DotnetFactMap, declaration: &Path, index: &mut Index) {
+    use crate::codebase::dotnet::receiver_resolution::{
+        match_type_name_with_targets, target_identities, ReceiverMatch,
+    };
+
     let Some(target) = facts.files.get(declaration) else {
         return;
     };
     if target.member_owners.is_empty() {
         return;
     }
+    let target_types: FxHashMap<_, _> = target
+        .member_owners
+        .iter()
+        .map(|(name, owners)| {
+            (
+                name.as_str(),
+                target_identities(facts, &target.path, owners),
+            )
+        })
+        .collect();
     let mut fields = FxHashMap::<Field, Vec<&str>>::default();
     let mut returns = FxHashMap::<Factory, Vec<Option<&str>>>::default();
     for file in facts.files.values() {
@@ -38,10 +53,13 @@ pub(super) fn collect(facts: &DotnetFactMap, declaration: &Path, index: &mut Ind
     for file in facts.files.values().filter(|file| file.path != declaration) {
         let mut in_scope = None;
         let mut record = |ty: &str, name: &str, retained: bool| {
-            if !target
-                .member_owners
-                .get(name)
-                .is_some_and(|owners| owners.contains(ty))
+            let receiver_matches = target.member_owners.get(name).is_some_and(|owners| {
+                owners.contains(ty)
+                    && target_types.get(name).is_some_and(|targets| {
+                        match_type_name_with_targets(facts, targets, ty, file) != ReceiverMatch::No
+                    })
+            });
+            if !receiver_matches
                 || !visible(facts, target, file, name)
                 || !*in_scope.get_or_insert_with(|| {
                     let scope = dotnet_file_scope(facts, file);
@@ -85,6 +103,70 @@ pub(super) fn collect(facts: &DotnetFactMap, declaration: &Path, index: &mut Ind
                         }
                     }
                 }
+            }
+        }
+    }
+    collect_receiver_refs(facts, target, index);
+}
+
+fn collect_receiver_refs(facts: &DotnetFactMap, target: &DotnetFileFacts, index: &mut Index) {
+    use crate::codebase::dotnet::receiver_resolution::{
+        cached_file_scope, match_receiver_with_targets, match_type_name_with_targets,
+        target_identities, ReceiverMatch,
+    };
+    let instance_names: BTreeSet<&str> = target
+        .invocations
+        .decls
+        .iter()
+        .filter(|declaration| !declaration.shape.extension)
+        .map(|declaration| declaration.name.as_str())
+        .collect();
+    let extension_names: BTreeSet<&str> = target
+        .invocations
+        .decls
+        .iter()
+        .filter(|declaration| declaration.shape.extension)
+        .map(|declaration| declaration.name.as_str())
+        .collect();
+    for (name, owners) in &target.member_owners {
+        if extension_names.contains(name.as_str()) && !instance_names.contains(name.as_str()) {
+            continue;
+        }
+        let targets = target_identities(facts, &target.path, owners);
+        let direct_paths = facts.member_refs_by_member.get(name);
+        let receiver_paths = facts.receiver_refs_by_member.get(name);
+        let paths = direct_paths.into_iter().flatten().chain(
+            receiver_paths
+                .into_iter()
+                .flatten()
+                .filter(|path| direct_paths.is_none_or(|paths| !paths.contains(*path))),
+        );
+        for path in paths {
+            let Some(file) = facts.files.get(path) else {
+                continue;
+            };
+            let scope = cached_file_scope(facts, file);
+            if file.path == target.path
+                || !visible(facts, target, file, name)
+                || !target.compilations(facts).any(|p| scope.contains(p))
+            {
+                continue;
+            }
+            let possible = file.member_refs.iter().any(|(receiver, member)| {
+                member == name
+                    && match_type_name_with_targets(facts, &targets, receiver, file)
+                        == ReceiverMatch::Possible
+            }) || file.receiver_refs.iter().any(|receiver_ref| {
+                receiver_ref.member == *name
+                    && match_receiver_with_targets(facts, &targets, &receiver_ref.receiver, file)
+                        == ReceiverMatch::Possible
+            });
+            if possible {
+                index
+                    .callers
+                    .entry(name.clone())
+                    .or_default()
+                    .insert(file.path.clone());
             }
         }
     }

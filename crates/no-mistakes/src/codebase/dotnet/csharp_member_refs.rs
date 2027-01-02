@@ -1,155 +1,149 @@
+mod binding_scope;
 mod inferred;
 mod initializer;
+mod legacy;
+mod lexical_scope;
 mod local;
+mod receiver_shape;
 mod retention;
 mod static_imports;
+mod typed_bindings;
+mod value_shape;
 use super::csharp_declarations::Visibility;
-use std::collections::{BTreeSet, HashMap};
+use super::type_model::{CSharpTypeDeclaration, DotnetReceiver, DotnetReceiverRef};
+use crate::fx::FxHashMap;
+use legacy::{
+    access_parts, clean_ident, extract_type_name, legacy_receiver_types, record_static_using,
+};
+use receiver_shape::{receiver_shape, ReceiverShape};
+use std::collections::BTreeSet;
 use tree_sitter::{Node, Tree};
 
-pub(super) fn extract_csharp_member_refs(
-    tree: &Tree,
-    source: &str,
+pub(super) fn extract_csharp_member_refs<'tree>(
+    tree: &'tree Tree,
+    source: &'tree str,
     visibility: &mut Visibility,
-) -> BTreeSet<(String, String)> {
-    let root = tree.root_node();
-    let mut bindings = HashMap::<String, BTreeSet<String>>::new();
+    scan_nodes: &[Node<'tree>],
+    types: &[CSharpTypeDeclaration],
+) -> (BTreeSet<(String, String)>, BTreeSet<DotnetReceiverRef>) {
+    let mut typed_bindings = typed_bindings::TypedBindings::default();
+    let mut bindings = FxHashMap::<&'tree str, BTreeSet<String>>::default();
     let mut static_usings = BTreeSet::new();
     let mut accesses = Vec::new();
     let mut factories = inferred::Factories::default();
-    let mut stack = vec![root];
-    while let Some(node) = stack.pop() {
-        match node.kind() {
-            "member_access_expression" => accesses.push(node),
-            "method_declaration" => factories.method(node, source, visibility),
-            "variable_declaration" => {
-                local::record_var_decl(node, source, &mut bindings, visibility, &mut factories);
+    crate::perf_trace::trace("dotnet.csharp_member_refs.scan", || {
+        for node in scan_nodes.iter().copied() {
+            match node.kind() {
+                "member_access_expression" | "conditional_access_expression" => accesses.push(node),
+                "method_declaration" => factories.method(node, source, visibility),
+                "variable_declaration" => {
+                    local::record_var_decl(
+                        node,
+                        source,
+                        &mut bindings,
+                        visibility,
+                        &mut factories,
+                        &mut typed_bindings,
+                    );
+                }
+                "parameter" | "property_declaration" | "declaration_pattern" => {
+                    if node.kind() != "declaration_pattern" {
+                        typed_bindings.record_typed_name(node, source);
+                    }
+
+                    if let (Some(ty), Some(name)) = (
+                        node.child_by_field_name("type")
+                            .and_then(|n| extract_type_name(n, source)),
+                        node.child_by_field_name("name")
+                            .map(|n| typed_bindings::ident(n, source)),
+                    ) {
+                        if !name.is_empty() {
+                            bindings.entry(name).or_default().insert(ty);
+                        }
+                    }
+                }
+                "foreach_statement" => typed_bindings.push_foreach(node),
+                "using_directive" => record_static_using(node, source, &mut static_usings),
+                _ => {}
             }
-            "parameter" | "property_declaration" | "declaration_pattern" => {
-                if let (Some(ty), Some(name)) = (
-                    node.child_by_field_name("type")
-                        .and_then(|n| extract_type_name(n, source)),
-                    node.child_by_field_name("name")
-                        .map(|n| clean_ident(n, source)),
-                ) {
-                    if !name.is_empty() {
-                        bindings.entry(name).or_default().insert(ty);
+        }
+        typed_bindings.finish(source);
+    });
+    let mut refs = BTreeSet::new();
+    let mut receiver_refs = BTreeSet::new();
+    crate::perf_trace::trace("dotnet.csharp_member_refs.accesses", || {
+        for node in accesses {
+            let Some((expr, member)) = access_parts(node, source) else {
+                continue;
+            };
+            factories
+                .constructions
+                .retain(expr, source, member, visibility);
+            factories.alias_refs(expr, source, member, &mut refs);
+            factories.record(expr, source, member, visibility);
+            let invoked = node
+                .parent()
+                .is_some_and(|parent| parent.kind() == "invocation_expression");
+            let shape = if invoked || expr.kind() == "identifier" {
+                receiver_shape(expr, source, &typed_bindings, types)
+            } else {
+                ReceiverShape::Unknown
+            };
+            match shape {
+                ReceiverShape::Direct(shape) if shape.is_dynamic() => {
+                    receiver_refs.insert(DotnetReceiverRef {
+                        member: member.to_string(),
+                        receiver: DotnetReceiver::Unknown,
+                    });
+                }
+                ReceiverShape::Direct(shape) => {
+                    refs.insert((shape.canonical_name(), member.to_string()));
+                }
+                ReceiverShape::Chain(root, path) => {
+                    receiver_refs.insert(DotnetReceiverRef {
+                        member: member.to_string(),
+                        receiver: DotnetReceiver::Chain {
+                            root: root.canonical_name(),
+                            path,
+                        },
+                    });
+                }
+                ReceiverShape::Member {
+                    owner,
+                    member: receiver_member,
+                    path,
+                    type_fallback,
+                } => {
+                    receiver_refs.insert(DotnetReceiverRef {
+                        member: member.to_string(),
+                        receiver: DotnetReceiver::Member {
+                            owner,
+                            member: receiver_member,
+                            path,
+                            type_fallback,
+                        },
+                    });
+                }
+                ReceiverShape::Unknown => {
+                    let owners = legacy_receiver_types(expr, source, &bindings);
+                    if owners.is_empty() {
+                        let key = &source[expr.byte_range()];
+                        let inferred = expr.kind() == "identifier"
+                            && (factories.locals.contains_key(key)
+                                || factories.aliases.contains_key(key));
+                        if !inferred && invoked {
+                            receiver_refs.insert(DotnetReceiverRef {
+                                member: member.to_string(),
+                                receiver: DotnetReceiver::Unknown,
+                            });
+                        }
+                    } else {
+                        refs.extend(owners.into_iter().map(|owner| (owner, member.to_string())));
                     }
                 }
             }
-            "using_directive" => record_static_using(node, source, &mut static_usings),
-            _ => {}
         }
-        if node.named_child_count() != 0 {
-            let mut cursor = node.walk();
-            stack.extend(node.named_children(&mut cursor));
-        }
-    }
-    let mut refs = BTreeSet::new();
-    for node in accesses {
-        let (Some(expr), Some(name)) = (
-            node.child_by_field_name("expression"),
-            node.child_by_field_name("name"),
-        ) else {
-            continue;
-        };
-        let member = if name.kind() == "generic_name" {
-            let Some(name) = extract_type_name(name, source) else {
-                continue;
-            };
-            name
-        } else {
-            clean_ident(name, source)
-        };
-        if member.is_empty() {
-            continue;
-        }
-        factories
-            .constructions
-            .retain(expr, source, &member, visibility);
-        factories.alias_refs(expr, source, &member, &mut refs);
-        factories.record(expr, source, &member, visibility);
-        for owner in resolve_receiver_types(expr, source, &bindings) {
-            refs.insert((owner, member.clone()));
-        }
-    }
+    });
     static_imports::collect(tree, source, &static_usings, &mut refs);
-    refs
-}
-
-fn record_static_using(node: Node<'_>, source: &str, static_usings: &mut BTreeSet<String>) {
-    let mut cursor = node.walk();
-    if !node.children(&mut cursor).any(|c| c.kind() == "static") {
-        return;
-    }
-    let mut named_cursor = node.walk();
-    for child in node.named_children(&mut named_cursor) {
-        if let Some(ty) = extract_type_name(child, source) {
-            static_usings.insert(ty);
-        }
-    }
-}
-
-fn resolve_receiver_types(
-    expr: Node<'_>,
-    source: &str,
-    bindings: &HashMap<String, BTreeSet<String>>,
-) -> Vec<String> {
-    match expr.kind() {
-        "this" | "this_expression" => super::csharp_declarations::enclosing_type_name(expr, source)
-            .into_iter()
-            .collect(),
-        "identifier" => resolve_ident(&clean_ident(expr, source), bindings),
-        "object_creation_expression" => expr
-            .child_by_field_name("type")
-            .and_then(|n| extract_type_name(n, source))
-            .into_iter()
-            .collect(),
-        "member_access_expression" => expr
-            .child_by_field_name("name")
-            .map(|n| resolve_ident(&clean_ident(n, source), bindings))
-            .unwrap_or_default(),
-        _ => Vec::new(),
-    }
-}
-
-fn resolve_ident(ident: &str, bindings: &HashMap<String, BTreeSet<String>>) -> Vec<String> {
-    if let Some(types) = bindings.get(ident) {
-        return types.iter().cloned().collect();
-    }
-    if ident.starts_with(|c: char| c.is_ascii_uppercase()) {
-        return vec![ident.to_string()];
-    }
-    Vec::new()
-}
-
-fn extract_type_name(node: Node<'_>, source: &str) -> Option<String> {
-    match node.kind() {
-        "identifier" => {
-            let ident = clean_ident(node, source);
-            (ident != "var" && !ident.is_empty()).then_some(ident)
-        }
-        "generic_name" => {
-            let mut cursor = node.walk();
-            let found = node
-                .named_children(&mut cursor)
-                .find(|c| c.kind() == "identifier")
-                .map(|c| clean_ident(c, source))
-                .filter(|s| !s.is_empty());
-            found
-        }
-        "nullable_type" => node
-            .named_child(0)
-            .and_then(|c| extract_type_name(c, source)),
-        "qualified_name" => node
-            .child_by_field_name("name")
-            .and_then(|c| extract_type_name(c, source)),
-        _ => None,
-    }
-}
-
-fn clean_ident(node: Node<'_>, source: &str) -> String {
-    source[node.byte_range()]
-        .trim_start_matches('@')
-        .to_string()
+    (refs, receiver_refs)
 }

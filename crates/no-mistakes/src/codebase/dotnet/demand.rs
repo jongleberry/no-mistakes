@@ -60,11 +60,28 @@ impl<'a> InvocationDemand<'a> {
                 .is_some_and(|file| file.has_extension),
         );
         facts.invocations_collected = calls;
-        let mut parsed: Vec<_> = files
-            .par_iter()
-            .filter(|path| Some(*path) != target)
-            .map(|path| (path.clone(), parse(path, calls.into())))
-            .collect();
+        let observer = crate::diagnostics::current();
+        let parse_file = |path: &PathBuf| (path.clone(), parse(path, calls.into()));
+        let mut parsed: Vec<_> = if let Some(observer) = observer {
+            files
+                .par_iter()
+                .filter(|path| Some(*path) != target)
+                .map(|path| {
+                    crate::diagnostics::with_observer(Some(observer.clone()), || {
+                        crate::diagnostics::with_timing_kind(
+                            crate::diagnostics::TimingKind::Parallel,
+                            || parse_file(path),
+                        )
+                    })
+                })
+                .collect()
+        } else {
+            files
+                .par_iter()
+                .filter(|path| Some(*path) != target)
+                .map(parse_file)
+                .collect()
+        };
         parsed.extend(first);
         parsed
     }

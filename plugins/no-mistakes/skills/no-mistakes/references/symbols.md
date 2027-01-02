@@ -136,11 +136,13 @@ src/queues.mts:3:withRetry
   modules also fail conservatively.
   Failures without retained source also fail because missing edges cannot prove
   independence.
-- Check `possible` and `warnings` before changing a native member. For C#,
-  verify the field in the sibling partial declaration, the factory overload,
-  or the conversions on both branches of a conditional or `??` initializer. For Swift, check shadowing in extensions and
-  compare receiver types when files declare the same name. Query the type
-  name for Swift construction sites.
+- Check `possible` and `warnings` before changing a native member. C# callers
+  without `possible` have a receiver type visible in source; a same-named type
+  in another namespace does not satisfy that match. For a possible C# caller,
+  verify the factory overload or the conversions on both branches of a
+  conditional or `??` initializer.
+  For Swift, check shadowing in extensions and compare receiver types when
+  files declare the same name. Query the type name for Swift construction sites.
 - In signature-impact mode, `--format paths` emits only suggested test files
 - TSX/JSX files are auto-detected by extension and parsed with the appropriate grammar
 - Only top-level statements are walked — nested or conditional exports are not surfaced

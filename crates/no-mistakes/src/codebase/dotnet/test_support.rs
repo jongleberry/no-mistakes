@@ -35,5 +35,5 @@ pub fn parse_csharp_file_with_sources(
     sources: Option<&crate::codebase::ts_source::SourceStore>,
     calls: bool,
 ) -> Option<super::DotnetFileFacts> {
-    super::csharp::parse_csharp_file_with_sources(path, project, sources, calls.into(), true)
+    super::csharp::parse_csharp_file_with_sources(path, project, sources, calls.into(), true, true)
 }

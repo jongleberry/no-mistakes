@@ -2,7 +2,7 @@ use super::types::{DotnetFactMap, DotnetFileFacts};
 use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
 
-pub(super) fn index_file(facts: &mut DotnetFactMap, file: DotnetFileFacts) {
+pub(super) fn index_file(facts: &mut DotnetFactMap, mut file: DotnetFileFacts) {
     if let Some(project) = &file.project {
         facts
             .files_by_project
@@ -33,6 +33,42 @@ pub(super) fn index_file(facts: &mut DotnetFactMap, file: DotnetFileFacts) {
         if is_type {
             insert_decl(&mut facts.declarations, &file, declaration);
         }
+    }
+    file.type_identities = file
+        .type_declarations
+        .iter()
+        .map(|declaration| (declaration.start, declaration.identity.clone()))
+        .collect();
+    for declaration in std::mem::take(&mut file.type_declarations) {
+        facts
+            .type_declarations
+            .entry(declaration.name.clone())
+            .or_default()
+            .push((file.path.clone(), declaration));
+    }
+    for member_type in std::mem::take(&mut file.member_types) {
+        let type_name = member_type.type_name;
+        facts
+            .member_types
+            .entry(member_type.owner)
+            .or_default()
+            .entry(member_type.name)
+            .or_default()
+            .push((file.path.clone(), type_name));
+    }
+    for (_, member) in &file.member_refs {
+        facts
+            .member_refs_by_member
+            .entry(member.clone())
+            .or_default()
+            .insert(file.path.clone());
+    }
+    for receiver_ref in &file.receiver_refs {
+        facts
+            .receiver_refs_by_member
+            .entry(receiver_ref.member.clone())
+            .or_default()
+            .insert(file.path.clone());
     }
     for method in &file.methods {
         facts
@@ -83,6 +119,13 @@ impl DotnetFactMap {
         if parts.is_empty() {
             return Some(callers);
         }
+        let receiver_targets = if types.is_none() {
+            source.member_owners.get(name).map(|owners| {
+                super::receiver_resolution::target_identities(self, declaration, owners)
+            })
+        } else {
+            None
+        };
         for file in self.files.values() {
             if file.path == declaration
                 || !parts.iter().any(|offset| {
@@ -98,10 +141,21 @@ impl DotnetFactMap {
             let used = if types.is_some() {
                 file.references.iter().any(|item| item == name)
             } else {
-                source.member_owners.get(name).is_some_and(|owners| {
-                    file.member_refs
-                        .iter()
-                        .any(|(owner, member)| member == name && owners.contains(owner))
+                receiver_targets.as_ref().is_some_and(|targets| {
+                    file.member_refs.iter().any(|(receiver, member)| {
+                        member == name
+                            && super::receiver_resolution::match_type_name_with_targets(
+                                self, targets, receiver, file,
+                            ) == super::receiver_resolution::ReceiverMatch::Definite
+                    }) || file.receiver_refs.iter().any(|receiver_ref| {
+                        receiver_ref.member == name
+                            && super::receiver_resolution::match_receiver_with_targets(
+                                self,
+                                targets,
+                                &receiver_ref.receiver,
+                                file,
+                            ) == super::receiver_resolution::ReceiverMatch::Definite
+                    })
                 })
             };
             if used

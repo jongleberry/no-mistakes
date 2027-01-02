@@ -180,12 +180,12 @@ fn native_receiver_queries_linked_compilations() {
             for row in rows.as_array().unwrap() {
                 assert_eq!(
                     row["possible"] == true,
-                    name != "Parameter",
+                    !matches!(name, "Parameter" | "Field"),
                     "{name}: {row}"
                 );
             }
         }
-        let status = if name == "Parameter" {
+        let status = if matches!(name, "Parameter" | "Field") {
             "referenced"
         } else {
             "uncertain"

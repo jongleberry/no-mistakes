@@ -1,7 +1,8 @@
-use super::{clean_ident, extract_type_name, initializer, BTreeSet, HashMap};
+use super::{extract_type_name, initializer, BTreeSet, FxHashMap};
 use super::{
     inferred::Factories,
     initializer::{value_type, Candidate},
+    typed_bindings::{ident, TypedBindings},
     Node, Visibility,
 };
 pub(super) struct Follow<'a, 'b> {
@@ -124,13 +125,13 @@ fn in_scope(binding: Node<'_>, read: Node<'_>) -> bool {
 pub(super) fn record_var_decl<'a>(
     node: Node<'a>,
     source: &'a str,
-    bindings: &mut HashMap<String, BTreeSet<String>>,
+    bindings: &mut FxHashMap<&'a str, BTreeSet<String>>,
     visibility: &mut Visibility,
     factories: &mut Factories<'a>,
+    typed_bindings: &mut TypedBindings<'a>,
 ) {
-    let explicit_type = node
-        .child_by_field_name("type")
-        .and_then(|n| extract_type_name(n, source).map(|ty| (n, ty)));
+    let explicit_node = node.child_by_field_name("type");
+    let explicit_type = explicit_node.and_then(|n| extract_type_name(n, source).map(|ty| (n, ty)));
     let mut cursor = node.walk();
     for child in node.named_children(&mut cursor) {
         if child.kind() != "variable_declarator" {
@@ -139,16 +140,17 @@ pub(super) fn record_var_decl<'a>(
         let Some(name_node) = child.child_by_field_name("name") else {
             continue;
         };
-        let name = clean_ident(name_node, source);
+        let name = ident(name_node, source);
         if name.is_empty() {
             continue;
         }
+        typed_bindings.record_declarator(node, child, explicit_node, source);
         if let Some((decl, ty)) = &explicit_type {
             factories.declaration(child, &source[name_node.byte_range()], *decl);
-            super::inferred::field(node, &name, ty, visibility);
+            super::inferred::field(node, name, ty, visibility);
             bindings.entry(name).or_default().insert(ty.clone());
         } else {
-            factories.constructions.bind(child, source, &name);
+            factories.constructions.bind(child, source, name);
             let values = initializer::values(child, source);
             let mut candidates = values.candidates;
             candidates.extend(

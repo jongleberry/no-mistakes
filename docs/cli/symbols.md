@@ -53,18 +53,27 @@ path cannot be read, when that file could hold another caller.
 
 ## Native member references
 
-A C# call such as `clay.Stamp<int>(3)` refers to `Stamp`. A field in another
-part of the same partial type can supply the receiver type. For a linked
-source file, each project that compiles it can supply callers, fields and
-factory declarations. A local initialized
-by a factory can also get its type from the factory's return declaration.
-Signature impact marks these inferred callers as possible because a local
-binding or another overload can change the result. Parentheses and a null-forgiving operator preserve the initializer's type.
-A cast or `as` supplies its own target type. When the arms of a conditional
-or `??` yield different receiver types, either can be a possible caller
-binding. Awaiting a known task uses its result type, including when a
-local holds the task or the call uses `ConfigureAwait(false)`. Constructing an object
-inside an arbitrary factory argument does not establish the return type.
+A C# call such as `clay.Stamp<int>(3)` refers to `Stamp`. A receiver whose
+source type is visible is a definite caller. That includes explicitly typed
+and target-typed locals, fields and properties, `foreach` variables whose
+collection or element type is visible, indexer values, member chains whose
+field or property type is declared in source, and the same shapes under a
+null-conditional operator. Namespace and containing-type identity decide the
+match; another type only sharing the receiver type's name does not.
+
+A field in another part of the same partial type can supply the receiver type.
+For a linked source file, each project that compiles it can supply callers,
+fields and factory declarations. A local initialized by a factory can also
+get its type from the factory's return declaration. Signature impact marks
+factory-inferred callers as possible because a local binding or another
+overload can change the result. Parentheses and a null-forgiving operator
+preserve the initializer's type. A cast or `as` supplies its own target type.
+When the arms of a conditional or `??` yield different receiver types, either
+can be a possible caller binding. Awaiting a known task uses its result type,
+including when a local holds the task or the call uses `ConfigureAwait(false)`.
+Constructing an object inside an arbitrary factory argument does not establish
+the return type. A receiver whose type cannot be read stays possible rather
+than being omitted.
 
 In Swift, an extension can read a property of the extended type without
 writing `self.`. This includes properties declared in another extension of

@@ -39,6 +39,10 @@ or imported MSBuild file fails to load, the report records the failure in
 A source or manifest that cannot be read is named in `warnings` too, because a
 test connected through it can be missing from the checks.
 
+In a partial Git clone, `--base` still lets Git fetch missing objects and
+prints one short note on stderr that Git may download missing objects. The
+note is omitted from JSON `warnings` and from full clones.
+
 A changed Cargo file that belongs only to a benchmark target (`[[bench]]` or
 Cargo-discovered `benches/` without `test = true`) emits `cargo-bench-skipped`
 without forcing the Cargo test suite, even when the benchmark contains

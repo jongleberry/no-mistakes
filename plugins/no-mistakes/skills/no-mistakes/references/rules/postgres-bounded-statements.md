@@ -1162,8 +1162,11 @@ FROM unnest($1::uuid[], $2::text[]) WITH ORDINALITY AS batch(book_id, title, pos
 
 Keep every key column fixed. An `OR` that bypasses the equality, an inner
 alias hiding the outer source or an unknown outer relation prevents this
-proof. A `NOT IN` body needs its own bound only when the outer row does
-not fix a complete key.
+proof. A `NOT IN` body needs no bound of its own when a two-part reference
+such as `a.author_id`, from the query directly around it, fixes a complete key.
+A schema-qualified outer column (`public.a.author_id`), or one from a query
+further out, is not followed yet: alias the table and refer to the alias, or
+bound that body separately.
 
 A subquery can use an equality between its primary or unique key and a known
 outer row's qualified column. The lookup is bounded per outer row; it does not

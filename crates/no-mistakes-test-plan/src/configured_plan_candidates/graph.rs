@@ -80,12 +80,13 @@ fn graph_candidates(
         } else {
             graph.barrel_aware_reverse_bfs(&start_node, all_test_set, &barrels)
         };
-        if !graph.angular().sets().is_empty() {
-            let (_, base) = search_from(graph, std::slice::from_ref(&start_node), all_test_set, php_support, None);
-            for run in crate::plan::angular::angular_runs(graph, &start_node, &base, |p| all_test_set.contains(p)) {
-                reachable_tests.extend(run.hits.iter().map(|(t, k)| (t.clone(), path_to_test(t, k.len(), &run.parents))));
-            }
-        }
+        append_angular_reachable_tests(
+            graph,
+            &start_node,
+            all_test_set,
+            php_support,
+            &mut reachable_tests,
+        );
 
         let owners = context.dotnet.filter(|_| framework == no_mistakes_core::tests::args::TestFramework::Dotnet)
             .and_then(|(facts, _)| dotnet_inputs::input_projects(graph, facts, changed));
@@ -120,10 +121,8 @@ fn graph_candidates(
             if used.contains(&rel_test) {
                 continue;
             }
-            let path = match context.vitest_mocks.map(|f| f.check_path(test_path.as_ref(), changed, &path)) {
-                Some(vitest_mocks::MockPathDecision::Drop) => continue,
-                Some(vitest_mocks::MockPathDecision::KeepAlternate(replacement)) => std::borrow::Cow::Owned(replacement),
-                Some(vitest_mocks::MockPathDecision::KeepOriginal) | None => std::borrow::Cow::Borrowed(path.as_slice()),
+            let Some(path) = filter_vitest_mock_path(context.vitest_mocks, test_path.as_ref(), changed, &path) else {
+                continue;
             };
             let edge_path: Vec<_> = path.iter().map(|(_, kind)| *kind).collect();
             if selected.len() > context.reason_limit {
@@ -165,33 +164,8 @@ fn graph_candidates(
     if framework == no_mistakes_core::tests::args::TestFramework::Kotlin && group == TestPlanGroupType::Dependencies {
         kotlin_extensions::add_possible(context, &mut selected);
     }
-    if group == TestPlanGroupType::Coverage && !hints.is_empty() {
-        append_removed_id_candidates(
-            context.hint_scope(),
-            &hints.removed_selectors,
-            &hints.selector_dependents,
-            EdgeKind::Selector,
-            &mut selected,
-        );
-        append_route_hint_candidates(
-            context.hint_scope(),
-            &hints.removed_route_paths,
-            &hints.route_path_dependents,
-            &mut selected,
-        );
-        append_queue_hint_candidates(
-            context.hint_scope(),
-            &hints.removed_queue_jobs,
-            &hints.queue_job_dependents,
-            &mut selected,
-        );
-        append_removed_id_candidates(
-            context.hint_scope(),
-            &hints.removed_http_paths,
-            &hints.http_path_dependents,
-            EdgeKind::HttpCall,
-            &mut selected,
-        );
+    if group == TestPlanGroupType::Coverage {
+        append_coverage_hint_candidates(context, hints, &mut selected);
     }
     selected
         .into_values()

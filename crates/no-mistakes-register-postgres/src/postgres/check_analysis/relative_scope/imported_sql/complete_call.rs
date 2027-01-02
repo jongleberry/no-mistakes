@@ -71,12 +71,7 @@ fn fill_holes(
         };
         let site = contextual.as_ref().unwrap_or(site);
         let Some(filled) = shared.fill_given(profile, options, path, site, &pending.sites) else {
-            if !site.local.is_empty() {
-                *failed = Some(site.member.as_ref().map_or_else(
-                    || site.local.as_str().into(),
-                    |member| format!("{}.{member}", site.local).into(),
-                ));
-            }
+            *failed = site.input_name();
             return None;
         };
         if filled.contributes_sql {

@@ -413,7 +413,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/callbacks.ts",
           "line": 266,
-          "message": "src/callbacks.ts:266: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/callbacks.ts:266: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `rest`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "void rest;",
           "target": "unanalyzable"
@@ -421,7 +421,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/callbacks.ts",
           "line": 279,
-          "message": "src/callbacks.ts:279: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/callbacks.ts:279: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `rest`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "void rest;",
           "target": "unanalyzable"
@@ -445,7 +445,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/callbacks.ts",
           "line": 312,
-          "message": "src/callbacks.ts:312: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/callbacks.ts:312: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `settings`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await beginTransaction({ ...settings }, cb);",
           "target": "unanalyzable"

@@ -182,3 +182,16 @@ pub struct BuilderHelper {
 
 #[path = "summary_fill.rs"]
 mod fill;
+
+impl ImportedSite {
+    /// The local spelling used by the caller, for diagnostic text only.
+    pub fn input_name(&self) -> Option<Box<str>> {
+        if self.local.is_empty() {
+            return None;
+        }
+        Some(match &self.member {
+            Some(member) => format!("{}.{member}", self.local).into(),
+            None => self.local.as_str().into(),
+        })
+    }
+}

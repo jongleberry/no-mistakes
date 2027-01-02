@@ -1353,7 +1353,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/opened-quiet.mts",
           "line": 46,
-          "message": "src/opened-quiet.mts:46: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/opened-quiet.mts:46: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `query`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "const repository = new Repository(query)",
           "target": "unanalyzable"
@@ -5028,7 +5028,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/opened-quiet.mts",
           "line": 46,
-          "message": "src/opened-quiet.mts:46: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/opened-quiet.mts:46: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `query`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "const repository = new Repository(query)",
           "target": "unanalyzable"

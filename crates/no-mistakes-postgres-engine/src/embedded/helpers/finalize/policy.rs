@@ -77,7 +77,15 @@ pub(super) fn publish_call(call: &mut EmbeddedSqlCall, sites: &[ImportedSite]) {
         call.sql_text = None;
         return;
     };
-    if let Some((range, _)) = sentinel::find_all(&text).first() {
+    let holes = sentinel::find_all(&text);
+    // An incomplete composition may never reach cross-file projection.
+    // Keep a sole pending input, without guessing between multiple holes.
+    if let [(_, index)] = holes.as_slice() {
+        if call.unresolved_input.is_none() {
+            call.unresolved_input = sites.get(*index).and_then(ImportedSite::input_name);
+        }
+    }
+    if let Some((range, _)) = holes.first() {
         let cut = coordinate(&text, range.start);
         call.sql_source_positions
             .retain(|position| (position.sql_line, position.sql_column) < cut);

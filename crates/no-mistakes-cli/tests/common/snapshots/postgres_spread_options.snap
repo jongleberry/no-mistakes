@@ -2425,7 +2425,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/changed.ts",
           "line": 108,
-          "message": "src/changed.ts:108: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/changed.ts:108: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, ...last });",
           "target": "unanalyzable"
@@ -2433,7 +2433,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/changed.ts",
           "line": 118,
-          "message": "src/changed.ts:118: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/changed.ts:118: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, ...last });",
           "target": "unanalyzable"
@@ -2441,7 +2441,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/changed.ts",
           "line": 12,
-          "message": "src/changed.ts:12: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/changed.ts:12: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, ...last });",
           "target": "unanalyzable"
@@ -2449,7 +2449,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/changed.ts",
           "line": 125,
-          "message": "src/changed.ts:125: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/changed.ts:125: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "const copy: any = { ...options, query: null };",
           "target": "unanalyzable"
@@ -2457,7 +2457,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/changed.ts",
           "line": 136,
-          "message": "src/changed.ts:136: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/changed.ts:136: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "const copy = { ...options, ...last };",
           "target": "unanalyzable"
@@ -2465,7 +2465,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/changed.ts",
           "line": 146,
-          "message": "src/changed.ts:146: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/changed.ts:146: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `last`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "last.query = wrap(id);",
           "target": "unanalyzable"
@@ -2473,7 +2473,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/changed.ts",
           "line": 147,
-          "message": "src/changed.ts:147: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/changed.ts:147: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, ...last });",
           "target": "unanalyzable"
@@ -2481,7 +2481,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/changed.ts",
           "line": 155,
-          "message": "src/changed.ts:155: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/changed.ts:155: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `last`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "last.query = wrap(id);",
           "target": "unanalyzable"
@@ -2489,7 +2489,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/changed.ts",
           "line": 156,
-          "message": "src/changed.ts:156: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/changed.ts:156: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `last`. Pass it directly to a helper with a visible SQL literal",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const copy = { ...options, ...last };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/changed.ts",
+          "line": 156,
+          "message": "src/changed.ts:156: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "const copy = { ...options, ...last };",
           "target": "unanalyzable"
@@ -2497,7 +2505,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/changed.ts",
           "line": 21,
-          "message": "src/changed.ts:21: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/changed.ts:21: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, ...last });",
           "target": "unanalyzable"
@@ -2505,7 +2513,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/changed.ts",
           "line": 30,
-          "message": "src/changed.ts:30: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/changed.ts:30: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, ...last });",
           "target": "unanalyzable"
@@ -2513,7 +2521,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/changed.ts",
           "line": 39,
-          "message": "src/changed.ts:39: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/changed.ts:39: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, ...last });",
           "target": "unanalyzable"
@@ -2521,7 +2529,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/changed.ts",
           "line": 47,
-          "message": "src/changed.ts:47: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/changed.ts:47: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, ...last });",
           "target": "unanalyzable"
@@ -2529,7 +2537,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/changed.ts",
           "line": 56,
-          "message": "src/changed.ts:56: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/changed.ts:56: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, ...last });",
           "target": "unanalyzable"
@@ -2537,7 +2545,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/changed.ts",
           "line": 64,
-          "message": "src/changed.ts:64: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/changed.ts:64: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, ...last });",
           "target": "unanalyzable"
@@ -2545,7 +2553,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/changed.ts",
           "line": 73,
-          "message": "src/changed.ts:73: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/changed.ts:73: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, ...last });",
           "target": "unanalyzable"
@@ -2553,7 +2561,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/changed.ts",
           "line": 81,
-          "message": "src/changed.ts:81: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/changed.ts:81: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, ...last });",
           "target": "unanalyzable"
@@ -2561,7 +2569,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/changed.ts",
           "line": 89,
-          "message": "src/changed.ts:89: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/changed.ts:89: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, ...last });",
           "target": "unanalyzable"
@@ -2569,7 +2577,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/changed.ts",
           "line": 99,
-          "message": "src/changed.ts:99: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/changed.ts:99: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, ...last });",
           "target": "unanalyzable"
@@ -2593,7 +2601,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/derived.ts",
           "line": 101,
-          "message": "src/derived.ts:101: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/derived.ts:101: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockNestedWith(id, { queryOptions: options }, other);",
           "target": "unanalyzable"
@@ -2601,7 +2609,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/derived.ts",
           "line": 108,
-          "message": "src/derived.ts:108: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/derived.ts:108: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, query: each });",
           "target": "unanalyzable"
@@ -2609,7 +2617,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/derived.ts",
           "line": 11,
-          "message": "src/derived.ts:11: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/derived.ts:11: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, query: inner });",
           "target": "unanalyzable"
@@ -2617,7 +2625,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/derived.ts",
           "line": 116,
-          "message": "src/derived.ts:116: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/derived.ts:116: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, query: name });",
           "target": "unanalyzable"
@@ -2625,7 +2633,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/derived.ts",
           "line": 124,
-          "message": "src/derived.ts:124: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/derived.ts:124: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, query: part });",
           "target": "unanalyzable"
@@ -2633,7 +2641,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/derived.ts",
           "line": 134,
-          "message": "src/derived.ts:134: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/derived.ts:134: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, query: kept });",
           "target": "unanalyzable"
@@ -2641,7 +2649,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/derived.ts",
           "line": 17,
-          "message": "src/derived.ts:17: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/derived.ts:17: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, query: wrap(tx) });",
           "target": "unanalyzable"
@@ -2649,7 +2657,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/derived.ts",
           "line": 25,
-          "message": "src/derived.ts:25: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/derived.ts:25: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, ...last });",
           "target": "unanalyzable"
@@ -2657,7 +2665,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/derived.ts",
           "line": 32,
-          "message": "src/derived.ts:32: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/derived.ts:32: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const copy = { ...options, query: inner, client: tx };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/derived.ts",
+          "line": 32,
+          "message": "src/derived.ts:32: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `tx`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "const copy = { ...options, query: inner, client: tx };",
           "target": "unanalyzable"
@@ -2665,7 +2681,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/derived.ts",
           "line": 39,
-          "message": "src/derived.ts:39: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/derived.ts:39: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, query: (sql: string) => wrap(tx, sql) });",
           "target": "unanalyzable"
@@ -2673,7 +2689,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/derived.ts",
           "line": 46,
-          "message": "src/derived.ts:46: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/derived.ts:46: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "...options,",
           "target": "unanalyzable"
@@ -2689,7 +2705,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/derived.ts",
           "line": 57,
-          "message": "src/derived.ts:57: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/derived.ts:57: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, query: inner });",
           "target": "unanalyzable"
@@ -2697,7 +2713,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/derived.ts",
           "line": 65,
-          "message": "src/derived.ts:65: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/derived.ts:65: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, query: outer });",
           "target": "unanalyzable"
@@ -2705,7 +2721,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/derived.ts",
           "line": 72,
-          "message": "src/derived.ts:72: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/derived.ts:72: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, query: base });",
           "target": "unanalyzable"
@@ -2713,7 +2729,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/derived.ts",
           "line": 86,
-          "message": "src/derived.ts:86: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/derived.ts:86: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, query: run });",
           "target": "unanalyzable"
@@ -2721,7 +2737,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/derived.ts",
           "line": 95,
-          "message": "src/derived.ts:95: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/derived.ts:95: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockItem(id, { ...options, query: later });",
           "target": "unanalyzable"
@@ -2753,7 +2769,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/gaps.ts",
           "line": 14,
-          "message": "src/gaps.ts:14: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/gaps.ts:14: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await archiveItem(id, { ...options, ...(notify ? extra : {}) });",
           "target": "unanalyzable"
@@ -2769,7 +2785,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/gaps.ts",
           "line": 25,
-          "message": "src/gaps.ts:25: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/gaps.ts:25: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await archiveItem(id, { ...options, [key]: other });",
           "target": "unanalyzable"
@@ -2777,7 +2793,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/gaps.ts",
           "line": 30,
-          "message": "src/gaps.ts:30: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/gaps.ts:30: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `tx`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "let options = { query: tx };",
           "target": "unanalyzable"
@@ -2785,7 +2801,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/gaps.ts",
           "line": 37,
-          "message": "src/gaps.ts:37: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/gaps.ts:37: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await run(id, { ...options, notify: false });",
           "target": "unanalyzable"
@@ -2793,7 +2809,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/gaps.ts",
           "line": 43,
-          "message": "src/gaps.ts:43: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/gaps.ts:43: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await archiveItem(...ids, { ...options, notify: false });",
           "target": "unanalyzable"
@@ -2801,7 +2817,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/gaps.ts",
           "line": 49,
-          "message": "src/gaps.ts:49: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/gaps.ts:49: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "const quiet = { ...options, notify: false };",
           "target": "unanalyzable"
@@ -2841,7 +2857,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/gaps.ts",
           "line": 8,
-          "message": "src/gaps.ts:8: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/gaps.ts:8: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await archiveItem(id, { ...options, ...extra });",
           "target": "unanalyzable"
@@ -2849,7 +2865,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/gaps.ts",
           "line": 83,
-          "message": "src/gaps.ts:83: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/gaps.ts:83: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `tx`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await archiveNested(id, { queryOptions: { query: tx }, ...extra });",
           "target": "unanalyzable"
@@ -2897,7 +2913,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/library-gaps.ts",
           "line": 27,
-          "message": "src/library-gaps.ts:27: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/library-gaps.ts:27: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `settings`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "const next = { ...settings, notify: false };",
           "target": "unanalyzable"
@@ -3153,7 +3169,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/nested.ts",
           "line": 26,
-          "message": "src/nested.ts:26: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/nested.ts:26: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await lockNestedClient(id, { queryOptions: options });",
           "target": "unanalyzable"
@@ -3161,7 +3177,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/nested.ts",
           "line": 58,
-          "message": "src/nested.ts:58: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "src/nested.ts:58: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `options`. Pass it directly to a helper with a visible SQL literal",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "const input = { query: tx, queryOptions: options };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/nested.ts",
+          "line": 58,
+          "message": "src/nested.ts:58: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `tx`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "const input = { query: tx, queryOptions: options };",
           "target": "unanalyzable"

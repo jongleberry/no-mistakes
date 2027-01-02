@@ -115,7 +115,8 @@ pub(crate) fn argument_call(
             .map(|argument| variants::argument(visitor, argument, recovered.kind))
             .unwrap_or_default();
     }
-    if recovered.is_unanalyzable() {
+    // Dynamic alternatives can still lose their proof during projection.
+    if recovered.kind == EmbeddedSqlKind::Dynamic {
         if let Some(argument) = argument {
             visitor.describe_input(&mut recovered, argument);
         }

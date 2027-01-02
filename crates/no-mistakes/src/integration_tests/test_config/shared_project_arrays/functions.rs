@@ -23,11 +23,20 @@ impl<'a> std::ops::Deref for FnMap<'a> {
     }
 }
 
-impl FnMap<'_> {
+impl<'a> FnMap<'a> {
+    pub(in crate::integration_tests::test_config) fn body_and_params(
+        &self,
+        name: &str,
+    ) -> Option<(&'a FunctionBody<'a>, &'a oxc_ast::ast::FormalParameters<'a>)> {
+        self.bodies
+            .contains_key(name)
+            .then(|| declarations::body_and_params(self.program, name))
+            .flatten()
+    }
+
     pub(in crate::integration_tests::test_config) fn remove(&mut self, name: &str) {
         self.bodies.remove(name);
     }
-
     pub(in crate::integration_tests::test_config) fn is_non_sync(
         &self,
         body: &FunctionBody<'_>,
@@ -148,42 +157,4 @@ pub(in crate::integration_tests::test_config) fn filter_helpers<'a>(
     });
 }
 
-pub(super) fn imported_scope<'a>(
-    program: &'a Program<'a>,
-    path: &std::path::Path,
-    playwright: bool,
-) -> (
-    super::ExprMap<'a>,
-    FnMap<'a>,
-    std::collections::BTreeSet<String>,
-) {
-    use crate::integration_tests::test_config::shared;
-    let mut bindings = shared::top_level_object_bindings(program);
-    if !playwright {
-        return (
-            bindings,
-            top_level_function_bodies(program),
-            shared::reassigned_program_names(program),
-        );
-    }
-    let mut written = shared::reassigned_program_names(program);
-    let original = bindings.clone();
-    // An opaque call can mutate an array but only receives a copy of a primitive.
-    // Direct writes include initialized redeclarations, even for string literals.
-    crate::playwright::playwright_config::filter_runner_bindings(
-        program,
-        &mut bindings,
-        path,
-        None,
-        |name, direct| direct || !super::context::is_stable_primitive(name, &original, &written),
-    );
-    written.extend(
-        original
-            .into_keys()
-            .filter(|name| !bindings.contains_key(name)),
-    );
-    filter_helpers(program, &mut bindings);
-    let mut functions = parameterless_functions(program);
-    functions.bodies.retain(|name, _| !written.contains(name));
-    (bindings, functions, written)
-}
+pub(super) use declarations::imported_scope;

@@ -40,21 +40,7 @@ pub(in crate::vitest_mock_plan) fn collect_vitest_local_names(
 pub(in crate::vitest_mock_plan) fn has_escaping_vitest_binding(semantic: &Semantic<'_>) -> bool {
     for symbol in semantic.scoping().symbol_ids() {
         let decl = semantic.scoping().symbol_declaration(symbol);
-        let AstKind::ImportSpecifier(spec) = semantic.nodes().kind(decl) else {
-            continue;
-        };
-        if spec.import_kind.is_type()
-            || !matches!(
-                crate::ast::module_export_name(&spec.imported).as_ref(),
-                "vi" | "vitest"
-            )
-        {
-            continue;
-        }
-        let AstKind::ImportDeclaration(import) = semantic.nodes().parent_kind(decl) else {
-            continue;
-        };
-        if import.import_kind.is_type() || crate::ast::js_literal(&import.source) != "vitest" {
+        if !super::bindings::is_vitest_import_declaration(decl, semantic.nodes()) {
             continue;
         }
         for reference in semantic.scoping().get_resolved_references(symbol) {

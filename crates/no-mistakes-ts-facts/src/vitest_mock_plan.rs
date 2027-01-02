@@ -5,6 +5,9 @@ use oxc_span::Span;
 use rustc_hash::FxHashSet;
 
 mod bindings;
+pub use bindings::{
+    is_hoisted_vitest_binding, is_vitest_binding_ref, is_vitest_import_declaration,
+};
 mod factory;
 mod hoisted;
 mod scan;

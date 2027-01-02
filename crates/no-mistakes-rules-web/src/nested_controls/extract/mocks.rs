@@ -1,13 +1,13 @@
 //! Recognize only hoisted, literal Vitest replacement factories. The result
 //! is a value, so ordinary module exports cannot identify these callers.
-use super::{bindings::module_symbol, Collector, FxHashSet};
+use super::{Collector, FxHashSet};
 use no_mistakes_core::ast::{js_literal, module_export_name, property_key_name};
 use no_mistakes_core::codebase::ts_source::facts::cross_module::jsx::direct_jsx_reads;
+use no_mistakes_ts_facts::vitest_mock_plan::is_hoisted_vitest_binding;
 use oxc_ast::ast::{
     BindingPattern, CallExpression, Expression, ImportDeclarationSpecifier, ObjectExpression,
     ObjectPropertyKind, Program, Statement,
 };
-use oxc_ast::AstKind;
 use oxc_semantic::SymbolId;
 
 impl Collector<'_, '_, '_> {
@@ -70,21 +70,7 @@ impl Collector<'_, '_, '_> {
         let Expression::Identifier(api) = &method.object else {
             return false;
         };
-        let Some(id) = module_symbol(self.scoping, api) else {
-            return false;
-        };
-        let decl = self.scoping.symbol_declaration(id);
-        let AstKind::ImportSpecifier(spec) = self.nodes.kind(decl) else {
-            return false;
-        };
-        let AstKind::ImportDeclaration(import) = self.nodes.parent_kind(decl) else {
-            return false;
-        };
-        !spec.import_kind.is_type()
-            && !import.import_kind.is_type()
-            && js_literal(&import.source) == "vitest"
-            && matches!(api.name.as_str(), "vi" | "vitest")
-            && module_export_name(&spec.imported) == api.name.as_str()
+        is_hoisted_vitest_binding(api, self.scoping, self.nodes)
     }
 
     pub(super) fn import_reads(&mut self, program: &Program<'_>) {

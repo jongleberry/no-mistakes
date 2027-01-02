@@ -75,7 +75,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/dynamic.ts",
           "line": 5,
-          "message": "src/dynamic.ts:5: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "message": "src/dynamic.ts:5: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Write the EXPLAIN options and the whole planned statement together as literal SQL. Bind runtime values separately.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "await client.query(`EXPLAIN ANALYZE ${stmt}`);",
           "target": "unanalyzable"
@@ -83,7 +83,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/dynamic.ts",
           "line": 6,
-          "message": "src/dynamic.ts:6: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "message": "src/dynamic.ts:6: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Write the EXPLAIN options and the whole planned statement together as literal SQL. Bind runtime values separately.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "await client.query(\"EXPLAIN ANALYZE \" + stmt);",
           "target": "unanalyzable"
@@ -99,7 +99,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/dynamic.ts",
           "line": 9,
-          "message": "src/dynamic.ts:9: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "message": "src/dynamic.ts:9: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "await client.query(unknownSql);",
           "target": "unanalyzable"
@@ -842,7 +842,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/dynamic.ts",
           "line": 5,
-          "message": "src/dynamic.ts:5: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "message": "src/dynamic.ts:5: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Write the EXPLAIN options and the whole planned statement together as literal SQL. Bind runtime values separately.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "await client.query(`EXPLAIN ANALYZE ${stmt}`);",
           "target": "unanalyzable"
@@ -850,7 +850,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/dynamic.ts",
           "line": 6,
-          "message": "src/dynamic.ts:6: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "message": "src/dynamic.ts:6: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Write the EXPLAIN options and the whole planned statement together as literal SQL. Bind runtime values separately.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "await client.query(\"EXPLAIN ANALYZE \" + stmt);",
           "target": "unanalyzable"
@@ -866,7 +866,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/dynamic.ts",
           "line": 9,
-          "message": "src/dynamic.ts:9: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "message": "src/dynamic.ts:9: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "await client.query(unknownSql);",
           "target": "unanalyzable"
@@ -1465,7 +1465,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/dynamic.ts",
           "line": 5,
-          "message": "src/dynamic.ts:5: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "message": "src/dynamic.ts:5: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Write the EXPLAIN options and the whole planned statement together as literal SQL. Bind runtime values separately.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "await client.query(`EXPLAIN ANALYZE ${stmt}`);",
           "target": "unanalyzable"
@@ -1473,7 +1473,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/dynamic.ts",
           "line": 6,
-          "message": "src/dynamic.ts:6: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "message": "src/dynamic.ts:6: cannot verify postgres-explain-write-rollback (EXPLAIN SQL text could not be statically resolved). Write the EXPLAIN options and the whole planned statement together as literal SQL. Bind runtime values separately.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "await client.query(\"EXPLAIN ANALYZE \" + stmt);",
           "target": "unanalyzable"
@@ -1489,7 +1489,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/dynamic.ts",
           "line": 9,
-          "message": "src/dynamic.ts:9: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "message": "src/dynamic.ts:9: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "await client.query(unknownSql);",
           "target": "unanalyzable"
@@ -2088,7 +2088,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/db.ts",
           "line": 24,
-          "message": "src/db.ts:24: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "message": "src/db.ts:24: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "query: (sql: string) => client.query(sql),",
           "target": "unanalyzable"
@@ -2297,7 +2297,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/handle/reported.ts",
           "line": 125,
-          "message": "src/handle/reported.ts:125: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "message": "src/handle/reported.ts:125: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "await transaction(next);",
           "target": "unanalyzable"
@@ -2305,7 +2305,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/handle/reported.ts",
           "line": 135,
-          "message": "src/handle/reported.ts:135: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "message": "src/handle/reported.ts:135: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "await transaction.query(next);",
           "target": "unanalyzable"

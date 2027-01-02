@@ -104,6 +104,7 @@ fn direct_candidates(
                     warnings_seen,
                 );
                 no_mistakes_core::tests::push_edge_warning(
+                    graph,
                     root,
                     dependent,
                     &start,

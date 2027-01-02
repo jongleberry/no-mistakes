@@ -20,6 +20,7 @@ pub enum MockPathDecision {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(super) enum MockScope {
     Test,
+    SetupOwnErased,
     Unmocked,
 }
 

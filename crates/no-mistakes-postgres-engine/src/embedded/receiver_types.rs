@@ -56,8 +56,8 @@ pub struct Module {
     names: BTreeMap<String, Type>,
     exports: BTreeMap<String, String>,
     stars: Vec<String>,
-    /// Local declarations that are configured executor types, set only for the
-    /// configured package's own declaration files.
+    /// Local names for configured executors from package exports, workspace
+    /// declarations and dependency types forwarded by the configured package.
     executors: std::collections::BTreeSet<String>,
 }
 

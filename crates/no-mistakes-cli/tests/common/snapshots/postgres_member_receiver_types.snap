@@ -514,6 +514,82 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "inherited": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "caller.ts",
+          "line": 24,
+          "message": "caller.ts:24: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "first.connect().query('TRUNCATE first_base')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 25,
+          "message": "caller.ts:25: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "last.connect().query('TRUNCATE last_base')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.ts",
+          "line": 26,
+          "message": "caller.ts:26: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "inherited.connect().query('TRUNCATE inherited_method')",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "caller.ts",
+          "line": 27,
+          "reason": "no declaration of Missing from ./unavailable",
+          "receiver": "uncertain.connect()",
+          "sourceLine": "uncertain.connect().query('TRUNCATE missing_superclass')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 28,
+          "reason": "no declaration of Missing from ./unavailable",
+          "receiver": "mixed.connect()",
+          "sourceLine": "mixed.connect().query('TRUNCATE possible_overload')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 29,
+          "reason": "connect is not a method",
+          "receiver": "override.connect()",
+          "sourceLine": "override.connect().query('TRUNCATE overridden_method')"
+        },
+        {
+          "file": "caller.ts",
+          "line": 30,
+          "reason": "connect() overload returns: unresolved type Missing from ./unavailable; narrow the call or declare an executor return on every matching overload",
+          "receiver": "overload.connect()",
+          "sourceLine": "overload.connect().query('TRUNCATE unknown_return')"
+        }
+      ],
+      "unprovenMemberQuerySql": 4,
+      "warnings": []
+    }
+  },
   "nullable": {
     "exitCode": 1,
     "report": {

@@ -73,22 +73,42 @@ pub(super) fn method_returns(
     file: &Path,
     module: &Module,
 ) -> Result<Vec<Declared>, String> {
+    let mut missing = None;
+    let matches = candidates(env, base, method, file, module, &mut missing)?;
+    match missing {
+        Some(reason) if matches.is_empty() => Err(reason),
+        _ => Ok(matches),
+    }
+}
+
+// Interface parents must agree on any shared member. Defer a missing
+// declaration until all siblings have been visited, but never discard a
+// known member, an invalid signature or a proof budget error.
+fn candidates(
+    env: &Env<'_>,
+    base: &Type,
+    method: &MethodCall,
+    file: &Path,
+    module: &Module,
+    missing: &mut Option<String>,
+) -> Result<Vec<Declared>, String> {
     env.spend()?;
     match base {
         Type::Name(name) => {
-            let target = module
-                .names
-                .get(name)
-                .ok_or_else(|| format!("unresolved type {name}"))?;
-            method_returns(env, target, method, file, module)
+            let Some(target) = module.names.get(name) else {
+                missing.get_or_insert_with(|| format!("unresolved type {name}"));
+                return Ok(Vec::new());
+            };
+            candidates(env, target, method, file, module, missing)
         }
         Type::Import(source, name) | Type::Executor(source, name) => {
-            let missing = || format!("no declaration of {name} from {source}");
-            let (target, _) = (env.resolve)(source, name, file).ok_or_else(missing)?;
-            let imported = (env.lookup)(&target).ok_or_else(missing)?;
-            let ((value, at, home), _) =
-                exported(env, name, &target, imported).map_err(|_| missing())?;
-            method_returns(env, &value, method, &at, &home)
+            let declaration = (env.resolve)(source, name, file)
+                .and_then(|(target, _)| exported(env, name, &target, (env.lookup)(&target)?).ok());
+            let Some(((value, at, home), _)) = declaration else {
+                missing.get_or_insert_with(|| format!("no declaration of {name} from {source}"));
+                return Ok(Vec::new());
+            };
+            candidates(env, &value, method, &at, &home, missing)
         }
         Type::Object(fields, _, bases, _) => match fields.get(&method.name) {
             Some(Type::Method(signatures)) => {
@@ -100,9 +120,15 @@ pub(super) fn method_returns(
                 Ok(matches)
             }
             Some(_) => Err(format!("{} is not a method", method.name)),
-            None => inherited(env, bases, method, file, module),
+            None => {
+                let mut matches = Vec::new();
+                for base in bases {
+                    matches.extend(candidates(env, base, method, file, module, missing)?);
+                }
+                Ok(matches)
+            }
         },
-        Type::Optional(inner) => method_returns(env, inner, method, file, module),
+        Type::Optional(inner) => candidates(env, inner, method, file, module, missing),
         Type::Intersection(members) => {
             if let Some(reason) = members
                 .iter()
@@ -110,25 +136,16 @@ pub(super) fn method_returns(
             {
                 return Err(format!("intersection member: {reason}"));
             }
-            inherited(env, members, method, file, module)
+            // An unreadable intersection member could add a matching overload.
+            let mut matches = Vec::new();
+            for member in members {
+                matches.extend(method_returns(env, member, method, file, module)?);
+            }
+            Ok(matches)
         }
         Type::Gap(reason) | Type::Generic(reason) => Err(reason.to_string()),
         _ => Err(format!("method {} is not on a declared type", method.name)),
     }
-}
-
-fn inherited(
-    env: &Env<'_>,
-    bases: &[Type],
-    method: &MethodCall,
-    file: &Path,
-    module: &Module,
-) -> Result<Vec<Declared>, String> {
-    let mut matches = Vec::new();
-    for base in bases {
-        matches.extend(method_returns(env, base, method, file, module)?);
-    }
-    Ok(matches)
 }
 
 /// Why `ty` cannot be trusted as a declared type: it is, or aliases, `any`,

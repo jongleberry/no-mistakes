@@ -1,7 +1,7 @@
 use super::super::Signature;
 use super::{annotation, Type};
 use no_mistakes_ts_facts::ast::property_key_name;
-use oxc_ast::ast::{Class, ClassElement, MethodDefinitionKind, TSSignature};
+use oxc_ast::ast::{Class, ClassElement, Expression, MethodDefinitionKind, TSSignature};
 
 fn property_type(optional: bool, ty: Type) -> Type {
     if optional {
@@ -55,38 +55,61 @@ pub(in crate::embedded::receiver_types) fn object(members: &[TSSignature<'_>]) -
 /// Instance methods and typed properties of a class declaration.
 pub(in crate::embedded::receiver_types) fn class_object(class: &Class<'_>) -> Type {
     let mut fields = std::collections::BTreeMap::new();
+    // Only extends supplies an implementation. An implements clause cannot
+    // fill in a method when the superclass is unreadable.
+    let mut bases = Vec::new();
+    if let Some(base) = class
+        .heritage
+        .as_ref()
+        .filter(|b| b.type_arguments.is_none())
+    {
+        if let Expression::Identifier(id) = &base.expression {
+            bases.push(Type::Name(id.name.to_string()));
+        }
+    }
     for element in &class.body.body {
+        if element.r#static() {
+            continue;
+        }
+        if element.computed() {
+            // An unknown instance key could hide any inherited method.
+            bases.clear();
+            continue;
+        }
+        let Some(key) = element.property_key().and_then(property_key_name) else {
+            continue;
+        };
         match element {
             ClassElement::MethodDefinition(method)
-                if !method.r#static
-                    && method.kind == MethodDefinitionKind::Method
-                    && !method.key.is_computed() =>
+                if method.kind == MethodDefinitionKind::Method =>
             {
-                if let Some(key) = property_key_name(&method.key) {
-                    let params = &method.value.params;
-                    let generic = method.value.type_parameters.is_some();
-                    let returned = returned(generic, &method.value.return_type);
-                    method_overload(
-                        &mut fields,
-                        key.to_string(),
-                        Signature::new(params, returned),
-                    );
-                }
+                let params = &method.value.params;
+                let generic = method.value.type_parameters.is_some();
+                let returned = returned(generic, &method.value.return_type);
+                method_overload(
+                    &mut fields,
+                    key.into_owned(),
+                    Signature::new(params, returned),
+                );
+                continue;
             }
-            ClassElement::PropertyDefinition(property)
-                if !property.r#static && !property.key.is_computed() =>
-            {
-                if let (Some(key), Some(ty)) =
-                    (property_key_name(&property.key), &property.type_annotation)
-                {
+            ClassElement::PropertyDefinition(property) => {
+                if let Some(ty) = &property.type_annotation {
                     let ty = annotation(&ty.type_annotation);
-                    fields.insert(key.to_string(), property_type(property.optional, ty));
+                    fields.insert(key.into_owned(), property_type(property.optional, ty));
+                    continue;
                 }
             }
             _ => {}
         }
+        // Accessors and untyped fields still shadow the superclass.
+        if !bases.is_empty() {
+            fields
+                .entry(key.into_owned())
+                .or_insert(Type::Gap("untyped class member"));
+        }
     }
-    Type::Object(fields, false, Vec::new(), false)
+    Type::Object(fields, false, bases, false)
 }
 
 fn method_overload(

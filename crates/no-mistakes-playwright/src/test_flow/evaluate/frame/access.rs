@@ -1,7 +1,6 @@
 use super::super::calls::{carries_fixture, is_pending_or_awaited_callback};
 use super::super::expr_ops::{
-    eval_chain_computed_value, ExprValue, ABSENT_MEMBER, COMPUTED_ERR, KEY_HOOK,
-    OPTIONAL_CONTAINER, OPTIONAL_ERR,
+    eval_chain_computed_value, ExprValue, COMPUTED_ERR, KEY_HOOK, OPTIONAL_CONTAINER, OPTIONAL_ERR,
 };
 use super::super::helpers::{eval_record, is_object_proto_key};
 use super::{Effects, Frame, Modules, Runtime};
@@ -77,7 +76,7 @@ impl<'a> Frame<'a> {
 
     fn eval_chain_static(&self, ov: Runtime<'a>, name: &str) -> Result<Runtime<'a>, &'static str> {
         match ov {
-            Runtime::Absent => Err(ABSENT_MEMBER),
+            Runtime::Absent => self.execution.on_absent_member(),
             Runtime::Record(rec) if rec.any(carries_fixture) => Err(OPTIONAL_CONTAINER),
             Runtime::Record(rec) if rec.is_escaped() => Ok(Runtime::Other),
             Runtime::Record(rec) => Ok(rec.get(name).unwrap_or(if is_object_proto_key(name) {
@@ -115,6 +114,6 @@ impl<'a> Frame<'a> {
             return Err(super::super::handles::INLINE_CALLBACK);
         }
         *effects = key_fx;
-        eval_chain_computed_value(&ov, &kv, optional)
+        eval_chain_computed_value(&ov, &kv, optional, self.execution)
     }
 }

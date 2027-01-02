@@ -1,6 +1,6 @@
 use super::super::expr_ops::{
-    eval_chain_computed_value, ExprValue, ABSENT_MEMBER, COMPUTED_ERR, KEY_HOOK,
-    OPTIONAL_CONTAINER, OPTIONAL_ERR,
+    eval_chain_computed_value, Execution, ExprValue, COMPUTED_ERR, KEY_HOOK, OPTIONAL_CONTAINER,
+    OPTIONAL_ERR,
 };
 use super::super::helpers::{eval_record, is_object_proto_key};
 use super::expr::{carries_fixture, is_pending_or_awaited_callback};
@@ -66,7 +66,9 @@ impl<'a> NavPass<'a, '_, '_> {
                 return Ok((NavValue::Absent, nav));
             }
             current = match hop {
-                ChainHop::Static { name, .. } => self.eval_chain_static(current, name)?,
+                ChainHop::Static { name, .. } => {
+                    self.eval_chain_static(current, name, frame.execution)?
+                }
                 ChainHop::Computed { key, optional } => {
                     let (next, kn) =
                         self.eval_chain_computed(frame, current, key, *optional, line)?;
@@ -82,9 +84,10 @@ impl<'a> NavPass<'a, '_, '_> {
         &self,
         ov: NavValue<'a>,
         name: &str,
+        execution: Execution,
     ) -> Result<NavValue<'a>, &'static str> {
         match ov {
-            NavValue::Absent => Err(ABSENT_MEMBER),
+            NavValue::Absent => execution.on_absent_member(),
             NavValue::Record(rec) if rec.any(carries_fixture) => Err(OPTIONAL_CONTAINER),
             NavValue::Record(rec) if rec.is_escaped() => Ok(NavValue::Other),
             NavValue::Record(rec) => Ok(rec.get(name).unwrap_or(if is_object_proto_key(name) {
@@ -114,6 +117,9 @@ impl<'a> NavPass<'a, '_, '_> {
         if is_pending_or_awaited_callback(&kv) {
             return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
         }
-        Ok((eval_chain_computed_value(&ov, &kv, optional)?, kn))
+        Ok((
+            eval_chain_computed_value(&ov, &kv, optional, frame.execution)?,
+            kn,
+        ))
     }
 }

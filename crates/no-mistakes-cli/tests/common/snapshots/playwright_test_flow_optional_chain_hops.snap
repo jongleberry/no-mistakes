@@ -10,6 +10,21 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "incomplete": [
         {
           "consumer": "playwright-test-flow",
+          "file": "tests/guarded.spec.mts",
+          "message": "test on line 102: could not resolve a member of an absent value at the statement on line 103, in the call to `plainUnguardedMember`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/guarded.spec.mts",
+          "message": "test on line 106: could not resolve a member of an absent value at the statement on line 107, in the call to `crashTryFinally`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/guarded.spec.mts",
+          "message": "test on line 110: could not resolve a member of an absent value at the statement on line 111, in the call to `crashAfterNonExitingIf`"
+        },
+        {
+          "consumer": "playwright-test-flow",
           "file": "tests/optional-chain-hops.spec.mts",
           "message": "test on line 117: could not resolve a member of an absent value at the statement on line 118, in the call to `parenNonNullThenMember`"
         },
@@ -78,6 +93,20 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "tests/guarded.spec.mts",
+          "line": 115,
+          "message": "Navigation target `/private/admin` matches disallowed pattern `^/private`. Navigated by helper `missingFieldFallbackDisallowed`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await missingFieldFallbackDisallowed(page, {});"
+        },
+        {
+          "file": "tests/guarded.spec.mts",
+          "line": 121,
+          "message": "Navigation target `/private/admin` matches disallowed pattern `^/private`. Navigated by helper `optionalComputedDisallowed`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await optionalComputedDisallowed(page, { b: '/private/admin' });"
+        },
         {
           "file": "tests/optional-chain-hops.spec.mts",
           "line": 179,

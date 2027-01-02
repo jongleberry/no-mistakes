@@ -12,6 +12,7 @@ impl<'a> Frame<'a> {
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
     ) -> Result<RunFlow<'a>, (u32, &'static str)> {
+        let before_exec = self.execution;
         let flow = if let Some(handler) = handler {
             self.run_branches(
                 line,
@@ -29,14 +30,24 @@ impl<'a> Frame<'a> {
         let Some(finalizer) = finalizer else {
             return Ok(flow);
         };
-        match self.run_flow(finalizer, modules, effects)? {
-            RunFlow::Return(value) => Ok(RunFlow::Return(value)),
-            RunFlow::Throw => Ok(RunFlow::Throw),
-            RunFlow::MayReturn(fl) if matches!(flow, RunFlow::Continue) => {
-                Ok(RunFlow::MayReturn(fl))
-            }
-            RunFlow::MayReturn(_) | RunFlow::Continue => Ok(flow),
+        self.execution = before_exec;
+        let fin_flow = self.run_flow(finalizer, modules, effects)?;
+        let flow_throw = matches!(flow, RunFlow::Continue(true) | RunFlow::Throw);
+        let fin_throw = matches!(fin_flow, RunFlow::Continue(true) | RunFlow::Throw);
+        if flow_throw || fin_throw {
+            self.execution = super::super::super::expr_ops::Execution::MayNotRun;
         }
+        Ok(match fin_flow {
+            RunFlow::Return(value) => RunFlow::Return(value),
+            RunFlow::Throw => RunFlow::Throw,
+            RunFlow::MayReturn(fl) if matches!(flow, RunFlow::Continue(_)) => {
+                RunFlow::MayReturn(fl)
+            }
+            RunFlow::MayReturn(_) | RunFlow::Continue(_) => match flow {
+                RunFlow::Continue(t) => RunFlow::Continue(t || fin_throw),
+                other => other,
+            },
+        })
     }
 
     pub(super) fn run_loop(
@@ -58,7 +69,7 @@ impl<'a> Frame<'a> {
                 "could not analyze Playwright operations inside a loop header",
             ));
         }
-        let mut child = self.clone();
+        let mut child = self.may_not_run();
         if let Some(binding) = binding {
             helpers::bind_target(&mut child.bindings, binding, Runtime::OpaqueFixture)
                 .map_err(|reason| (line, reason))?;
@@ -102,7 +113,8 @@ impl<'a> Frame<'a> {
             RunFlow::Return(_) => RunFlow::MayReturn(line),
             RunFlow::MayReturn(l) => RunFlow::MayReturn(l),
             RunFlow::Throw if non_empty => RunFlow::Throw,
-            RunFlow::Throw | RunFlow::Continue => RunFlow::Continue,
+            RunFlow::Throw => RunFlow::Continue(true),
+            RunFlow::Continue(threw) => RunFlow::Continue(threw),
         })
     }
 
@@ -117,14 +129,18 @@ impl<'a> Frame<'a> {
         let base = effects.clone();
         let mut invalidate_pending = false;
         let mut may_return = false;
+        let mut may_throw = false;
         for body in branches {
-            let mut child = self.clone();
+            let mut child = self.may_not_run();
             let mut branch_effects = base.clone();
             let outcome = child.run_flow(body, modules, &mut branch_effects);
             effects.merge_nested(&branch_effects);
             let flow = outcome?;
             if matches!(flow, RunFlow::Return(_) | RunFlow::MayReturn(_)) {
                 may_return = true;
+            }
+            if matches!(flow, RunFlow::Throw | RunFlow::Continue(true)) {
+                may_throw = true;
             }
             if branch_effects.navigations != base.navigations
                 || branch_effects.pending != base.pending
@@ -147,7 +163,7 @@ impl<'a> Frame<'a> {
         Ok(if may_return {
             RunFlow::MayReturn(line)
         } else {
-            RunFlow::Continue
+            RunFlow::Continue(may_throw)
         })
     }
 }

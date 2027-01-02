@@ -3,7 +3,7 @@ use crate::test_flow::BinaryOp;
 use std::sync::Arc;
 
 mod chain;
-pub(super) use chain::{eval_chain_computed_value, is_missing_plain_field};
+pub(super) use chain::{eval_chain_computed_value, is_missing_plain_field, Execution};
 
 pub(super) const BINARY_HOOK: &str =
     "could not prove binary operands are primitives without conversion hooks";

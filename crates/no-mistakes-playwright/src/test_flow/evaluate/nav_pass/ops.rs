@@ -57,7 +57,8 @@ impl<'a> NavPass<'a, '_, '_> {
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
         let (lv, ln) = self.eval_value(frame, left, line)?;
-        let (rv, rn) = self.eval_value(frame, right, line)?;
+        let rhs = frame.may_not_run();
+        let (rv, rn) = self.eval_value(&rhs, right, line)?;
         if is_pending_or_awaited_callback(&lv) || is_pending_or_awaited_callback(&rv) {
             return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
         }
@@ -74,8 +75,9 @@ impl<'a> NavPass<'a, '_, '_> {
         if is_pending_or_awaited_callback(&tv) {
             return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
         }
-        let (lv, ln) = self.eval_value(frame, consequent, line)?;
-        let (rv, rn) = self.eval_value(frame, alternate, line)?;
+        let arm = frame.may_not_run();
+        let (lv, ln) = self.eval_value(&arm, consequent, line)?;
+        let (rv, rn) = self.eval_value(&arm, alternate, line)?;
         Ok((merge_branch(lv, rv)?, tn.add(ln.max(rn))))
     }
 
@@ -91,7 +93,8 @@ impl<'a> NavPass<'a, '_, '_> {
         if is_pending_or_awaited_callback(&lv) {
             return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
         }
-        let (rv, rn) = self.eval_value(frame, right, line)?;
+        let rhs = frame.may_not_run();
+        let (rv, rn) = self.eval_value(&rhs, right, line)?;
         let nav = ln.add(NavCount::Exact(0).max(rn));
         if op == LogicalOp::Coalesce && matches!(lv, NavValue::Absent) && rv.is_plain_branch() {
             return Ok((rv, nav));

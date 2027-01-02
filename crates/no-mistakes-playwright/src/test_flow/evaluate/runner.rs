@@ -46,6 +46,7 @@ pub(super) fn check_body<'a>(
         call_line: None,
         depth: 0,
         helper: None,
+        execution: super::expr_ops::Execution::Certain,
     };
     if let Some(context) = test.context {
         frame.bindings.insert(context, Runtime::Context);

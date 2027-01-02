@@ -1,9 +1,12 @@
 use super::{
     args::returned_value, expr::carries_fixture, NavCount, NavFrame, NavObject, NavPass, NavValue,
 };
-use crate::test_flow::evaluate::helpers::{self, MAX_DEPTH};
-use crate::test_flow::evaluate::MAX_OBJECT_EXPANSIONS;
-use crate::test_flow::Value;
+use crate::test_flow::evaluate::{
+    expr_ops::is_missing_plain_field,
+    helpers::{self, MAX_DEPTH},
+    MAX_OBJECT_EXPANSIONS,
+};
+use crate::test_flow::{CallbackKind, Value};
 use std::rc::Rc;
 
 impl<'a> NavPass<'a, '_, '_> {
@@ -15,7 +18,10 @@ impl<'a> NavPass<'a, '_, '_> {
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
         Ok(match receiver {
-            NavValue::Absent => return Err(crate::test_flow::evaluate::expr_ops::ABSENT_MEMBER),
+            NavValue::Absent => {
+                let value = frame.execution.on_absent_member()?;
+                return Ok((value, NavCount::Exact(0)));
+            }
             NavValue::Object(object) => {
                 if let Some(value) = object.properties.borrow().get(name) {
                     return Ok((value.clone(), NavCount::Exact(0)));
@@ -46,21 +52,15 @@ impl<'a> NavPass<'a, '_, '_> {
                     "could not resolve a member of a container holding a Playwright fixture",
                 );
             }
-            NavValue::CallbackContainer(kind) => {
-                (NavValue::CallbackContainer(kind), NavCount::Exact(0))
-            }
+            NavValue::CallbackContainer(k) => (NavValue::CallbackContainer(k), NavCount::Exact(0)),
             NavValue::PendingCallback => (NavValue::PendingCallback, NavCount::Exact(0)),
             NavValue::Record(record) => {
                 let value = record.get(name).unwrap_or_else(|| {
                     match record.max_callback_kind(super::expr::callback_kind) {
-                        crate::test_flow::CallbackKind::Safe
-                            if crate::test_flow::evaluate::expr_ops::is_missing_plain_field(
-                                &record, name,
-                            ) =>
-                        {
+                        CallbackKind::Safe if is_missing_plain_field(&record, name) => {
                             NavValue::Absent
                         }
-                        crate::test_flow::CallbackKind::Safe => NavValue::Other,
+                        CallbackKind::Safe => NavValue::Other,
                         kind => NavValue::CallbackContainer(kind),
                     }
                 });
@@ -152,6 +152,7 @@ impl<'a> NavPass<'a, '_, '_> {
             call_line: Some(line),
             depth: frame.depth + 1,
             helper: frame.helper.clone(),
+            execution: frame.execution,
         })
     }
 

@@ -5,7 +5,8 @@ use crate::test_flow::Statement;
 mod branches;
 
 pub(super) enum RunFlow<'a> {
-    Continue,
+    /// Whether some completed path through the block threw an exception.
+    Continue(bool),
     MayReturn(u32),
     Return(Runtime<'a>),
     Throw,
@@ -18,9 +19,15 @@ impl<'a> Frame<'a> {
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
     ) -> Result<RunFlow<'a>, (u32, &'static str)> {
+        let mut may_throw = false;
         for (index, statement) in statements.iter().enumerate() {
             match self.run_statement(statement, modules, effects)? {
-                RunFlow::Continue => {}
+                RunFlow::Continue(threw) => {
+                    if threw {
+                        may_throw = true;
+                        self.execution = super::super::expr_ops::Execution::MayNotRun;
+                    }
+                }
                 RunFlow::Return(value) => return Ok(RunFlow::Return(value)),
                 RunFlow::Throw => return Ok(RunFlow::Throw),
                 RunFlow::MayReturn(ret_line) => {
@@ -39,13 +46,13 @@ impl<'a> Frame<'a> {
                         ),
                     )?;
                     return Ok(match tail {
-                        RunFlow::Continue | RunFlow::Throw => RunFlow::MayReturn(ret_line),
+                        RunFlow::Continue(_) | RunFlow::Throw => RunFlow::MayReturn(ret_line),
                         exit => exit,
                     });
                 }
             }
         }
-        Ok(RunFlow::Continue)
+        Ok(RunFlow::Continue(may_throw))
     }
 
     fn run_statement(
@@ -62,13 +69,13 @@ impl<'a> Frame<'a> {
                     .map_err(|reason| (line, reason))?;
                 helpers::bind_target(&mut self.bindings, target, result)
                     .map_err(|reason| (line, reason))?;
-                Ok(RunFlow::Continue)
+                Ok(RunFlow::Continue(false))
             }
             Statement::Call(line, value) => {
                 let line = self.call_line.unwrap_or(*line);
                 self.discard(value, Some(line), modules, effects)
                     .map_err(|reason| (line, reason))?;
-                Ok(RunFlow::Continue)
+                Ok(RunFlow::Continue(false))
             }
             Statement::Return(line, value) => {
                 let line = self.call_line.unwrap_or(*line);

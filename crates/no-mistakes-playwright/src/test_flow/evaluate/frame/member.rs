@@ -14,7 +14,7 @@ impl<'a> Frame<'a> {
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
         Ok(match receiver {
-            Runtime::Absent => return Err(super::super::expr_ops::ABSENT_MEMBER),
+            Runtime::Absent => return self.execution.on_absent_member(),
             Runtime::Object(object) => {
                 return self.object_member(object, name, line, modules, effects);
             }
@@ -168,6 +168,7 @@ impl<'a> Frame<'a> {
             call_line: line,
             depth: self.depth + 1,
             helper: self.helper.clone(),
+            execution: self.execution,
         })
     }
 }

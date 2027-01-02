@@ -74,7 +74,7 @@ test('clean: optional computed chain stops early when base omitted', async ({ pa
   await page.locator('button').click();
 });
 
-test('clean: chained optional computed when omitted, empty, and present', async ({ page }) => {
+test('clean: chained optional computed when omitted', async ({ page }) => {
   await chainedOptionalComputed(page);
   await expect(page.locator('main')).toBeVisible();
   await page.locator('button').click();

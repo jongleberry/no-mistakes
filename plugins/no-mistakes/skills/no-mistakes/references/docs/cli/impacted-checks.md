@@ -312,6 +312,9 @@ Node API: `impactedChecks(options)`. Pass `diffFile` for the CLI's `--diff` file
 input or `diff` for inline unified diff content. Resolve a relative `diffFile`
 from the Node process's current working directory. Choose at most one patch
 source among `diff`, `diffFile`, `diffStdin: true`, and `diffCommand`. A `head`
-revision requires `base`. Pass `timings: true` to receive ordered
+revision requires `base`. In a partial Git clone, `--base` prints
+`note: partial Git clone; Git may download missing objects from the remote` on
+stderr without adding it to JSON `warnings`. Full clones and queries without
+`--base` stay silent. Pass `timings: true` to receive ordered
 `{ phase, duration_ms }` entries in the returned report; Node timing collection
 does not write progress to stderr.

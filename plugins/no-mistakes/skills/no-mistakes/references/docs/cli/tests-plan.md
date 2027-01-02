@@ -48,7 +48,10 @@ Run `git sparse-checkout disable` to restore the full tree. For paths marked
 manually, inspect `git ls-files -t` for `S` entries. For each absent path,
 run `git update-index --no-skip-worktree -- <path>` and `git restore -- <path>`.
 Repeat the query. If a base commit is missing in a shallow clone,
-run `git fetch --unshallow` and retry.
+run `git fetch --unshallow` and retry. In a partial Git clone, `--base` and
+`--from-git-diff` print `note: partial Git clone; Git may download missing objects from the remote`
+on stderr before running Git diff; the note is omitted from JSON `warnings` and
+from full clones.
 
 For configured Go and Rust roots, `omitted-server-route` names the file and
 line of an unresolved registration. FastAPI uses `fastapi-route-unresolved`.

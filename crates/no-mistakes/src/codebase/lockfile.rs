@@ -32,6 +32,7 @@ pub fn validate_diff_inputs(
     use super::missing_paths::{
         classify_missing_paths, not_a_file, unknown_paths, DELETED_EARLIER_FILE,
     };
+    no_mistakes_rule_kernel::git_partial_clone::warn_if_partial_clone(git_root)?;
     validate_diff_revision(git_root, "base", base)?;
     if let Some(head) = head {
         validate_diff_revision(git_root, "head", head)?;

@@ -38,6 +38,7 @@ pub fn read_base_files(
     let toplevel = std::path::PathBuf::from(toplevel.trim())
         .canonicalize()
         .context("canonicalize Git toplevel")?;
+    crate::git_partial_clone::warn_if_partial_clone(&toplevel)?;
     if let Some(path) = explicit {
         let target = path
             .canonicalize()

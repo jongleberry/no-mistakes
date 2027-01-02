@@ -1,5 +1,4 @@
-#[path = "../../../no-mistakes-cli/tests/common/allow_shrink_repo.rs"]
-mod allow_shrink_repo;
+use crate::allow_shrink_repo;
 
 use super::{
     enabled_rule_options, numeric_allow_shrink_violations, read_config_at_merge_base,

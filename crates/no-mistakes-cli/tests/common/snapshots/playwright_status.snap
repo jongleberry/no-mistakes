@@ -86,7 +86,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "tests/uncertain.spec.mts",
-          "message": "test on line 30: could not lower an expression to supported forms at the statement on line 31"
+          "message": "test on line 30: could not lower an optional chaining expression at the statement on line 32"
         },
         {
           "consumer": "playwright-test-flow",

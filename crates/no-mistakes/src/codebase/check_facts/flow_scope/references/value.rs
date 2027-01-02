@@ -9,9 +9,28 @@ pub(super) fn value(v: &Value, emit: &mut Emit<'_>, callees: &mut Vec<SymbolId>)
         }
         Value::Fallback(_, owner)
         | Value::Member(owner, _)
+        | Value::OptionalMember(owner, _)
+        | Value::PureUnary {
+            argument: owner, ..
+        }
         | Value::Spread(owner)
         | Value::Await(owner) => {
             value(owner, emit, callees);
+        }
+        Value::Binary { left, right, .. }
+        | Value::Logical { left, right, .. }
+        | Value::ComputedMember(left, right) => {
+            value(left, emit, callees);
+            value(right, emit, callees);
+        }
+        Value::Conditional {
+            test,
+            consequent,
+            alternate,
+        } => {
+            value(test, emit, callees);
+            value(consequent, emit, callees);
+            value(alternate, emit, callees);
         }
         Value::PromiseAll(elements, _) | Value::ConsoleLog(_, elements) => {
             elements.iter().for_each(|el| value(el, emit, callees));

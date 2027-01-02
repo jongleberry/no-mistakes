@@ -7,6 +7,7 @@ use std::{path::Path, rc::Rc};
 
 mod calls;
 mod effects;
+mod expr_ops;
 use effects::Effects;
 mod failures;
 pub use failures::finding;

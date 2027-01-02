@@ -7,25 +7,34 @@ mod arguments;
 pub(super) use arguments::ExpandedArgs;
 mod bind;
 mod construct;
+mod resolve;
+mod static_val;
 pub(super) use bind::{bind, bind_target, eval_record, rest_item, with_records};
 pub(in crate::test_flow::evaluate) use construct::resolve_object;
+pub(super) use resolve::resolve;
+pub(super) use static_val::static_to_value;
 
 pub(super) const MAX_DEPTH: u8 = 16;
 pub(super) const UNAWAITED: &str = "the helper must be awaited";
 pub(super) const OPAQUE_SPREAD: &str = "could not resolve spread arguments";
 
-/// The object literal passed to a helper. A call the check does not follow can
-/// change it, so when it is an argument of such a call, or the receiver of one,
-/// its properties are no longer known. Passing it to `new`, or inside another
-/// literal, is not tracked.
+/// The object literal passed to a helper. Escaping to an unknown call clears
+/// knowledge of its properties.
 pub(super) struct Record<T> {
     fields: FxHashMap<Arc<str>, T>,
-    /// The value of the literal itself, such as its `trial` option.
     written: T,
     escaped: Cell<bool>,
 }
 
 impl<T: Clone> Record<T> {
+    pub(super) fn empty(written: T) -> Self {
+        Self {
+            fields: FxHashMap::default(),
+            written,
+            escaped: Cell::new(false),
+        }
+    }
+
     pub(super) fn get(&self, key: &str) -> Option<T> {
         self.fields
             .get(key)
@@ -39,6 +48,10 @@ impl<T: Clone> Record<T> {
 
     pub(super) fn escape(&self) {
         self.escaped.set(true);
+    }
+
+    pub(super) fn is_escaped(&self) -> bool {
+        self.escaped.get()
     }
 
     pub(super) fn any(&self, test: fn(&T) -> bool) -> bool {
@@ -55,9 +68,9 @@ impl<T: Clone> Record<T> {
 
 pub(super) trait HelperValue: Clone {
     fn unknown() -> Self;
-    /// A parameter the call left out, which JavaScript sees as `undefined`.
     fn absent() -> Self;
     fn is_absent(&self) -> bool;
+    fn is_defined(&self) -> bool;
     fn is_pending_callback(&self) -> bool;
     fn is_unknown_event(&self) -> bool;
     fn opaque_fixture() -> Self;
@@ -66,40 +79,33 @@ pub(super) trait HelperValue: Clone {
     fn allow_event(&mut self, kind: CallbackKind);
     fn callback_marker(kind: CallbackKind) -> Self;
     fn literal(value: &Value) -> Self;
+    fn text(value: Arc<str>) -> Self;
+    fn number(value: f64) -> Self;
+    fn boolean(value: bool) -> Self;
     fn record(record: Rc<Record<Self>>) -> Self;
+    fn empty_record() -> Self {
+        Self::record(Rc::new(Record::empty(Self::unknown())))
+    }
     fn as_record(&self) -> Option<&Record<Self>>;
     fn sequence(items: Rc<[Self]>) -> Self;
     fn as_sequence(&self) -> Option<&[Self]>;
     fn carries(&self) -> bool;
-    /// What a method called on this value is called on.
     fn handle(&self) -> Option<super::handles::Handle>;
 }
 
-/// Both evaluators bind parameters the same way; only their booleans differ.
 macro_rules! impl_helper_value {
-    ($ty:ty, $carries:path, $has_awaited_callback:path $(, $boolean:ident)?) => {
+    ($ty:ty, $carries:path, $has_awaited_callback:path, $boolean:ident) => {
         impl $crate::test_flow::evaluate::helpers::HelperValue for $ty {
-            fn unknown() -> Self {
-                Self::Other
+            fn unknown() -> Self { Self::Other }
+            fn absent() -> Self { Self::Absent }
+            fn is_pending_callback(&self) -> bool { matches!(self, Self::PendingCallback) }
+            fn is_absent(&self) -> bool { matches!(self, Self::Absent) }
+            fn is_defined(&self) -> bool {
+                !matches!(self, Self::Absent | Self::Other | Self::OpaqueFixture)
             }
-            fn absent() -> Self {
-                Self::Absent
-            }
-            fn is_pending_callback(&self) -> bool {
-                matches!(self, Self::PendingCallback)
-            }
-            fn is_absent(&self) -> bool {
-                matches!(self, Self::Absent)
-            }
-            fn is_unknown_event(&self) -> bool {
-                matches!(self, Self::UnknownEvent)
-            }
-            fn opaque_fixture() -> Self {
-                Self::OpaqueFixture
-            }
-            fn is_opaque_fixture(&self) -> bool {
-                matches!(self, Self::OpaqueFixture)
-            }
+            fn is_unknown_event(&self) -> bool { matches!(self, Self::UnknownEvent) }
+            fn opaque_fixture() -> Self { Self::OpaqueFixture }
+            fn is_opaque_fixture(&self) -> bool { matches!(self, Self::OpaqueFixture) }
             fn callback_kind(&self) -> $crate::test_flow::CallbackKind {
                 $has_awaited_callback(self)
             }
@@ -115,33 +121,26 @@ macro_rules! impl_helper_value {
                 match value {
                     $crate::test_flow::Value::Text(text) => Self::Text(text.clone()),
                     $crate::test_flow::Value::Number(number) => Self::Number(*number),
-                    $($crate::test_flow::Value::Boolean(value) => Self::$boolean(*value),)?
+                    $crate::test_flow::Value::Boolean(value) => Self::$boolean(*value),
                     _ => Self::Other,
                 }
             }
+            fn text(value: std::sync::Arc<str>) -> Self { Self::Text(value) }
+            fn number(value: f64) -> Self { Self::Number(value) }
+            fn boolean(value: bool) -> Self { Self::$boolean(value) }
             fn record(
                 record: std::rc::Rc<$crate::test_flow::evaluate::helpers::Record<Self>>,
             ) -> Self {
                 Self::Record(record)
             }
             fn as_record(&self) -> Option<&$crate::test_flow::evaluate::helpers::Record<Self>> {
-                match self {
-                    Self::Record(record) => Some(record),
-                    _ => None,
-                }
+                match self { Self::Record(record) => Some(record), _ => None }
             }
-            fn sequence(items: std::rc::Rc<[Self]>) -> Self {
-                Self::Sequence(items)
-            }
+            fn sequence(items: std::rc::Rc<[Self]>) -> Self { Self::Sequence(items) }
             fn as_sequence(&self) -> Option<&[Self]> {
-                match self {
-                    Self::Sequence(items) => Some(items),
-                    _ => None,
-                }
+                match self { Self::Sequence(items) => Some(items), _ => None }
             }
-            fn carries(&self) -> bool {
-                $carries(self)
-            }
+            fn carries(&self) -> bool { $carries(self) }
             fn handle(&self) -> Option<$crate::test_flow::evaluate::handles::Handle> {
                 use $crate::test_flow::evaluate::handles::Handle;
                 match self {
@@ -156,9 +155,6 @@ macro_rules! impl_helper_value {
     };
 }
 pub(super) use impl_helper_value;
-
-mod resolve;
-pub(super) use resolve::resolve;
 
 pub(super) fn navigation_status<T: HelperValue>(
     bindings: &FxHashMap<oxc_semantic::SymbolId, T>,

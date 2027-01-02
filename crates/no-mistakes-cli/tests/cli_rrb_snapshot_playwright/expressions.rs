@@ -1,0 +1,10 @@
+use super::{assert_saved_fixture, c};
+
+#[test]
+fn flow_expressions_and_defaults() {
+    let dir = "playwright-test-flow/expressions";
+    assert_saved_fixture(
+        "playwright_test_flow_expressions",
+        &[c("expressions", dir, ".no-mistakes.yml")],
+    );
+}

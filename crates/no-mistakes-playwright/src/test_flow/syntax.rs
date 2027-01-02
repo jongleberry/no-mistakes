@@ -12,6 +12,7 @@ pub(super) use callback::{
 mod console;
 mod control_flow;
 mod dynamic;
+mod expr;
 mod lower;
 mod navigation;
 mod patterns;
@@ -135,19 +136,18 @@ impl Syntax<'_, '_> {
     fn expression(&self, expression: &Expression<'_>, awaited: bool) -> Result<Value, LowerError> {
         Ok(match expression {
             Expression::Identifier(id) => self.identifier_value(id),
-            Expression::ComputedMemberExpression(member) if !member.optional => self
-                .rest_item(member)
-                .ok_or_else(|| self.lower_err_for_expr(expression))?,
+            Expression::ComputedMemberExpression(member) if !member.optional => {
+                self.lower_computed(member)?
+            }
             Expression::ThisExpression(_) => Value::This,
             Expression::StaticMemberExpression(member) if !member.optional => {
                 self.member_value(&member.object, &member.property.name)?
             }
-            Expression::ChainExpression(chain) => self
-                .navigation_status(chain)
-                .ok_or_else(|| self.lower_err_for_expr(expression))?,
-            Expression::LogicalExpression(_) => self
-                .fallback(expression)
-                .ok_or_else(|| self.lower_err_for_expr(expression))?,
+            Expression::ChainExpression(chain) => self.lower_chain(chain)?,
+            Expression::LogicalExpression(_) => self.lower_logical(expression)?,
+            Expression::ConditionalExpression(cond) => self.lower_conditional(cond)?,
+            Expression::BinaryExpression(bin) => self.lower_binary(expression, bin)?,
+            Expression::UnaryExpression(unary) => self.lower_unary(expression, unary)?,
             Expression::AwaitExpression(await_expr) => {
                 let inner = await_expr.argument.get_inner_expression();
                 if matches!(

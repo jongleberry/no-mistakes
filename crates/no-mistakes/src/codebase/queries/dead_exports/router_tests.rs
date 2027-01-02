@@ -1,7 +1,9 @@
 use super::tests::{args, compute, named_fixture};
 use super::{run_json, DeadExportsReport};
 
-fn report(file: &str) -> DeadExportsReport {
+mod vite_and_flat;
+
+pub(super) fn report(file: &str) -> DeadExportsReport {
     let mut options = args(file, &[]);
     options.root = Some(named_fixture("queries-react-router"));
     compute(&options).unwrap()
@@ -25,7 +27,6 @@ fn registered_router_files() {
         "pushed-routes/app/views/layout.tsx",
         "remix-helper-routes/app/routes/login.tsx",
         "remix-route-config/app/views/login.tsx",
-        "remix-vite-namespace/web/routes/login.tsx",
     ] {
         let result = report(file);
         assert!(!result.any_dead, "{file}");
@@ -58,10 +59,6 @@ fn router_excludes_unregistered_modules() {
         "web/entry.client.tsx",
         "remix-vite-options/web/routes/login.test.ts",
         "remix-route-config/app/routes/unregistered.tsx",
-        "flat-ignored-dynamic/app/helpers/unused.ts",
-        "flat-ignored-dynamic/app/routes/.hidden.ts",
-        "flat-root-dynamic/outside/other.tsx",
-        "flat-missing-root/app/routes/login.tsx",
     ] {
         assert!(report(file).any_dead, "{file}");
     }
@@ -116,56 +113,6 @@ fn router_distinguishes_contracts() {
             "react-router-unknown",
             &["loader"],
         ),
-        (
-            "remix-vite-callback/web/routes/login.tsx",
-            "react-router-unknown",
-            &["helper"],
-        ),
-        (
-            "remix-vite-callback/web/root.tsx",
-            "react-router-unknown",
-            &["unused"],
-        ),
-        (
-            "remix-vite-ident/web/routes/login.tsx",
-            "react-router-unknown",
-            &["helper"],
-        ),
-        (
-            "remix-vite-conditional/web/routes/login.tsx",
-            "react-router-unknown",
-            &["helper"],
-        ),
-        (
-            "remix-vite-wrapped/web/routes/login.tsx",
-            "react-router-unknown",
-            &["helper"],
-        ),
-        (
-            "remix-vite-reassigned/web/routes/login.tsx",
-            "react-router-unknown",
-            &["helper"],
-        ),
-        (
-            "remix-vite-function-decl/web/routes/login.tsx",
-            "react-router-unknown",
-            &["helper"],
-        ),
-        (
-            "remix-vite-ignored-dynamic/web/routes/login.tsx",
-            "react-router-unknown",
-            &["helper"],
-        ),
-        (
-            "flat-ignored-dynamic/app/routes/login.tsx",
-            "react-router-unknown",
-            &["helper"],
-        ),
-        (
-            "flat-root-dynamic/app/routes/login.tsx",
-            "react-router-unknown",
-            &["helper"],
-        ),
     ] {
         let result = report(file);
         assert!(result.any_dead, "{file}");
@@ -197,9 +144,6 @@ fn router_unknown_is_neither_dead_nor_confirmed() {
     for file in [
         "pushed-routes/app/routes/login.tsx",
         "pushed-routes/app/routes/nested.tsx",
-        "flat-ignored-dynamic/app/routes/login.test.ts",
-        "flat-root-dynamic/app/pages/about.tsx",
-        "flat-spread-override/app/routes/login.tsx",
     ] {
         let pushed = report(file);
         assert!(!pushed.any_dead, "{file}");
@@ -228,18 +172,6 @@ fn framework_evidence_uses_the_owning_app() {
             Some("react-router-route"),
         ),
         ("remix-vite/app/routes/page.ts", Some("react-router-route")),
-        ("remix-vite-shadowed/app/routes/page.ts", None),
-        ("remix-vite-unused-plugin/app/routes/page.ts", None),
-        ("remix-vite-other-export/app/routes/page.ts", None),
-        ("remix-vite-type-only/app/routes/page.ts", None),
-        (
-            "remix-vite-react-callback/web/routes/page.ts",
-            Some("react-router-unknown"),
-        ),
-        (
-            "remix-vite-shadowed-define/web/routes/page.ts",
-            Some("react-router-unknown"),
-        ),
     ] {
         let target =
             super::resolve_target_with_config(std::path::Path::new(file), Some(&root), None, None)

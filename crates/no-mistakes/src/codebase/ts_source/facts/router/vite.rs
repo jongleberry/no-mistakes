@@ -136,9 +136,7 @@ pub(super) fn remix(
                 }
             }
             if !dynamic_override {
-                let Some(plugins) = plugins_expr else {
-                    return None;
-                };
+                let plugins = plugins_expr?;
                 if let Expression::ArrayExpression(items) = plugins.get_inner_expression() {
                     let mut direct = None;
                     let mut ambiguous = false;

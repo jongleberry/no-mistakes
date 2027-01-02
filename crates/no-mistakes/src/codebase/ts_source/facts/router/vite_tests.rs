@@ -1,9 +1,11 @@
-use crate::codebase::ts_source::facts::router::{collect, Config, Directory};
+use super::remix;
+use crate::codebase::ts_source::facts::router::{Config, Directory};
 use std::path::Path;
 
-fn parse_vite(source: &str) -> Option<Box<Config>> {
+fn parse_vite(source: &str) -> Option<Config> {
     crate::ast::with_program(Path::new("vite.config.ts"), source, |program, _| {
-        collect(Path::new("vite.config.ts"), program, None)
+        let mut config = Config::default();
+        remix(program, None, &mut config).map(|()| config)
     })
     .unwrap()
 }

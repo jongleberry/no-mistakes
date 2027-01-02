@@ -3,7 +3,7 @@ rules:
     scope: repository
     options:
       mode: source
-      sqlInclude: ['*.sql']
+      sqlInclude: [alter.sql, controls.sql, inherits.sql, rollback.sql, typed.sql]
       shapes:
         - name: companion
           tablePattern: '^(child|t|copied|attached|typed|leaf)$'

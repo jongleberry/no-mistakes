@@ -51,8 +51,13 @@ Later additions, renames and drops only affect the default catalog mode.
 A declaration such as `CREATE TABLE child (paused boolean) INHERITS (base)`
 cannot prove whether `resumed_on` is missing. Source mode reports that gap
 even if the transaction rolls back. The same applies to copied columns
-(`LIKE`), typed tables (`OF`) and a later `ALTER TABLE … INHERIT`. A known
-violation on an explicit column still appears. A `PARTITION OF` child
+(`LIKE`), typed tables (`OF`) and a later `ALTER TABLE … INHERIT`.
+
+Suppose either `resumed_on` or `cancelled_on` must be a timestamp.
+An explicit `resumed_on text` alone cannot prove a violation when a parent
+could supply `cancelled_on timestamp`. If the child declares both as text,
+the check reports the violation. A name pattern always leaves room for
+another copied or inherited match. A `PARTITION OF` child
 introduces no independent columns, so the parent declaration covers it.
 
 With `reportWriteOnlyColumns` enabled, an unavailable migration view definition

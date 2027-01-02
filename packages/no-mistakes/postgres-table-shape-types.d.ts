@@ -1,10 +1,10 @@
-/** Generated-column expression requirement on a matching catalog table. */
+/** Generated-column expression requirement on a matching table. */
 export interface PostgresTableShapeGeneratedFrom {
   function: string;
   column: string;
 }
 
-/** Column requirement on a matching catalog table. */
+/** Column requirement on a matching table. */
 export type PostgresTableShapeColumn = (
   | { name: string; names?: never; namePattern?: never }
   | { name?: never; names: string[]; namePattern?: never }
@@ -55,7 +55,7 @@ export interface PostgresTableShape {
   requiredTriggers?: PostgresTableShapeTrigger[];
 }
 
-/** Options for the `postgres-table-shape` catalog rule. */
+/** Options for the `postgres-table-shape` rule in catalog or source mode. */
 export interface PostgresTableShapeOptions {
   mode?: "catalog" | "source";
   schemaCatalogPath?: string;

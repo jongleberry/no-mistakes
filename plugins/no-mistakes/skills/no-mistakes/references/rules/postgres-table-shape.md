@@ -129,7 +129,10 @@ rules:
 - `LIKE`, `INHERITS`, typed tables (`CREATE TABLE … OF`) and
   `ALTER TABLE … INHERIT` report a gap at the statement, even on rollback.
   The default is advisory. Set `options.unanalyzable: error` to block on gaps.
-  Declare columns explicitly to check the full list in source mode.
+  On `LIKE` and `INHERITS` tables, a `requiredColumns` type or `generatedFrom`
+  mismatch is conclusive only when every candidate in `name` or `names` is
+  explicit after capture expansion. A `namePattern` may still match another
+  column. Declare columns explicitly to check the full list in source mode.
   `PARTITION OF` leaves the checks on the parent.
 - Correct the original definition or place
   `-- no-mistakes-disable-next-line postgres-table-shape` before the column,

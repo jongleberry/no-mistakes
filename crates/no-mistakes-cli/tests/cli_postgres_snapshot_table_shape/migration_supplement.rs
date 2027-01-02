@@ -75,6 +75,7 @@ fn postgres_table_shape_partial_columns_snapshot() {
         "postgres_table_shape_partial_columns",
         &[
             ("source", root.clone(), root.join(".no-mistakes.yml")),
+            ("candidates", root.clone(), root.join("candidates.yml")),
             ("strict", root.clone(), root.join("error.yml")),
             ("catalog", root.clone(), root.join("catalog.yml")),
         ],
@@ -84,8 +85,51 @@ fn postgres_table_shape_partial_columns_snapshot() {
     let source = &report["source"]["report"];
     assert_eq!(source["advisories"].as_array().unwrap().len(), 12);
     assert_eq!(source["rules"].as_array().unwrap().len(), 2);
+    let candidates = &report["candidates"]["report"];
+    assert_eq!(candidates["advisories"].as_array().unwrap().len(), 4);
+    assert_eq!(candidates["rules"].as_array().unwrap().len(), 3);
     let strict = &report["strict"]["report"];
     assert_eq!(strict["rules"].as_array().unwrap().len(), 2);
     assert_eq!(strict["advisories"], serde_json::json!([]));
     assert_eq!(report["catalog"]["report"]["advisories"], serde_json::json!([]));
+}
+
+#[test]
+fn postgres_table_shape_partial_columns_standalone() {
+    let root = rules_path("postgres-table-shape", "fixture", "partial-columns");
+    let config = no_mistakes::config::v2::load_v2_config(&root, Some(&root.join("standalone.yml")))
+        .unwrap();
+    let files = no_mistakes::codebase::ts_source::discover_files(
+        &root,
+        &config.filesystem.skip_directories,
+    );
+    let findings = no_mistakes_register_postgres::postgres_table_shape::check_with_files(
+        &root, &config, &files,
+    )
+    .unwrap();
+    let prepared = no_mistakes_register_postgres::check_prepared_sql_rule(
+        &root,
+        &config,
+        &files,
+        &no_mistakes::codebase::rules::source_store_for_files(&files),
+        "postgres-table-shape",
+        |_, _, _, _, _| Ok(Vec::new()),
+    )
+    .unwrap();
+    assert_eq!(findings, prepared);
+    let mut gaps: Vec<_> = findings.iter().map(|f| f.target.as_deref().unwrap()).collect();
+    gaps.sort_unstable();
+    assert_eq!(
+        gaps,
+        [
+            "ALTER TABLE INHERIT",
+            "ALTER TABLE INHERIT",
+            "CREATE TABLE INHERITS",
+            "CREATE TABLE INHERITS",
+            "CREATE TABLE INHERITS",
+            "CREATE TABLE LIKE",
+            "CREATE TABLE OF",
+            "CREATE TABLE OF",
+        ]
+    );
 }

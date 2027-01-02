@@ -2,6 +2,84 @@
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
+  "candidates": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "candidates/columns.sql",
+          "line": 2,
+          "message": "candidates/columns.sql:2: SQL statement `CREATE TABLE INHERITS` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE child (paused boolean, resumed_on text) INHERITS (base);",
+          "target": "CREATE TABLE INHERITS"
+        },
+        {
+          "file": "candidates/columns.sql",
+          "line": 4,
+          "message": "candidates/columns.sql:4: SQL statement `CREATE TABLE LIKE` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE copied (LIKE amounts INCLUDING GENERATED, fee_raw integer, fee_size integer);",
+          "target": "CREATE TABLE LIKE"
+        },
+        {
+          "file": "candidates/columns.sql",
+          "line": 5,
+          "message": "candidates/columns.sql:5: SQL statement `CREATE TABLE LIKE` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE explicit (LIKE amounts, paused boolean, resumed_on text, cancelled_on date);",
+          "target": "CREATE TABLE LIKE"
+        },
+        {
+          "file": "candidates/columns.sql",
+          "line": 6,
+          "message": "candidates/columns.sql:6: SQL statement `CREATE TABLE INHERITS` could not be analyzed for postgres-table-shape (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-table-shape: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE measured (fee_raw integer, fee_size integer, fee_total integer) INHERITS (base);",
+          "target": "CREATE TABLE INHERITS"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "candidates/columns.sql",
+          "line": 5,
+          "message": "candidates/columns.sql: column:explicit.resumed_on: (shape companion) requires column resumed_on or cancelled_on of type timestamp",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE explicit (LIKE amounts, paused boolean, resumed_on text, cancelled_on date);",
+          "target": "column:explicit.resumed_on"
+        },
+        {
+          "file": "candidates/columns.sql",
+          "line": 5,
+          "message": "candidates/columns.sql: column:explicit.resumed_on: (shape exact) requires column resumed_on of type timestamp",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE explicit (LIKE amounts, paused boolean, resumed_on text, cancelled_on date);",
+          "target": "column:explicit.resumed_on"
+        },
+        {
+          "file": "candidates/columns.sql",
+          "line": 6,
+          "message": "candidates/columns.sql: column:measured.fee_size: (shape magnitude) requires column fee_size or fee_total generated as abs(delta)",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE measured (fee_raw integer, fee_size integer, fee_total integer) INHERITS (base);",
+          "target": "column:measured.fee_size"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-table-shape"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "catalog": {
     "exitCode": 1,
     "report": {

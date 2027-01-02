@@ -168,7 +168,13 @@ fn check_required<'a>(
         }
         return;
     }
-    if first.is_none() && !table.columns_complete {
+    // A copied or inherited column could satisfy a pattern or any undeclared alternative.
+    if !table.columns_complete
+        && (matches!(required.target, ColumnTarget::Pattern { .. })
+            || names
+                .iter()
+                .any(|name| !table.columns.iter().any(|c| &c.name == name)))
+    {
         return;
     }
     let mut detail = match &required.target {

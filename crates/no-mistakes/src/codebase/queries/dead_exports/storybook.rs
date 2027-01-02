@@ -41,7 +41,7 @@ impl<'a> StorybookContext<'a> {
     ) -> Option<Self> {
         let collector = collector?;
         let configs = collector.configs();
-        if configs.iter().any(|cfg| *cfg == target.abs_file) {
+        if configs.contains(&target.abs_file) {
             return Some(Self {
                 role: Role::Main,
                 gaps: Vec::new(),
@@ -154,3 +154,6 @@ fn is_declaration_file(path: &Path) -> bool {
             name.ends_with(".d.ts") || name.ends_with(".d.mts") || name.ends_with(".d.cts")
         })
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod tests;

@@ -1,10 +1,26 @@
-use super::{args, compute, render, retained_fixture, run_json};
+use super::super::{compute_with_config, render, run_json, DeadExportsArgs};
 use crate::cli::Format;
+use std::path::PathBuf;
+
+fn retained_fixture(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/retained-exports")
+        .join(name)
+}
+
+fn storybook_args(project: &str, file: &str, names: &[&str]) -> DeadExportsArgs {
+    DeadExportsArgs {
+        file: PathBuf::from(file),
+        names: names.iter().map(|name| (*name).to_string()).collect(),
+        root: Some(retained_fixture(project)),
+        tsconfig: None,
+        format: None,
+        json: false,
+    }
+}
 
 fn run_storybook(project: &str, file: &str, names: &[&str]) -> serde_json::Value {
-    let mut query = args(file, names);
-    query.root = Some(retained_fixture(project));
-    serde_json::from_str(&run_json(query).unwrap()).unwrap()
+    serde_json::from_str(&run_json(storybook_args(project, file, names)).unwrap()).unwrap()
 }
 
 #[test]
@@ -64,10 +80,14 @@ fn storybook_unreadable_stories_and_parse_errors_report_deduplicated_gaps() {
 #[test]
 fn storybook_human_output_and_reused_parse_count() {
     let root = retained_fixture("storybook-active").canonicalize().unwrap();
-    let mut query = args("src/Panel.stories.ts", &["default", "Basic"]);
+    let mut query = storybook_args(
+        "storybook-active",
+        "src/Panel.stories.ts",
+        &["default", "Basic"],
+    );
     query.root = Some(root.clone());
     crate::ast::begin_parse_count(&root);
-    let report = compute(&query).unwrap();
+    let report = compute_with_config(&query, None).unwrap();
     let counts = crate::ast::finish_parse_count(&root);
     assert!(!report.any_dead);
     assert_eq!(

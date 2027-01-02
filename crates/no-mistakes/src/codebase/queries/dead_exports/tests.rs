@@ -4,7 +4,6 @@ use crate::codebase::queries::render::render;
 use std::path::PathBuf;
 
 mod jsdoc;
-mod storybook;
 mod tanstack;
 mod tanstack_generated;
 pub(super) fn compute(args: &DeadExportsArgs) -> Result<DeadExportsReport> {
@@ -272,9 +271,11 @@ fn glob_args(file: &str) -> DeadExportsArgs {
         json: false,
     }
 }
+
 fn glob_report(file: &str) -> DeadExportsReport {
     compute(&glob_args(file)).unwrap()
 }
+
 #[test]
 fn import_meta_glob_marks_matched_exports_referenced() {
     for file in [

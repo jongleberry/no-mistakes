@@ -92,7 +92,7 @@ fn expand_at_extglobs(input: &str) -> Option<String> {
             return None;
         }
         let replacement = format!("{{{}}}", inner.replace('|', ","));
-        glob.replace_range(start..start + 2 + end + 1, &replacement);
+        glob.replace_range(start..=(start + 2 + end), &replacement);
     }
     Some(glob)
 }

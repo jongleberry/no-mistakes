@@ -1,0 +1,6 @@
+/src/gql/*
+!src/gql/tracked.ts
+/src/dts/
+src/routeTree.gen.ts
+packages/gql/src/gql/
+*.js

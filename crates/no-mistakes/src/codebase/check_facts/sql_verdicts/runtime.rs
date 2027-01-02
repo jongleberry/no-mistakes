@@ -6,6 +6,12 @@ use std::path::Path;
 /// Borrow request-owned facts with runtime SQL selection local to an application.
 #[doc(hidden)]
 pub trait SqlFactContext: Sync {
+    fn application_index(&self) -> Option<usize> {
+        self.prepared()
+            .sql_application
+            .as_ref()
+            .map(|app| app.index)
+    }
     fn prepared(&self) -> &CheckFactMap;
     fn record_sql_verdict(&self, verdict: SqlObligationVerdict);
     #[doc(hidden)]

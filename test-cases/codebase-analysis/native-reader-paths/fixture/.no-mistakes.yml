@@ -1,0 +1,9 @@
+tests:
+  dotnet:
+    projects:
+      checks:
+        project: Checks/Checks.csproj
+        test: true
+  swift:
+    packages:
+      - ui

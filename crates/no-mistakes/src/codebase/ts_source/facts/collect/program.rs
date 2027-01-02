@@ -100,7 +100,7 @@ pub fn collect_file_facts_from_program_with_semantic(
             Default::default()
         },
         router: (parsed && plan.symbols)
-            .then(|| router::collect(path, program))
+            .then(|| router::collect(path, program, semantic))
             .flatten(),
         kafka_ts: kafka_ts::for_plan(plan, context, path, source, program, semantic),
         sql_relations,

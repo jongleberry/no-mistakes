@@ -1,0 +1,307 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "filters": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "sqlVerdicts": [
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "ledger.ts",
+          "knownPrefix": "SELECT l.id FROM ledger l WHERE TRUE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "./db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            418,
+            429
+          ],
+          "status": "proven-clear",
+          "subcheck": "duplicate-keyed-lookups"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "gaps": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "gaps.ts",
+          "line": 12,
+          "message": "gaps.ts:12: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; pass static SQL or set unanalyzable: advise or ignore",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "return query(rows)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "gaps.ts",
+          "line": 23,
+          "message": "gaps.ts:23: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; pass static SQL or set unanalyzable: advise or ignore",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "return query(rows)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "gaps.ts",
+          "line": 27,
+          "message": "gaps.ts:27: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; pass static SQL or set unanalyzable: advise or ignore",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "return query(text)",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "gaps.ts",
+          "knownPrefix": "SELECT to_jsonb(l)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "./db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            441,
+            452
+          ],
+          "status": "proven-clear",
+          "subcheck": "duplicate-keyed-lookups"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "gaps.ts",
+          "knownPrefix": "SELECT l.id FROM ledger l",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "./db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "sql-variants-truncated"
+          ],
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            911,
+            922
+          ],
+          "status": "abstain",
+          "subcheck": "duplicate-keyed-lookups"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "gaps.ts",
+          "knownPrefix": "SELECT l.id FROM ledger l",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "./db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "sql-variants-truncated"
+          ],
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            911,
+            922
+          ],
+          "status": "abstain",
+          "subcheck": "whole-row-view-use"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "gaps.ts",
+          "knownPrefix": "SELECT to_jsonb(l)",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "./db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "sql-variants-truncated"
+          ],
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            441,
+            452
+          ],
+          "status": "abstain",
+          "subcheck": "whole-row-view-use"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "gaps.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "./db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            974,
+            985
+          ],
+          "status": "abstain",
+          "subcheck": "duplicate-keyed-lookups"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "file": "gaps.ts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "./db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "opaque-sql-tail",
+            "unresolved-sql-fragment"
+          ],
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            974,
+            985
+          ],
+          "status": "abstain",
+          "subcheck": "whole-row-view-use"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "ledger.ts",
+          "line": 11,
+          "message": "ledger.ts:11: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; pass static SQL or set unanalyzable: advise or ignore",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "return query(rows)",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-duplicate-keyed-lookups"
+          ]
+        }
+      ],
+      "sqlVerdicts": [
+        {
+          "advisory": false,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "ledger.ts",
+          "knownPrefix": "SELECT l.id FROM ledger l WHERE TRUE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "./db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            418,
+            429
+          ],
+          "status": "proven-clear",
+          "subcheck": "duplicate-keyed-lookups"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

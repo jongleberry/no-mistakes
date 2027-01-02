@@ -753,6 +753,19 @@ file may miss its readers. This warning is advisory even with
 `path.join(__dirname, "auth.json")` with literal segments. Run the project
 if a changed file could supply the dynamic state.
 
+A `playwright-project-missing` warning means a selected command targets an
+explicit `tests.playwright.projects.<name>` policy that is provably absent from
+the target's own statically read Playwright runner config — or from every
+statically read Playwright runner config when the target names none (including
+a fully read config with no `projects` key). The command stays unchanged.
+Declare the project in the runner config, or remove or rename the mapping.
+Partial or dynamic project lists (spreads, function calls, environment
+conditions, or opaque names) and unread configs among the checked config(s)
+emit no warning. The warning is advisory (printed on stderr for `--format
+commands` and `--format paths`), never triggers full-suite fallback, never
+counts as incomplete evidence, never fails `--unresolved-config error`, and
+never changes the exit code.
+
 Treat `test-config-fallback` for an unresolved Playwright project list as
 incomplete selection, even when the plan is empty. Check the reported config
 and replace opaque spreads such as `...makeProjects("desktop")` with literal
@@ -810,6 +823,31 @@ Resolved setup edges use `via: ["vitest-setup"]`; optional aligned
 `via_details` records `{ type: "vitest-setup", field: "setupFiles" |
 "globalSetup" | "runner" | "environment" | "snapshotEnvironment" | "poolOptions.workers" | "cloudflareTest" }`. `tests why` and `tests graph` expose the same structured
 `detail`.
+
+#### Vitest aliases
+
+For `resolve.alias` and `test.alias`, use a plain object or an array of
+`{ find, replacement }` entries. Local constants, imported maps and arrays,
+and their spreads work. String keys match whole segments, including prefixes
+like `@lib/`. Arrays also accept supported regex literals without flags.
+The planner follows those regexes, but runtime checks treat them as unknown.
+For a static map, the identity conversion
+`Object.entries(map).map(([find, replacement]) => ({ find, replacement }))`
+also works.
+
+Use string replacements, config-relative `path.resolve(__dirname, ...)`,
+or `fileURLToPath(new URL(..., import.meta.url))` with a literal path.
+Avoid percent-encoded paths. Use `process.cwd()` in `resolve` only when
+the command runs from the repository root. Rewrite flagged regexes,
+`customResolver`, environment reads, arbitrary calls, transformed mappings
+and mutated maps as explicit static entries.
+
+Each affected config or imported file gets one `test-config-fallback`
+warning per field with the first unreadable line, count and rewrite advice.
+`--unresolved-config error` exits 2. Otherwise an unreached non-test change
+selects the owning project's tests, or all discovered Vitest tests if the
+owner is unknown, within the remaining global limit. Changes already traced
+through readable entries keep their narrow selection.
 
 ### Rails mixins
 
@@ -1087,7 +1125,17 @@ Other unaccounted changes still select all eligible tests.
 
 For Cargo plans, inspect `cargo-target-unresolved` warnings before executing
 commands: ambiguous helpers or disabled/missing manifest targets intentionally
-have empty `targets`. Package-wide fallback requires `tests.rust.packages`.
+have empty `targets`. Inspect `cargo-bench-skipped` warnings for changed or
+deleted files that belong only to a benchmark target (`[[bench]]` or
+Cargo-discovered `benches/` without `test = true`): Cargo test and nextest do
+not run those targets, so they stop forcing a full-suite fallback (including
+when they hold macros or file reads that cannot be judged), while remaining listed in
+`changed_files`. Files compiled or read by tests, libraries, binaries, examples
+or build scripts stay in scope even when a reference survives deletion.
+`[[bench]]` targets with `test = true`,
+configurations that run all targets (`all: true`, matching `fullSuiteTriggers`,
+or matching `checks.commands` in `impacted-checks`), and workspaces with an
+unreadable `Cargo.toml` keep their existing behavior. Package-wide fallback requires `tests.rust.packages`.
 Visible exact external Cargo target entries retain their selected declaring
 packages; shared entries can return several deterministic target selectors.
 This does not assign neighboring helper files to those packages.

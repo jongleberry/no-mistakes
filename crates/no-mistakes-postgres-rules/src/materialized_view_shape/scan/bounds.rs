@@ -2,14 +2,15 @@ use super::{
     AllowUsage, AtomicBool, BTreeMap, BTreeSet, CatalogView, Compiled, OnceLock, Ordering,
     SchemaCatalog,
 };
-use crate::bounded_statements::bounded_view_selects;
+use crate::bounded_statements::bounded_view_analysis;
 use no_mistakes_postgres_engine::view_bounds::BOUNDED_VIEW_MARKER;
+use no_mistakes_postgres_sql::sql_names::normalize_identifier;
 
 #[derive(Default)]
 pub(super) struct Problems {
     messages: BTreeSet<String>,
     incomplete: bool,
-    views: BTreeSet<String>,
+    views: BTreeSet<(String, BTreeSet<String>)>,
     unbounded: BTreeSet<String>,
 }
 
@@ -17,6 +18,7 @@ fn definition_problems(
     compiled: &Compiled,
     catalog: &SchemaCatalog,
     view: &CatalogView,
+    pushed_columns: &BTreeSet<String>,
 ) -> Problems {
     let mut problems = Problems::default();
     if catalog.from_migrations() && view.definition.is_empty() {
@@ -31,8 +33,8 @@ fn definition_problems(
         }
         return problems;
     }
-    let selects = match bounded_view_selects(view, &compiled.functions, catalog) {
-        Ok(selects) => selects,
+    let analysis = match bounded_view_analysis(view, &compiled.functions, catalog, pushed_columns) {
+        Ok(analysis) => analysis,
         Err(error) => {
             problems.messages.insert(format!(
                 "cannot analyze definition: {error}; rewrite it as a supported static SELECT so refresh work is bounded, or allow this materialized view with a reason"
@@ -40,10 +42,36 @@ fn definition_problems(
             return problems;
         }
     };
-    for select in selects {
+    let mut ref_counts: BTreeMap<(String, String, usize), usize> = BTreeMap::new();
+    for select in &analysis.selects {
         for relation in &select.relations {
-            if let Some(view) = catalog.view_relation(&relation.table) {
-                problems.views.insert(view.name.clone());
+            if let Some(child) = catalog.view_relation(&relation.table) {
+                let alias = relation
+                    .alias
+                    .as_deref()
+                    .map(normalize_identifier)
+                    .unwrap_or_default();
+                *ref_counts
+                    .entry((child.name.clone(), alias, relation.line))
+                    .or_default() += 1;
+            }
+        }
+    }
+    for select in analysis.selects {
+        for relation in &select.relations {
+            if let Some(child) = catalog.view_relation(&relation.table) {
+                let alias = relation
+                    .alias
+                    .as_deref()
+                    .map(normalize_identifier)
+                    .unwrap_or_default();
+                let key = (child.name.clone(), alias, relation.line);
+                let cols = if ref_counts.get(&key) == Some(&1) {
+                    analysis.pushed_views.get(&key).cloned().unwrap_or_default()
+                } else {
+                    BTreeSet::new()
+                };
+                problems.views.insert((child.name.clone(), cols));
                 continue;
             }
             let bounded = relation
@@ -73,7 +101,13 @@ pub(super) struct ViewBounds<'a> {
 }
 
 impl ViewBounds<'_> {
-    pub(super) fn expand(&self, name: &str, path: &mut Vec<String>, messages: &mut ViewMessages) {
+    pub(super) fn expand(
+        &self,
+        name: &str,
+        pushed_columns: &BTreeSet<String>,
+        path: &mut Vec<String>,
+        messages: &mut ViewMessages,
+    ) {
         if path.iter().any(|ancestor| ancestor == name) {
             self.incomplete.store(true, Ordering::Relaxed);
             messages.uncertain.insert(format!(
@@ -87,8 +121,15 @@ impl ViewBounds<'_> {
                 .get(view.name.as_str())
                 .map(|cell| (view, cell))
         }) {
-            let problem =
-                cell.get_or_init(|| definition_problems(self.compiled, self.catalog, view));
+            let owned;
+            let problem = if pushed_columns.is_empty() {
+                cell.get_or_init(|| {
+                    definition_problems(self.compiled, self.catalog, view, pushed_columns)
+                })
+            } else {
+                owned = definition_problems(self.compiled, self.catalog, view, pushed_columns);
+                &owned
+            };
             if problem.incomplete || !problem.messages.is_empty() {
                 self.incomplete.store(true, Ordering::Relaxed);
             }
@@ -124,9 +165,9 @@ impl ViewBounds<'_> {
                     "unbounded base table {table}{via}; in the SELECT that reads {table} in {name}, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason"
                 ));
             }
-            for child in &problem.views {
+            for (child, cols) in &problem.views {
                 if self.catalog.view_relation(child).is_some() {
-                    self.expand(child, path, messages);
+                    self.expand(child, cols, path, messages);
                 }
             }
         }

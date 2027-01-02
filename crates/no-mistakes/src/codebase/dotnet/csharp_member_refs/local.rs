@@ -1,4 +1,4 @@
-use super::{extract_type_name, initializer, BTreeSet, FxHashMap};
+use super::{extract_type_name, initializer, BTreeSet};
 use super::{
     inferred::Factories,
     initializer::{value_type, Candidate},
@@ -11,6 +11,7 @@ pub(super) struct Follow<'a, 'b> {
     pub(super) source: &'b str,
     pub(super) member: &'b str,
     pub(super) visibility: &'b mut Visibility,
+    pub(super) inferred: bool,
     pending: Vec<(Node<'a>, bool)>,
 }
 
@@ -45,13 +46,14 @@ impl<'a> Factories<'a> {
         source: &str,
         member: &str,
         visibility: &mut Visibility,
-    ) {
+    ) -> bool {
         let mut ctx = Follow {
             scope,
             owner,
             source,
             member,
             visibility,
+            inferred: false,
             pending: vec![(expr, false)],
         };
         let mut seen = crate::fx::FxHashSet::default();
@@ -67,6 +69,7 @@ impl<'a> Factories<'a> {
                 self.apply_candidate(candidate, outer_await, &mut ctx);
             }
         }
+        ctx.inferred
     }
 
     pub(super) fn apply_candidate(
@@ -77,9 +80,12 @@ impl<'a> Factories<'a> {
     ) {
         match candidate {
             Candidate::Branch(ty) => {
-                ctx.visibility
-                    .inferred
-                    .insert((ty.clone(), ctx.member.into()));
+                if ty != "dynamic" {
+                    ctx.inferred = true;
+                    ctx.visibility
+                        .inferred
+                        .insert((ty.clone(), ctx.member.into()));
+                }
             }
             Candidate::Factory(method, awaited) => {
                 self.record_return(*method, outer_await || *awaited, ctx);
@@ -93,7 +99,10 @@ impl<'a> Factories<'a> {
                 {
                     if visible(*binding, *node, ctx.scope) {
                         if let Some(ty) = value_type(*ty, ctx.source, outer_await || *awaited) {
-                            ctx.visibility.inferred.insert((ty, ctx.member.into()));
+                            if ty != "dynamic" {
+                                ctx.inferred = true;
+                                ctx.visibility.inferred.insert((ty, ctx.member.into()));
+                            }
                         }
                     }
                 }
@@ -125,7 +134,6 @@ fn in_scope(binding: Node<'_>, read: Node<'_>) -> bool {
 pub(super) fn record_var_decl<'a>(
     node: Node<'a>,
     source: &'a str,
-    bindings: &mut FxHashMap<&'a str, BTreeSet<String>>,
     visibility: &mut Visibility,
     factories: &mut Factories<'a>,
     typed_bindings: &mut TypedBindings<'a>,
@@ -144,14 +152,19 @@ pub(super) fn record_var_decl<'a>(
         if name.is_empty() {
             continue;
         }
-        typed_bindings.record_declarator(node, child, explicit_node, source);
         if let Some((decl, ty)) = &explicit_type {
+            typed_bindings.record_declarator(node, child, explicit_node, None, source);
             factories.declaration(child, &source[name_node.byte_range()], *decl);
             super::inferred::field(node, name, ty, visibility);
-            bindings.entry(name).or_default().insert(ty.clone());
         } else {
-            factories.constructions.bind(child, source, name);
             let values = initializer::values(child, source);
+            let inferred = if values.candidates.is_empty() && values.types.len() == 1 {
+                values.types.iter().next().map(String::as_str)
+            } else {
+                None
+            };
+            typed_bindings.record_declarator(node, child, explicit_node, inferred, source);
+            factories.constructions.bind(child, source, name);
             let mut candidates = values.candidates;
             candidates.extend(
                 values
@@ -167,8 +180,6 @@ pub(super) fn record_var_decl<'a>(
                     .entry(name)
                     .or_default()
                     .extend(values.types.into_iter().map(|ty| (child, ty)));
-            } else if !values.types.is_empty() {
-                bindings.entry(name).or_default().extend(values.types);
             }
         }
     }

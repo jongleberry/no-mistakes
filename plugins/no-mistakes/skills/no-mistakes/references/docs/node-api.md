@@ -702,6 +702,8 @@ The async `check()` and `analyzeProject()` check reports include the configured 
 
 The opt-in [`react-no-nested-buttons-and-links`](../rules/react-no-nested-buttons-and-links.md) rule runs through async `check()` via `checkJson` and through the `analyzeProject()` check report. It uses common YAML rule options, returns definite nested controls in `rules`, and routes unanalyzable shapes through `options.unanalyzable` (defaulting to `advise` in `advisories`).
 The opt-in [`react-no-shared-pending-id`](../rules/react-no-shared-pending-id.md) rule runs through async `check()` via `checkJson` and through the `analyzeProject()` check report, reusing the single prepared parse pass and routing unresolved wiring through `options.unanalyzable` (defaulting to `advise` in `advisories`).
+
+The opt-in [`no-fresh-idempotency-key-in-retry`](../rules/no-fresh-idempotency-key-in-retry.md) rule runs through async `check()` via `checkJson` and through the `analyzeProject()` check report, reusing the single prepared parse pass and routing ambiguous wiring through `options.unanalyzable` (defaulting to `advise` in `advisories`).
 The opt-in [`swift-max-lines-per-file`](../rules/swift-max-lines-per-file.md)
 rule runs through async `check()` via `checkJson` and through the
 `analyzeProject()` check report.
@@ -890,6 +892,7 @@ and `importers` stay TypeScript.
 | `dynamodb budgets` | `dynamodbBudgets(options)` evaluates sanitized DynamoDB metrics against cost, amplification, capacity, and fault budgets into `DynamodbBudgetsReport`. |
 | `postgres catalog --output <path>` | `generatePostgresCatalog({ ...options, output: path })` returns the [catalog](cli/postgres-catalog.md#complete-coverage), including row-security metadata in complete coverage. |
 | `postgres catalog --format markdown --output <path>` | `generatePostgresCatalog({ ...options, format: "markdown", output: path })` returns the [schema reference](cli/postgres-catalog.md#markdown-schema-reference) as a string. |
+| Top-level CREATE TABLE source inventory | `postgresTableInventory(sources)` |
 | `postgres parse-sql` | `parsePostgresSql(sourceOrSources)` |
 | Source-only `postgres-required-predicates` key matches | `postgresRequireMatches({ inputs, requireMatches })` judges each supplied SQL variant independently. |
 | Source-only `postgres-idempotent-insert` batch check | `postgresIdempotentInsert({ inputs, catalog, replaySafeTriggerFunctions, triggerWrittenColumns })` evaluates ordered `{ fileName, sql }` text against a `PostgresCompleteCatalogInput` without executing SQL or caller code, returning `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`). |
@@ -1034,6 +1037,7 @@ TypeScript `@deprecated` annotation.
 | `postgresIdempotentInsert` | `postgresIdempotentInsert(options)` (`PostgresIdempotentInsertBatchOptions`) evaluates `postgres-idempotent-insert` over ordered `{ fileName, sql }` inputs (`PostgresIdempotentInsertSqlInput[]`) and a `PostgresCompleteCatalogInput`, returning `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`) with `PostgresIdempotentInsertDiagnostic[]` for unparseable SQL. `PostgresIdempotentInsertOptions` types YAML rule configuration including `schemaCatalogPath`. |
 | `postgresLockInventory` | `postgresLockInventory(options)` |
 | `generatePostgresCatalog` | `generatePostgresCatalog(options)` |
+| `postgresTableInventory` | `postgresTableInventory(sources)` returns `PostgresTableInventory[]` with per-file declarations and diagnostics. |
 | `parsePostgresSql` | `parsePostgresSql(sourceOrSources)` |
 | `extractExecutedPostgresSql` | `extractExecutedPostgresSql({ sources, importSpecifier })` accepts `sqlOutputs` to include contributions appended to statement parameters and helpers retained through text projections. |
 | `analyzeTypeScriptModules` | `analyzeTypeScriptModules({ root, files, sources, sourceFacts })` |

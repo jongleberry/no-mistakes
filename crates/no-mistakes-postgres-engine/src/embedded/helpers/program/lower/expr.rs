@@ -143,6 +143,7 @@ pub(super) fn contributes_sql(expr: &Expr) -> bool {
         | Expr::Sql(..)
         | Expr::RawSql(..)
         | Expr::Append(..)
+        | Expr::RegexRejection(_)
         | Expr::Call(..) => true,
         Expr::Cond(a, b, c) => [a, b, c].into_iter().any(|e| contributes_sql(e)),
         Expr::And(a, b) | Expr::Or(a, b) | Expr::Nullish(a, b) | Expr::Add(a, b) => {

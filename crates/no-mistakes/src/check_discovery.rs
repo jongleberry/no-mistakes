@@ -146,7 +146,7 @@ fn preserved_project_roots_with_inferred(
     inferred_roots: &mut no_mistakes::codebase::config::InferredRoots,
 ) -> Vec<PathBuf> {
     let mut roots = Vec::new();
-    for rule in config.rules.iter().filter(|rule| rule.enabled) {
+    for rule in preserved_roots::include_rules(config, true) {
         let has_project_include = !rule.projects.is_empty() && !rule.include.is_empty();
         let preserves_project_root =
             rule.rule == no_mistakes::codebase::rules::FORBIDDEN_WORKSPACE_CLOSURE;

@@ -5,26 +5,42 @@ fn sink_path_arg<'a>(node: Node<'a>, source: &str) -> Option<Node<'a>> {
     let text = source[node.child(0)?.byte_range()].trim();
     let constructor = matches!(
         text,
-        "String" | "Swift.String" | "Data" | "NSString" | "NSData"
-            | "Foundation.Data" | "Foundation.NSString" | "Foundation.NSData"
+        "String"
+            | "Swift.String"
+            | "Data"
+            | "NSString"
+            | "NSData"
+            | "Foundation.Data"
+            | "Foundation.NSString"
+            | "Foundation.NSData"
     );
     if !constructor && !text.ends_with(".contents") {
         return None;
     }
-    call_args(node, source).into_iter().find_map(|(label, expr)| {
-        matches!((constructor, label.as_deref()),
-            (true, Some("contentsOf" | "contentsOfFile")) | (false, Some("atPath"))
-        ).then_some(expr)
-    })
+    call_args(node, source)
+        .into_iter()
+        .find_map(|(label, expr)| {
+            matches!(
+                (constructor, label.as_deref()),
+                (true, Some("contentsOf" | "contentsOfFile")) | (false, Some("atPath"))
+            )
+            .then_some(expr)
+        })
 }
 
 fn call_args<'a>(node: Node<'a>, source: &str) -> Vec<(Option<String>, Node<'a>)> {
     let mut c = node.walk();
-    let Some(suffix) = node.named_children(&mut c).find(|n| n.kind() == "call_suffix") else {
+    let Some(suffix) = node
+        .named_children(&mut c)
+        .find(|n| n.kind() == "call_suffix")
+    else {
         return Vec::new();
     };
     let mut sc = suffix.walk();
-    let Some(args) = suffix.named_children(&mut sc).find(|n| n.kind() == "value_arguments") else {
+    let Some(args) = suffix
+        .named_children(&mut sc)
+        .find(|n| n.kind() == "value_arguments")
+    else {
         return Vec::new();
     };
     let mut ac = args.walk();
@@ -61,7 +77,11 @@ fn build_helper_call(
         .into_iter()
         .map(|(label, expr)| (label, eval_template(expr, source, bindings)))
         .collect();
-    Some(SwiftPathHelperCall { name, args, inside_sink })
+    Some(SwiftPathHelperCall {
+        name,
+        args,
+        inside_sink,
+    })
 }
 
 fn unwrap_swift_expr(mut node: Node<'_>) -> Option<Node<'_>> {
@@ -87,7 +107,9 @@ fn return_expr(func: Node<'_>) -> Option<Node<'_>> {
     let mut stack = vec![func];
     while let Some(node) = stack.pop() {
         if node.kind() == "control_transfer_statement"
-            && node.child(0).is_some_and(|keyword| keyword.kind() == "return")
+            && node
+                .child(0)
+                .is_some_and(|keyword| keyword.kind() == "return")
         {
             let mut c = node.walk();
             return node.named_children(&mut c).next();
@@ -149,8 +171,11 @@ fn resolve_local_helpers(helpers: &mut [SwiftPathHelper]) {
             let Some(call) = &helper.delegate else {
                 continue;
             };
-            if let Some((resolved, reader)) = snapshot.iter().filter(|h| h.name == call.name)
-                .find_map(|h| Some((h.apply(call)?, h.is_reader))) {
+            if let Some((resolved, reader)) = snapshot
+                .iter()
+                .filter(|h| h.name == call.name)
+                .find_map(|h| Some((h.apply(call)?, h.is_reader)))
+            {
                 helper.template = Some(resolved);
                 helper.is_reader |= reader;
                 changed = true;

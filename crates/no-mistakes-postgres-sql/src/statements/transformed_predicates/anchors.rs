@@ -5,14 +5,14 @@ use occurrence::{key, occurrence};
 
 use super::super::select::uses::{columns::bare, scope::BaseRel};
 use super::super::value::PlaceholderPositions;
-use super::super::SqlTransformedColumnProbeFact as Probe;
-use super::scope::{base_relations, outer_column, owner, push_factor, qualifier};
+use super::super::{SqlCorrelation, SqlTransformedColumnProbeFact as Probe};
+use super::scope::{base_relations, correlation, owner, push_factor, qualifier};
 use sqlparser::ast::{BinaryOperator as Op, Expr, InTarget, JoinOperator, TableWithJoins};
 
 pub(super) struct Anchor {
     occurrence: String,
     probe: Probe,
-    correlated: bool,
+    correlated: Option<SqlCorrelation>,
     join_equality: bool,
 }
 
@@ -129,8 +129,8 @@ fn record(
     let Some(occurrence) = occurrence(rels, expr) else {
         return;
     };
-    let correlated = outer_column(other, rels, outer, positions);
-    let join_equality = if correlated {
+    let correlated = correlation(other, rels, outer, positions);
+    let join_equality = if correlated.is_some() {
         join_equality
     } else {
         let bound = bound::inspect(other, Some(occurrence), rels, positions);
@@ -157,13 +157,23 @@ pub(super) fn for_column(
     rels: &[BaseRel],
     expr: &Expr,
     comparison: bool,
-) -> Vec<Probe> {
+) -> Vec<(Probe, Option<SqlCorrelation>)> {
     let Some(occurrence) = occurrence(rels, expr) else {
         return Vec::new();
     };
     anchors
         .iter()
-        .filter(|anchor| anchor.occurrence == occurrence && (comparison || !anchor.correlated))
-        .map(|anchor| anchor.probe.clone())
+        .filter(|anchor| anchor.occurrence == occurrence)
+        // Wrapped comparisons already carry their own column evidence.
+        .map(|anchor| {
+            (
+                anchor.probe.clone(),
+                if comparison && matches!(anchor.correlated, Some(SqlCorrelation::Column(_))) {
+                    None
+                } else {
+                    anchor.correlated.clone()
+                },
+            )
+        })
         .collect()
 }

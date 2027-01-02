@@ -78,7 +78,8 @@ fn http_call_selects_only_importers_of_the_linked_export() {
     );
     let warnings = warning_types(&plan);
     assert!(!warnings.contains(&"playwright-backend-unreachable".to_string()));
-    assert_eq!(plan["warnings"][1]["file"], "web/http/account.ts");
+    assert_eq!(warnings, ["http-call"]);
+    assert_eq!(plan["warnings"][0]["file"], "web/http/account.ts");
 }
 
 #[test]

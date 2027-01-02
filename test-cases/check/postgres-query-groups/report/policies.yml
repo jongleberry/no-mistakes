@@ -37,6 +37,7 @@ rules:
       importSpecifier: "@example/db"
       executorNames: [query]
   - rule: postgres-lock-ordering
+    name: transactions
     scope: repository
     options:
       importSpecifier: "@example/db"

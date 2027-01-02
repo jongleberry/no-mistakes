@@ -1,0 +1,6 @@
+version: 2
+rules:
+  - rule: react-no-nested-buttons-and-links
+    scope: repository
+    options:
+      checkInteractiveDescendants: "yes"

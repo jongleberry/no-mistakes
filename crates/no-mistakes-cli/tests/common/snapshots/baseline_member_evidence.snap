@@ -199,12 +199,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/use.ts",
           "line": 11,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "client.query(joined);"
         },
         {
           "file": "src/use.ts",
           "line": 9,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "client.query(\"SEL\" + \"ECT 5\");"
         }

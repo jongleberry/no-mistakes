@@ -1,7 +1,7 @@
 use super::eval::{eval_children_list, eval_path_template};
 use super::syntax::call_arg_nodes;
 use super::syntax::split_call_target;
-use super::{clean_ident, PathTemplate};
+use super::{clean_ident, PathPart, PathTemplate};
 use std::collections::BTreeMap;
 use tree_sitter::Node;
 
@@ -12,15 +12,16 @@ pub(super) fn collect_local_bindings(
 ) -> BTreeMap<String, PathTemplate> {
     let mut stack = vec![method];
     while let Some(node) = stack.pop() {
-        if node.kind() == "variable_declarator" {
-            record_declarator(node, source, &mut bindings);
+        match node.kind() {
+            "variable_declarator" => record_declarator(node, source, &mut bindings),
+            "foreach_statement" => record_foreach(node, source, &mut bindings),
+            _ => {}
         }
         let mut c = node.walk();
         let start = stack.len();
         stack.extend(node.named_children(&mut c));
         stack[start..].reverse();
     }
-    collect_foreach_appends(method, source, &mut bindings);
     bindings
 }
 
@@ -78,29 +79,16 @@ fn eval_list_creation(
 }
 
 /// Handles `var parts = new List<string> { "App" }; foreach (var p in relativeParts) { ... parts.Add(p); }`.
-fn collect_foreach_appends(
-    method: Node<'_>,
-    source: &str,
-    bindings: &mut BTreeMap<String, PathTemplate>,
-) {
-    let mut stack = vec![method];
-    while let Some(node) = stack.pop() {
-        if node.kind() == "foreach_statement" {
-            if let (Some(item), Some(coll), Some(body)) = (
-                node.child_by_field_name("left"),
-                node.child_by_field_name("right"),
-                node.child_by_field_name("body"),
-            ) {
-                if let Some(added) = bindings.get(&clean_ident(coll, source)).cloned() {
-                    let item_name = clean_ident(item, source);
-                    record_list_adds(body, source, &item_name, &added, bindings);
-                }
-            }
-        }
-        let mut c = node.walk();
-        for child in node.named_children(&mut c) {
-            stack.push(child);
-        }
+fn record_foreach(node: Node<'_>, source: &str, bindings: &mut BTreeMap<String, PathTemplate>) {
+    let (Some(item), Some(coll), Some(body)) = (
+        node.child_by_field_name("left"),
+        node.child_by_field_name("right"),
+        node.child_by_field_name("body"),
+    ) else {
+        return;
+    };
+    if let Some(added) = bindings.get(&clean_ident(coll, source)).cloned() {
+        record_list_adds(body, source, &clean_ident(item, source), &added, bindings);
     }
 }
 
@@ -122,7 +110,9 @@ fn record_list_adds(
                     let args = call_arg_nodes(node);
                     if args.len() == 1 && clean_ident(args[0], source) == item_name {
                         if let Some(entry) = bindings.get_mut(&list) {
-                            entry.parts.extend(added.parts.iter().cloned());
+                            // The loop may run zero times, or control flow may
+                            // bypass Add. Keep the skip branch through later joins.
+                            entry.parts.push(PathPart::Optional(added.clone()));
                         }
                     }
                 }

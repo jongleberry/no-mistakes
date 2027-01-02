@@ -14,7 +14,7 @@ struct Writes {
 pub struct ObjectBindings<'a> {
     by_name: OnceCell<BindingsByName<'a>>,
     declarations: RefCell<Vec<ObjectBinding<'a>>>,
-    mutable_objects: FxHashMap<u32, &'a Expression<'a>>,
+    mutable_initializers: FxHashMap<u32, &'a Expression<'a>>,
     mutated_roots: RefCell<Vec<(&'a str, u32)>>,
     reassignments: RefCell<Vec<(&'a str, u32, bool)>>,
     writes: OnceCell<Writes>,
@@ -100,8 +100,8 @@ impl<'a> ObjectBindings<'a> {
             .unwrap_or_default()
     }
 
-    // Non-const declarations never supply a definite value. Preserve only
-    // object candidates for traversal, separate from ObjectBinding::init.
+    // Non-const declarations never set ObjectBinding::init. String lookup
+    // can use a separately stored initializer while the binding stays unchanged.
     pub(super) fn object_initializer(
         &mut self,
         kind: VariableDeclarationKind,
@@ -117,9 +117,12 @@ impl<'a> ObjectBindings<'a> {
             let value = init.get_inner_expression();
             if matches!(
                 value,
-                Expression::ObjectExpression(_) | Expression::Identifier(_)
+                Expression::ObjectExpression(_)
+                    | Expression::Identifier(_)
+                    | Expression::StringLiteral(_)
+                    | Expression::TemplateLiteral(_)
             ) {
-                self.mutable_objects
+                self.mutable_initializers
                     .insert(decl.span.end.saturating_sub(1), value);
             }
         }
@@ -132,7 +135,25 @@ impl<'a> ObjectBindings<'a> {
     }
 
     pub fn possible_object(&self, resolve_at: u32) -> Option<&'a Expression<'a>> {
-        self.mutable_objects.get(&resolve_at).copied()
+        self.mutable_initializers
+            .get(&resolve_at)
+            .copied()
+            .filter(|expr| {
+                matches!(
+                    expr,
+                    Expression::ObjectExpression(_) | Expression::Identifier(_)
+                )
+            })
+    }
+
+    /// A lexical string lookup may follow an unchanged let or var too.
+    pub fn stable_initializer(&self, binding: &ObjectBinding<'a>) -> Option<&'a Expression<'a>> {
+        if self.is_mutated(binding.resolve_at) {
+            return None;
+        }
+        binding
+            .init
+            .or_else(|| self.mutable_initializers.get(&binding.resolve_at).copied())
     }
 
     pub fn is_indexed(&self) -> bool {

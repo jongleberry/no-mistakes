@@ -116,7 +116,11 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
         // sees every hit.
         let prior = no_mistakes_postgres_engine::embedded::forms_limit::hit();
         no_mistakes_postgres_engine::embedded::forms_limit::clear();
-        let outcomes = run_helper_program(&program, args, stamp, &mut child, strict);
+        let outcomes = if program.frozen_strings.is_empty() {
+            run_helper_program(&program, args, stamp, &mut child, strict)
+        } else {
+            super::frozen::strings(&program, args, stamp)
+        };
         let limited = no_mistakes_postgres_engine::embedded::forms_limit::hit();
         if prior {
             no_mistakes_postgres_engine::embedded::forms_limit::set();

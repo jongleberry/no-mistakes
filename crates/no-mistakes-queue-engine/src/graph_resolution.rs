@@ -8,6 +8,8 @@ use std::path::{Path, PathBuf};
 mod factory_defaults;
 mod field_imports;
 mod job_option_sites;
+mod member_flow;
+pub(super) mod members;
 mod processor;
 mod producer_library;
 pub(crate) use producer_library::binding_queue_library;

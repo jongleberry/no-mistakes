@@ -37,8 +37,10 @@ impl<R: ImportResolverFacade> ResolveCtx<'_, R> {
         let saw = saw_rate_limit_name || exported == "RateLimitError";
         if is_queue_package(specifier) {
             return match (expect, exported) {
-                (Expect::Error, "RateLimitError")
-                | (Expect::Worker | Expect::WorkerOrNamespace, "Worker" | "TestWorker") => {
+                (Expect::Error, "RateLimitError") => Outcome::Queue,
+                (Expect::Worker | Expect::WorkerOrNamespace, name)
+                    if crate::extract_helpers::is_worker_class(specifier, name) =>
+                {
                     Outcome::Queue
                 }
                 _ => Outcome::NonQueue,

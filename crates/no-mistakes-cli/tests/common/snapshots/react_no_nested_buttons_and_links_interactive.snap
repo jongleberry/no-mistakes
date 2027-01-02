@@ -1,0 +1,1422 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "examples_off": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "examples_on": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "page.tsx",
+          "line": 2,
+          "message": "<input> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "export const form = <button><Field /></button>;"
+        },
+        {
+          "file": "page.tsx",
+          "line": 3,
+          "message": "<span role=\"button\"> is nested inside <a>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "export const action = <a href=\"/items\"><span role=\"button\">Edit</span></a>;"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "interactive_off": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "page.tsx",
+          "line": 115,
+          "message": "The JSX spread `{...props}` may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<input type=\"hidden\" {...props} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 116,
+          "message": "The JSX spread `{...props}` may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<input {...props} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 158,
+          "message": "directive for `react-no-nested-buttons-and-links` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line react-no-nested-buttons-and-links -- intentional",
+          "target": "react-no-nested-buttons-and-links"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "page.tsx",
+          "line": 24,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button type=\"button\"><a href=\"/items\">Items</a></button>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 25,
+          "message": "<button> is nested inside <a>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/outer\"><button type=\"button\">Inner</button></a>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 26,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button type=\"button\"><LabelWithLink /></button>"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "interactive_on_advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "page.tsx",
+          "line": 114,
+          "message": "<input> has a dynamic or spread-overwritten type attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<input type={mode} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 115,
+          "message": "<input> has a dynamic or spread-overwritten type attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<input type=\"hidden\" {...props} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 116,
+          "message": "<input> has a dynamic or spread-overwritten type attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<input {...props} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 117,
+          "message": "<audio> has a dynamic or spread-overwritten controls attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<audio controls={enabled} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 118,
+          "message": "<audio> has a dynamic or spread-overwritten controls attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<audio controls {...props}>Track</audio>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 119,
+          "message": "<audio> has a dynamic or spread-overwritten controls attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<audio controls={false} {...props}>Track</audio>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 120,
+          "message": "<audio> has a dynamic or spread-overwritten controls attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<audio {...props}>Track</audio>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 121,
+          "message": "<span> has a dynamic or spread-overwritten role attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<span role={role}>Edit</span>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 122,
+          "message": "<span> has a dynamic or spread-overwritten role attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<span role=\"button\" {...props}>Edit</span>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 123,
+          "message": "<span> has a dynamic or spread-overwritten role attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<span role=\"img\" {...props}>Star</span>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 124,
+          "message": "<div> has a dynamic or spread-overwritten tabIndex attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div tabIndex={index}>Focus</div>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 125,
+          "message": "<div> has a dynamic or spread-overwritten tabIndex attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div tabIndex={0} {...props}>Focus</div>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 126,
+          "message": "<div> has a dynamic or spread-overwritten contentEditable attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div contentEditable={enabled}>Edit</div>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 127,
+          "message": "<div> has a dynamic or spread-overwritten contentEditable attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div contentEditable {...props}>Edit</div>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 128,
+          "message": "<img> has a dynamic or spread-overwritten useMap attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<img useMap={mapName} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 129,
+          "message": "<area> has a dynamic or spread-overwritten href attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<area href={url} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 131,
+          "message": "<a> has a non-literal or spread-overwritten href, so control nesting cannot be proven. Use a literal href string, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href={url}><input /></a>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 132,
+          "message": "<a> has a non-literal or spread-overwritten href, so control nesting cannot be proven. Use a literal href string, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href={url}><RoleButton /></a>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 142,
+          "message": "<span> has a dynamic or spread-overwritten role attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<DynamicRole role={role} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 143,
+          "message": "<span> has a dynamic or spread-overwritten role attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<OverwrittenRole {...props} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 149,
+          "message": "An interactive descendant is passed to a component that may render its children inside a button or link, so interactive descendant nesting cannot be proven. Pass the descendant as a sibling, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<MaybeButton active={active}><input /></MaybeButton>",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "page.tsx",
+          "line": 101,
+          "message": "<span role=\"button\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<span role=\"img\" role=\"button\">Edit</span>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 103,
+          "message": "<span role=\"button\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<span {...props} role=\"button\">Edit</span>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 105,
+          "message": "<div tabIndex> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div {...props} tabIndex={0}>Focus</div>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 107,
+          "message": "<div contentEditable> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div {...props} contentEditable>Edit</div>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 140,
+          "message": "<span role=\"button\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<RoleButton />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 144,
+          "message": "<input> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<WithDefaultInput />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 146,
+          "message": "<input> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<ActionButton><input /></ActionButton>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 147,
+          "message": "<span role=\"button\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<ActionButton><span role=\"button\">Edit</span></ActionButton>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 24,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button type=\"button\"><a href=\"/items\">Items</a></button>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 25,
+          "message": "<button> is nested inside <a>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/outer\"><button type=\"button\">Inner</button></a>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 26,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button type=\"button\"><LabelWithLink /></button>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 26,
+          "message": "<label> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button type=\"button\"><LabelWithLink /></button>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 32,
+          "message": "<input> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<input />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 33,
+          "message": "<input> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<input type=\"text\" />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 34,
+          "message": "<input> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<input type={null} />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 35,
+          "message": "<select> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<select />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 36,
+          "message": "<textarea> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<textarea />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 37,
+          "message": "<details> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<details />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 38,
+          "message": "<summary> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<summary />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 39,
+          "message": "<label> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<label />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 40,
+          "message": "<embed> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<embed />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 41,
+          "message": "<iframe> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<iframe />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 42,
+          "message": "<audio controls> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<audio controls />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 43,
+          "message": "<video controls> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<video controls={true} />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 44,
+          "message": "<area href> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<area href=\"/map\" />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 45,
+          "message": "<img useMap> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<img useMap=\"#regions\" />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 46,
+          "message": "<object useMap> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<object useMap=\"#regions\" />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 52,
+          "message": "<span role=\"button\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<span role=\"button\">Edit</span>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 53,
+          "message": "<span role=\"link\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<span role={\"link\"}>Open</span>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 54,
+          "message": "<span role=\"checkbox\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<span role=\"checkbox\">Check</span>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 55,
+          "message": "<div tabIndex> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div tabIndex={0}>Focus</div>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 56,
+          "message": "<div tabIndex> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div tabIndex={-1}>Focus</div>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 57,
+          "message": "<div tabIndex> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div tabIndex=\"0\">Focus</div>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 58,
+          "message": "<em contentEditable> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<em contentEditable>Edit</em>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 59,
+          "message": "<em contentEditable> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<em contentEditable=\"true\">Edit</em>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 60,
+          "message": "<em contentEditable> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<em contentEditable=\"plaintext-only\">Edit</em>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 61,
+          "message": "<em contentEditable> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<em contentEditable=\"\">Edit</em>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 62,
+          "message": "<a tabIndex> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a tabIndex={0}>Anchor</a>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 63,
+          "message": "<svg role=\"button\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<svg role=\"button\"><path d=\"M0 0\" /></svg>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 64,
+          "message": "<svg tabIndex> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<svg tabIndex={0}><path d=\"M0 0\" /></svg>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 95,
+          "message": "<input> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<input type=\"hidden\" type=\"text\" />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 97,
+          "message": "<audio controls> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<audio controls={false} controls />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 99,
+          "message": "<audio controls> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<audio {...props} controls>Track</audio>"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "interactive_on_ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "page.tsx",
+          "line": 101,
+          "message": "<span role=\"button\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<span role=\"img\" role=\"button\">Edit</span>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 103,
+          "message": "<span role=\"button\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<span {...props} role=\"button\">Edit</span>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 105,
+          "message": "<div tabIndex> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div {...props} tabIndex={0}>Focus</div>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 107,
+          "message": "<div contentEditable> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div {...props} contentEditable>Edit</div>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 140,
+          "message": "<span role=\"button\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<RoleButton />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 144,
+          "message": "<input> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<WithDefaultInput />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 146,
+          "message": "<input> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<ActionButton><input /></ActionButton>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 147,
+          "message": "<span role=\"button\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<ActionButton><span role=\"button\">Edit</span></ActionButton>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 24,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button type=\"button\"><a href=\"/items\">Items</a></button>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 25,
+          "message": "<button> is nested inside <a>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/outer\"><button type=\"button\">Inner</button></a>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 26,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button type=\"button\"><LabelWithLink /></button>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 26,
+          "message": "<label> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button type=\"button\"><LabelWithLink /></button>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 32,
+          "message": "<input> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<input />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 33,
+          "message": "<input> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<input type=\"text\" />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 34,
+          "message": "<input> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<input type={null} />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 35,
+          "message": "<select> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<select />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 36,
+          "message": "<textarea> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<textarea />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 37,
+          "message": "<details> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<details />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 38,
+          "message": "<summary> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<summary />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 39,
+          "message": "<label> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<label />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 40,
+          "message": "<embed> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<embed />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 41,
+          "message": "<iframe> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<iframe />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 42,
+          "message": "<audio controls> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<audio controls />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 43,
+          "message": "<video controls> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<video controls={true} />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 44,
+          "message": "<area href> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<area href=\"/map\" />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 45,
+          "message": "<img useMap> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<img useMap=\"#regions\" />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 46,
+          "message": "<object useMap> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<object useMap=\"#regions\" />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 52,
+          "message": "<span role=\"button\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<span role=\"button\">Edit</span>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 53,
+          "message": "<span role=\"link\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<span role={\"link\"}>Open</span>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 54,
+          "message": "<span role=\"checkbox\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<span role=\"checkbox\">Check</span>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 55,
+          "message": "<div tabIndex> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div tabIndex={0}>Focus</div>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 56,
+          "message": "<div tabIndex> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div tabIndex={-1}>Focus</div>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 57,
+          "message": "<div tabIndex> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div tabIndex=\"0\">Focus</div>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 58,
+          "message": "<em contentEditable> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<em contentEditable>Edit</em>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 59,
+          "message": "<em contentEditable> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<em contentEditable=\"true\">Edit</em>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 60,
+          "message": "<em contentEditable> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<em contentEditable=\"plaintext-only\">Edit</em>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 61,
+          "message": "<em contentEditable> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<em contentEditable=\"\">Edit</em>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 62,
+          "message": "<a tabIndex> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a tabIndex={0}>Anchor</a>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 63,
+          "message": "<svg role=\"button\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<svg role=\"button\"><path d=\"M0 0\" /></svg>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 64,
+          "message": "<svg tabIndex> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<svg tabIndex={0}><path d=\"M0 0\" /></svg>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 95,
+          "message": "<input> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<input type=\"hidden\" type=\"text\" />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 97,
+          "message": "<audio controls> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<audio controls={false} controls />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 99,
+          "message": "<audio controls> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<audio {...props} controls>Track</audio>"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "interactive_on_report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "page.tsx",
+          "line": 101,
+          "message": "<span role=\"button\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<span role=\"img\" role=\"button\">Edit</span>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 103,
+          "message": "<span role=\"button\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<span {...props} role=\"button\">Edit</span>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 105,
+          "message": "<div tabIndex> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div {...props} tabIndex={0}>Focus</div>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 107,
+          "message": "<div contentEditable> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div {...props} contentEditable>Edit</div>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 114,
+          "message": "<input> has a dynamic or spread-overwritten type attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<input type={mode} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 115,
+          "message": "<input> has a dynamic or spread-overwritten type attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<input type=\"hidden\" {...props} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 116,
+          "message": "<input> has a dynamic or spread-overwritten type attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<input {...props} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 117,
+          "message": "<audio> has a dynamic or spread-overwritten controls attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<audio controls={enabled} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 118,
+          "message": "<audio> has a dynamic or spread-overwritten controls attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<audio controls {...props}>Track</audio>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 119,
+          "message": "<audio> has a dynamic or spread-overwritten controls attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<audio controls={false} {...props}>Track</audio>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 120,
+          "message": "<audio> has a dynamic or spread-overwritten controls attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<audio {...props}>Track</audio>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 121,
+          "message": "<span> has a dynamic or spread-overwritten role attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<span role={role}>Edit</span>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 122,
+          "message": "<span> has a dynamic or spread-overwritten role attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<span role=\"button\" {...props}>Edit</span>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 123,
+          "message": "<span> has a dynamic or spread-overwritten role attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<span role=\"img\" {...props}>Star</span>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 124,
+          "message": "<div> has a dynamic or spread-overwritten tabIndex attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div tabIndex={index}>Focus</div>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 125,
+          "message": "<div> has a dynamic or spread-overwritten tabIndex attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div tabIndex={0} {...props}>Focus</div>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 126,
+          "message": "<div> has a dynamic or spread-overwritten contentEditable attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div contentEditable={enabled}>Edit</div>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 127,
+          "message": "<div> has a dynamic or spread-overwritten contentEditable attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div contentEditable {...props}>Edit</div>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 128,
+          "message": "<img> has a dynamic or spread-overwritten useMap attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<img useMap={mapName} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 129,
+          "message": "<area> has a dynamic or spread-overwritten href attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<area href={url} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 131,
+          "message": "<a> has a non-literal or spread-overwritten href, so control nesting cannot be proven. Use a literal href string, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href={url}><input /></a>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 132,
+          "message": "<a> has a non-literal or spread-overwritten href, so control nesting cannot be proven. Use a literal href string, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href={url}><RoleButton /></a>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 140,
+          "message": "<span role=\"button\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<RoleButton />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 142,
+          "message": "<span> has a dynamic or spread-overwritten role attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<DynamicRole role={role} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 143,
+          "message": "<span> has a dynamic or spread-overwritten role attribute inside a button or link, so interactive descendant nesting cannot be proven. Use a static non-interactive value, remove the trailing spread, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<OverwrittenRole {...props} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 144,
+          "message": "<input> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<WithDefaultInput />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 146,
+          "message": "<input> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<ActionButton><input /></ActionButton>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 147,
+          "message": "<span role=\"button\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<ActionButton><span role=\"button\">Edit</span></ActionButton>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 149,
+          "message": "An interactive descendant is passed to a component that may render its children inside a button or link, so interactive descendant nesting cannot be proven. Pass the descendant as a sibling, or suppress with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<MaybeButton active={active}><input /></MaybeButton>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 24,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button type=\"button\"><a href=\"/items\">Items</a></button>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 25,
+          "message": "<button> is nested inside <a>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a href=\"/outer\"><button type=\"button\">Inner</button></a>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 26,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button type=\"button\"><LabelWithLink /></button>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 26,
+          "message": "<label> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button type=\"button\"><LabelWithLink /></button>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 32,
+          "message": "<input> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<input />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 33,
+          "message": "<input> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<input type=\"text\" />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 34,
+          "message": "<input> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<input type={null} />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 35,
+          "message": "<select> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<select />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 36,
+          "message": "<textarea> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<textarea />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 37,
+          "message": "<details> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<details />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 38,
+          "message": "<summary> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<summary />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 39,
+          "message": "<label> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<label />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 40,
+          "message": "<embed> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<embed />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 41,
+          "message": "<iframe> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<iframe />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 42,
+          "message": "<audio controls> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<audio controls />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 43,
+          "message": "<video controls> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<video controls={true} />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 44,
+          "message": "<area href> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<area href=\"/map\" />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 45,
+          "message": "<img useMap> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<img useMap=\"#regions\" />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 46,
+          "message": "<object useMap> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<object useMap=\"#regions\" />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 52,
+          "message": "<span role=\"button\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<span role=\"button\">Edit</span>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 53,
+          "message": "<span role=\"link\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<span role={\"link\"}>Open</span>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 54,
+          "message": "<span role=\"checkbox\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<span role=\"checkbox\">Check</span>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 55,
+          "message": "<div tabIndex> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div tabIndex={0}>Focus</div>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 56,
+          "message": "<div tabIndex> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div tabIndex={-1}>Focus</div>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 57,
+          "message": "<div tabIndex> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<div tabIndex=\"0\">Focus</div>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 58,
+          "message": "<em contentEditable> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<em contentEditable>Edit</em>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 59,
+          "message": "<em contentEditable> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<em contentEditable=\"true\">Edit</em>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 60,
+          "message": "<em contentEditable> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<em contentEditable=\"plaintext-only\">Edit</em>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 61,
+          "message": "<em contentEditable> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<em contentEditable=\"\">Edit</em>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 62,
+          "message": "<a tabIndex> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<a tabIndex={0}>Anchor</a>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 63,
+          "message": "<svg role=\"button\"> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<svg role=\"button\"><path d=\"M0 0\" /></svg>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 64,
+          "message": "<svg tabIndex> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<svg tabIndex={0}><path d=\"M0 0\" /></svg>"
+        },
+        {
+          "file": "page.tsx",
+          "line": 95,
+          "message": "<input> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<input type=\"hidden\" type=\"text\" />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 97,
+          "message": "<audio controls> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<audio controls={false} controls />"
+        },
+        {
+          "file": "page.tsx",
+          "line": 99,
+          "message": "<audio controls> is nested inside <button>. Move the interactive descendant outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<audio {...props} controls>Track</audio>"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::super::{Mode, GUARD_EXISTS, PRIOR_VALUE, REDUNDANT_SUBQUERY};
 
-const GUARD_MESSAGE: &str = "a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it";
+const GUARD_MESSAGE: &str = "a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks";
 
 pub(super) fn emit(
     out: &mut dyn Output,
@@ -64,7 +64,28 @@ pub(super) fn emit(
             }
             StatementLockCheck::Guard => (GUARD_EXISTS, None, GUARD_MESSAGE),
         };
-        out.emit(site, id, relation, None, message);
+        // Keep the allow-entry identity independent of diagnostic detail.
+        let targets = if id == GUARD_EXISTS {
+            access
+                .locks
+                .iter()
+                .filter_map(|row| row.relation.as_deref())
+                .collect::<BTreeSet<_>>()
+        } else {
+            BTreeSet::new()
+        };
+        if targets.is_empty() {
+            out.emit(site, id, relation, None, message);
+        } else {
+            let names = targets.into_iter().collect::<Vec<_>>().join(", ");
+            out.emit(
+                site,
+                id,
+                relation,
+                None,
+                &format!("{message}. Locked relations in this statement: {names}."),
+            );
+        }
     }
 }
 

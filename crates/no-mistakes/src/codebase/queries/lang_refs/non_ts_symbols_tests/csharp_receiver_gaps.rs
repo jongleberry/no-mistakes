@@ -97,15 +97,19 @@ fn csharp_sibling_wrapped_constructors_retain_every_branch() {
     let root = fixture_root();
     for file in ["Shop/Vessel.cs", "Shop/Goblet.cs"] {
         let impact = impact_val(&root, file, "Seal");
-        assert!(
-            caller_files(&impact["productionCallers"]).is_empty(),
+        assert_eq!(
+            caller_files(&impact["productionCallers"]),
+            ["Shop/SiblingWrapped.cs"],
             "{file}: {impact}"
         );
+        assert_eq!(impact["productionCallers"][0]["possible"], true, "{impact}");
         let calls = call_val(&root, file, "Seal");
-        assert!(
-            caller_files(&calls["callSites"]).is_empty(),
+        assert_eq!(
+            caller_files(&calls["callSites"]),
+            ["Shop/SiblingWrapped.cs"],
             "{file}: {calls}"
         );
+        assert_eq!(calls["callSites"][0]["possible"], true, "{calls}");
         let dead = dead_val(&root, file, &["Seal"]);
         assert_eq!(dead_row(&dead, "Seal")["uncertain"], true, "{file}: {dead}");
     }
@@ -150,9 +154,17 @@ fn csharp_namespace_qualified_static_factory_infers_receiver() {
         assert_eq!(dead_row(&dead, name)["uncertain"], true, "{name}: {dead}");
     }
     let ignored_impact = impact_val(&root, "Shop/Vessel.cs", "NotStatic");
-    assert!(caller_files(&ignored_impact["productionCallers"]).is_empty());
+    assert_eq!(
+        caller_files(&ignored_impact["productionCallers"]),
+        ["Shop/QualifiedFactory.cs"]
+    );
+    assert_eq!(ignored_impact["productionCallers"][0]["possible"], true);
     let ignored_calls = call_val(&root, "Shop/Vessel.cs", "NotStatic");
-    assert!(caller_files(&ignored_calls["callSites"]).is_empty());
+    assert_eq!(
+        caller_files(&ignored_calls["callSites"]),
+        ["Shop/QualifiedFactory.cs"]
+    );
+    assert_eq!(ignored_calls["callSites"][0]["possible"], true);
     let ignored_dead = dead_val(&root, "Shop/Vessel.cs", &["NotStatic"]);
-    assert_eq!(dead_row(&ignored_dead, "NotStatic")["referenced"], false);
+    assert_eq!(dead_row(&ignored_dead, "NotStatic")["uncertain"], true);
 }

@@ -26,7 +26,7 @@ pub(super) fn default_patterns(
     }
 }
 
-pub(super) fn static_pattern_object<'a>(
+pub(in super::super) fn static_pattern_object<'a>(
     expression: &'a Expression<'a>,
     bindings: &ExprMap<'a>,
     reassigned: &BTreeSet<String>,
@@ -49,7 +49,7 @@ pub(super) fn static_pattern_object<'a>(
     }
 }
 
-pub(super) fn static_property_expression<'a>(
+pub(in super::super) fn static_property_expression<'a>(
     object: &'a ObjectExpression<'a>,
     name: &str,
     bindings: &ExprMap<'a>,
@@ -62,7 +62,7 @@ pub(super) fn static_property_expression<'a>(
     }
 }
 
-pub(super) fn static_local_member<'a>(
+pub(in super::super) fn static_local_member<'a>(
     root: &str,
     chain: &[String],
     bindings: &ExprMap<'a>,

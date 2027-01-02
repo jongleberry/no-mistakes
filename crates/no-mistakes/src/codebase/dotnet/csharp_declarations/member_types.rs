@@ -1,5 +1,6 @@
 use super::type_identity::type_declaration;
 use super::DeclSink;
+use crate::codebase::dotnet::csharp_type_shape::type_shape;
 use crate::codebase::dotnet::type_model::CSharpMemberType;
 use tree_sitter::Node;
 
@@ -19,7 +20,10 @@ pub(super) fn record(node: Node<'_>, source: &str, sink: &mut DeclSink) {
             .find(|child| child.kind() == "variable_declaration");
         declaration.and_then(|declaration| declaration.child_by_field_name("type"))
     };
-    let Some(type_name) = type_node.and_then(|ty| type_identity_name(ty, source)) else {
+    let Some(type_name) = type_node
+        .and_then(|ty| type_shape(ty, source))
+        .map(|shape| shape.canonical_name())
+    else {
         return;
     };
     if node.kind() == "property_declaration" {
@@ -42,47 +46,6 @@ pub(super) fn record(node: Node<'_>, source: &str, sink: &mut DeclSink) {
                 push_member_type(&owner, name, &type_name, source, sink);
             }
         }
-    }
-}
-
-fn type_identity_name(node: Node<'_>, source: &str) -> Option<String> {
-    match node.kind() {
-        "identifier" | "predefined_type" => {
-            let raw = &source[node.byte_range()];
-            let name = raw.strip_prefix('@').unwrap_or(raw);
-            (name != "var" && !name.is_empty()).then(|| name.to_string())
-        }
-        "generic_name" => {
-            let mut cursor = node.walk();
-            let identifier = node
-                .named_children(&mut cursor)
-                .find(|child| child.kind() == "identifier");
-            identifier.and_then(|child| type_identity_name(child, source))
-        }
-        "qualified_name" => {
-            let name_node = node.child_by_field_name("name").or_else(|| {
-                let mut cursor = node.walk();
-                node.named_children(&mut cursor).last()
-            })?;
-            let name = type_identity_name(name_node, source)?;
-            let mut cursor = node.walk();
-            let first = node.named_children(&mut cursor).next()?;
-            if first.id() == name_node.id() {
-                return Some(name);
-            }
-            let prefix: String = source[first.byte_range()]
-                .chars()
-                .filter(|ch| !ch.is_whitespace())
-                .collect();
-            (!prefix.is_empty()).then(|| format!("{prefix}.{name}"))
-        }
-        "alias_qualified_name" => node
-            .child_by_field_name("name")
-            .and_then(|name| type_identity_name(name, source)),
-        "nullable_type" | "ref_type" | "scoped_type" | "array_type" => node
-            .named_child(0)
-            .and_then(|child| type_identity_name(child, source)),
-        _ => None,
     }
 }
 

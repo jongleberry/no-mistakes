@@ -3,6 +3,55 @@ use super::super::case_unset::{extract_single_var, CaseUnsetCtx};
 use super::super::state::{ArrayState, State};
 use super::{has_expansion, indexed_name, single_word};
 
+pub(in super::super) fn quoted_array_expansion(raw: &str) -> Option<&str> {
+    raw.strip_prefix("\"${")?
+        .strip_suffix("[@]}\"")
+        .filter(|name| identifier(name))
+}
+
+fn safe_static_indexed(item: &str) -> Option<(&str, bool)> {
+    let (name, index) = item.strip_suffix(']')?.split_once('[')?;
+    if !identifier(name) || index.is_empty() || index.contains(['[', ']']) {
+        return None;
+    }
+    if matches!(index, "@" | "*") {
+        Some((name, true))
+    } else if index.bytes().all(|b| b.is_ascii_digit()) {
+        Some((name, false))
+    } else {
+        None
+    }
+}
+
+fn unset_static_items(
+    items: &[String],
+    had_end_opts: bool,
+    state: &mut State,
+    case_ctx: &mut dyn CaseUnsetCtx,
+) -> bool {
+    if !had_end_opts && items.iter().any(|item| item.starts_with('-')) {
+        return false;
+    }
+    if !items
+        .iter()
+        .all(|item| identifier(item) || safe_static_indexed(item).is_some())
+    {
+        return false;
+    }
+    for item in items {
+        if let Some((name, whole)) = safe_static_indexed(item) {
+            if whole {
+                unset_name(state, name, case_ctx);
+            } else {
+                unset_element(state, name, case_ctx);
+            }
+        } else {
+            unset_name(state, item, case_ctx);
+        }
+    }
+    true
+}
+
 pub(in super::super) fn forget_unset<'w, 'a: 'w>(
     words: impl Iterator<Item = &'w Word<'a>>,
     state: &mut State,
@@ -28,6 +77,7 @@ pub(in super::super) fn forget_unset<'w, 'a: 'w>(
                 }
             }
         }
+        let had_end_opts = end_opts;
         end_opts = true;
         match parsed {
             Some(operand) => {
@@ -36,7 +86,13 @@ pub(in super::super) fn forget_unset<'w, 'a: 'w>(
                 } else if identifier(&operand) {
                     unset_name(state, &operand, case_ctx);
                 } else if word.dynamic || has_expansion(word.raw) {
-                    if let Some(resolved) = word
+                    if let Some(items) = quoted_array_expansion(word.raw)
+                        .and_then(|arr| state.static_elements.get(arr).cloned())
+                    {
+                        if !unset_static_items(&items, had_end_opts, state, case_ctx) {
+                            dynamic = true;
+                        }
+                    } else if let Some(resolved) = word
                         .raw
                         .starts_with('"')
                         .then(|| extract_single_var(word.raw))

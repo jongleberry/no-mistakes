@@ -1,0 +1,9 @@
+[package]
+name = "app"
+version = "0.1.0"
+edition = "2021"
+
+[[bench]]
+name = "custom"
+path = "custom/perf.rs"
+harness = false

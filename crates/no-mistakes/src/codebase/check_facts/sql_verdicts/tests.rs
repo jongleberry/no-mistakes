@@ -74,3 +74,31 @@ fn fresh_verdict_view_does_not_inherit_prior_lazy_advisories() {
     assert!(fresh.sql_verdicts().is_empty());
     assert_eq!(facts.sql_verdicts().len(), 1);
 }
+
+#[test]
+fn gap_application_keeps_advisories_unstamped_without_verdict_sink() {
+    let facts = CheckFactMap::default();
+    let view = facts.for_sql_application_gaps(2, Some("primary"));
+    assert_eq!(view.application_index(), Some(2));
+    view.record_sql_advisory(verdict("invalid-composed-variant"));
+    let verdicts = facts.sql_verdicts();
+    assert_eq!(verdicts.len(), 1);
+    assert!(verdicts[0].advisory);
+    assert_eq!(verdicts[0].application, None);
+
+    let mut enabled = CheckFactMap::default();
+    enabled.enable_sql_verdicts();
+    let view = enabled.for_sql_application_gaps(2, Some("primary"));
+    assert_eq!(view.application_index(), Some(2));
+    view.record_sql_advisory(verdict("invalid-composed-variant"));
+    let verdicts = enabled.sql_verdicts();
+    assert_eq!(verdicts.len(), 1);
+    assert!(verdicts[0].advisory);
+    assert_eq!(
+        verdicts[0].application,
+        Some(SqlRuleApplication {
+            index: 2,
+            name: Some("primary".to_string()),
+        })
+    );
+}

@@ -108,8 +108,7 @@ pub(super) fn collect(facts: &DotnetFactMap, declaration: &Path, index: &mut Ind
 
 fn collect_receiver_refs(facts: &DotnetFactMap, target: &DotnetFileFacts, index: &mut Index) {
     use crate::codebase::dotnet::receiver_resolution::{
-        cached_file_scope, match_receiver_with_targets, match_type_name_with_targets,
-        member_targets, ReceiverMatch,
+        cached_file_scope, candidate_files, has_match, member_targets, ReceiverMatch,
     };
     let instance_names: BTreeSet<&str> = target
         .invocations
@@ -130,18 +129,7 @@ fn collect_receiver_refs(facts: &DotnetFactMap, target: &DotnetFileFacts, index:
             continue;
         }
         let targets = member_targets(facts, &target.path, name, owners);
-        let direct_paths = facts.member_refs_by_member.get(name);
-        let receiver_paths = facts.receiver_refs_by_member.get(name);
-        let paths = direct_paths.into_iter().flatten().chain(
-            receiver_paths
-                .into_iter()
-                .flatten()
-                .filter(|path| direct_paths.is_none_or(|paths| !paths.contains(*path))),
-        );
-        for path in paths {
-            let Some(file) = facts.files.get(path) else {
-                continue;
-            };
+        for file in candidate_files(facts, name) {
             let scope = cached_file_scope(facts, file);
             if file.path == target.path
                 || !visible(facts, target, file, name)
@@ -149,16 +137,7 @@ fn collect_receiver_refs(facts: &DotnetFactMap, target: &DotnetFileFacts, index:
             {
                 continue;
             }
-            let possible = file.member_refs.iter().any(|(receiver, member)| {
-                member == name
-                    && match_type_name_with_targets(facts, &targets, receiver, file)
-                        == ReceiverMatch::Possible
-            }) || file.receiver_refs.iter().any(|receiver_ref| {
-                receiver_ref.member == *name
-                    && match_receiver_with_targets(facts, &targets, &receiver_ref.receiver, file)
-                        == ReceiverMatch::Possible
-            });
-            if possible {
+            if has_match(facts, file, name, &targets, ReceiverMatch::Possible) {
                 index
                     .callers
                     .entry(name.clone())

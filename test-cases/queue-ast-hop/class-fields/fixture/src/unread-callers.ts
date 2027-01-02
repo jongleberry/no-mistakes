@@ -1,5 +1,5 @@
-// Queues that only a class field declares, enqueued in ways the check does not
-// read. Their workers are in unread-workers.ts.
+// The static field is reachable outside the class. Parameters, getters and
+// inherited fields remain unproven. See unread-workers.ts.
 import { FlowProducer, Queue } from "bullmq";
 
 export class BaseHolder {

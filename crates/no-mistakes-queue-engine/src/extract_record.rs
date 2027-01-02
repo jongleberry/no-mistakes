@@ -1,27 +1,26 @@
-use crate::extract_helpers::literal_or_import;
 use crate::extract_model::{FileData, ProducerBinding, ProducerSite};
 use crate::source::line_number;
 use oxc_ast::ast::{
     Argument, ArrayExpressionElement, CallExpression, Expression, ObjectPropertyKind,
 };
 use oxc_span::GetSpan;
-use std::{collections::HashMap, path::Path};
+use std::path::Path;
 
 pub(super) fn record_enqueue(
     binding: &ProducerBinding,
     method: &str,
     path: &Path,
     source: &str,
-    consts: &HashMap<String, String>,
+    names: crate::string_name::Names<'_, '_>,
     facts: &mut FileData,
     call: &CallExpression<'_>,
 ) {
-    if matches!(method, "add" | "addAndWait") {
+    if matches!(method, "add" | "addAndWait" | "publish") {
         let (job, job_import) = call
             .arguments
             .first()
             .and_then(Argument::as_expression)
-            .map(|expr| literal_or_import(expr, consts, &facts.string_imports))
+            .map(|expr| names.read(expr, &facts.string_imports))
             .unwrap_or((None, None));
         let priority =
             crate::extract_priority::from_call_argument(&call.arguments, 2, &facts.const_numbers);
@@ -39,20 +38,21 @@ pub(super) fn record_enqueue(
             scheduler_start: None,
             dedup_case: None,
             self_dedup: false,
-            glide_only: method == "addAndWait",
+            glide_only: matches!(method, "addAndWait" | "publish"),
+            broadcast_publish: method == "publish",
             priority,
         };
         facts.producers.push(site);
         return;
     }
-    record_bulk(binding, path, source, consts, facts, call);
+    record_bulk(binding, path, source, names, facts, call);
 }
 
 fn record_bulk(
     binding: &ProducerBinding,
     path: &Path,
     source: &str,
-    consts: &HashMap<String, String>,
+    names: crate::string_name::Names<'_, '_>,
     facts: &mut FileData,
     call: &CallExpression<'_>,
 ) {
@@ -71,7 +71,7 @@ fn record_bulk(
                     binding,
                     path,
                     source,
-                    consts,
+                    names,
                     facts,
                     call,
                     (Some(object), Some(name)),
@@ -100,7 +100,7 @@ fn job_object_site(
     binding: &ProducerBinding,
     path: &Path,
     source: &str,
-    consts: &HashMap<String, String>,
+    names: crate::string_name::Names<'_, '_>,
     facts: &FileData,
     call: &CallExpression<'_>,
     (object, name): (
@@ -112,7 +112,7 @@ fn job_object_site(
         crate::extract_priority::from_job_object(object, &facts.const_numbers)
     });
     let (job, job_import) = name
-        .map(|name| literal_or_import(name, consts, &facts.string_imports))
+        .map(|name| names.read(name, &facts.string_imports))
         .unwrap_or_default();
     ProducerSite {
         file: path.to_path_buf(),
@@ -129,6 +129,7 @@ fn job_object_site(
         dedup_case: None,
         self_dedup: false,
         glide_only: false,
+        broadcast_publish: false,
         priority,
     }
 }

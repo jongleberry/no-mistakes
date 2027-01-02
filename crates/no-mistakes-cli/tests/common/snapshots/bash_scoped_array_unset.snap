@@ -1,0 +1,75 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "scoped_array_unset": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "scripts/call-time.sh",
+          "line": 5,
+          "message": "Cannot prove bash array safety: array `names` safety could not be proved after dynamic `unset`; guard with ${names[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "cleanup() { unset \"${names[@]}\"; }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/call-time.sh",
+          "line": 8,
+          "message": "Cannot prove bash array safety: array `b` safety could not be proved after dynamic `unset`; guard with ${b[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${b[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/conditional.sh",
+          "line": 4,
+          "message": "Cannot prove bash array safety: array `target` safety could not be proved after dynamic `unset`; guard with ${target[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "show() { echo \"${target[@]}\"; }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/lowercase.sh",
+          "line": 10,
+          "message": "Cannot prove bash array safety: array `target` safety could not be proved after dynamic `unset`; guard with ${target[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "echo \"${target[@]}\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "scripts/uppercase.sh",
+          "line": 4,
+          "message": "Cannot prove bash array safety: array `TARGET` safety could not be proved after dynamic `unset`; guard with ${TARGET[@]+...}",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "show() { echo \"${TARGET[@]}\"; }",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "scripts/uncalled.sh",
+          "line": 6,
+          "message": "Array `target` can be empty. Bash before 4.4 treats an empty array as unbound under nounset. Wrap the quoted expansion in ${target[@]+...} to guard it and keep the original array selector.",
+          "rule": "bash-empty-array-nounset",
+          "sourceLine": "show() { echo \"${target[@]}\"; }",
+          "target": "target"
+        }
+      ],
+      "skills": [
+        {
+          "name": "infra-rules",
+          "rules": [
+            "bash-empty-array-nounset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

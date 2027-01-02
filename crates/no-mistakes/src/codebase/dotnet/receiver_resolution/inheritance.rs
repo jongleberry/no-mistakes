@@ -1,6 +1,5 @@
-use super::{
-    cached_file_scope, resolve_type_name_in_type, MemberTargets, ReceiverMatch, TypeResolution,
-};
+use super::type_name::{project_visible, resolve_type_name_in_scope};
+use super::{cached_file_scope, MemberTargets, ReceiverMatch, TypeResolution};
 use crate::codebase::dotnet::{DotnetFactMap, DotnetFileFacts};
 use crate::codebase::native_contracts::TypePart;
 use std::collections::BTreeSet;
@@ -12,8 +11,11 @@ pub(super) fn match_resolution(
     targets: &MemberTargets<'_>,
     resolved: &TypeResolution,
 ) -> ReceiverMatch {
-    if resolved.unknown || resolved.identities.is_empty() {
+    if resolved.unknown {
         return ReceiverMatch::Possible;
+    }
+    if resolved.identities.is_empty() {
+        return ReceiverMatch::No;
     }
     for identity in &resolved.identities {
         let result = if targets.identities.contains(identity) {
@@ -87,7 +89,7 @@ fn resolve_base(
     base: &str,
 ) -> Option<String> {
     let (name, arity) = base.rsplit_once('`')?;
-    let resolved = resolve_type_name_in_type(facts, file, name, &part.identity);
+    let resolved = resolve_type_name_in_scope(facts, file, name, Some(&part.identity));
     let mut candidates = resolved
         .identities
         .into_iter()
@@ -109,9 +111,7 @@ fn parts<'a>(
         .filter_map(|(path, index)| {
             let file = &facts.files[path];
             let part = &file.visibility.contracts[*index];
-            scope
-                .contains(file.project.as_ref()?)
-                .then_some((file, *index, part))
+            project_visible(facts, path, scope).then_some((file, *index, part))
         })
         .collect()
 }

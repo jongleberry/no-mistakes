@@ -143,6 +143,8 @@ src/queues.mts:3:withRetry
   the factory overload, or conversions on both branches of a conditional or
   `??` initializer. Follow overrides back to the base signature. A `new`
   member hides it. Check default methods through the interface receiver.
+  Framework and package receivers are not callers of same-named source methods,
+  and an array receiver is not its element type.
   For Swift, check shadowing in extensions and compare receiver types when
   files declare the same name. Query the type name for Swift construction sites.
 - In signature-impact mode, `--format paths` emits only suggested test files

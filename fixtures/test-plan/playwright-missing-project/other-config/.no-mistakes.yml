@@ -1,0 +1,8 @@
+tests:
+  playwright:
+    configs:
+      - playwright.a.config.ts
+      - playwright.b.config.ts
+    projects:
+      mobile:
+        include: ['spec/**/*.spec.ts']

@@ -14,30 +14,34 @@ pub(super) fn resolve_type_name(
     resolve_type_name_in_scope(facts, source, type_name, None)
 }
 
-pub(super) fn resolve_type_name_in_type(
+pub(super) fn resolve_type_name_in_scope(
     facts: &DotnetFactMap,
     source: &DotnetFileFacts,
     type_name: &str,
-    enclosing: &str,
+    enclosing: Option<&str>,
 ) -> TypeResolution {
-    resolve_type_name_in_scope(facts, source, type_name, Some(enclosing))
+    super::imports::resolve_alias(facts, source, type_name)
+        .unwrap_or_else(|| resolve_name(facts, source, type_name, enclosing))
 }
 
-fn resolve_type_name_in_scope(
+pub(super) fn resolve_name(
     facts: &DotnetFactMap,
     source: &DotnetFileFacts,
     type_name: &str,
     enclosing: Option<&str>,
 ) -> TypeResolution {
     let type_name = type_name.trim_start_matches("global::");
-    let (qualifier, simple) = type_name
-        .rsplit_once('.')
-        .map_or((None, type_name), |(q, n)| (Some(q), n));
-    let Some(declarations) = facts.type_declarations.get(simple) else {
+    if type_name == "dynamic" {
         return TypeResolution {
             unknown: true,
             ..Default::default()
         };
+    }
+    let (qualifier, simple) = type_name
+        .rsplit_once('.')
+        .map_or((None, type_name), |(q, n)| (Some(q), n));
+    let Some(declarations) = facts.type_declarations.get(simple) else {
+        return TypeResolution::default();
     };
     let scope = cached_file_scope(facts, source);
     if qualifier.is_none() {
@@ -61,7 +65,7 @@ fn resolve_type_name_in_scope(
         identities.insert(declaration.identity.clone());
     }
     TypeResolution {
-        unknown: identities.is_empty(),
+        unknown: false,
         identities,
     }
 }
@@ -89,7 +93,7 @@ fn nested_in_enclosing_type(
     }
 }
 
-fn parent_identity(declaration: &CSharpTypeDeclaration) -> &str {
+pub(super) fn parent_identity(declaration: &CSharpTypeDeclaration) -> &str {
     if declaration.nesting.is_empty() {
         return "";
     }
@@ -122,18 +126,14 @@ pub(crate) fn cached_file_scope(
         .clone()
 }
 
-fn project_visible(
+pub(super) fn project_visible(
     facts: &DotnetFactMap,
     path: &Path,
     scope: &BTreeSet<std::path::PathBuf>,
 ) -> bool {
-    let Some(target) = facts.files.get(path) else {
-        return false;
-    };
-    let Some(project) = &target.project else {
-        return false;
-    };
-    scope.contains(project)
+    scope
+        .iter()
+        .any(|project| super::super::project_compiles_file(facts, project, path))
 }
 
 fn name_visible(
@@ -183,14 +183,7 @@ fn namespace_visible(facts: &DotnetFactMap, source: &DotnetFileFacts, namespace:
     }) {
         return true;
     }
-    source
-        .usings
-        .iter()
-        .chain(&source.global_usings)
-        .any(|using| using == namespace)
-        || source
-            .project
-            .as_ref()
-            .and_then(|project| facts.projects.get(project))
-            .is_some_and(|project| project.usings.contains(namespace))
+    source.usings.iter().any(|using| using == namespace)
+        || super::imports::in_scope(facts, source)
+            .any(|imports| imports.namespaces.contains(namespace))
 }

@@ -17,6 +17,8 @@ pub struct CheckFactPlan {
     pub nested_control_paths: Arc<BTreeSet<PathBuf>>,
     #[doc(hidden)]
     pub shared_pending_id_paths: Arc<BTreeSet<PathBuf>>,
+    #[doc(hidden)]
+    pub retry_idempotency: bool,
     /// Exact configured files whose AST comments are requested.
     pub csharp_attribute_paths: Arc<BTreeSet<PathBuf>>,
     pub lint_suppression_paths: Arc<BTreeSet<PathBuf>>,

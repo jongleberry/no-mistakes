@@ -1,7 +1,10 @@
 //! What a field value or type annotation says about queues.
+use crate::extract_helpers::{export_name, is_queue_package};
+use no_mistakes_rule_kernel::config::queues::QueueFactoryRoles;
 use no_mistakes_ts_analysis::ts_queues::object_bindings::{ObjectBinding, ObjectBindings};
 use no_mistakes_ts_facts::fx::FxHashSet;
 use oxc_ast::ast::{Expression, TSType, TSTypeName};
+use oxc_ast::ast::{ImportDeclarationSpecifier, Program, Statement};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Kind {
@@ -16,7 +19,9 @@ pub(super) enum Kind {
 /// Local names of the imports that matter.
 #[derive(Default)]
 pub(super) struct Names<'a> {
+    pub scope: Option<&'a oxc_semantic::Scoping>,
     pub requires: no_mistakes_ts_facts::commonjs::Requires<'a>,
+    pub(super) broadcast: super::broadcast::BroadcastTypes,
     pub queues: FxHashSet<String>,
     pub flows: FxHashSet<String>,
     pub factories: FxHashSet<String>,
@@ -38,6 +43,7 @@ impl Names<'_> {
                 {
                     Kind::Queue
                 }
+                callee if self.broadcast.namespace_constructor(callee, self.scope) => Kind::Queue,
                 Expression::Identifier(id) if self.queues.contains(id.name.as_str()) => Kind::Queue,
                 Expression::Identifier(id) if self.flows.contains(id.name.as_str()) => Kind::Flow,
                 _ => Kind::Other,
@@ -75,6 +81,28 @@ impl Names<'_> {
                 _ => Kind::Other,
             },
             _ => Kind::Other,
+        }
+    }
+
+    /// A known collection or a plain method implementation can share a
+    /// queue method name. A shadowed constructor is not a built-in.
+    pub fn ordinary(&self, value: &Expression<'_>, bindings: &ObjectBindings<'_>) -> bool {
+        use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
+        use oxc_ast::ast::ObjectPropertyKind;
+        match value.get_inner_expression() {
+            Expression::NewExpression(new) => {
+                let Expression::Identifier(id) = new.callee.get_inner_expression() else {
+                    return false;
+                };
+                let name = id.name.as_str();
+                matches!(name, "Set" | "Map" | "WeakSet" | "WeakMap")
+                    && !self.imports.contains(name)
+                    && ObjectBinding::in_scope(bindings.named(name), name, id.span.start).is_none()
+            }
+            Expression::ObjectExpression(obj) => matches!(obj.properties.as_slice(),
+                [ObjectPropertyKind::MethodProperty(method)]
+                if !method.key.is_computed() && matches!(static_property_key_name(&method.key).as_deref(), Some("add" | "publish"))),
+            _ => false,
         }
     }
 
@@ -117,6 +145,54 @@ impl Names<'_> {
             }
             TSType::TSParenthesizedType(inner) => self.is_queue_type(&inner.type_annotation),
             _ => false,
+        }
+    }
+}
+
+/// The imports that decide whether a field value is a queue.
+impl Names<'_> {
+    pub(super) fn collect(
+        &mut self,
+        program: &Program<'_>,
+        roles: &QueueFactoryRoles,
+        factory_names: &[String],
+    ) {
+        for statement in &program.body {
+            if let Statement::VariableDeclaration(decl) = statement {
+                self.requires.register(decl);
+            }
+            let Statement::ImportDeclaration(import) = statement else {
+                continue;
+            };
+            let source = no_mistakes_ts_facts::ast::js_literal(&import.source);
+            let queue_package = is_queue_package(source.as_ref());
+            for specifier in import.specifiers.iter().flatten() {
+                self.broadcast.import(specifier, &source);
+                let ImportDeclarationSpecifier::ImportSpecifier(specifier) = specifier else {
+                    // A default or namespace import may hold a queue.
+                    self.imports.insert(specifier.local().name.to_string());
+                    continue;
+                };
+                let imported = export_name(&specifier.imported);
+                let local = specifier.local.name.to_string();
+                if queue_package {
+                    match imported.as_str() {
+                        name if crate::extract_helpers::is_queue_class(&source, name) => {
+                            self.queues.insert(local.clone());
+                        }
+                        "FlowProducer" => {
+                            self.flows.insert(local.clone());
+                        }
+                        _ => {}
+                    }
+                }
+                if roles.queue.iter().any(|role| role.callee == imported)
+                    || factory_names.contains(&imported)
+                {
+                    self.factories.insert(local.clone());
+                }
+                self.imports.insert(local);
+            }
         }
     }
 }

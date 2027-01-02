@@ -63,6 +63,8 @@ impl BrowserSettingWarning {
         };
         let others = if self.other_specs.is_empty() {
             String::new()
+        } else if location.is_empty() && self.other_specs.len() > 3 {
+            format!(" Also affected: {} more specs. See the Playwright coverage report for their names.", self.other_specs.len())
         } else {
             let names = self.other_specs.iter().map(|spec| format!("`{spec}`"));
             format!(" Also affected: {}.", names.collect::<Vec<_>>().join(", "))

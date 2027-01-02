@@ -13,3 +13,6 @@ const Missing = { ids: [] }
 const ArraySpread = { modes: [...LIST] }
 const Duplicate = { modes: ['a'], modes: ['b'] }
 const Indirect = VALUES
+const Frozen = { modes: Object.freeze(['public', 'confidential']) }
+const FrozenDrift = { modes: Object.freeze(['public', 'confidential', 'private'] as const) }
+const FrozenDynamic = { modes: Object.freeze([getMode()]) }

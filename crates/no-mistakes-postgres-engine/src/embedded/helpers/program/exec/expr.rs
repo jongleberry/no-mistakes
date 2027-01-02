@@ -17,6 +17,8 @@ impl Machine<'_> {
             | Expr::Undefined
             | Expr::Num
             | Expr::Number(_)
+            | Expr::RegexRejection(_)
+            | Expr::DateInstance(_)
             | Expr::Ident(_) => return self.eval_leaf(expr, path),
             Expr::Template(pieces, holes) => self.eval_template(pieces, holes, path),
             Expr::HasKey(name, key) => has_key(path, name, key),
@@ -78,6 +80,18 @@ impl Machine<'_> {
             Expr::Undefined => single(path, Val::Undef),
             Expr::Num => single(path, Val::Scalar),
             Expr::Number(bits) => single(path, Val::Num(*bits)),
+            // A failed regex guard throws. A continuation keeps the exact
+            // input, and a primitive string cannot be a Date instance.
+            Expr::RegexRejection(name) | Expr::DateInstance(name) => {
+                let Val::Str(_) = path.lookup(name)? else {
+                    return None;
+                };
+                let result = match expr {
+                    Expr::RegexRejection(_) => Val::Typed(super::super::ScalarType::Boolean),
+                    _ => Val::Bool(false),
+                };
+                single(path, result)
+            }
             Expr::Ident(name) => {
                 if let Some(value) = path.lookup(name).cloned() {
                     return single(path, value);

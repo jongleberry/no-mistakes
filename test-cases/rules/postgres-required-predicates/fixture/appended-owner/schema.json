@@ -1,0 +1,38 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "enums": {"story_kind": {"values": ["global", "local"]}},
+  "tables": {
+    "topics": {
+      "hasDescendants": false,
+      "columns": {
+        "id": {"dataType": "integer"},
+        "deleted_at": {"dataType": "date", "nullable": true},
+        "merged_into_topic_id": {"dataType": "integer", "nullable": true}
+      },
+      "primaryKey": {"columns": ["id"], "definition": "PRIMARY KEY (id)"},
+      "indexes": {
+        "topics_pkey": {
+          "primary": true, "unique": true, "immediate": true, "constraintBacked": true,
+          "valid": true, "ready": true, "live": true, "accessMethod": "btree",
+          "keys": [{"column": "id", "expression": "id"}],
+          "definition": "CREATE UNIQUE INDEX topics_pkey ON topics USING btree (id)"
+        }
+      }
+    },
+    "stories": {
+      "hasDescendants": false,
+      "columns": {
+        "id": {"dataType": "integer"},
+        "kind": {"dataType": "story_kind"},
+        "topic_id": {"dataType": "integer", "nullable": true}
+      },
+      "checkConstraints": {
+        "topic_kind": {
+          "validated": true,
+          "definition": "CHECK ((kind = 'local' AND topic_id IS NOT NULL) OR (kind = 'global' AND topic_id IS NULL))"
+        }
+      }
+    }
+  }
+}

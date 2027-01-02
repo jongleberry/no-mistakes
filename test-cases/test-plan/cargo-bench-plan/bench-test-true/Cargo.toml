@@ -1,0 +1,25 @@
+[package]
+name = "bench_tested"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+extra = []
+
+[[bench]]
+name = "fast"
+test = true
+
+[[bench]]
+name = "custom"
+path = "custom/perf.rs"
+test = true
+
+[[bench]]
+name = "gated"
+test = true
+required-features = ["extra"]
+
+[[bench]]
+name = "opaque_tested"
+test = true

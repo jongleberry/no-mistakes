@@ -1,15 +1,18 @@
 //! What one parsed file contributes to the nesting check.
 
+use super::interactive::{Interactive, UncertainInteractive};
 use super::props::{Kind, Location, UnanalyzableReason};
 use super::Render;
 use no_mistakes_core::fx::{FxHashMap, FxHashSet};
 
 #[derive(Default)]
 pub(crate) struct FileControls {
+    pub(crate) label_fields: FxHashMap<String, FxHashSet<String>>,
     /// Render trees under a control, expanded later against the module graph.
     pub(crate) rendered: Vec<(usize, Item, super::props::Ancestor)>,
     /// Nesting that the file proves or cannot prove on its own.
     pub(crate) locations: Vec<Location>,
+    pub(crate) formatters: FxHashSet<String>,
     pub(crate) components: FxHashMap<String, Component>,
     /// Local binding to `(specifier, imported name)`; `*` is a namespace.
     pub(crate) imports: FxHashMap<String, (String, String)>,
@@ -79,26 +82,48 @@ pub(crate) struct Use {
 pub(crate) enum Item {
     Rendered(Render, UnanalyzableReason),
     Control(&'static str),
+    Interactive(Interactive),
+    UncertainInteractive(UncertainInteractive),
     Unanalyzable(UnanalyzableReason),
+    UnanalyzableUnlessInteractive(UnanalyzableReason),
 }
 
 impl Item {
     /// The finding for this content inside a proven `outer` control.
-    pub(crate) fn inside(&self, outer: &'static str) -> Kind {
+    pub(crate) fn inside(&self, outer: &'static str, check_interactive: bool) -> Option<Kind> {
         match self {
-            Self::Control(inner) => Kind::Nested { inner, outer },
+            Self::Control(inner) => Some(Kind::Nested { inner, outer }),
+            Self::Interactive(inner) => check_interactive.then_some(Kind::NestedInteractive {
+                inner: *inner,
+                outer,
+            }),
+            Self::UncertainInteractive(u) => check_interactive.then_some(Kind::Unanalyzable(
+                UnanalyzableReason::UncertainInteractive(*u),
+            )),
+            Self::UnanalyzableUnlessInteractive(reason) => {
+                (!check_interactive).then(|| Kind::Unanalyzable(reason.clone()))
+            }
             Self::Rendered(_, reason) | Self::Unanalyzable(reason) => {
-                Kind::Unanalyzable(reason.clone())
+                Some(Kind::Unanalyzable(reason.clone()))
             }
         }
     }
 
     /// The advisory for this content inside a component that may render a control.
-    pub(crate) fn possible(&self) -> Kind {
+    pub(crate) fn possible(&self, check_interactive: bool) -> Option<Kind> {
         match self {
-            Self::Control(_) => Kind::Unanalyzable(UnanalyzableReason::UncertainPlacement),
+            Self::Control(_) => Some(Kind::Unanalyzable(UnanalyzableReason::UncertainPlacement)),
+            Self::Interactive(_) => check_interactive.then_some(Kind::Unanalyzable(
+                UnanalyzableReason::UncertainInteractivePlacement,
+            )),
+            Self::UncertainInteractive(u) => check_interactive.then_some(Kind::Unanalyzable(
+                UnanalyzableReason::UncertainInteractive(*u),
+            )),
+            Self::UnanalyzableUnlessInteractive(reason) => {
+                (!check_interactive).then(|| Kind::Unanalyzable(reason.clone()))
+            }
             Self::Rendered(_, reason) | Self::Unanalyzable(reason) => {
-                Kind::Unanalyzable(reason.clone())
+                Some(Kind::Unanalyzable(reason.clone()))
             }
         }
     }

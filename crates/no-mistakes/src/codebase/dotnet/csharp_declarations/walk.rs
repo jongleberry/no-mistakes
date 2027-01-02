@@ -73,18 +73,18 @@ fn process_declaration_node<'tree>(
 ) -> Option<usize> {
     let syntax = node.kind();
     uses.record(node, source);
-    if matches!(
-        syntax,
-        "member_access_expression"
-            | "conditional_access_expression"
-            | "method_declaration"
-            | "variable_declaration"
-            | "parameter"
-            | "property_declaration"
-            | "declaration_pattern"
-            | "foreach_statement"
-            | "using_directive"
-    ) {
+    if super::super::csharp_member_refs::is_typed_declaration(syntax)
+        || matches!(
+            syntax,
+            "member_access_expression"
+                | "conditional_access_expression"
+                | "method_declaration"
+                | "variable_declaration"
+                | "query_expression"
+                | "foreach_statement"
+                | "using_directive"
+        )
+    {
         if let Some(scan) = member_scan {
             scan.push(node);
         }

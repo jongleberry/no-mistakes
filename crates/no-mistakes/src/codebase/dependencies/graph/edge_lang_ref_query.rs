@@ -136,7 +136,8 @@ fn dotnet_name_files(
             if file.path == declaration || !file.references.iter().any(|item| item == name) {
                 continue;
             }
-            let allowed = crate::codebase::dotnet::receiver_resolution::cached_file_scope(facts, file);
+            let allowed =
+                crate::codebase::dotnet::receiver_resolution::cached_file_scope(facts, file);
             if scoped_dotnet_target_files(facts, targets, &allowed).contains(declaration) {
                 sources.insert(file.path.clone());
             }
@@ -150,35 +151,20 @@ fn dotnet_name_files(
     else {
         return sources;
     };
-    let receiver_targets = crate::codebase::dotnet::receiver_resolution::member_targets(
-        facts, declaration, name, owners,
-    );
-    let direct_paths = facts.member_refs_by_member.get(name);
-    let receiver_paths = facts.receiver_refs_by_member.get(name);
-    for path in direct_paths.into_iter().flatten().chain(
-        receiver_paths
-            .into_iter()
-            .flatten()
-            .filter(|path| direct_paths.is_none_or(|paths| !paths.contains(*path))),
-    ) {
-        let Some(file) = facts.files.get(path) else {
-            continue;
-        };
-        if file.path == declaration {
-            continue;
-        }
-        let definite = file.member_refs.iter().any(|(receiver, member)| {
-            member == name
-                && crate::codebase::dotnet::receiver_resolution::match_type_name_with_targets(
-                    facts, &receiver_targets, receiver, file,
-                ) == crate::codebase::dotnet::receiver_resolution::ReceiverMatch::Definite
-        }) || file.receiver_refs.iter().any(|receiver_ref| {
-            receiver_ref.member == name
-                && crate::codebase::dotnet::receiver_resolution::match_receiver_with_targets(
-                    facts, &receiver_targets, &receiver_ref.receiver, file,
-                ) == crate::codebase::dotnet::receiver_resolution::ReceiverMatch::Definite
-        });
-        if !definite {
+    use crate::codebase::dotnet::receiver_resolution::{
+        candidate_files, has_match, member_targets, ReceiverMatch,
+    };
+    let receiver_targets = member_targets(facts, declaration, name, owners);
+    for file in candidate_files(facts, name) {
+        if file.path == declaration
+            || !has_match(
+                facts,
+                file,
+                name,
+                &receiver_targets,
+                ReceiverMatch::Definite,
+            )
+        {
             continue;
         }
         let allowed = crate::codebase::dotnet::receiver_resolution::cached_file_scope(facts, file);

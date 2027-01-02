@@ -23,7 +23,9 @@ pub(super) fn from_initializer(
     set: &mut LiteralSet,
 ) {
     match (target, init.map(|value| helpers.unwrap(value))) {
-        (Target::NestedArray { property, .. }, value) => nested::read(source, property, value, set),
+        (Target::NestedArray { property, .. }, value) => {
+            nested::read(source, property, value, helpers, set);
+        }
         (Target::Array(_), Some(Expression::ArrayExpression(array))) => {
             for element in &array.elements {
                 let member = array_member(element, |value| match helpers.unwrap(value) {

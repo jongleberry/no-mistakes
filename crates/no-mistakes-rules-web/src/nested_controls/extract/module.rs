@@ -16,6 +16,7 @@ fn declaration<'s, 'a>(
     facts: &mut FileControls,
     followed: &mut FxHashSet<u32>,
 ) -> Option<Definition<'s, 'a>> {
+    super::labels::exported(declaration, facts);
     match declaration {
         Declaration::FunctionDeclaration(f) => {
             let name = f.id.as_ref()?.name.as_str();

@@ -1,4 +1,3 @@
-use super::super::super::lex::{identifier, Word};
 use super::super::state::CollectedWrites;
 use super::WriteSets;
 use rustc_hash::FxHashSet;
@@ -113,21 +112,25 @@ fn in_subshell(stack: &[Writes<'_>]) -> bool {
 }
 
 pub(super) fn is_local_in_enclosing_function(stack: &[Writes<'_>], name: &str) -> bool {
-    for frame in stack.iter().rev() {
-        if frame.must_locals.contains(name) {
-            return true;
-        }
-        if matches!(
-            frame.scope,
-            Scope::Group {
-                enters_function: true,
-                ..
+    stack
+        .iter()
+        .rev()
+        .find_map(|frame| {
+            if frame.must_locals.contains(name) {
+                Some(true)
+            } else if matches!(
+                frame.scope,
+                Scope::Group {
+                    enters_function: true,
+                    ..
+                }
+            ) {
+                Some(false)
+            } else {
+                None
             }
-        ) {
-            break;
-        }
-    }
-    false
+        })
+        .unwrap_or(false)
 }
 
 pub(super) struct Writes<'a> {
@@ -158,43 +161,4 @@ impl<'a> Writes<'a> {
             dynamic_unset: false,
         }
     }
-}
-
-pub(super) fn track_loop<'a>(
-    index: usize,
-    words: &[Word<'a>],
-    stack: &mut Vec<Writes<'a>>,
-    summary: &mut WriteSets,
-) -> Option<&'a str> {
-    let names = words.iter().filter(|w| !w.redirect).map(|w| w.raw);
-    let mut iter = names.skip_while(|s| matches!(*s, "!" | "then" | "else" | "do"));
-    let keyword = iter.next();
-    match keyword {
-        Some("for" | "while" | "until" | "select") => {
-            stack.push(Writes::new(index, Scope::Repeat));
-            if matches!(keyword, Some("for" | "select")) {
-                return iter.next().filter(|name| identifier(name));
-            }
-        }
-        Some("done") if matches!(stack.last().map(|w| &w.scope), Some(Scope::Repeat)) => {
-            if let Some(writes) = stack.pop() {
-                finish_scope(summary, writes, stack.last_mut());
-            }
-        }
-        Some("if" | "elif" | "case") => {
-            if let Some(writes) = stack.last_mut() {
-                writes.cond_depth += usize::from(keyword != Some("elif"));
-            }
-            if keyword != Some("case") && super::super::condition_loop(iter) {
-                stack.push(Writes::new(index, Scope::Repeat));
-            }
-        }
-        Some("fi" | "esac") => {
-            if let Some(writes) = stack.last_mut() {
-                writes.cond_depth = writes.cond_depth.saturating_sub(1);
-            }
-        }
-        _ => {}
-    }
-    None
 }

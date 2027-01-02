@@ -21,7 +21,7 @@ impl Parameters {
         start: u32,
         path: Vec<String>,
         awaited: bool,
-        method: Option<&str>,
+        method: Option<&super::MethodCall>,
         suffix: Vec<String>,
     ) -> Option<Requirement> {
         let mut requirement = self.requirement(start, path)?;

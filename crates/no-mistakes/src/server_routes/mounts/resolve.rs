@@ -1,6 +1,5 @@
-use super::{
-    child, express, warnings, FileFacts, HashMap, ImportResolution, Path, PathBuf, ResolvedMount,
-};
+use super::{child, express, warnings, FileFacts, ImportResolution, Path, PathBuf, ResolvedMount};
+use crate::server_routes::model::FileFactsMap;
 
 type PendingWarning<'a> = (&'a Path, usize, &'static str, Option<PathBuf>);
 
@@ -8,7 +7,7 @@ type PendingWarning<'a> = (&'a Path, usize, &'static str, Option<PathBuf>);
 fn collect_commonjs<'a>(
     path: &'a Path,
     file: &FileFacts,
-    facts: &HashMap<PathBuf, FileFacts>,
+    facts: &FileFactsMap,
     resolver: &dyn ImportResolution,
     mounts: &mut Vec<ResolvedMount>,
     unresolved: &mut Vec<PendingWarning<'a>>,
@@ -53,7 +52,7 @@ fn collect_commonjs<'a>(
 }
 
 pub(in crate::server_routes) fn resolve_mounts_with_resolver<'a>(
-    facts: &'a HashMap<PathBuf, FileFacts>,
+    facts: &'a FileFactsMap,
     imports: &mut crate::server_routes::hono_imports::ImportIndex<'a>,
     resolver: &dyn ImportResolution,
     mut warn: impl FnMut(&Path, usize, &str),

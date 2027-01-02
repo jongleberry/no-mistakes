@@ -10,7 +10,7 @@ fn project_import_execution(inputs: &GraphEdgeBuildInputs<'_>, facts: &dyn TsFac
         let after = ranges.partition_point(|(start, _)| *start <= site.offset);
         if after == 0 || site.offset >= ranges[after - 1].1 { continue; }
         let previous = NodeId::file_in(&inputs.interner, &site.file);
-        set_entry_point_owner(site, CallableId(ranges[after - 1].0));
+        set_entry_point_owner(site, CallableId(ranges[after - 1].0), &inputs.interner);
         let source = NodeId::scoped_in(&inputs.interner, &site.file, ENTRY_POINT_SCOPE, site.caller_id);
         for target in site.target_nodes() {
             *removed.entry((previous.clone(), target.clone(), EdgeKind::Call)).or_default() += 1;
@@ -36,10 +36,12 @@ fn entry_point_nodes<'a>(sites: &'a [ResolvedCallSite], interner: &'a PathIntern
         .map(|site| NodeId::scoped_in(interner, &site.file, ENTRY_POINT_SCOPE, site.caller_id))
 }
 
-fn set_entry_point_owner(site: &mut ResolvedCallSite, owner: CallableId) {
-    site.caller = Some(ENTRY_POINT_SCOPE.to_string());
+fn set_entry_point_owner(site: &mut ResolvedCallSite, owner: CallableId, interner: &PathInterner) {
+    site.caller = Some(interner.intern_str(ENTRY_POINT_SCOPE));
     site.caller_id = Some(owner);
-    for alternative in &mut site.alternatives {
-        set_entry_point_owner(alternative, owner);
+    if let Some(extras) = site.extras.as_mut() {
+        for alternative in &mut extras.alternatives {
+            set_entry_point_owner(alternative, owner, interner);
+        }
     }
 }

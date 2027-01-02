@@ -54,7 +54,7 @@ fn recognizes_optional_member_expressions_as_route_contexts() {
         |expr, program| {
             let mut bindings = collect_import_bindings(&program.body);
             collect_router_bindings_for_scope(&program.body, &mut bindings);
-            assert!(callee_is_route_context(expr, &bindings));
+            assert!(callee_route_context_kind(expr, &bindings).is_some());
         },
     );
 }
@@ -67,7 +67,7 @@ fn recognizes_optional_call_expressions_as_route_contexts() {
         |expr, program| {
             let mut bindings = collect_import_bindings(&program.body);
             collect_router_bindings_for_scope(&program.body, &mut bindings);
-            assert!(callee_is_route_context(expr, &bindings));
+            assert!(callee_route_context_kind(expr, &bindings).is_some());
         },
     );
 }

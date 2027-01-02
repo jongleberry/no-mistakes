@@ -13,7 +13,7 @@ fn shared_offsets_select_exact_callers_and_callback_kinds() {
     let beta = CallableId(2);
     let gamma = CallableId(3);
     let site = |source_callee: &str, offset, caller_id, invocation| ResolvedCallSite {
-        file: file.clone(),
+        file: std::sync::Arc::from(file.as_path()),
         caller: Some("run".into()),
         caller_id: Some(caller_id),
         line: 10,
@@ -21,10 +21,7 @@ fn shared_offsets_select_exact_callers_and_callback_kinds() {
         invocation,
         source_callee: source_callee.into(),
         target: ResolvedCallTarget::Unknown,
-        alternatives: Vec::new(),
-        returned_from: Vec::new(),
-        typed_from: Vec::new(),
-        returned_member_from: Vec::new(),
+        extras: None,
         target_node: None,
     };
     let graph = from_raw_maps(root.clone(), Default::default(), Default::default())
@@ -73,7 +70,7 @@ fn shared_offsets_select_exact_callers_and_callback_kinds() {
 
     let mut selected = candidates::select(&graph, &facts, &filter)
         .into_iter()
-        .map(|(site, position)| (site.source_callee.as_str(), position.callee.as_str()))
+        .map(|(site, position)| (site.source_callee.as_ref(), position.callee.as_str()))
         .collect::<Vec<_>>();
     selected.sort_unstable();
     assert_eq!(

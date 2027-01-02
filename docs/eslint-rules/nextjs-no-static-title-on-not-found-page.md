@@ -1,0 +1,37 @@
+# `no-mistakes/nextjs-no-static-title-on-not-found-page`
+
+## Why
+
+A static title can reveal a private page even when its access check returns a 404.
+This rule checks literal titles in exported metadata when the default page function
+calls Next.js `notFound` directly. It cannot see checks inside imported helpers.
+
+## Disallowed
+
+```js
+// app/reports/page.js
+import { notFound } from "next/navigation";
+export const metadata = { title: "Audit log" };
+export default function Reports() {
+  if (!canRead()) notFound();
+  return null;
+}
+```
+
+## Allowed
+
+```js
+// app/reports/page.js
+import { notFound } from "next/navigation";
+export async function generateMetadata() {
+  return canRead() ? { title: "Audit log" } : {};
+}
+export default function Reports() {
+  if (!canRead()) notFound();
+  return null;
+}
+```
+
+## Related rules
+
+[`nextjs-metadata-exports-location`](nextjs-metadata-exports-location.md)

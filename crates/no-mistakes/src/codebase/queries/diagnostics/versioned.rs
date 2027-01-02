@@ -44,12 +44,6 @@ impl QueryDiagnostics {
         }
     }
 
-    pub(crate) fn has_versioned_reader(&self) -> bool {
-        self.incomplete_files
-            .iter()
-            .any(|gap| gap.reason == Reason::UnknownTypesVersion)
-    }
-
     /// Use the actual catalog projection observed while building the reverse
     /// index, so aliases and shadowed package names never create guessed uses.
     pub(crate) fn record_versioned_readers(&mut self, prepared: &ReversePrepared, target: &Target) {

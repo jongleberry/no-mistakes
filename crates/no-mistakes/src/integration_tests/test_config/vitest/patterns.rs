@@ -9,19 +9,11 @@ pub(super) fn prefix_globs(root: &Path, base: &Path, patterns: &[String]) -> Vec
     // Only the authored suffix may contain groups. A leading ! in the
     // directory would also turn a CI include into an exclusion.
     let directory = crate::codebase::ts_source::relative_slash_path(root, base);
-    let mut prefix = String::new();
-    if !directory.is_empty() && directory != "." {
-        for ch in directory.chars() {
-            if matches!(
-                ch,
-                '*' | '?' | '[' | ']' | '{' | '}' | '\\' | '(' | ')' | '!'
-            ) {
-                prefix.push('\\');
-            }
-            prefix.push(ch);
-        }
-        prefix.push('/');
-    }
+    let prefix = if directory.is_empty() || directory == "." {
+        String::new()
+    } else {
+        format!("{}/", escape_literal(&directory))
+    };
     expand(patterns)
         .into_iter()
         .map(|pattern| {
@@ -31,6 +23,20 @@ pub(super) fn prefix_globs(root: &Path, base: &Path, patterns: &[String]) -> Vec
             )
         })
         .collect()
+}
+
+pub(super) fn escape_literal(directory: &str) -> String {
+    let mut prefix = String::new();
+    for ch in directory.chars() {
+        if matches!(
+            ch,
+            '*' | '?' | '[' | ']' | '{' | '}' | '\\' | '(' | ')' | '!'
+        ) {
+            prefix.push('\\');
+        }
+        prefix.push(ch);
+    }
+    prefix
 }
 
 pub(super) fn expand<'a>(patterns: impl IntoIterator<Item = &'a String>) -> Vec<String> {
@@ -80,19 +86,20 @@ pub(super) fn expand<'a>(patterns: impl IntoIterator<Item = &'a String>) -> Vec<
 // Vitest checks the literal marker before collecting a matching source file.
 // Use the request inventory and source store so helpers stay ordinary dependencies.
 pub(super) fn include_source(
-    include: &mut Vec<String>,
     lists: &[super::suites::SourceList],
     exclude: &[String],
     project: &Path,
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
-) {
+) -> Vec<String> {
     use crate::integration_tests::runner_config::record_vitest_source_gap;
     use crate::integration_tests::{project_config::build_globset, runner_config::cached_sources};
     use no_mistakes_ts_facts::glob_braces::has_extglob;
     let mut filters = Vec::new();
+    let mut unresolved = None;
     for list in lists {
         if list.incomplete {
-            record_vitest_source_gap(&list.source.module, list.line);
+            unresolved = Some(list);
+            record_vitest_source_gap(&list.source.module, list.line, false);
         }
         // Globset treats untranslated extglobs as literal text.
         for pattern in expand(&list.source.patterns) {
@@ -102,14 +109,15 @@ pub(super) fn include_source(
                     continue;
                 }
             }
-            record_vitest_source_gap(&list.source.module, list.line);
+            unresolved = Some(list);
+            record_vitest_source_gap(&list.source.module, list.line, false);
         }
     }
-    if filters.is_empty() {
-        return;
+    if filters.is_empty() && unresolved.is_none() {
+        return Vec::new();
     }
     let Some(files) = resolver.visible_files() else {
-        return;
+        return Vec::new();
     };
     let excluded = build_globset(&expand(exclude)).ok();
     let sources = cached_sources();
@@ -118,17 +126,37 @@ pub(super) fn include_source(
         let Ok(rel) = path.strip_prefix(project) else {
             return;
         };
-        let Some((list, _)) = filters.iter().find(|(_, filter)| filter.is_match(rel)) else {
+        let pattern_match = filters.iter().find(|(_, filter)| filter.is_match(rel));
+        // Unknown patterns can hide an importer outside the graph. Only a
+        // readable match can establish that the file itself is a test.
+        let list = pattern_match.map(|(list, _)| *list).or(unresolved);
+        let Some(list) = list else {
             return;
         };
+        let indexed = crate::codebase::dependencies::extract::is_indexable(path);
+        if pattern_match.is_none() && indexed {
+            return;
+        }
         if excluded.as_ref().is_some_and(|filter| filter.is_match(rel)) {
             return;
         }
-        if crate::codebase::ts_source::SourceStore::read_for_discovery(sources.as_deref(), path)
-            .is_ok_and(|s| s.contains("import.meta.vitest"))
-        {
-            if !crate::codebase::dependencies::extract::is_indexable(path) {
-                record_vitest_source_gap(&list.source.module, list.line);
+        let has_marker = if indexed {
+            crate::codebase::ts_source::SourceStore::read_for_discovery(sources.as_deref(), path)
+                .is_ok_and(|s| s.contains("import.meta.vitest"))
+        } else {
+            crate::codebase::ts_source::SourceStore::contains_for_discovery(
+                sources.as_deref(),
+                path,
+                b"import.meta.vitest",
+            )
+            .unwrap_or(false)
+        };
+        if has_marker {
+            if !indexed {
+                record_vitest_source_gap(&list.source.module, list.line, true);
+            }
+            if pattern_match.is_none() {
+                return;
             }
             matches.push(globset::escape(
                 &crate::codebase::ts_source::relative_slash_path(project, path),
@@ -136,7 +164,7 @@ pub(super) fn include_source(
         }
     });
     matches.sort();
-    include.extend(matches);
+    matches
 }
 
 pub(crate) fn is_vitest_project_array_path(path: &Path) -> bool {

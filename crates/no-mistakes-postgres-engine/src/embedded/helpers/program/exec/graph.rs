@@ -116,7 +116,9 @@ impl Val {
                 | (Self::Plain, Self::Plain)
                 | (Self::Scalar, Self::Scalar)
                 | (Self::ScalarArray, Self::ScalarArray)
+                | (Self::TypeName, Self::TypeName)
                 | (Self::Free, Self::Free) => true,
+                (Self::Typed(left), Self::Typed(right)) => left == right,
                 _ => false,
             },
         )

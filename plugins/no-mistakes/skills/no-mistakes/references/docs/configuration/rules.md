@@ -486,6 +486,8 @@ Use rule scope and path filters to select the type re-export statements or JSX c
 
 [`react-no-nested-buttons-and-links`](../../rules/react-no-nested-buttons-and-links.md) checks native control nesting in selected JSX and TSX files. Use common scope and path filters. Its `options.unanalyzable` inherits repository `unanalyzable` when set and otherwise defaults to `advise`.
 
+[`react-no-shared-pending-id`](../../rules/react-no-shared-pending-id.md) checks React lists for a single shared scalar `useState` pending ID across concurrent row writes. Use common scope and path filters. Its `options.unanalyzable` inherits repository `unanalyzable` when set and otherwise defaults to `advise`.
+
 Use the opt-in [`swift-max-lines-per-file`](../../rules/swift-max-lines-per-file.md)
 rule to cap Swift source and test files by code lines (`srcMax`, `testMax`,
 `roots`, `excludes`, `allow`, `testRoots`).

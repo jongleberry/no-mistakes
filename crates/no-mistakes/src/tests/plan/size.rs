@@ -1,13 +1,33 @@
 use super::TestPlan;
 use std::io::{self, Write};
 
-mod comment;
 mod compact;
 
 #[derive(Clone, Copy, Debug)]
-pub struct ReportSizeLimit(pub usize);
+pub struct ReportSizePolicy {
+    #[doc(hidden)]
+    pub limit: ReportSizeLimit,
+    #[doc(hidden)]
+    pub json_newline: bool,
+}
 
-pub use comment::ReportSizePolicy;
+impl ReportSizePolicy {
+    pub fn cli(limit: ReportSizeLimit) -> Self {
+        Self {
+            limit,
+            json_newline: true,
+        }
+    }
+    pub fn node(limit: ReportSizeLimit) -> Self {
+        Self {
+            limit,
+            json_newline: false,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ReportSizeLimit(pub usize);
 
 impl Default for ReportSizeLimit {
     fn default() -> Self {
@@ -82,13 +102,15 @@ impl ReportSizeLimit {
     }
 }
 
-struct Limited<W> {
-    remaining: usize,
-    inner: W,
+#[doc(hidden)]
+pub struct Limited<W> {
+    pub remaining: usize,
+    pub inner: W,
 }
 
 impl<W: Write> Limited<W> {
-    fn json(&mut self, value: &impl serde::Serialize) -> serde_json::Result<bool> {
+    #[doc(hidden)]
+    pub fn json(&mut self, value: &impl serde::Serialize) -> serde_json::Result<bool> {
         match serde_json::to_writer(self, value) {
             Ok(()) => Ok(true),
             Err(error) if error.io_error_kind() == Some(io::ErrorKind::WriteZero) => Ok(false),
@@ -162,7 +184,8 @@ fn fits_bound(plan: &mut TestPlan, remaining: usize) -> bool {
 }
 
 impl TestPlan {
-    pub(super) fn compact(&mut self, mut reason: String) {
+    #[doc(hidden)]
+    pub fn compact(&mut self, mut reason: String) {
         if let Some(prior) = self.fallback_reason.take() {
             reason.push(' ');
             reason.push_str(&prior);

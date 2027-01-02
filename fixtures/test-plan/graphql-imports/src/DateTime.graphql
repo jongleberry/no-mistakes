@@ -1,0 +1,3 @@
+fragment dateTimeFields on User {
+  createdAt
+}

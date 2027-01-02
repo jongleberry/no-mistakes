@@ -48,15 +48,20 @@ impl ImportResolverFacade for CountingResolver {
 
 #[test]
 fn diamond_star_branches_visit_each_no_match_subgraph_once() {
-    assert_diamond_star_branches(false, 71);
+    assert_diamond_star_branches(None, 71);
 }
 
 #[test]
 fn cyclic_diamond_star_branches_visit_each_node_once() {
-    assert_diamond_star_branches(true, 73);
+    assert_diamond_star_branches(Some("*"), 73);
 }
 
-fn assert_diamond_star_branches(cyclic: bool, expected_calls: usize) {
+#[test]
+fn growing_cycle_through_diamond_stars_visits_each_node_once() {
+    assert_diamond_star_branches(Some("parcels\0inner"), 73);
+}
+
+fn assert_diamond_star_branches(back_edge: Option<&str>, expected_calls: usize) {
     let mut facts = HashMap::new();
     let mut edges = HashMap::new();
     let layers = 18;
@@ -71,9 +76,14 @@ fn assert_diamond_star_branches(cyclic: bool, expected_calls: usize) {
                     edges.insert((file.clone(), spec.clone()), target);
                     info.star_exports.push(spec);
                 }
-            } else if cyclic {
+            } else if let Some(imported) = back_edge {
                 edges.insert((file.clone(), "./l0".into()), PathBuf::from("/l0.ts"));
-                info.star_exports.push("./l0".into());
+                if imported == "*" {
+                    info.star_exports.push("./l0".into());
+                } else {
+                    info.export_from
+                        .insert("parcels".into(), ("./l0".into(), imported.into()));
+                }
             }
             facts.insert(file, info);
         }

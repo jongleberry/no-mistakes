@@ -1,5 +1,23 @@
 # `no-mistakes dependents`
 
+In configured Rust packages, a SQL file embedded by
+`include_str!("../queries/read.sql")` has a direct dependency from the Rust
+source that names it. The same applies to `include_bytes!`. A glob such as
+`use super::*;` keeps that link. A local macro or an explicit import that
+shadows the built-in removes it. For `concat!` with `CARGO_MANIFEST_DIR`,
+a suffix like `/queries/read.sql` starts inside the package. A suffix like
+`-data/read.sql` extends the directory name, so the graph omits that link.
+Cargo test plans can also select tests whose computed paths leave the reader uncertain.
+
+A `playwright-navigation-limit` diagnostic names a spec whose navigation
+analysis reached 4,096 distinct functions. It may depend on additional
+routes. The report includes only the route edges the analysis found.
+
+Ordinary traversal follows the selected TypeScript `moduleSuffixes`.
+If `./Button` resolves to `Button.ios.tsx`, the import does not appear under
+`Button.tsx` merely because a test runner might load that file. Test plans
+can therefore select tests even when this traversal returns no files.
+
 A root still listed in the Git index or `HEAD` but absent from the working
 tree gets a `missing-traversal-root` diagnostic. This can happen after a
 deletion, a staged rename or a sparse checkout. Only resolved edges count,

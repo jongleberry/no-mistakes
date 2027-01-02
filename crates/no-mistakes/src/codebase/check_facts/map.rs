@@ -7,6 +7,7 @@ use crate::codebase::playwright_facts::{
     integration::RouteOccurrence, selectors::AppSelector, text::AppTextTarget, DiscoveredTestFile,
     StaticExportValues,
 };
+use crate::codebase::postgres_analysis as pg;
 use crate::codebase::testing_analysis::{
     dynamic_imports::TestFacts,
     integration::{FileAnalysis as IntegrationFileAnalysis, RunnerConfigFileFacts},
@@ -37,33 +38,28 @@ use types::{
     AppSelectorOccurrencesCache, AppTextTargetsCache, PlaywrightRoutesCache,
     RouteReachableFilesCache,
 };
-
 pub(crate) type PlaywrightTestFilesByProject =
     Arc<Vec<(Option<String>, Arc<Vec<DiscoveredTestFile>>)>>;
 pub(crate) type PlaywrightTestFilesBySettings =
     Arc<HashMap<PlaywrightSettingsKey, PreparedPlaywrightTests>>;
-
 pub type PreparedPlaywrightTests = (Arc<Vec<DiscoveredTestFile>>, Arc<Vec<String>>);
 
 #[derive(Default)]
 pub struct CheckFactMap {
-    pub postgres_executor_warning_scans:
-        Arc<Vec<crate::codebase::postgres_analysis::executor_warning_scan::ExecutorWarningScan>>,
-    pub sql_application: Option<crate::codebase::postgres_analysis::verdict::SqlRuleApplication>,
-    pub sql_verdicts:
-        Option<Arc<Mutex<Vec<crate::codebase::postgres_analysis::verdict::SqlObligationVerdict>>>>,
+    pub postgres_executor_warning_scans: Arc<Vec<pg::executor_warning_scan::ExecutorWarningScan>>,
+    pub sql_application: Option<pg::verdict::SqlRuleApplication>,
+    pub sql_verdicts: Option<Arc<Mutex<Vec<pg::verdict::SqlObligationVerdict>>>>,
     #[doc(hidden)]
-    pub baseline_sql_gaps: Option<crate::codebase::postgres_analysis::SqlGapSink>,
+    pub baseline_sql_gaps: Option<pg::SqlGapSink>,
     pub test_body_selection:
         Option<Arc<crate::codebase::rules::test_no_duplicate_bodies::TestBodySelection>>,
     pub duplicate_body_identities:
         Option<Arc<crate::codebase::rules::test_no_duplicate_bodies::baseline::Identities>>,
-    pub sql_advisories: Arc<
-        OnceLock<Mutex<Vec<crate::codebase::postgres_analysis::verdict::SqlObligationVerdict>>>,
-    >,
+    pub(crate) query_gaps: Arc<Mutex<Vec<super::QueryGap>>>,
+    pub sql_advisories: Arc<OnceLock<Mutex<Vec<pg::verdict::SqlObligationVerdict>>>>,
     pub accepted_statement_bounds: Arc<Mutex<Vec<super::accepted_bounds::AcceptedStatementBound>>>,
     pub companion_import_plans: Arc<Vec<Arc<super::PreparedCompanionImportPlan>>>,
-    pub postgres_payload: crate::codebase::postgres_analysis::MapPayload,
+    pub postgres_payload: pg::MapPayload,
     pub integration_route_links: crate::codebase::playwright_facts::integration::PreparedLinks,
     pub(crate) playwright_resolution: Option<Arc<super::PlaywrightModuleResolution>>,
     pub files: Vec<PathBuf>,
@@ -73,13 +69,15 @@ pub struct CheckFactMap {
     pub graph_files_complete: bool,
     pub queue_paths: Option<super::family_scope::FamilyPathScope>,
     pub ts: FileIdMap<Arc<CheckFileFacts>>,
-    pub(crate) vitest_exclude_imports: ResolvedSpreads,
+    #[doc(hidden)]
+    pub vitest_exclude_imports: ResolvedSpreads,
     pub call_site_paths: Arc<std::collections::BTreeSet<PathBuf>>,
     pub graph_plan: crate::codebase::ts_source::facts::TsFactPlan,
     pub bun_configs: Arc<super::runner::bun::PreparedBunConfigs>,
     pub integration_runner_configs: BTreeMap<PathBuf, RunnerConfigFileFacts>,
     pub playwright_source_files: Arc<Vec<PathBuf>>,
-    pub(crate) playwright_test_files_by_project: PlaywrightTestFilesByProject,
+    #[doc(hidden)]
+    pub playwright_test_files_by_project: PlaywrightTestFilesByProject,
     pub(crate) playwright_test_files_by_settings: PlaywrightTestFilesBySettings,
     pub playwright_matcher_warnings: Arc<std::collections::BTreeMap<Option<String>, Vec<String>>>,
     pub stats: CheckFactStats,
@@ -116,22 +114,6 @@ impl CheckFactMap {
         }
     }
 
-    /// SQL-looking member `.query` calls that were not proven to be executors.
-    #[doc(hidden)]
-    pub fn unproven_member_query_sql(&self) -> u32 {
-        self.unproven_member_query_sql
-    }
-
-    pub fn unproven_member_query_sites(
-        &self,
-        root: &std::path::Path,
-    ) -> Vec<crate::codebase::postgres_analysis::UnprovenMemberQuerySite> {
-        if self.unproven_member_query_sql == 0 {
-            return Vec::new();
-        }
-        (crate::codebase::postgres_analysis::hooks().unproven_sites)(root, &self.ts)
-    }
-
     pub fn queue_source_files(&self) -> Option<Vec<PathBuf>> {
         let scope = self.queue_paths.as_ref()?;
         Some(
@@ -149,27 +131,32 @@ impl CheckFactMap {
     }
 }
 
+type ErasedFact = Option<Box<dyn Any + Send + Sync>>;
+
 #[derive(Default)]
 pub struct CheckFileFacts {
     pub fact_extraction_panicked: bool,
-    pub nested_controls: Option<Box<dyn Any + Send + Sync>>,
+    pub nested_controls: ErasedFact,
+    pub shared_pending_id: ErasedFact,
     #[doc(hidden)]
     pub test_reliability: Vec<crate::codebase::testing_analysis::reliability::Location>,
     pub(crate) duplicate_body_directives: Option<Arc<[crate::codebase::ts_source::HostDirective]>>,
     pub test_bodies: Option<Vec<crate::codebase::rules::test_no_duplicate_bodies::TestBody>>,
-    pub(crate) fixture_initializers: Option<FixtureInitializers>,
+    #[doc(hidden)]
+    pub fixture_initializers: Option<FixtureInitializers>,
     #[doc(hidden)]
     pub exported_project_lists: Option<ExportedProjectLists>,
     pub(crate) vitest_default_excludes: CollectedExcludes,
     #[doc(hidden)]
-    pub csp_allowed_origins: Option<Box<dyn Any + Send + Sync>>,
+    pub csp_allowed_origins: ErasedFact,
     #[doc(hidden)]
-    pub dynamodb_access_safety: Option<Box<dyn Any + Send + Sync>>,
+    pub dynamodb_access_safety: ErasedFact,
     #[doc(hidden)]
     pub complexity: crate::codebase::rules::complexity::CollectedComplexity,
-    pub(crate) sql_source_prerequisites: super::SqlSourcePrerequisites,
+    #[doc(hidden)]
+    pub sql_source_prerequisites: super::SqlSourcePrerequisites,
     pub ts: Arc<TsFileFacts>,
-    pub lint_suppressions: Option<Box<dyn Any + Send + Sync>>,
+    pub lint_suppressions: ErasedFact,
     pub production_imports: Option<Arc<Vec<ExtractedImport>>>,
     pub source: Option<Arc<str>>,
     pub symbols: Option<Arc<FileSymbols>>,
@@ -187,12 +174,14 @@ pub struct CheckFileFacts {
     pub server_route_client_boundary_error: Option<String>,
     pub playwright: Option<PlaywrightTestFacts>,
     pub(crate) visits: Option<Box<super::playwright_facts::Visits>>,
-    pub(crate) playwright_test_flow: Option<crate::playwright::test_flow::FileFacts>,
+    #[doc(hidden)]
+    pub playwright_test_flow: Option<crate::playwright::test_flow::FileFacts>,
     pub(crate) playwright_fetch: Option<crate::fetch::file_facts::ParsedFileFacts>,
     pub playwright_app_selectors: HashMap<(PlaywrightSettingsKey, bool), Vec<AppSelector>>,
     pub(crate) playwright_app_text_targets: HashMap<PlaywrightSettingsKey, Vec<AppTextTarget>>,
     pub(crate) playwright_static_exports: Option<StaticExportValues>,
-    pub(crate) integration_route_occurrences: Vec<RouteOccurrence>,
+    #[doc(hidden)]
+    pub integration_route_occurrences: Vec<RouteOccurrence>,
     pub parse_error: Option<String>,
     pub legacy_symbol_parse_error: Option<String>,
     pub parsed: bool,

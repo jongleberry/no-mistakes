@@ -1,0 +1,27 @@
+{
+  "name": "portal",
+  "targets": {
+    "build": {
+      "executor": "@angular-devkit/build-angular:browser",
+      "options": {
+        "main": "apps/portal/src/boot.ts"
+      },
+      "configurations": {
+        "production": {
+          "fileReplacements": [
+            {
+              "replace": "libs/adapters/src/index.ts",
+              "with": "libs/adapters/src/index.prod.ts"
+            }
+          ]
+        }
+      }
+    },
+    "server": {
+      "executor": "@angular-devkit/build-angular:server",
+      "options": {
+        "main": "apps/portal/src/server.ts"
+      }
+    }
+  }
+}

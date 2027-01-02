@@ -11,7 +11,12 @@ pub(super) fn project(
     facts: &mut FileFacts,
     warnings: &mut Warnings,
 ) {
-    let Some(FilesystemFacts::Handlers { kit, handlers }) = facts.filesystem.as_deref() else {
+    let Some(FilesystemFacts::Handlers {
+        kit,
+        handlers,
+        star_reexport_lines,
+    }) = facts.filesystem.as_deref()
+    else {
         return;
     };
     let kit = *kit;
@@ -25,7 +30,14 @@ pub(super) fn project(
     else {
         return;
     };
-    let Ok(manifest) = sources.parse_json_path(&resolve(root, Path::new("package.json"))) else {
+    let manifest_path = resolve(root, Path::new("package.json"));
+    let Ok(manifest) = sources.parse_json_path(&manifest_path) else {
+        warnings.record_message(
+            super::relative_string(&prepared.root, &manifest_path),
+            1,
+            super::relative_string(&prepared.root, path),
+            "Cannot read package.json to determine framework endpoint ownership.",
+        );
         return;
     };
     let dependency = if kit { "@sveltejs/kit" } else { "astro" };
@@ -92,6 +104,12 @@ pub(super) fn project(
     let Some(raw_path) = paths::route(relative, base, kit) else {
         return;
     };
+    for line in star_reexport_lines {
+        facts.diagnostics.push((
+            *line,
+            "Cannot determine HTTP methods from `export *` in filesystem endpoint; use explicit named exports or re-exports.".into(),
+        ));
+    }
     for raw_path in paths::variants(raw_path) {
         for (method, line) in handlers {
             facts.routes.push(RouteSite {
@@ -141,13 +159,26 @@ pub(super) struct Warnings(std::collections::BTreeMap<String, super::Diagnostic>
 
 impl Warnings {
     fn record(&mut self, file: String, line: usize, handler: String) {
-        self.0.entry(file.clone()).or_insert_with(|| super::Diagnostic {
-            severity: super::Severity::Warning,
+        self.record_message(
             file,
             line,
-            message: "Cannot determine the endpoint directory or base path. No endpoints are listed for this app.".into(),
-            affected_files: Default::default(),
-        }).affected_files.insert(handler);
+            handler,
+            "Cannot determine the endpoint directory or base path. No endpoints are listed for this app.",
+        );
+    }
+
+    fn record_message(&mut self, file: String, line: usize, handler: String, message: &str) {
+        self.0
+            .entry(file.clone())
+            .or_insert_with(|| super::Diagnostic {
+                severity: super::Severity::Warning,
+                file,
+                line,
+                message: message.into(),
+                affected_files: Default::default(),
+            })
+            .affected_files
+            .insert(handler);
     }
 
     pub(super) fn apply(self, report: &mut super::ProjectReport) {

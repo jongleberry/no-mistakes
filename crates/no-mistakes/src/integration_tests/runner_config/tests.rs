@@ -290,6 +290,7 @@ fn parsed_runner_configs_filter_analyses_and_return_matching_projects() {
         unproven_include: Vec::new(),
         any_folder: Default::default(),
         matcher_warnings: Vec::new(),
+        vitest_conditions: Default::default(),
         runtime_aliases: Default::default(),
         additional_suites: Vec::new(),
         vitest_concurrent: false,
@@ -491,10 +492,9 @@ fn configured_runner_config_dirs_collect_vitest_and_playwright_parents() {
 }
 
 mod declared_deadlines;
+mod partial_input;
 mod public_deadlines;
 mod review_deadlines;
 mod runner_roots;
-
-mod partial_input;
 
 mod fact_panic;

@@ -45,7 +45,7 @@ fn comment_and_operator_suppressions_use_actual_expression_lines() {
 fn filter_facts_are_unique_and_lenient_spans_preserve_suppression() {
     let root = fixture("review-followups");
     let sql = std::fs::read_to_string(root.join("sql/filter-once.sql")).unwrap();
-    let facts = no_mistakes_core::codebase::postgres::extract_sql_statement_facts(&sql);
+    let facts = crate::postgres::extract_sql_statement_facts(&sql);
     assert_eq!(
         facts
             .selects

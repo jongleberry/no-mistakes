@@ -41,11 +41,14 @@ words:
   - jong
   - zizmor
   - Dockerfiles
+  - doctest
+  - doctests
   - distroless
   - ONBUILD
   - buildx
   - unstub
   - unjudged
+  - unconfigured
   - opendir
   - opendirSync
   - UNLOGGED

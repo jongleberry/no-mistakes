@@ -59,7 +59,13 @@ fn partial_call_sites_keep_runner_helper_diagnostics_when_mixed_with_runner_repo
     let file = "packages/unit/src/subject.ts";
     let standalone = ordinary_call_sites(&root, file, "subject");
     assert_eq!(standalone["partial"], true);
-    assert_eq!(standalone["callSites"].as_array().unwrap().len(), 2);
+    let sites = standalone["callSites"].as_array().unwrap();
+    assert_eq!(sites.len(), 3, "{standalone:#?}");
+    // The tsconfig alias belongs to this caller. Only Vitest maps runner-only.
+    assert_eq!(sites[0]["file"], "packages/unit/tests/owner.test.ts");
+    assert_eq!(sites[0]["line"], 3);
+    assert_eq!(sites[1]["file"], "packages/unit/vitest.config.ts");
+    assert_eq!(sites[2]["file"], "playwright.config.ts");
     assert_eq!(standalone["incompleteFiles"][0]["file"], "packages/unit/setup.ts");
     assert_eq!(standalone["incompleteFiles"][0]["reason"], "parse-error");
 

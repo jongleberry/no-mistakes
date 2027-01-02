@@ -17,14 +17,9 @@ pub use replaced::Replaced;
 /// Every alternative text of each hole, by the site index the walk gave it.
 type Holes = FxHashMap<usize, Vec<RecoveredSql>>;
 
-/// Fills every hole of `template` and republishes it. A call whose own text
-/// holds holes becomes a complete `Composed` call when every hole has one
-/// text, and a call with finite alternatives otherwise; a call whose holes
-/// sit in its complete alternatives keeps its kind and legacy text and gets
-/// filled alternatives. Any gap, or more than `budget` results, yields `None`
-/// so the dynamic call stays in place. `groups` zips holes that share one
-/// choice. Frozen object records pass a higher budget; other calls stay at
-/// the default variant cap.
+/// Fill every alternative, zipping holes that share a choice in `groups`.
+/// Each caller template must fit `budget`. Missing or excessive alternatives
+/// leave the dynamic call in place.
 pub fn splice_grouped(
     template: &EmbeddedSqlCall,
     holes: &Holes,
@@ -39,7 +34,17 @@ pub fn splice_grouped(
                 EmbeddedSqlVariant::push_unique(&mut variants, filled);
             }
         }
-        if crate::embedded::forms_limit::over(variants.len(), budget) {
+        // Allow more distinct results across independently bounded caller branches.
+        let mut varying = holes.values().filter(|texts| texts.len() > 1);
+        let union_budget = if budget == crate::embedded::MAX_EMBEDDED_SQL_VARIANTS
+            && template.variants.len() > 1
+            && varying.nth(1).is_some()
+        {
+            4 * budget
+        } else {
+            budget
+        };
+        if crate::embedded::forms_limit::over(variants.len(), union_budget) {
             return None;
         }
         let mut call = EmbeddedSqlCall {

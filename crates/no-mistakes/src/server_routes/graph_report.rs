@@ -1,12 +1,15 @@
 #[path = "autoload.rs"]
 mod autoload;
+#[path = "iterations.rs"]
+mod iterations;
 
 fn build_report_with_session(
     prepared: &PreparedServerAnalysis,
-    facts: &mut HashMap<PathBuf, FileFacts>,
+    facts: &mut FileFactsMap,
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
-    client_paths: &[PathBuf],
+    client_paths: &[ClientSource],
 ) -> ProjectReport {
+    iterations::standalone(facts, prepared);
     let visible = facts.keys().cloned().collect::<crate::fx::PathSet>();
     let resolver = ImportResolver::new_in_session(&prepared.tsconfig, Some(&visible), &prepared.session);
     build_report_and_relationships(
@@ -14,18 +17,14 @@ fn build_report_with_session(
         facts,
         native_calls,
         Some(autoload::Modules { session: &prepared.session, paths: &prepared.source_files, lookup: &prepared.facts }),
-        Some(ClientRelationshipInputs {
-            source_paths: client_paths,
-            facts: &prepared.facts,
-            prepared: &prepared.client_relationships,
-        }),
+        Some(ClientRelationshipInputs { analysis: prepared, source_paths: client_paths }),
         &resolver,
     ).0
 }
 
 pub(super) fn build_report_with_resolver(
     root: &Path,
-    facts: &mut HashMap<PathBuf, FileFacts>,
+    facts: &mut FileFactsMap,
     modules: Option<autoload::Modules<'_>>,
     resolver: &dyn ImportResolution,
 ) -> ProjectReport {
@@ -35,10 +34,11 @@ pub(super) fn build_report_with_resolver(
 
 pub(super) fn build_prepared_report(
     prepared: &PreparedServerAnalysis,
-    facts: &mut HashMap<PathBuf, FileFacts>,
+    facts: &mut FileFactsMap,
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
-    client_paths: &[PathBuf],
+    client_paths: &[ClientSource],
 ) -> PreparedProjectReport {
+    iterations::standalone(facts, prepared);
     let visible = facts.keys().cloned().collect::<crate::fx::PathSet>();
     let resolver = ImportResolver::new_in_session(&prepared.tsconfig, Some(&visible), &prepared.session);
     let (report, relationships) = build_report_and_relationships(
@@ -46,11 +46,7 @@ pub(super) fn build_prepared_report(
         facts,
         native_calls,
         Some(autoload::Modules { session: &prepared.session, paths: &prepared.source_files, lookup: &prepared.facts }),
-        Some(ClientRelationshipInputs {
-            source_paths: client_paths,
-            facts: &prepared.facts,
-            prepared: &prepared.client_relationships,
-        }),
+        Some(ClientRelationshipInputs { analysis: prepared, source_paths: client_paths }),
         &resolver,
     );
     PreparedProjectReport {
@@ -66,7 +62,7 @@ pub(super) fn build_prepared_report(
 
 fn build_report_and_relationships(
     root: &Path,
-    facts: &mut HashMap<PathBuf, FileFacts>,
+    facts: &mut FileFactsMap,
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
     modules: Option<autoload::Modules<'_>>,
     client_inputs: Option<ClientRelationshipInputs<'_>>,
@@ -129,8 +125,10 @@ fn build_report_and_relationships(
     }
     routes.sort();
     routes.dedup_by(|route, retained| retained.merge_matching_paths(route));
+    let mut calls = std::collections::BTreeMap::new();
     if let Some(inputs) = client_inputs {
-        relationships.extend(client_call_relationships(inputs, &routes));
+        configured_clients(&inputs, &routes, &mut diagnostics, &mut relationships, &mut calls);
+        relationships.extend(client_call_relationships(inputs, &routes, &mut diagnostics));
     }
     relationships.extend(stored_client_call_relationships(facts, native_calls, &routes));
     relationships.sort();
@@ -140,6 +138,7 @@ fn build_report_and_relationships(
         .map(|relationship| Edge {
             from: public_node(root, &relationship.from),
             to: public_node(root, &relationship.to),
+            calls: calls.remove(relationship).unwrap_or_default(),
             kind: relationship.kind,
         })
         .collect::<Vec<_>>();
@@ -149,7 +148,7 @@ fn build_report_and_relationships(
     diagnostics.dedup();
     let dynamic_routes = routes
         .iter()
-        .filter(|route| route.route.contains('*'))
+        .filter(|route| route.route.contains('*') || route.has_affixed_parameter(&route.route))
         .count();
     (ProjectReport {
         summary: Summary {
@@ -164,36 +163,5 @@ fn build_report_and_relationships(
 }
 
 include!("graph_client_calls.rs");
-
-fn expand_site(
-    root: &Path,
-    site: &RouteSite,
-    facts: &HashMap<PathBuf, FileFacts>,
-    mounts: &[crate::server_routes::mounts::ResolvedMount],
-) -> Vec<ServerRoute> {
-    if let Some(route) = filesystem::expand(root, site) {
-        return vec![route];
-    }
-    prefixes_for(site, facts, mounts)
-        .into_iter()
-        .map(|prefix| {
-            let mut paths = prefix.append(&site.raw_path);
-            if site.framework == crate::server_routes::types::Framework::Heuristic
-                && site.path.contains("<uuid-ci:")
-            {
-                paths.matching = Some(prefix.append(&site.path).reported);
-            }
-            ServerRoute {
-                file: relative_string(root, &site.file),
-                line: site.line,
-                method: site.method.clone(),
-                route: normalize_route(&paths.reported),
-                raw_path: paths.reported,
-                query_params: site.query_params.clone(),
-                framework: site.framework,
-                matching_paths: paths.matching.into_iter().collect(),
-                implicit_head: site.implicit_head,
-            }
-        })
-        .collect()
-}
+include!("configured_clients.rs");
+include!("graph_expand.rs");

@@ -3,8 +3,9 @@
 use super::EmbeddedSqlOptions;
 use oxc_ast::ast::TSType;
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 mod callable;
+mod parameters;
 pub(crate) mod text;
 use callable::Step;
 pub use text::NamedQueryText;
@@ -25,6 +26,7 @@ enum Type {
     Readonly(Box<Type>),
     Import(String, String),
     Object(BTreeMap<String, Type>, bool, Vec<Type>, bool),
+    Optional(Box<Type>),
     Union(Vec<Type>),
     Intersection(Vec<Type>),
     Promise(Box<Type>),
@@ -67,6 +69,8 @@ pub(crate) struct Requirement {
     ty: Type,
     path: Vec<String>,
     pub reason: Option<&'static str>,
+    pub(crate) absent_ok: bool,
+    pub(crate) configured_executor_key: bool,
 }
 
 impl Parameters {
@@ -87,6 +91,8 @@ impl Parameters {
             ty: self.annotations.get(&start)?.clone(),
             path,
             reason: None,
+            absent_ok: false,
+            configured_executor_key: false,
         })
     }
 }
@@ -104,6 +110,7 @@ pub struct Pending {
     pub named_text: BTreeMap<u32, NamedQueryText>,
     pub forwarded_factories: std::collections::BTreeSet<u32>,
     pub requests: BTreeMap<u32, Request>,
+    pub read_proofs: BTreeMap<u32, Vec<bool>>,
     pub proven: std::collections::BTreeSet<u32>,
 }
 
@@ -139,25 +146,12 @@ impl Request {
             matches!(
                 item.ty,
                 Type::Union(_)
+                    | Type::Optional(_)
                     | Type::Intersection(_)
                     | Type::Readonly(_)
                     | Type::Applied(_)
                     | Type::Generic(_)
             )
-        })
-    }
-
-    pub fn prove(
-        &self,
-        file: &Path,
-        module: &Module,
-        resolve: &impl Fn(&str, &str, &Path) -> Option<(PathBuf, bool)>,
-        lookup: &impl Fn(&Path) -> Option<Module>,
-    ) -> Result<(), String> {
-        let env = prove::Env::new(resolve, lookup);
-        self.0.iter().try_for_each(|item| {
-            prove::prove(&env, &item.ty, &item.path, file, module)
-                .map_err(|error| item.reason.map_or(error, String::from))
         })
     }
 }

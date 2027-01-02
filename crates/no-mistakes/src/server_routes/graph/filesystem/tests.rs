@@ -143,3 +143,69 @@ fn config_diagnostics_group_handlers_and_preserve_source_lines() {
         }
     }
 }
+
+#[test]
+fn route_globs_excluding_framework_config_preserve_endpoints() {
+    for (case, expected_route, expected_framework) in [
+        ("glob-config", "/v2/ping", Framework::SvelteKit),
+        ("glob-config-astro", "/blog/feed.json", Framework::Astro),
+    ] {
+        let root = root_fixture(&format!("file-endpoints-cases/{case}"));
+        let report = analyze_project(&root, None, &[]).unwrap();
+        assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+        assert_eq!(report.routes.len(), 1, "{:?}", report.routes);
+        assert_eq!(report.routes[0].route, expected_route);
+        assert_eq!(report.routes[0].framework, expected_framework);
+    }
+}
+
+#[test]
+fn contracts_follow_filesystem_specificity_and_implicit_head() {
+    let root = root_fixture("file-endpoints-cases/precedence");
+    let prepared = prepare_analysis(&root, None).unwrap();
+    let indexed = analyze_project_with_prepared_indexed(&prepared, &[]).unwrap();
+    let contracts = analyze_contracts_with_prepared(&prepared, indexed.report(), &[]).unwrap();
+    let mut matches: Vec<_> = contracts
+        .client_refs
+        .iter()
+        .map(|r| (r.line, r.route.as_str(), r.matched_route.as_deref()))
+        .collect();
+    matches.sort();
+    assert_eq!(
+        matches,
+        [
+            (2, "/users/me", Some("/users/me")),
+            (3, "/users/42", Some("/users/*")),
+            (4, "/users/a/b", Some("/users/**")),
+            (5, "/users/42", Some("/users/*")),
+            (6, "/health", Some("/health")),
+        ]
+    );
+}
+
+#[test]
+fn star_reexport_and_unreadable_manifest_emit_warnings() {
+    let star_root = root_fixture("file-endpoints-cases/star-reexport");
+    let star = analyze_project(&star_root, None, &[]).unwrap();
+    assert!(star.routes.is_empty());
+    let [star_diag] = star.diagnostics.as_slice() else {
+        panic!("expected one export * warning: {:?}", star.diagnostics)
+    };
+    assert_eq!(
+        (star_diag.file.as_str(), star_diag.line),
+        ("src/routes/star/+server.ts", 3)
+    );
+    assert!(star_diag.message.contains("export *"));
+
+    let bad_root = root_fixture("file-endpoints-cases/bad-manifest");
+    let bad = analyze_project(&bad_root, None, &[]).unwrap();
+    assert!(bad.routes.is_empty());
+    let [bad_diag] = bad.diagnostics.as_slice() else {
+        panic!(
+            "expected one unreadable manifest warning: {:?}",
+            bad.diagnostics
+        )
+    };
+    assert_eq!((bad_diag.file.as_str(), bad_diag.line), ("package.json", 1));
+    assert!(bad_diag.message.contains("package.json"));
+}

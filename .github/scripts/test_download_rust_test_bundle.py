@@ -365,16 +365,25 @@ class RateTests(unittest.TestCase):
         self.assertLess(self.now, 285)
 
     def test_always_slow(self):
-        for rate in ("slow", "moving"):
+        for rate in ("slow", "moving", "queue"):
             with self.subTest(rate=rate):
                 self.assertEqual(self.simulate(rate), "deadline")
                 self.assertEqual(self.now, 285)
-                self.assertEqual(len(self.starts), 3)
-                self.assertEqual(self.size, self.rate * 283)
+                self.assertEqual(len(self.starts), 4)
+                self.assertEqual(self.size, self.rate * 282)
 
     def test_slow_then_fast(self):
         self.assertEqual(self.simulate("moving", recover_after=1), "complete")
-        self.assertEqual(self.starts, [(0, 0), (121, 72000000)])
+        self.assertEqual(self.starts, [(0, 0), (16, 9000000)])
+
+    def test_queue_recovers_after_three_slow_connections(self):
+        self.assertEqual(self.simulate("queue", recover_after=3), "complete")
+        self.assertEqual(self.starts[-1], (48, 85500000))
+        self.assertLess(self.now, 285)
+
+    def test_fast_transfer_keeps_one_connection(self):
+        self.assertEqual(self.simulate("fast"), "complete")
+        self.assertEqual(self.starts, [(0, 0)])
 
     def test_stalled_until_deadline(self):
         self.assertEqual(self.simulate(0), "deadline")

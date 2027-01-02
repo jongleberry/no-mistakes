@@ -1,4 +1,5 @@
 mod aliases;
+mod conditions;
 use super::{
     deadlines::declaration, pattern_arrays::resolve_pattern_array, setup_dependencies, shared, Ctx,
     Extends, Options, VitestSetupField,
@@ -16,11 +17,19 @@ pub(super) fn merge_property(
     nested_test: bool,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<()> {
+    conditions::read(options, name.as_deref(), value, ctx);
     if !nested_test {
         merge_test_property(options, name.as_deref(), value, ctx);
     }
     let resolved = shared::expression_value(value, &ctx.bindings);
     match name.as_deref() {
+        Some("plugins") if !ctx.test_scope.is_nested() => {
+            options.plugins_declared = true;
+            let (plugins, unread) = super::plugin::read(resolved, ctx);
+            options.storybook = plugins;
+            options.unread_storybook = unread.then(|| ctx.path.to_owned());
+            options.workers_plugin_inputs = Some(super::workers_inputs::from_plugins(value, ctx));
+        }
         Some("alias") if ctx.test_scope.is_nested() => {
             options.test_alias_sources.clear();
             options.test_aliases = aliases::read_map(value, ctx, &mut options.test_alias_sources)
@@ -32,6 +41,9 @@ pub(super) fn merge_property(
                 .map_or(RuntimeAliases::Unknown, RuntimeAliases::Vite);
         }
         Some("name") => options.name = static_project_name(resolved, ctx.source),
+        Some("dir") if ctx.test_scope == TestScope::Test => {
+            options.discovery_dir = Some(super::config_root::config_root(value, ctx));
+        }
         Some("root") => {
             let root = super::config_root::config_root(value, ctx);
             let unread = root.is_err();
@@ -141,6 +153,13 @@ fn merge_test_property(
         Some("sequence") => options.concurrent = super::concurrent::sequence(value, ctx),
         Some("testTimeout") => options.deadlines.case = Some(declaration(value, ctx.path)),
         Some("hookTimeout") => options.deadlines.hook = Some(declaration(value, ctx.path)),
+        Some("pool") => {
+            options.workers_pool = super::workers_inputs::is_workers_pool_expr(value, ctx);
+        }
+        Some("poolOptions") => {
+            options.workers_pool_inputs =
+                Some(super::workers_inputs::from_pool_options(value, ctx));
+        }
         Some("setupFiles") => {
             let setups = setup_dependencies(value, VitestSetupField::SetupFiles, ctx);
             options.setup_files_cleared = setups.is_empty();
@@ -156,45 +175,5 @@ fn merge_test_property(
     }
 }
 
-fn merge_suite(options: &mut Options, key: &str, value: &Expression<'_>, ctx: &mut Ctx<'_, '_>) {
-    // An explicit empty include disables this suite without invalidating its project.
-    let previous = std::mem::replace(&mut ctx.test_scope, TestScope::Suite);
-    let parsed = super::expression_object_options(value, ctx);
-    ctx.test_scope = previous;
-    let nested = parsed.ok().flatten().unwrap_or_else(|| Options {
-        incomplete_projects: true,
-        ..Options::default()
-    });
-    let suite = options.suites.get_mut(key);
-    suite.unresolved = (nested.incomplete_projects
-        || nested.hidden_fields
-        || nested.unread_exclude
-        || nested.include_gap.unread
-        || nested.unresolved_entry)
-        .then(|| ctx.path.to_owned());
-    suite.enabled = nested
-        .enabled
-        .map(|flag| flag.map_err(|()| ctx.path.to_owned()));
-    suite.include = nested.include;
-    suite.exclude = nested.exclude;
-}
-
-fn static_project_name(value: &Expression<'_>, source: &str) -> Option<String> {
-    shared::optional_string(value, source).or_else(|| {
-        let Expression::ObjectExpression(object) = unwrap_ts_wrappers(value) else {
-            return None;
-        };
-        object
-            .properties
-            .iter()
-            .find_map(|property| match property {
-                ObjectPropertyKind::ObjectProperty(property)
-                    if !property.key.is_computed()
-                        && shared::property_key_name(&property.key).as_deref() == Some("label") =>
-                {
-                    shared::optional_string(&property.value, source)
-                }
-                _ => None,
-            })
-    })
-}
+include!("properties/suite.rs");
+include!("properties/name.rs");

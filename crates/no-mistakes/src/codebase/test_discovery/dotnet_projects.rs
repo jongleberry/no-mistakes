@@ -1,5 +1,5 @@
 use crate::codebase::dotnet::{
-    collect_dotnet_facts_with_sources, configured_projects, project_failures, DotnetConfigProject,
+    collect_dotnet_discovery_facts, configured_projects, project_failures, DotnetConfigProject,
     DotnetFactMap,
 };
 use crate::codebase::testing_analysis::discovered_tests::DiscoveryProjectWarning;
@@ -72,7 +72,7 @@ fn collect_projects(
     let all_files =
         discover_files_from_visible(root, &config.filesystem.skip_directories, visible_paths);
     let configured = configured_projects(root, &config.tests.dotnet);
-    let facts = collect_dotnet_facts_with_sources(root, &all_files, &configured, sources);
+    let facts = collect_dotnet_discovery_facts(root, &all_files, &configured, sources);
     let mut projects = Vec::new();
     for configured_project in &configured {
         let project_path = normalize_path(&resolve(root, Path::new(&configured_project.project)));
@@ -99,6 +99,7 @@ fn collect_projects(
             unproven_include: Vec::new(),
             any_folder: Default::default(),
             matcher_warnings: Vec::new(),
+            vitest_conditions: Default::default(),
             runtime_aliases: Default::default(),
             additional_suites: Vec::new(),
             vitest_concurrent: false,

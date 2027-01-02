@@ -36,20 +36,17 @@ impl BunServeState {
     pub(super) fn is_shadowed(&self, name: &str) -> bool {
         self.scopes.iter().any(|scope| scope.names.contains(name))
     }
-
     pub(super) fn push_scope(&mut self, is_function: bool) {
         self.scopes.push(BunShadowScope {
             is_function,
             names: HashSet::new(),
         });
     }
-
     pub(super) fn pop_scope(&mut self) {
         if self.scopes.len() > 1 {
             self.scopes.pop();
         }
     }
-
     pub(super) fn note_lexical_binding(&mut self, name: &str) {
         if let Some(scope) = self.scopes.last_mut() {
             scope.names.insert(name.to_string());
@@ -61,7 +58,6 @@ impl BunServeState {
             scope.names.insert(name.to_string());
         }
     }
-
     pub(super) fn note_binding(&mut self, name: &str) {
         if self.in_var_decl {
             self.note_var_binding(name);
@@ -69,7 +65,6 @@ impl BunServeState {
             self.note_lexical_binding(name);
         }
     }
-
     pub(super) fn note_pattern_excluding(
         &mut self,
         pattern: &BindingPattern<'_>,
@@ -106,7 +101,6 @@ impl<'a> ServerRouteVisitor<'a> {
         self.const_strings.pop_scope();
         self.bun.pop_scope();
     }
-
     pub(super) fn visit_bun_var_decl(&mut self, decl: &VariableDeclaration<'a>) {
         let prev = self.bun.in_var_decl;
         self.bun.in_var_decl = matches!(decl.kind, VariableDeclarationKind::Var);
@@ -115,13 +109,17 @@ impl<'a> ServerRouteVisitor<'a> {
             for binding in &decl.declarations {
                 self.visit_variable_declarator(binding);
                 self.record_awaited_imports(binding);
+                self.const_strings.note_list(binding);
             }
         } else {
             walk::walk_variable_declaration(self, decl);
+            if self.bun.in_var_decl {
+                let owner = self.bun.scopes.iter().rposition(|scope| scope.is_function);
+                self.const_strings.finish_var(decl, owner);
+            }
         }
         self.bun.in_var_decl = prev;
     }
-
     pub(super) fn visit_bun_function(
         &mut self,
         func: &Function<'a>,
@@ -152,7 +150,6 @@ impl<'a> ServerRouteVisitor<'a> {
         self.const_strings.pop_scope();
         self.bun.pop_scope();
     }
-
     pub(super) fn visit_bun_arrow(&mut self, arrow: &ArrowFunctionExpression<'a>) {
         self.bun.push_scope(true);
         self.const_strings.push_scope();
@@ -165,7 +162,6 @@ impl<'a> ServerRouteVisitor<'a> {
         self.const_strings.pop_scope();
         self.bun.pop_scope();
     }
-
     pub(super) fn visit_bun_catch(&mut self, clause: &CatchClause<'a>) {
         self.bun.push_scope(false);
         self.const_strings.push_scope();
@@ -177,7 +173,6 @@ impl<'a> ServerRouteVisitor<'a> {
         self.const_strings.pop_scope();
         self.bun.pop_scope();
     }
-
     pub(super) fn visit_bun_class(&mut self, class: &Class<'a>) {
         if matches!(class.r#type, ClassType::ClassDeclaration) {
             if let Some(id) = &class.id {

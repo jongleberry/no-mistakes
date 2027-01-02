@@ -39,8 +39,8 @@ fn glob_helpers_do_not_turn_a_filesystem_read_into_traversal() {
         .into_iter()
         .map(|(specifier, export_path)| ResolvedCallCandidate {
             target: KnownCallTarget::ModuleExport {
-                specifier,
-                export_path,
+                specifier: specifier.into(),
+                export_path: export_path.into(),
                 repository_target: None,
                 callable_id: None,
             },
@@ -48,7 +48,7 @@ fn glob_helpers_do_not_turn_a_filesystem_read_into_traversal() {
         })
         .collect();
     let site = ResolvedCallSite {
-        file: "scan.test.mjs".into(),
+        file: std::sync::Arc::from(std::path::Path::new("scan.test.mjs")),
         caller: None,
         caller_id: None,
         line: 1,
@@ -58,10 +58,7 @@ fn glob_helpers_do_not_turn_a_filesystem_read_into_traversal() {
         target: ResolvedCallTarget::Alternatives(
             ResolvedCallAlternatives::new(targets, false).into(),
         ),
-        alternatives: Vec::new(),
-        returned_from: Vec::new(),
-        typed_from: Vec::new(),
-        returned_member_from: Vec::new(),
+        extras: None,
         target_node: None,
     };
     let segments = fixture.path.split('/').collect::<Vec<_>>();

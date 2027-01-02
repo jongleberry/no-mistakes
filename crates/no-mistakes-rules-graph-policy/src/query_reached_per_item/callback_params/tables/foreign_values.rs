@@ -125,7 +125,7 @@ fn is_string_list(scope: &TableScope<'_>, origin: Origin<'_>, list: &ValueExpres
                 .contains(&(*start, *end))
                 && !scope.graph.call_sites_in_file(origin.file).iter().any(|site| {
                     site.offset == *start
-                        && site.source_callee == call.source_callee
+                        && site.source_callee.as_ref() == call.source_callee
                         && site.target_nodes().next().is_some()
                 })
         }

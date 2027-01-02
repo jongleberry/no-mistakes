@@ -59,6 +59,7 @@ fn load_tsconfig_inner(
     let mut emit = EmitOptions::default();
     let mut missing_base = false;
     let mut root_dirs = None;
+    let mut module_suffixes = None;
     let mut custom_conditions: Option<Vec<String>> = None;
     let mut inherited_paths: Option<TsConfigFound> = None;
     let mut inherited_base_url: Option<PathBuf> = None;
@@ -89,6 +90,9 @@ fn load_tsconfig_inner(
             root_dirs = base.root_dirs.take();
         }
         emit.overlay(base.emit.clone());
+        if base.module_suffixes.is_some() {
+            module_suffixes = base.module_suffixes.take();
+        }
         if let Some(later) = base.custom_conditions.take() {
             custom_conditions = Some(later);
         }
@@ -108,6 +112,9 @@ fn load_tsconfig_inner(
             .collect());
     }
     emit.read(&v);
+    if let Some(value) = v.pointer("/compilerOptions/moduleSuffixes") {
+        module_suffixes = Some(parse_module_suffixes(value, path).map_err(anyhow::Error::msg)?);
+    }
     if let Some(own) = read_custom_conditions(&v) {
         custom_conditions = Some(own);
     }
@@ -128,6 +135,7 @@ fn load_tsconfig_inner(
             emit,
             missing_base,
             root_dirs,
+            module_suffixes,
             custom_conditions,
             paths_found: true,
             locations,
@@ -147,6 +155,7 @@ fn load_tsconfig_inner(
             emit,
             missing_base,
             root_dirs,
+            module_suffixes,
             custom_conditions,
             paths_found: true,
             locations: base.locations,
@@ -165,6 +174,7 @@ fn load_tsconfig_inner(
         emit,
         missing_base,
         root_dirs,
+        module_suffixes,
         custom_conditions,
         paths_found: false,
         locations: None,

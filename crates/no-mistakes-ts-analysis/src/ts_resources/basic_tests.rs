@@ -122,3 +122,81 @@ fn node_scripts_use_bound_directory_helpers_for_exported_constants() {
     let paths = facts.calls.iter().map(|call| call.path.value.as_str());
     assert_eq!(paths.collect::<Vec<_>>(), ["./direct.mts"]);
 }
+
+#[test]
+fn module_file_reads_keep_literal_calls_and_warn_for_mixed_arguments() {
+    let result = facts(include_str!(
+        "../../../../fixtures/test-plan/resource-impact/extractor-file-bases.ts"
+    ));
+    let paths: Vec<_> = result
+        .calls
+        .iter()
+        .filter(|call| call.kind == ResourceCallKind::ReadFileSync)
+        .map(|call| {
+            assert_eq!(call.path.base, ResourcePathBase::SourceModule);
+            (call.line, call.path.value.as_str())
+        })
+        .collect();
+    assert_eq!(
+        paths,
+        [
+            (6, "../print lab/inks/blue.txt"),
+            (6, "../print lab/inks/red.txt"),
+            (11, "../print lab/notes%20raw.txt"),
+            (13, "../print lab/labels/label.txt"),
+            (14, "../print lab/paper.txt"),
+        ]
+    );
+    assert_eq!(result.diagnostics.len(), 1);
+    assert_eq!(result.diagnostics[0].line, 6);
+    assert_eq!(
+        result.diagnostics[0].function_scope.as_deref(),
+        Some("fetchInk")
+    );
+}
+
+#[test]
+fn module_file_reads_reject_unknown_bases_and_replaced_parameters() {
+    let result = facts(include_str!(
+        "../../../../fixtures/test-plan/resource-impact/extractor-unknown-bases.ts"
+    ));
+    assert!(result
+        .calls
+        .iter()
+        .all(|call| call.kind == ResourceCallKind::ModuleUrl));
+    assert_eq!(
+        result
+            .diagnostics
+            .iter()
+            .map(|d| d.line)
+            .collect::<Vec<_>>(),
+        [9, 10, 11, 12, 13, 14, 15, 16, 20, 25]
+    );
+}
+
+#[test]
+fn root_reader_keeps_literal_arguments_and_warns_for_unknown_calls() {
+    for (source, unknown) in [
+        (
+            include_str!("../../../../fixtures/test-plan/root-reader/reader.test.ts"),
+            false,
+        ),
+        (
+            include_str!("../../../../fixtures/test-plan/root-reader/settings.cjs"),
+            true,
+        ),
+    ] {
+        let result = facts(source);
+        assert_eq!(result.calls.len(), 1);
+        let read = &result.calls[0];
+        assert_eq!(read.path.base, ResourcePathBase::AnalysisRoot);
+        assert_eq!(read.path.value, "assets/count.tf");
+        assert_eq!(result.diagnostics.len(), usize::from(unknown));
+        if unknown {
+            assert_eq!(
+                result.diagnostics[0].kind,
+                ResourceDiagnosticKind::DynamicPath
+            );
+        }
+    }
+}

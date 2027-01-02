@@ -8,7 +8,7 @@ impl ImportClassification {
         workspace_recognized: bool,
     ) -> Self {
         Self {
-            possible_target: None,
+            possible_targets: Vec::new(),
             resolver_target,
             workspace_target,
             workspace_recognized,

@@ -1,5 +1,9 @@
 # `no-mistakes dependents`
 
+When TypeScript selects a sibling through `moduleSuffixes`, ordinary
+`dependents` follows that file. For the plain file, check `impacted-checks`
+even if the list of dependents is empty.
+
 For a root listed in the index or `HEAD` but absent from the working tree,
 check `diagnostics` for `missing-traversal-root`. Its `file` identifies the
 missing path. Restore it, include it in the sparse checkout or query the new
@@ -153,6 +157,15 @@ Use `--relationship trpc` for reverse impact through static tRPC procedure
 calls and the router files that declared them. Virtual IDs are
 `src/router.ts#procedure:user.get`. Empty `projects.*.trpc.routers` lists
 disable extraction; `--relationship all` omits these edges.
+
+For packages in `tests.rust.packages`, run
+`no-mistakes dependents --root . queries/read.sql --relationship resource`
+to find `include_str!` and `include_bytes!` readers. Literal paths resolve
+from the file containing the macro. A glob import keeps the link. Check for
+a local macro or a named import if a bare call is missing. Use a leading
+slash for a package-relative suffix. The literal suffix in
+`concat!(env!("CARGO_MANIFEST_DIR"), "/queries/read.sql")` resolves from the
+package directory. Use `tests plan cargo` for possible computed readers.
 
 Use `--relationship resource` to find runtime consumers of a file they read.
 The file can be untracked, but not ignored by Git.

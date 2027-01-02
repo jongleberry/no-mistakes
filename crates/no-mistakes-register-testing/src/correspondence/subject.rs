@@ -123,6 +123,29 @@ impl Application<'_> {
         {
             return;
         }
+        if self.layout.options.language == Language::Rust
+            && test.integration
+            && (local.is_empty()
+                || (!expected.is_empty() && !expected.iter().any(|source| local.contains(source))))
+            && self.graph.rust_test_facts.macro_module_users.contains(file)
+        {
+            findings.push(self.unanalyzable(
+                file,
+                FindingKind::SubjectParseFailure,
+                "a macro may declare the referenced library module. Declare it outside the macro to verify the test subject",
+            ));
+            return;
+        }
+        if self.layout.options.language == Language::Ruby
+            && !expected.is_empty()
+            && self.graph.uncertain_ruby_load(file)
+            && !expected.iter().any(|source| local.contains(source))
+        {
+            findings.push(self.unanalyzable(file, FindingKind::SubjectParseFailure,
+                "load could not resolve the exact filename from the load path or app root. Use require_relative to identify the test subject",
+            ));
+            return;
+        }
         // The first target is a key in saved baselines, so it must not change
         // when more names resolve. The other links already prove the finding.
         foreign.retain(|target| !self.graph.rust_test_facts.only_by_name(file, target));
@@ -153,34 +176,5 @@ impl Application<'_> {
                 expected.first().copied(),
             ));
         }
-    }
-    fn has_local_rust_parent_subject(&self, file: &Path, node: &NodeId) -> bool {
-        let (mut seen, mut stack) = (no_mistakes_ts_facts::fx::fx_set(), vec![node.clone()]);
-        while let Some(curr) = stack.pop() {
-            let mod_parents = self
-                .graph
-                .dependents_of_node(&curr)
-                .into_iter()
-                .flatten()
-                .filter(|(_, kind)| **kind == EdgeKind::RustMod)
-                .filter_map(|(parent, _)| parent.as_file());
-            let inc_parents = curr.as_file().into_iter().flat_map(|p| {
-                self.graph
-                    .rust_test_facts
-                    .include_parents(p)
-                    .iter()
-                    .map(PathBuf::as_path)
-            });
-            for path in mod_parents.chain(inc_parents) {
-                if !self.same_subject_package(file, path) || !seen.insert(path) {
-                    continue;
-                }
-                if self.subject_candidate(path) {
-                    return true;
-                }
-                stack.push(NodeId::file(path));
-            }
-        }
-        false
     }
 }

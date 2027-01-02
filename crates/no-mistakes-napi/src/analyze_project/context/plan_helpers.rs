@@ -143,6 +143,9 @@ fn check_fact_plan(
     if has_server_report(options) {
         graph.0.route_refs = true;
         graph.0.server_routes = true;
+        graph.0.project_http_calls |= !traversal.config().tests.playwright.http_client_helpers.is_empty();
+        graph.0.module_bindings |= graph.0.project_http_calls;
+        graph.0.next_mappings = true;
         graph.0.imports = true;
         no_mistakes::server_routes::configure_fact_context(
             &mut graph.1,
@@ -172,17 +175,16 @@ fn check_fact_plan(
             }
         }
     }
+    if queue && graph.1.kafka_ts_glob.is_none() {
+        graph.1.kafka_ts_glob = no_mistakes::codebase::lang_frontends::kafka_ts_glob_from_v2(traversal.config());
+    }
     Ok(no_mistakes::codebase::check_facts::CheckFactPlan {
         queue,
         queue_factory_names: traversal.config().queues.factories.queue_names(),
         queue_factory_roles: traversal.config().queue_factory_roles(),
-        react,
-        react_usages,
-        symbols: symbols || react_usages,
+        react, react_usages, symbols: symbols || react_usages,
         legacy_symbol_paths: legacy_symbol_target_files(options, traversal.root())?,
-        source: signature,
-        graph: graph.0,
-        graph_context: graph.1,
+        source: signature, graph: graph.0, graph_context: graph.1,
         ..Default::default()
     })
 }

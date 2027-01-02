@@ -1,0 +1,4 @@
+import { test } from "vitest";
+globalThis["fe\x74ch"]("/");
+if (process.ar\u0067v[1] === __filename) main();
+test.sequ\u0065ntial("case", () => {});

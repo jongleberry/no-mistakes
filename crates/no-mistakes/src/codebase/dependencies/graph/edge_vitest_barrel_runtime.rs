@@ -112,7 +112,8 @@ fn eager_vitest_imports(
 
 impl DepGraph {
     /// A removed initializer can affect consumers that still load the module.
-    pub(crate) fn retain_previous_initialization(&mut self, path: &Path) {
+    #[doc(hidden)]
+    pub fn retain_previous_initialization(&mut self, path: &Path) {
         let file = FileNode::new(path.into());
         if let Some(inert) = &mut self.selector_import_sites.inert_modules {
             inert.remove(&file);
@@ -128,7 +129,8 @@ impl DepGraph {
 impl DepGraph {
     /// Under Vitest's standard loader, JSON provides a value but cannot
     /// initialize the importer. Keep the eager edge so registration still runs.
-    pub(crate) fn classify_json_data(
+    #[doc(hidden)]
+    pub fn classify_json_data(
         &mut self,
         changed: &[PathBuf],
         sources: &SourceStore,
@@ -172,7 +174,7 @@ impl DepGraph {
                 };
                 let targets_json = |specifier: &str, kind: ImportKind| {
                     matches!(self.import_target_for_kind(path.as_ref(), specifier, kind),
-                    Some(ImportTarget::File(target)) if target.as_path() == file.as_ref())
+                    Some(ImportTarget::File(target)) if target.as_ref() == file.as_ref())
                 };
                 !module.imports.iter().any(|import| {
                     import.re_export

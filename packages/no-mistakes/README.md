@@ -14,7 +14,7 @@ x64 with glibc, and Windows x64; Intel Macs are not supported. Repository
 contributors build and stage the local native package explicitly with
 `pnpm run build:native` before running the CLI.
 
-On Alpine and other musl systems, switch to a glibc image such as `node:24-bookworm` for both the CLI and the Node API. To build only the CLI from source, install a Rust toolchain and run `cargo install no-mistakes`.
+On Alpine and other musl systems, switch to a glibc image such as `node:24-bookworm` for both the CLI and the Node API. To build only the CLI from source, install a Rust toolchain and run `cargo install --locked no-mistakes`.
 
 ```bash
 npm install --save-dev no-mistakes
@@ -179,11 +179,11 @@ config whose `files`, `include`, and `exclude` cover its importing file,
 including referenced projects. If no config covers the file, the nearest valid
 ancestor config is used.
 
-Without an explicit `tsconfig`, `importers()`, `exportsOf()`, `deadExports()` and
-`callSites()` consider rooted configs, nested configs with an effective
-`baseUrl`, and configs below those nested projects. Each importing file uses
-its nearest covering config, so a child project can supply its own aliases
-even when it has no `baseUrl` of its own. Pass `tsconfig`
+Without an explicit `tsconfig`, `importers()`, `exportsOf()` and `deadExports()`
+consider rooted configs, nested configs with an effective `baseUrl`, and
+configs below those nested projects. `callSites()` also considers nested
+projects that define only `paths` without a `baseUrl`. Each importing file
+uses its nearest covering config. Pass `tsconfig`
 explicitly to force one config for a whole invocation when debugging or
 preserving a legacy single-config workflow.
 

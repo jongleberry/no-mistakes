@@ -79,39 +79,9 @@ impl ReferenceFacts<'_> {
             Self::Dotnet(facts) => dotnet_name_files(facts, declaration, name, linked),
         }
     }
-
-    pub(crate) fn reverse_adjacency(&self) -> HashMap<PathBuf, BTreeSet<PathBuf>> {
-        let mut edges = Vec::new();
-        let interner = PathInterner::new();
-        match self {
-            Self::Lang(facts, import_kind, ref_kind) => {
-                emit_lang_edges(facts, *import_kind, *ref_kind, &mut edges, &interner, None);
-                if *ref_kind == EdgeKind::RustUse {
-                    emit_mod_edges(facts, EdgeKind::RustMod, &mut edges, &interner);
-                }
-            }
-            Self::Swift(facts) => {
-                collect_swift_import_edges(facts, &mut edges, &interner);
-                collect_swift_reference_edges(facts, &mut edges, &interner);
-            }
-            Self::Php(facts) => emit_php_edges(facts, &mut edges, &interner, None),
-            Self::Dotnet(facts) => {
-                collect_dotnet_using_edges(facts, &mut edges, &interner);
-                collect_dotnet_reference_edges(facts, &mut edges, &interner);
-            }
-        }
-        let mut reverse: HashMap<PathBuf, BTreeSet<PathBuf>> = HashMap::new();
-        for (from, to, _) in edges {
-            if let (Some(from_path), Some(to_path)) = (from.as_file(), to.as_file()) {
-                reverse
-                    .entry(to_path.to_path_buf())
-                    .or_default()
-                    .insert(from_path.to_path_buf());
-            }
-        }
-        reverse
-    }
 }
+
+include!("native_reverse.rs");
 
 fn swift_name_files(
     facts: &crate::codebase::swift::SwiftFactMap,
@@ -131,12 +101,8 @@ fn swift_name_files(
         if file.path == declaration || !file.references.iter().any(|item| item == name) {
             continue;
         }
-        let allowed = swift_allowed_roots(facts, file);
-        if allowed.iter().any(|root| declaration.starts_with(root))
-            && swift_target_visible(facts, file, declaration)
-        {
-            sources.insert(file.path.clone());
-        }
+        // Linked pairs passed the shared Swift scope or are helper pairs within one test target.
+        sources.insert(file.path.clone());
     }
     sources
 }
@@ -147,6 +113,9 @@ fn dotnet_name_files(
     name: &str,
     linked: &BTreeSet<PathBuf>,
 ) -> BTreeSet<PathBuf> {
+    if let Some(callers) = facts.private_callers(declaration, name) {
+        return callers;
+    }
     let mut sources = BTreeSet::new();
     let Some(targets) = facts
         .symbol_declarations

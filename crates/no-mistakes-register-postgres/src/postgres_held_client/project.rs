@@ -1,3 +1,4 @@
+use super::project_bound::project_argument;
 use super::project_calls::project_call_sites;
 use super::project_facts::{
     construct_sites_by_offset, project_binding_constructs, project_callable_returns,
@@ -90,7 +91,7 @@ fn project_file(
         let ImportTarget::File(target) = file_targets?.get(specifier)? else {
             return None;
         };
-        path_to_id.get(target).copied()
+        path_to_id.get(target.as_ref()).copied()
     };
 
     let bindings = tf
@@ -170,6 +171,12 @@ fn project_file(
         held_checkouts,
         closure_guards,
         parameters,
+        parameter_defaults: flow
+            .parameters
+            .iter()
+            .filter(|p| p.has_default && p.projection.is_empty())
+            .map(|p| ((p.owner.0, p.index), project_argument(&p.default)))
+            .collect(),
         local_aliases,
         written_aliases,
         typed_parameters: project_typed_parameters(flow, &assigned),

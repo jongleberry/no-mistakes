@@ -1,0 +1,121 @@
+[
+  {
+    "code": "no-mistakes(react-form-locks-fields-while-saving)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/react-feedback/forms.tsx",
+    "line": 3,
+    "message": "Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs."
+  },
+  {
+    "code": "no-mistakes(react-form-locks-fields-while-saving)",
+    "column": 15,
+    "file": "eslint-snippets/fixture/react-feedback/forms.tsx",
+    "line": 4,
+    "message": "Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs."
+  },
+  {
+    "code": "no-mistakes(react-form-locks-fields-while-saving)",
+    "column": 51,
+    "file": "eslint-snippets/fixture/react-feedback/forms.tsx",
+    "line": 5,
+    "message": "Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs."
+  },
+  {
+    "code": "no-mistakes(react-form-locks-fields-while-saving)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/react-feedback/forms.tsx",
+    "line": 6,
+    "message": "Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs."
+  },
+  {
+    "code": "no-mistakes(react-form-locks-fields-while-saving)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/react-feedback/forms.tsx",
+    "line": 13,
+    "message": "Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs."
+  },
+  {
+    "code": "no-mistakes(react-form-locks-fields-while-saving)",
+    "column": 36,
+    "file": "eslint-snippets/fixture/react-feedback/forms.tsx",
+    "line": 13,
+    "message": "Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs."
+  },
+  {
+    "code": "no-mistakes(react-form-locks-fields-while-saving)",
+    "column": 5,
+    "file": "eslint-snippets/fixture/react-feedback/forms.tsx",
+    "line": 14,
+    "message": "Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs."
+  },
+  {
+    "code": "no-mistakes(react-form-locks-fields-while-saving)",
+    "column": 25,
+    "file": "eslint-snippets/fixture/react-feedback/forms.tsx",
+    "line": 22,
+    "message": "Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs."
+  },
+  {
+    "code": "no-mistakes(react-form-locks-fields-while-saving)",
+    "column": 68,
+    "file": "eslint-snippets/fixture/react-feedback/forms.tsx",
+    "line": 24,
+    "message": "Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs."
+  },
+  {
+    "code": "no-mistakes(react-form-locks-fields-while-saving)",
+    "column": 72,
+    "file": "eslint-snippets/fixture/react-feedback/forms.tsx",
+    "line": 25,
+    "message": "Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs."
+  },
+  {
+    "code": "no-mistakes(react-form-locks-fields-while-saving)",
+    "column": 25,
+    "file": "eslint-snippets/fixture/react-feedback/forms.tsx",
+    "line": 26,
+    "message": "Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs."
+  },
+  {
+    "code": "no-mistakes(react-form-locks-fields-while-saving)",
+    "column": 25,
+    "file": "eslint-snippets/fixture/react-feedback/forms.tsx",
+    "line": 27,
+    "message": "Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs."
+  },
+  {
+    "code": "no-mistakes(react-form-locks-fields-while-saving)",
+    "column": 25,
+    "file": "eslint-snippets/fixture/react-feedback/forms.tsx",
+    "line": 28,
+    "message": "Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs."
+  },
+  {
+    "code": "no-mistakes(react-form-locks-fields-while-saving)",
+    "column": 25,
+    "file": "eslint-snippets/fixture/react-feedback/forms.tsx",
+    "line": 32,
+    "message": "Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs."
+  },
+  {
+    "code": "no-mistakes(react-form-locks-fields-while-saving)",
+    "column": 25,
+    "file": "eslint-snippets/fixture/react-feedback/forms.tsx",
+    "line": 33,
+    "message": "Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs."
+  },
+  {
+    "code": "no-mistakes(react-form-locks-fields-while-saving)",
+    "column": 25,
+    "file": "eslint-snippets/fixture/react-feedback/forms.tsx",
+    "line": 34,
+    "message": "Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs."
+  },
+  {
+    "code": "no-mistakes(react-form-locks-fields-while-saving)",
+    "column": 25,
+    "file": "eslint-snippets/fixture/react-feedback/forms.tsx",
+    "line": 35,
+    "message": "Edits made while saving can be lost. Disable this field or a surrounding fieldset while the request runs."
+  }
+]

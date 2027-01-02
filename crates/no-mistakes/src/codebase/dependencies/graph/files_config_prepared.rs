@@ -18,7 +18,8 @@ pub struct PreparedGraphConfig {
 }
 
 impl PreparedGraphConfig {
-    pub(crate) fn dotnet_projects(&self) -> &[crate::codebase::dotnet::DotnetConfigProject] {
+    #[doc(hidden)]
+    pub fn dotnet_projects(&self) -> &[crate::codebase::dotnet::DotnetConfigProject] {
         self.options.as_ref().map_or(&[], |options| &options.dotnet_projects)
     }
 
@@ -80,7 +81,8 @@ impl PreparedGraphConfig {
     /// Backend route globs active in the planned graph. Test planning seeds
     /// those route-handler files so HTTP and route edge construction can
     /// extract their routes.
-    pub(crate) fn backend_route_seed_globset(&self) -> Option<GlobSet> {
+    #[doc(hidden)]
+    pub fn backend_route_seed_globset(&self) -> Option<GlobSet> {
         compile_backend_route_seed_globset(self.options.as_ref()?, self.plan_http, self.plan_routes)
     }
 
@@ -121,6 +123,7 @@ impl PreparedGraphConfig {
 }
 
 include!("files_config_prepared/constructors.rs");
+include!("files_config_prepared/test_plan_queues.rs");
 
 fn prepare_graph_config_inner(
     root: &Path,

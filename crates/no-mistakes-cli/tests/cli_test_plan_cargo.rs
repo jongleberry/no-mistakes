@@ -2,6 +2,8 @@
 use crate::common::{run, stdout};
 use serde_json::Value;
 use std::path::PathBuf;
+#[path = "cargo_workspace_features.rs"]
+mod workspace_features;
 #[path = "cargo_reader_safety.rs"]
 mod reader_safety;
 #[path = "cargo_uncertainty_reasons.rs"]
@@ -496,3 +498,5 @@ mod excluded_readers;
 
 #[path = "cargo_home.rs"]
 mod cargo_home;
+#[path = "cargo_embedded_resources.rs"]
+mod embedded_resources;

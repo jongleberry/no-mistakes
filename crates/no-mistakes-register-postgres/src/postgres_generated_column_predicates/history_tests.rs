@@ -1,5 +1,6 @@
 use super::tests::{config_yaml, fixture};
 use super::*;
+use crate::CheckFactMapPostgresExt as _;
 const SQL: &str = "sqlInclude: ['sql/**/*.sql']\n";
 
 #[test]
@@ -9,7 +10,7 @@ fn supplied_request_facts_are_reused_for_repeated_rule_consumers() {
     let config = config_yaml(&format!("{SQL}include: ['src/**/*.ts']\n"));
     let sources = super::super::source_store_for_files(&files);
     no_mistakes_core::ast::begin_parse_count(&root);
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         &files,
         std::sync::Arc::clone(&sources),
@@ -48,12 +49,10 @@ fn prepared_failure_entries_are_returned_without_fallback_collection() {
         let sources = super::super::source_store_for_files(&paths);
         let plan = CheckFactPlan {
             embedded_sql: true,
-            embedded_sql_options: vec![
-                no_mistakes_core::codebase::postgres::EmbeddedSqlOptions::configured(
-                    "@example/db",
-                    &[],
-                ),
-            ],
+            embedded_sql_options: vec![crate::postgres::EmbeddedSqlOptions::configured(
+                "@example/db",
+                &[],
+            )],
             ..Default::default()
         };
         let facts = collect_check_facts(&root, paths.clone(), plan);

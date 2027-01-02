@@ -26,7 +26,7 @@ impl Owners<'_> {
         else {
             return false;
         };
-        if self.gate_roots.contains(&site.file) {
+        if self.gate_roots.contains(&site.file.to_path_buf()) {
             return false;
         }
         let source = site_source_node(site);

@@ -7,8 +7,8 @@ mod shape;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
 use super::access::accessible_from;
+use super::compilations::Compilation;
 use super::types::{CSharpCallKind, CSharpCallableDecl, CSharpInvocation};
-use crate::codebase::dependencies::graph::dotnet_file_scope;
 use crate::codebase::dotnet::{DotnetFactMap, DotnetFileFacts};
 use crate::fx::{fx_map, FxHashMap};
 use receiver::Bindings;
@@ -32,12 +32,18 @@ pub(crate) fn extension_callers(
     }
     let index = Index::new(facts, |method| method == name);
     let mut paths = BTreeSet::new();
-    for file in facts.files.values().filter(|f| f.path != target) {
+    for source in facts
+        .files
+        .values()
+        .filter(|f| f.path != target)
+        .flat_map(|file| file.contexts(facts))
+    {
+        let file = source.file;
         let invs = &file.invocations;
         let scope = std::cell::OnceCell::new();
         let bindings = Bindings::new(invs);
         let visible = |decl: &CSharpCallableDecl, call: &CSharpInvocation| {
-            index.visible(facts, file, decl, call).is_some()
+            index.visible(facts, source, decl, call).is_some()
         };
         for call in &invs.invocations {
             let CSharpCallKind::Member { member, .. } = &call.kind else {
@@ -51,7 +57,7 @@ pub(crate) fn extension_callers(
             {
                 continue;
             }
-            let allowed = scope.get_or_init(|| dotnet_file_scope(facts, file));
+            let allowed = scope.get_or_init(|| source.scope(facts));
             if !allowed.iter().any(|p| {
                 facts
                     .projects
@@ -60,7 +66,7 @@ pub(crate) fn extension_callers(
             }) {
                 break;
             }
-            if index.instance_wins(facts, file, call, &bindings, allowed) {
+            if index.instance_wins(facts, source, call, &bindings, allowed) {
                 continue;
             }
             paths.insert(file.path.clone());
@@ -104,8 +110,8 @@ impl<'a> Index<'a> {
         let mut global_statics = HashMap::<_, BTreeSet<(&str, bool)>>::new();
         let mut instances: FxHashMap<_, Vec<_>> = fx_map();
         for file in facts.files.values() {
-            owners.add(file);
-            if let Some(project) = &file.project {
+            owners.add(facts, file);
+            for project in file.compilations(facts) {
                 globals.entry(project).or_default().extend(
                     file.invocations
                         .namespace_usings
@@ -145,13 +151,13 @@ impl<'a> Index<'a> {
     fn visible(
         &self,
         facts: &DotnetFactMap,
-        file: &DotnetFileFacts,
+        source: Compilation<'_>,
         decl: &CSharpCallableDecl,
         call: &CSharpInvocation,
     ) -> Option<bool> {
         let ns = decl.namespace.as_deref();
         let owner_fq = decl.base_scope.rsplit_once('.').map(|(owner, _)| owner);
-        self.visible_in(facts, file, ns, owner_fq, call)
+        self.visible_in(facts, source, ns, owner_fq, call)
     }
 }
 
@@ -159,21 +165,21 @@ impl Index<'_> {
     fn instance_wins<'b>(
         &self,
         facts: &DotnetFactMap,
-        file: &DotnetFileFacts,
+        source: Compilation<'_>,
         call: &'b CSharpInvocation,
         bindings: &Bindings<'b>,
         allowed: &BTreeSet<PathBuf>,
     ) -> bool {
         let receiver = bindings
             .known_receiver(call)
-            .and_then(|ty| self.receiver_owner(facts, file, call, ty, allowed));
+            .and_then(|ty| self.receiver_owner(facts, source, call, ty, allowed));
         receiver.is_some_and(|ty| {
             self.candidates(ty).any(|(owner, d)| {
                 matches!(&call.kind, CSharpCallKind::Member { member, .. } if *member == d.name)
-                    && owner.project.as_ref().is_some_and(|p| allowed.contains(p))
+                    && owner.compilations(facts).any(|p| allowed.contains(p))
                     && d.shape.fits(call.arguments.len())
                     && bindings.arguments_match(call, d)
-                    && accessible_from(owner.project == file.project, d, call) == Some(true)
+                    && accessible_from(source.owns(facts, owner), d, call) == Some(true)
             })
         })
     }

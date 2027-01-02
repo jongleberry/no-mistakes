@@ -63,6 +63,7 @@ impl Machine<'_> {
                     .collect(),
             ),
             Stmt::LengthGuard(name, max) => super::loops::bounded_arrays(path, name, *max),
+            Stmt::BoundFilter(filter) => self.bound_filter(filter, path),
             Stmt::Throw => Some(Vec::new()),
             Stmt::ForOf(name, iterable, body) => self.for_of(name, iterable, body, path),
             Stmt::Switch(discriminant, arms, default) => {

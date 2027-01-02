@@ -31,24 +31,17 @@ pub(super) fn note_dedup_argument<'a>(
     job: Option<String>,
     recorded: usize,
 ) {
-    crate::extract_debounce::check_options_expr(
-        visitor,
-        expr,
-        line_number(visitor.source, call.span.start),
-        job.clone(),
-    );
+    // Local notes bypass the library filter applied to Glide-only producers.
+    if !visitor.facts.producers[recorded].glide_only {
+        crate::extract_debounce::check_options_expr(
+            visitor,
+            expr,
+            line_number(visitor.source, call.span.start),
+            job,
+        );
+    }
     // Shared dispatch does not identify the source queue for a self-enqueue.
     if visitor.job_frames.is_empty() || visitor.workers.shared_processor() {
-        return;
-    }
-    let Some(job) = job else {
-        return;
-    };
-    if visitor
-        .current_case
-        .as_ref()
-        .is_some_and(|case| case != &job)
-    {
         return;
     }
     if !dedup_uses_active_job(visitor, expr) {
@@ -56,6 +49,7 @@ pub(super) fn note_dedup_argument<'a>(
     }
     for producer in &mut visitor.facts.producers[recorded..] {
         producer.self_dedup = true;
+        producer.dedup_case.clone_from(&visitor.current_case);
     }
 }
 

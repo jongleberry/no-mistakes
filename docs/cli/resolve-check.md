@@ -3,6 +3,20 @@
 Unresolved imports can make downstream impact reports incomplete. The result
 identifies imports whose targets could not be resolved.
 
+A React Native or Expo app can import `./Button` while keeping separate
+implementations for each platform. For local source files and directory
+indexes, TypeScript's `moduleSuffixes` determines which sibling the selected
+configuration sees. An import can resolve to a different file under another
+configuration. A result describes the selected configuration. Vitest and Jest
+can load the plain file independently of that setting, so test plans also
+consider the target found without the suffix list.
+
+Workspace entries and subpaths use the importing project's suffix order.
+For example, a package exporting `./index.js` can resolve to `index.ios.ts`
+while a runner loads `index.ts`. An explicit `./index.ts` manifest target
+stays literal under TypeScript 6. A runtime lookup such as
+`require.resolve("./Button.js")` keeps `Button.js` even beside `Button.ios.js`.
+
 For an erased relative import, the check tries TypeScript's `rootDirs` after
 the physical path misses. For example, with `[".", ".react-router/types"]`,
 `import type { Route } from "./+types/order"` in `app/order.tsx` can read
@@ -35,10 +49,40 @@ It follows TypeScript, so that a reported import is one to fix. A path alias tha
 matches every name does not make packages and builtins missing, and an import that
 TypeScript removes from the output needs no runtime file.
 
-A runtime import of `widget/internal` fails when the nearest installed package
-hides that subpath with `exports` in `bundler`, `node16` or `nodenext` mode. A
-file on disk cannot override the package boundary. Legacy `node` mode keeps
-treating the bare import as external when no alias matches.
+An import of `widget/internal` fails when the nearest installed package hides
+that subpath with `exports`, maps it to missing target files (including wildcard
+entries), or lacks both `exports` and matching files on disk in `bundler`,
+`node16` or `nodenext` mode. Erased and type-only imports also check matching
+`@types` packages before failing. Before reporting a subpath missing, the check
+looks for an ambient `declare module` declaration matching the exact name or a
+single-`*` pattern (such as `declare module 'next/root-params'` or
+`declare module '*.gql'`) in script `.ts`/`.tsx`/`.mts`/`.cts` and declaration
+files (`.d.ts`/`.d.mts`/`.d.cts`) included by the importing file's
+`tsconfig.json` (generated files such as `.next/types` included, with `files`
+bypassing `exclude` and `include` respecting `exclude`), files reached through
+`/// <reference path>` and `/// <reference types>`, `compilerOptions.types` (resolved from the child project's tsconfig folder
+even when inherited through `extends`, while `typeRoots` stays relative to the
+config that declares it) and automatic `@types` / `typeRoots` packages
+(following symlinks, including pnpm layouts and `/// <reference types>`
+resolved from a file's real path and `node_modules/@types`), and owning
+referenced projects when the nearest config has `files: []` with `references`.
+Ambient declarations that only appear in un-included files reached via ordinary
+`import` edges are not walked, and declarations inside modules (including
+`.mts`/`.cts` and `moduleDetection: "force"` non-declaration files) only
+augment existing modules. Matching imports stay `external`. When the tsconfig,
+an extended base, a directory, a package manifest (including nested subpath
+manifests), a declaration/script file, or a `typesVersions`-only type package
+without a fallback entry cannot be read or parsed, the import stays `external`
+and the report records the failing path in a structured `warnings` entry
+(`{ type: "ambient-declaration-incomplete", file, message }`) in both CLI and
+Node output. Ordinary runs do not read those files. Without `exports` (or with
+`"exports": null`), disk lookup honors the project's `moduleSuffixes` (also on
+`exports` targets) and probes `.json` (for `require` and `bundler` mode) and
+`.node` (for `require`, with plain fallback on `require`). A file on disk
+cannot override a package's `exports` boundary. Node and Bun builtins stay
+`external`, and packages with `typesVersions` (without `exports`) or unreadable
+manifests stay `external`. Legacy `node` mode keeps treating the bare import as
+external when no alias matches.
 
 When a missing TypeScript base config could decide the resolution mode, the
 check leaves the mode unknown. For example, it cannot assume that an import

@@ -185,10 +185,8 @@ fn imported_helpers_honor_each_suppression_at_the_physical_origin() {
 #[test]
 fn direct_collector_honors_json_write_demand_for_embedded_calls() {
     crate::tests::install_for_test();
+    use crate::postgres::{collect_postgres_facts, EmbeddedSqlOptions, PostgresSchemaOptions};
     use no_mistakes_core::codebase::check_facts::CheckFactPlan;
-    use no_mistakes_core::codebase::postgres::{
-        collect_postgres_facts, EmbeddedSqlOptions, PostgresSchemaOptions,
-    };
     let root = fixture();
     let files = [root.join("src/query.ts")];
     let sources = no_mistakes_core::codebase::rules::source_store_for_files(&files);

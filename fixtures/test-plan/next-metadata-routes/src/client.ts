@@ -1,0 +1,10 @@
+fetch('/robots.txt');
+fetch('/icon1-12nzgn.png');
+fetch('/shop/-/icon.png');
+fetch('/blog/sitemap.xml');
+fetch('/star/sitemap.xml');
+fetch('/chain/icon');
+fetch('/missing/sitemap.xml');
+fetch('/external/icon');
+fetch('/plain/sitemap.xml');
+fetch('/namespace/icon');

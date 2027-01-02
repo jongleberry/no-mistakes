@@ -12,8 +12,14 @@ fn edge_maps_and_edge_index_use_fx_hash() {
     );
     let index = include_str!("../../../../edge_index.rs");
     assert!(
-        index.contains("node_ids: FxHashMap"),
-        "EdgeIndex node lookup must use rustc-hash FxHashMap"
+        index.contains("node_ids: node_table::NodeIdTable"),
+        "EdgeIndex node lookup must use NodeIdTable"
+    );
+    let node_table = include_str!("../../../../edge_index/node_table.rs");
+    assert!(
+        node_table.contains("use rustc_hash::FxHasher;")
+            && node_table.contains("FxHasher::default()"),
+        "NodeIdTable must hash nodes with rustc-hash FxHasher"
     );
 }
 
@@ -61,7 +67,7 @@ fn remaining_path_keyed_maps_use_fx_hash() {
             || types.contains("universe: &FxHashSet<PathBuf>"),
         "NodeId::is_in_file_universe must use rustc-hash PathSet/FxHashSet"
     );
-    let facts = include_str!("../../../ts_source/facts.rs");
+    let facts = include_str!("../../../ts_source/facts/map_type.rs");
     assert!(
         facts.contains("facts: crate::codebase::ts_source::FileIdMap<TsFactSlot>"),
         "TsFactMap must intern facts in a FileIdMap"
@@ -75,7 +81,7 @@ fn remaining_path_keyed_maps_use_fx_hash() {
 
 #[test]
 fn leftover_path_keyed_maps_use_fx_hash() {
-    let facts = include_str!("../../../ts_source/facts.rs");
+    let facts = include_str!("../../../ts_source/facts/map_type.rs");
     assert!(
         facts.contains("facts: crate::codebase::ts_source::FileIdMap<TsFactSlot>"),
         "TsFactMap must intern facts in a FileIdMap"
@@ -168,6 +174,7 @@ fn with_materialized_vitest_cache(mut graph: DepGraph) -> DepGraph {
                 unproven_include: Vec::new(),
                 any_folder: Default::default(),
                 matcher_warnings: Vec::new(),
+                vitest_conditions: Default::default(),
                 runtime_aliases: Default::default(),
                 additional_suites: Vec::new(),
                 vitest_concurrent: false,

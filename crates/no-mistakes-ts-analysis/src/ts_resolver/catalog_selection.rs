@@ -1,5 +1,6 @@
 type ReportAmbiguity<'a> = &'a dyn Fn(&Path, &[usize]);
 
+
 impl TsConfigCatalog {
     /// Catalog order matches `resolver_scope_index_for`.
     pub fn config_paths(&self) -> Vec<(usize, PathBuf)> {
@@ -92,7 +93,7 @@ impl TsConfigCatalog {
     fn blocked_by_broken_boundary(&self, file: &Path, owner_depth: usize) -> bool {
         self.broken_dirs
             .iter()
-            .filter(|dir| file.starts_with(dir))
+            .filter(|dir| os_path_starts_with(file, dir))
             .map(|dir| path_depth(dir))
             .max()
             .is_some_and(|broken_depth| broken_depth >= owner_depth)
@@ -130,7 +131,7 @@ impl ConfigMatcher {
     }
 
     fn owns_source(&self, file: &Path) -> bool {
-        let lexical = file.strip_prefix(&self.real_dir).map(|relative| self.dir.join(relative));
+        let lexical = strip_os_path_prefix(file, &self.real_dir).map(|relative| self.dir.join(relative));
         self.owns(lexical.as_deref().unwrap_or(file)) || self.linked.as_ref().is_some_and(|l| l.matches(file))
     }
 
@@ -141,11 +142,11 @@ impl ConfigMatcher {
         // TypeScript unions `files` and `include`. `files` is exclusive only
         // when `include` is absent.
         let excluded_by_out_dir = self.out_dir.as_ref().is_some_and(|out| {
-            file.starts_with(out) && !self.root_dir.as_ref().is_some_and(|root| root.starts_with(out) && file.starts_with(root) && (root != out || is_ts_only_source(file)))
+            os_path_starts_with(file, out) && !self.root_dir.as_ref().is_some_and(|root| os_path_starts_with(root, out) && os_path_starts_with(file, root) && (root != out || is_ts_only_source(file)))
         });
         if (self.files.is_some() && self.includes.is_none())
             || !is_config_source(file, self.allow_js)
-            || (!file.starts_with(&self.dir) && self.includes.is_none())
+            || (!os_path_starts_with(file, &self.dir) && self.includes.is_none())
             || excluded_by_out_dir { return false; }
         self.includes
             .as_ref()
@@ -153,41 +154,16 @@ impl ConfigMatcher {
             .unwrap_or(true)
             && !self.excludes.iter().any(|rule| rule.matches(file))
     }
-}
 
-impl GlobRule {
-    fn new(base: &Path, value: &str) -> Option<Self> {
-        let value = RepoPath::slash_portable_display(Path::new(value));
-        let value = value.trim_start_matches("./");
-        let absolute = Path::new(value).is_absolute();
-        // TypeScript treats `include: ["."]` as the configuration directory,
-        // not as a literal entry that excludes every descendant source file.
-        let value = if value.is_empty() || value == "." {
-            "**/*".to_string()
-        } else {
-            value.to_string()
-        };
-        // TypeScript infers a directory from the last component. A wildcard
-        // in a parent selects directories without limiting their descendants.
-        let last = value.trim_end_matches('/').rsplit('/').next().unwrap_or_default();
-        let value = if !last.contains(['*', '?', '['])
-            && Path::new(&value).extension().is_none()
-        {
-            format!("{}/**", value.trim_end_matches('/'))
-        } else {
-            value
-        };
-        let (base, pattern) = glob_base(base, &value);
-        let glob = GlobBuilder::new(pattern).literal_separator(true).build().ok()?;
-        Some(Self { base, matcher: glob.compile_matcher(), absolute })
-    }
-
-    fn matches(&self, path: &Path) -> bool {
-        if self.absolute {
-            return self.matcher.is_match(normalize_path(path));
-        }
-        normalize_path(path).strip_prefix(&self.base)
-            .is_ok_and(|relative| self.matcher.is_match(relative))
+    fn excludes_subtree(&self, dir: &Path) -> bool {
+        let probe = dir.join("__nm_probe__").join("__nm_probe__.d.ts");
+        let excluded_by_out_dir = self.out_dir.as_ref().is_some_and(|out| {
+            os_path_starts_with(&probe, out)
+                && !self.root_dir.as_ref().is_some_and(|root| {
+                    os_path_starts_with(root, out) && os_path_starts_with(&probe, root)
+                })
+        });
+        excluded_by_out_dir || self.excludes.iter().any(|rule| rule.matches(&probe))
     }
 }
 

@@ -1,14 +1,17 @@
 pub const RULE_ID: &str = "postgres-catalog-counts";
 
-pub(crate) fn sql_shapes_requested(rule: &crate::config::v2::schema::RuleDef) -> bool {
+#[doc(hidden)]
+pub fn sql_shapes_requested(rule: &crate::config::v2::schema::RuleDef) -> bool {
     selector_requested(rule, &["sql-shape", "sql-unanalyzable"])
 }
 
-pub(crate) fn sql_complexity_shapes_requested(rule: &crate::config::v2::schema::RuleDef) -> bool {
+#[doc(hidden)]
+pub fn sql_complexity_shapes_requested(rule: &crate::config::v2::schema::RuleDef) -> bool {
     selector_requested(rule, &["sql-shape"])
 }
 
-pub(crate) fn sql_failure_lines_requested(rule: &crate::config::v2::schema::RuleDef) -> bool {
+#[doc(hidden)]
+pub fn sql_failure_lines_requested(rule: &crate::config::v2::schema::RuleDef) -> bool {
     selector_requested(rule, &["sql-unanalyzable"])
 }
 

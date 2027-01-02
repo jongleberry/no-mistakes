@@ -1,7 +1,9 @@
 //! Explicit project overrides preserve runner-owned warnings, setup and deadlines.
 
+mod conditions;
+pub use conditions::{RuntimeAliases, VitestConditions};
 mod run_config;
-pub use run_config::RunConfig;
+pub use run_config::{RunConfig, TestTransformMap, TransformInputs};
 
 /// A compiled-ready Jest `moduleNameMapper` entry scoped to one project.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,6 +19,7 @@ pub use extensions::ModuleExtensions;
 /// when an option cannot be read, so that a test plan misses nothing.
 #[derive(Debug, Clone, Default)]
 pub struct JestMatchers {
+    pub transform_inputs: TestTransformMap,
     /// Known keys with runtime replacements. None means the keys are unknown too.
     pub unread_mapper_patterns: Option<Vec<String>>,
     pub module_extensions: ModuleExtensions,
@@ -57,20 +60,13 @@ pub struct UnreadJestOption {
 /// folder, so they count only for a test that no project matches.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AnyFolder {
+    /// Project-wide filename guesses displaced by a proven test.dir.
+    pub displaced_defaults: Vec<String>,
     /// The owning root can also contain tests named only by a runtime pattern.
     pub runtime_include: bool,
     pub include: Vec<String>,
     /// Only the exclusions that hold below every folder.
     pub exclude: Vec<String>,
-}
-
-/// Runner facts that determine whether a workspace entry can execute.
-#[derive(Debug, Clone, Default)]
-pub enum RuntimeAliases {
-    #[default]
-    Absent,
-    Vite(Vec<(String, String)>),
-    Unknown,
 }
 
 /// An independently collected suite with its own exclusions.
@@ -120,6 +116,7 @@ pub struct ConfigProject<W, S, D, P> {
     pub matcher_warnings: Vec<W>,
     /// Setup modules statically declared for this effective project.
     pub vitest_setup: Vec<S>,
+    pub vitest_conditions: VitestConditions,
     pub runtime_aliases: RuntimeAliases,
     /// Candidate files relative to the runner working directory and whether
     /// the effective setting is proven. Only a proven read yields an edge.
@@ -149,6 +146,7 @@ impl<W, S, D: Default, P> Default for ConfigProject<W, S, D, P> {
             directory_fallback: None,
             matcher_warnings: Vec::new(),
             vitest_setup: Vec::new(),
+            vitest_conditions: Default::default(),
             runtime_aliases: Default::default(),
             playwright_storage_state: None,
             playwright_patterns: None,

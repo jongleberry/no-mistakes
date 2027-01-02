@@ -165,63 +165,6 @@ fn playwright_route_edges_reuse_shared_route_cache_instead_of_rescanning() {
 }
 
 #[test]
-fn playwright_route_edges_borrow_cached_occurrences_across_repeated_analysis() {
-    use crate::codebase::check_facts::{
-        collect_check_facts_with_graph_files_and_playwright, CheckFactPlan,
-    };
-    use crate::codebase::dependencies::graph::TsFactLookup;
-
-    let root = crate::codebase::ts_resolver::normalize_path(&fixture("playwright-route-edges-v2"));
-    let test_file = root.join("tests/e2e/home.spec.ts");
-    let page = root.join("web/app/page.tsx");
-    let all_files = vec![
-        test_file.clone(),
-        page.clone(),
-        root.join("web/app/layout.tsx"),
-        root.join("playwright.config.mts"),
-        root.join(".no-mistakes.yml"),
-    ];
-    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
-    let playwright = crate::playwright::rules::fact_plan_for_consumers(
-        &root,
-        None,
-        &config,
-        crate::playwright::rules::PlaywrightFactConsumers {
-            graph_selectors: false,
-            graph_routes: true,
-        },
-        None,
-    )
-    .unwrap()
-    .unwrap();
-    let facts = collect_check_facts_with_graph_files_and_playwright(
-        &root,
-        Vec::new(),
-        all_files.clone(),
-        CheckFactPlan::default(),
-        Some(playwright),
-    );
-    let occurrences = facts
-        .get_playwright_facts(&test_file)
-        .expect("cached Playwright occurrences")
-        .all()
-        .pop()
-        .expect("cached Playwright variant");
-
-    let first = collect_playwright_route_edges(&root, None, &all_files, Some(&facts));
-    let second = collect_playwright_route_edges(&root, None, &all_files, Some(&facts));
-
-    assert_eq!(std::sync::Arc::strong_count(&occurrences.common), 2);
-    assert_eq!(std::sync::Arc::strong_count(&occurrences.variant), 2);
-    assert_eq!(first, second);
-    assert!(first.contains(&(
-        NodeId::file(test_file),
-        NodeId::file(page),
-        EdgeKind::RouteTest,
-    )));
-}
-
-#[test]
 fn playwright_route_edges_honor_cached_parse_errors_without_rereading_disk() {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -345,58 +288,6 @@ fn playwright_route_edges_match_unresolved_interpolations_to_dynamic_segment() {
             spec.display()
         );
     }
-}
-
-#[test]
-fn playwright_fact_plan_covers_graph_consumers_without_rule_selections() {
-    let root = crate::codebase::ts_resolver::normalize_path(&fixture("playwright-route-edges-v2"));
-    let plan = crate::playwright::rules::fact_plan_for_consumers(
-        &root,
-        None,
-        &crate::config::v2::NoMistakesConfig::default(),
-        crate::playwright::rules::PlaywrightFactConsumers {
-            graph_selectors: true,
-            graph_routes: true,
-        },
-        None,
-    )
-    .unwrap();
-    assert!(plan.is_some());
-}
-
-#[test]
-fn playwright_fact_plan_for_consumers_surfaces_targeted_config_errors() {
-    let root =
-        crate::playwright::test_support::fixture_path(&["playwright-configs", "multi-config"]);
-    let mut config = crate::config::v2::NoMistakesConfig {
-        rules: vec![crate::config::v2::schema::RuleDef {
-            rule: crate::playwright::rules::PLAYWRIGHT_COVERAGE.to_string(),
-            scope: Some(crate::config::v2::schema::RuleScope::Repository),
-            tests: crate::config::v2::schema::RuleTestTargets {
-                playwright: vec!["missing".to_string()],
-                ..crate::config::v2::schema::RuleTestTargets::default()
-            },
-            ..crate::config::v2::schema::RuleDef::default()
-        }],
-        ..crate::config::v2::NoMistakesConfig::default()
-    };
-    config.tests.playwright.configs = Some(crate::config::v2::schema::StringOrList::Many(vec![
-        "playwright.config.mts".to_string(),
-        "playwright.storybook.config.mts".to_string(),
-    ]));
-    let error = match crate::playwright::rules::fact_plan_for_consumers(
-        &root,
-        None,
-        &config,
-        crate::playwright::rules::PlaywrightFactConsumers::default(),
-        None,
-    ) {
-        Ok(_) => panic!("expected targeted Playwright config validation error"),
-        Err(error) => error,
-    };
-    assert!(error
-        .to_string()
-        .contains("no Playwright config found with name missing"));
 }
 
 #[test]

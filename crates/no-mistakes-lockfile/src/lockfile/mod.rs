@@ -1,4 +1,6 @@
-pub use ecosystem::{parse_cargo_dependencies, CargoDependencies, CargoRecord, CargoUnusedPatch};
+pub use ecosystem::{
+    parse_cargo_dependencies, CargoDependencies, CargoRecord, CargoUnusedPatch, GoModLocalReplaces,
+};
 pub mod bun;
 mod ecosystem;
 mod js_resolution;
@@ -24,6 +26,12 @@ pub use revisions::{
     git_show_file,
 };
 pub use validate::{packages_for_diff, packages_for_optional_diff};
+
+/// Returns local directory targets from `replace` directives in a `go.mod` file.
+/// Returns `None` when the `go.mod` syntax is invalid.
+pub fn parse_gomod_local_replaces(content: &str) -> Option<GoModLocalReplaces> {
+    ecosystem::parse_gomod_local_replaces_checked(content).ok()
+}
 
 #[cfg(test)]
 mod tests;

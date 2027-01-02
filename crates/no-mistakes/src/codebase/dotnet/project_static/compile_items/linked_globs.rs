@@ -93,6 +93,16 @@ impl crate::codebase::dotnet::DotnetProjectFacts {
             &mut BTreeSet::new(),
             &mut metadata,
         );
+        // A standalone SDK evaluation can omit solution-relative references.
+        // Keep the uncertainty for planning without changing evaluated edges.
+        self.incomplete_evaluated_references = metadata.error.is_some()
+            || !metadata.import_errors.is_empty()
+            || !metadata.skipped_imports.is_empty()
+            || !metadata.unresolved_project_references.is_empty()
+            || !metadata
+                .project_references
+                .is_subset(&self.project_references);
+        self.build_patterns = metadata.build_inputs;
         self.copy_patterns = metadata.copy_patterns;
         self.copied_files = metadata.copied_files;
         self.item_links = metadata.item_links;

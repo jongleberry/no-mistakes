@@ -20,8 +20,10 @@ pub enum Framework {
     KoaPathMatch,
     KoaRouter,
     Nestjs,
+    Nextjs,
     Heuristic,
     Remix,
+    TanstackStart,
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]
@@ -93,6 +95,7 @@ pub struct FileFacts {
     pub plugin_receiver: Option<String>,
     pub plugin_prefixes: HashMap<String, Option<String>>,
     pub autoloads: Vec<Autoload>,
+    pub loop_paths: Vec<(super::lists::ImportedPath, RouteSite)>,
     pub express_paths: Vec<(String, RouteSite)>,
     pub express_path_names: std::collections::HashSet<String>,
     pub express_mounts: HashMap<usize, ExpressMount>,
@@ -184,16 +187,5 @@ impl FileFacts {
 
 mod autoload;
 pub use autoload::{Autoload, DirectoryOptions, PluginMount, PluginScope, RegisterCallback};
-
-#[derive(Debug, Clone)]
-pub enum FilesystemFacts {
-    InvalidConfig(usize),
-    Config {
-        directory: String,
-        base: String,
-    },
-    Handlers {
-        kit: bool,
-        handlers: Vec<(String, usize)>,
-    },
-}
+mod filesystem;
+pub use filesystem::FilesystemFacts;

@@ -116,10 +116,10 @@ pub fn analyze_contracts_with_prepared(
                     .map(move |pattern| (route, pattern))
             })
             .collect();
-        // Filesystem routers prefer a concrete endpoint over a catch-all.
+        // Filesystem routers prefer more specific paths (static > compound > param > rest).
         // Leave the relative order of registration-based routes untouched.
         if endpoints {
-            patterns.sort_by_key(|(route, _)| dynamic_endpoint(route));
+            patterns.sort_by_key(|(route, _)| endpoint_sort_key(route));
         }
         let mut collector = ClientContractCollector {
             root,
@@ -163,21 +163,21 @@ pub fn analyze_contracts_with_prepared(
             query_params: route.query_params.clone(),
         })
         .collect();
-    routes.sort_by(|a, b| (&a.route, &a.method, &a.file).cmp(&(&b.route, &b.method, &b.file)));
-    client_refs.sort_by(|a, b| (&a.file, a.line, &a.route).cmp(&(&b.file, b.line, &b.route)));
-    mismatches.sort_by(|a, b| (&a.file, a.line, &a.route).cmp(&(&b.file, b.line, &b.route)));
-    unjudged.sort_by(|a, b| {
-        (&a.file, a.line, &a.route, &a.query_params).cmp(&(
-            &b.file,
-            b.line,
-            &b.route,
-            &b.query_params,
-        ))
-    });
-
+    sort_contract_outputs(
+        &mut routes,
+        &mut client_refs,
+        &mut mismatches,
+        &mut unjudged,
+    );
+    let diagnostics = route_report
+        .diagnostics
+        .iter()
+        .filter(|diagnostic| !diagnostic.is_configured_helper())
+        .cloned()
+        .collect();
     Ok(ServerContractsReport {
         routes,
-        diagnostics: route_report.diagnostics.clone(),
+        diagnostics,
         client_refs,
         mismatches,
         unjudged,
@@ -186,7 +186,6 @@ pub fn analyze_contracts_with_prepared(
 
 include!("contracts_helpers.rs");
 include!("contracts_endpoints.rs");
-
 include!("contracts_scope.rs");
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

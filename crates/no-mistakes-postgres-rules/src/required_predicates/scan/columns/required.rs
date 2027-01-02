@@ -10,6 +10,7 @@ use std::collections::BTreeSet;
 pub(in super::super) struct Read<'a> {
     relations: &'a [SqlRelationPredicateFact],
     predicate_sql: &'a str,
+    occurrence: Option<usize>,
     /// Every name the statement of an `UPDATE` or `DELETE` uses.
     write_names: Option<&'a BTreeSet<String>>,
 }
@@ -19,8 +20,15 @@ impl<'a> Read<'a> {
         Self {
             relations: &select.relations,
             predicate_sql: &select.predicate_sql,
+            occurrence: None,
             write_names: None,
         }
+    }
+
+    /// Keep peers available for catalog ownership while judging just this alias.
+    pub(in super::super) fn at(mut self, index: usize) -> Self {
+        self.occurrence = Some(index);
+        self
     }
 
     /// The relation instances of one `UPDATE` or `DELETE`.
@@ -29,6 +37,7 @@ impl<'a> Read<'a> {
         Self {
             relations: group,
             predicate_sql: write.map_or("", |(predicate, _)| predicate),
+            occurrence: None,
             write_names: write.map(|(_, names)| names.as_ref()),
         }
     }
@@ -107,7 +116,9 @@ pub(in super::super) fn contains_predicate(
             .relations
             .iter()
             .enumerate()
-            .filter(|(_, r)| table_matches(&r.table, table))
+            .filter(|(index, r)| {
+                read.occurrence.is_none_or(|i| i == *index) && table_matches(&r.table, table)
+            })
             .peekable();
         if matches.peek().is_some() {
             return matches.all(|(index, relation)| {

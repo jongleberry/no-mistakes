@@ -1,6 +1,6 @@
 use super::{
     ignored, import_rows, module_url_rows, unresolved_glob_alias_rows, ImportRow, Importer,
-    ResolveCheckArgs, ResolveCheckReport, Status,
+    ResolveCheckArgs, ResolveCheckReport, ResolveCheckWarning, Status,
 };
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::queries::render::Report;
@@ -30,17 +30,20 @@ fn compute_target(
     resolution_visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
     resolver: &ImportResolver<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-) -> Result<(String, Vec<ImportRow>)> {
+    ambient: &super::classification::AmbientModulesCache,
+) -> Result<(String, Vec<ImportRow>, Vec<ResolveCheckWarning>)> {
     let importer = Importer {
         file: &target.abs_file,
+        tsconfig_path: config.tsconfig_path.as_deref(),
         root: &target.root,
         facts,
         emit: &config.resolution.1,
         role_emit: &config.roles,
         root_dirs: &config.resolution.3,
         sources: &target.sources,
+        ambient,
     };
-    let mut rows = import_rows(importer, resolver, workspace, resolution_visible);
+    let (mut rows, warnings) = import_rows(importer, resolver, workspace, resolution_visible);
     rows.extend(unresolved_glob_alias_rows(
         &facts.namespaces.import_meta_globs,
         resolver,
@@ -53,7 +56,7 @@ fn compute_target(
         |call| module_url_candidates(call, &target.abs_file, resolver, workspace),
     ));
     let file = super::super::shared::rel_str(&target.abs_file, &target.root);
-    Ok((file, rows))
+    Ok((file, rows, warnings))
 }
 
 fn target_imports<'a>(
@@ -120,10 +123,10 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
     let mut resolvers = Vec::new();
     let mut assignments = Vec::new();
     for selected in &configs {
-        let (config, emit, conditions, _) = &selected.resolution;
+        let (config, emit, conditions, _, suffixes) = &selected.resolution;
         let mode = emit.resolution_mode();
         let index = *policies
-            .entry((config, mode, conditions))
+            .entry((config, mode, conditions, suffixes))
             .or_insert_with(|| {
                 let cache =
                     first
@@ -137,12 +140,14 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
                         &first.session,
                         mode,
                     )
-                    .with_custom_conditions(conditions),
+                    .with_custom_conditions(conditions)
+                    .with_module_suffix_list(suffixes.clone()),
                 );
                 resolvers.len() - 1
             });
         assignments.push((index, selected));
     }
+    let ambient = super::classification::AmbientModulesCache::default();
     let rows = targets
         .par_iter()
         .zip(assignments)
@@ -154,6 +159,7 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
                 visible.as_ref(),
                 &resolvers[index],
                 &workspace,
+                &ambient,
             )
         })
         .collect::<Result<Vec<_>>>()?;

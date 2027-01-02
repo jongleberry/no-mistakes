@@ -12,6 +12,7 @@
   ],
   "existing": ["orchard"],
   "retryAt": "error: registry responded with an error (status 429 Too Many Requests): Please try again after Tue, 01 Jan 2030 00:02:00 GMT",
+  "updateLimited": "error: failed to publish orchard v1.2.3 to registry at https://crates.io\n\nCaused by:\n  the remote server responded with an error (status 429 Too Many Requests): You have published too many updates to existing crates in a short period of time. Please try again after Tue, 01 Jan 2030 00:02:00 GMT and see https://crates.io/docs/rate-limits for more details.",
   "partial": "    Uploaded apple v1.2.3 to registry `crates-io`\nerror: HTTP 429 Too Many Requests\nRetry-After: 12",
   "limited": "error: HTTP 429 Too Many Requests"
 }

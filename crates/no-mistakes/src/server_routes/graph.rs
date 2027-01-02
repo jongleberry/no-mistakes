@@ -5,7 +5,9 @@ use crate::codebase::ts_resolver::{
 };
 use crate::config::v2::ConfigView;
 use crate::edge_index::{CanonicalEdge, PreparedRelationshipIndex};
-use crate::server_routes::model::{FileFacts, PreparedProjectReport, ProjectReport, RouteSite};
+use crate::server_routes::model::{
+    FileFacts, FileFactsMap, PreparedProjectReport, ProjectReport, RouteSite,
+};
 use crate::server_routes::mounts::{prefixes_for, resolve_mounts_with_resolver};
 use crate::server_routes::normalize::normalize_route;
 use crate::server_routes::source::{discover_source_files_from_visible, relative_string};
@@ -85,9 +87,9 @@ fn analyze_project_with_prepared_inner<T>(
     filters: &[String],
     builder: impl FnOnce(
         &PreparedServerAnalysis,
-        &mut HashMap<PathBuf, FileFacts>,
+        &mut FileFactsMap,
         &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
-        &[PathBuf],
+        &[ClientSource],
     ) -> T,
 ) -> anyhow::Result<(T, filesystem::Warnings)> {
     let mut warnings = filesystem::Warnings::default();
@@ -103,20 +105,12 @@ fn analyze_project_with_prepared_inner<T>(
         .map(|config| prepared.session.test_file_filter(root, config));
     let filter = build_filter(filters)?;
     let client_paths = client_source_paths(prepared, filter.as_ref(), test_filter.as_deref());
-    let mut facts = HashMap::new();
+    let mut facts: FileFactsMap = crate::fx::fx_map();
     for path in prepared.source_files.iter() {
         let rel = path.strip_prefix(root).unwrap_or(path);
-        let matches_config = config_route_filter
-            .as_ref()
-            .map(|filter| filter.is_match(rel))
-            .unwrap_or(true);
-        let matches_cli = filter
-            .as_ref()
-            .map(|filter| filter.is_match(rel))
-            .unwrap_or(true);
-        let is_test = test_filter
-            .as_ref()
-            .is_some_and(|filter| filter.is_match(root, path));
+        let matches_config = config_route_filter.as_ref().is_none_or(|f| f.is_match(rel));
+        let matches_cli = filter.as_ref().is_none_or(|f| f.is_match(rel));
+        let is_test = test_filter.as_ref().is_some_and(|f| f.is_match(root, path));
         if matches_config && !is_test {
             let Some(source) = prepared.facts.get(path) else {
                 continue;
@@ -137,15 +131,27 @@ fn analyze_project_with_prepared_inner<T>(
         }
     }
     let mut native_calls = HashMap::new();
-    crate::server_routes::lang::merge_language_route_facts_with_calls(
-        prepared,
-        &mut facts,
-        Some(&mut native_calls),
-        filter.as_ref(),
-    );
-    crate::server_routes::remix::merge_remix_route_facts(prepared, &mut facts, filter.as_ref());
+    merge_external_route_facts(prepared, &mut facts, &mut native_calls, filter.as_ref());
     let report = builder(prepared, &mut facts, &native_calls, &client_paths);
     Ok((report, warnings))
+}
+
+fn merge_external_route_facts(
+    prepared: &PreparedServerAnalysis,
+    facts: &mut FileFactsMap,
+    native_calls: &mut HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
+    filter: Option<&GlobSet>,
+) {
+    crate::server_routes::lang::merge_language_route_facts_with_calls(
+        prepared,
+        facts,
+        Some(native_calls),
+        filter,
+    );
+    crate::server_routes::remix::merge_remix_route_facts(prepared, facts, filter);
+    crate::server_routes::next_metadata::merge_prepared_next_metadata_facts(
+        prepared, facts, filter,
+    );
 }
 
 pub fn public_node(root: &Path, node: &RelationshipNode) -> String {
@@ -163,27 +169,7 @@ mod propagation;
 include!("graph_route_defs.rs");
 
 include!("graph_report.rs");
-
-pub fn configure_fact_context(
-    context: &mut crate::codebase::ts_source::facts::TsFactContext,
-    root: &Path,
-    config: &crate::config::v2::NoMistakesConfig,
-) {
-    configure_route_filter(context, config, || TestFileFilter::new(root, config));
-}
-
-fn configure_route_filter(
-    context: &mut crate::codebase::ts_source::facts::TsFactContext,
-    config: &crate::config::v2::NoMistakesConfig,
-    test_filter: impl FnOnce() -> TestFileFilter,
-) {
-    if let Some(glob) = build_filter(&ConfigView::new(config).server_route_globs())
-        .ok()
-        .flatten()
-    {
-        context.set_server_route_filter(glob, Some(test_filter()));
-    }
-}
+include!("graph_config.rs");
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "graph_tests.rs"]

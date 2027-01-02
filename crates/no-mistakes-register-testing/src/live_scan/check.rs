@@ -57,6 +57,8 @@ pub(super) fn collect(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagn
         .with_default_files(&catalog.files)?;
         let policy = config.effective_rule_analysis(application)?.unanalyzable;
         let source_index = std::sync::OnceLock::new();
+        let registry_candidates = std::sync::OnceLock::new();
+        let registry_scan_index = std::sync::OnceLock::new();
         let groups = catalog.groups(
             &root,
             vitest,
@@ -94,6 +96,8 @@ pub(super) fn collect(request: LiveScanGraphRequest<'_>) -> Result<AnalysisDiagn
                             &options.enumerators,
                             &resolution,
                             graph_files,
+                            &registry_candidates,
+                            &registry_scan_index,
                         )
                     }) {
                         findings::unresolved_findings(&mut diagnostics, options.unresolved_root)

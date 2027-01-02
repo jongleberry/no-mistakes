@@ -11,7 +11,7 @@
 //! ```
 
 #[cfg(feature = "test-instrumentation")]
-pub use no_mistakes_core::benchmark_support;
+pub mod benchmark_support;
 #[cfg(feature = "test-support")]
 pub use no_mistakes_core::test_support;
 pub use no_mistakes_core::{
@@ -33,12 +33,16 @@ pub mod codebase {
             load_workflow_topology, load_workflow_topology_from_parsed, render_mermaid,
         };
     }
+    pub mod lang_frontends {
+        pub use no_mistakes_core::codebase::lang_frontends::kafka_ts_glob_from_v2;
+    }
     pub use no_mistakes_core::codebase::{
         analysis_session, check_facts, check_outcome, ci_graph, config, dependencies, fact_panic,
-        import_lookup, import_usages, package_analysis, postgres, postgres_analysis, queries,
-        symbols, syntax_errors, test_discovery, testing_analysis, ts_resolver, ts_source,
-        unique_exports, workspace_resolution, workspaces,
+        import_lookup, import_usages, package_analysis, postgres_analysis, queries, symbols,
+        syntax_errors, test_discovery, testing_analysis, ts_resolver, ts_source, unique_exports,
+        workspace_resolution, workspaces,
     };
+    pub use no_mistakes_register_postgres::postgres;
 
     pub mod lockfile {
         pub use no_mistakes_core::codebase::lockfile::{
@@ -91,10 +95,11 @@ pub mod codebase {
             POSTGRES_NO_OFFSET, POSTGRES_POLYMORPHIC_TARGET, POSTGRES_RELATIONAL_STORAGE,
             POSTGRES_REQUIRE_QUERY_ANNOTATION, POSTGRES_SQL_STATEMENT_POLICY,
             QUERY_REACHED_PER_ITEM, QUEUE_RATE_LIMIT_ERROR_DELAY,
-            REACT_NO_NESTED_BUTTONS_AND_LINKS, RUST_NO_INLINE_ALLOWS, SWIFT_MAX_LINES_PER_FILE,
-            SWIFT_NO_UNGUARDED_DARWIN_IMPORT, TERRAFORM_IAM_NO_UNDOCUMENTED_WILDCARDS,
-            TEST_CORRESPONDENCE, TEST_EMAIL_DOMAIN_POLICY, TEST_FIXTURE_SIZE_CAP,
-            TEST_NO_DEPENDENCY_PINS, VITE_OPTIMIZE_DEPS_NESTED_IMPORTS, ZSH_READONLY_PARAMETER,
+            REACT_NO_NESTED_BUTTONS_AND_LINKS, REACT_NO_SHARED_PENDING_ID, RUST_NO_INLINE_ALLOWS,
+            SWIFT_MAX_LINES_PER_FILE, SWIFT_NO_UNGUARDED_DARWIN_IMPORT,
+            TERRAFORM_IAM_NO_UNDOCUMENTED_WILDCARDS, TEST_CORRESPONDENCE, TEST_EMAIL_DOMAIN_POLICY,
+            TEST_FIXTURE_SIZE_CAP, TEST_NO_DEPENDENCY_PINS, VITE_OPTIMIZE_DEPS_NESTED_IMPORTS,
+            ZSH_READONLY_PARAMETER,
         };
     }
 }
@@ -111,12 +116,8 @@ pub use no_mistakes_test_plan::impacted_checks::{run as impacted_checks_run, Imp
 #[doc(hidden)]
 pub mod tests {
     pub use no_mistakes_core::tests::{
-        args, changed_files, comment_render, config_invalidation, configured_plan,
-        configured_plan_candidates, diff_parser, dotnet_dependency_changes, entrypoint_diagnostics,
-        git_diff, hooks, json_assets, lockfile_changes, package_manifest_changes, prepared_plan,
-        push_edge_warning, push_resource_diagnostics, push_unique_warnings, run, setup_candidates,
-        storage_candidates, swift_manifest_changes, swift_resolved_changes, targets_commands,
-        targets_directory, task_inputs, timing, unread_markdown, unresolved_config,
+        args, comment_render, hooks, push_edge_warning, push_resource_diagnostics,
+        push_unique_warnings, run, targets_commands, targets_directory,
         untraceable_package_dependency_warning, via_details_from_edges, warning_key, AuditArgs,
         AuditFormat, CommentArgs, Confidence, GraphArgs, GraphFormat, GroupTruncation,
         GroupedExecutionTarget, ImpactArgs, ImpactEdgeDetail, ImpactFormat, ImpactReason,
@@ -131,8 +132,13 @@ pub mod tests {
         ReverseQueryImpactRequest,
     };
     pub use no_mistakes_test_plan::{
-        audit, comment, graph, impact, impact_graph, plan, plan_output, stderr_warnings,
-        storage_dependents, targets, why,
+        audit, changed_files, comment, config_invalidation, configured_plan,
+        configured_plan_candidates, diff_parser, dotnet_dependency_changes, entrypoint_diagnostics,
+        git_diff, graph, impact, impact_graph, json_assets, lockfile_changes,
+        package_manifest_changes, plan, plan_output, prepared_plan, setup_candidates,
+        stderr_warnings, storage_candidates, storage_dependents, swift_manifest_changes,
+        swift_resolved_changes, targets, task_inputs, timing, unread_markdown, unresolved_config,
+        why,
     };
 }
 
@@ -156,15 +162,14 @@ pub mod mermaid_validation {
 
 mod registration;
 
-fn install_registered_rules() {
-    no_mistakes_core::codebase::rules::rule_set::install(registration::rules());
-    no_mistakes_core::tests::hooks::install(&no_mistakes_test_plan::CLI_HOOKS);
-}
-
 ctor::declarative::ctor! {
     // SAFETY: Only publish an immutable static. No allocation, I/O or worker startup.
     #[ctor(unsafe)]
     fn install_rules() {
-        install_registered_rules();
+        no_mistakes_core::codebase::postgres_analysis::register(
+            &no_mistakes_register_postgres::ANALYSIS_HOOKS,
+        );
+        no_mistakes_core::codebase::rules::rule_set::install(registration::rules());
+        no_mistakes_core::tests::hooks::install(&no_mistakes_test_plan::CLI_HOOKS);
     }
 }

@@ -1,0 +1,15 @@
+diff --git a/playwright.config.ts b/playwright.config.ts
+--- a/playwright.config.ts
++++ b/playwright.config.ts
+@@ -12,3 +12,3 @@
+     { name: 'chromium', dependencies: ['setup'], timeout },
+-    { name: 'firefox', use: devices['Desktop Firefox'] },
++    { name: 'firefox', testDir: './api', use: devices['Desktop Firefox'] },
+   ],
+diff --git a/api/own.spec.ts b/api/own.spec.ts
+new file mode 100644
+--- /dev/null
++++ b/api/own.spec.ts
+@@ -0,0 +1,2 @@
++import { test } from '@playwright/test'
++test('api', async () => {})

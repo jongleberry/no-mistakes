@@ -107,3 +107,16 @@ pub(super) fn members_hit<'t, 'a: 't>(
         NameHit::provisional(owners)
     }
 }
+
+impl super::ScopedExecutors {
+    #[doc(hidden)]
+    pub fn has_no_transactions(&self) -> bool {
+        self.transactions.is_empty()
+            && self.transaction_isolation.is_empty()
+            && self.transaction_parameters.is_empty()
+            && self.transaction_callback_starts.is_empty()
+            && self.opaque_transaction_calls.is_empty()
+            && self.callback_owners.is_empty()
+            && self.transaction_callbacks.is_empty()
+    }
+}

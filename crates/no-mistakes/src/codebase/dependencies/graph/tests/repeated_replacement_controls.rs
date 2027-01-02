@@ -34,7 +34,7 @@ fn physical_site<'a>(
     let sites = graph
         .call_sites_in_file(&path)
         .iter()
-        .filter(|site| site.source_callee == callee)
+        .filter(|site| site.source_callee == std::sync::Arc::from(callee))
         .collect::<Vec<_>>();
     assert_eq!(sites.len(), 1, "{file}: {callee}: {sites:#?}");
     let source = std::fs::read_to_string(&path).unwrap();
@@ -159,7 +159,9 @@ fn executable_accessors_decline_only_the_relevant_new_repeat_proof() {
         let accessor = graph
             .call_sites_in_file(&path)
             .iter()
-            .find(|site| site.source_callee == callee && site.invocation == invocation)
+            .find(|site| {
+                site.source_callee == std::sync::Arc::from(callee) && site.invocation == invocation
+            })
             .unwrap();
         assert_eq!(accessor.target_nodes().count(), 1, "{accessor:#?}");
         assert!(!accessor.has_unknown_target());

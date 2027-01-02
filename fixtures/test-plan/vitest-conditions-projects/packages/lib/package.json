@@ -1,0 +1,21 @@
+{
+  "name": "kit",
+  "type": "module",
+  "exports": {
+    "./*": "./*.js"
+  },
+  "imports": {
+    "#*": {
+      "custom": "./server.js",
+      "worker": "./client.js",
+      "extra": {
+        "other": "./hidden.js"
+      },
+      "browser": {
+        "production": "./prod.js",
+        "development": "./dev.js"
+      },
+      "default": "./default.js"
+    }
+  }
+}

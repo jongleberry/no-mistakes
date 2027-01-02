@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "type": "module",
+  "imports": { "#mode": { "foo": "./foo.js", "bar": "./bar.js" } }
+}

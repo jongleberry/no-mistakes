@@ -9,11 +9,16 @@ use std::path::Path;
 mod assignment_tests;
 pub(super) mod ast;
 mod ast_extract;
+#[doc(hidden)]
+pub mod babel;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod extglob_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod factory_tests;
 mod json;
 mod judged;
-pub(crate) mod mapper;
+#[doc(hidden)]
+pub mod mapper;
 mod matchers;
 mod materialize;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

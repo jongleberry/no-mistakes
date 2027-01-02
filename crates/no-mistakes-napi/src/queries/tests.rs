@@ -1,0 +1,82 @@
+use super::{dead_exports_json_impl, exports_of_json_impl};
+use serde_json::json;
+use std::path::PathBuf;
+
+fn fixture_root(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis")
+        .join(name)
+        .join("fixture")
+}
+
+#[test]
+fn component_importers_count_script_bindings_by_export_name() {
+    let options = json!({
+        "file": "src/routes/count.svelte.ts",
+        "root": fixture_root("component-importers"),
+    });
+    let output =
+        dead_exports_json_impl(crate::options::test_json_arg(options.to_string())).unwrap();
+    let report: serde_json::Value = serde_json::from_str(&output).unwrap();
+    assert_eq!(report["partial"], false);
+    assert_eq!(report["anyDead"], true);
+    for (name, count) in [
+        ("counter", 1),
+        ("panel", 1),
+        ("label", 2),
+        ("default", 2),
+        ("unused", 0),
+    ] {
+        let row = report["results"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["name"] == name)
+            .unwrap();
+        assert_eq!(row["importerCount"], count, "{row}");
+        assert_eq!(row["referenced"], count > 0);
+    }
+    let options = json!({
+        "file": "src/routes/helpers.ts",
+        "root": fixture_root("component-importers"),
+    });
+    let output = exports_of_json_impl(crate::options::test_json_arg(options.to_string())).unwrap();
+    let report: serde_json::Value = serde_json::from_str(&output).unwrap();
+    assert_eq!(
+        report["exports"][0]["importers"],
+        json!(["src/routes/+page.svelte", "src/routes/Panel.vue"])
+    );
+}
+
+#[test]
+fn component_importers_preserve_uncertainty_for_broken_scripts() {
+    let options = json!({"file":"value.ts","root":fixture_root("component-importers-gap")});
+    let output =
+        dead_exports_json_impl(crate::options::test_json_arg(options.to_string())).unwrap();
+    let report: serde_json::Value = serde_json::from_str(&output).unwrap();
+    assert_eq!(report["partial"], true);
+    assert_eq!(report["incompleteFiles"][0]["file"], "Broken.vue");
+    assert_eq!(report["results"][0]["uncertain"], true);
+    assert_eq!(report["anyDead"], false);
+}
+
+#[test]
+fn component_importers_contribute_script_calls_to_signature_impact() {
+    let options = json!({
+        "root": fixture_root("component-importers"),
+        "files": ["src/routes/helpers.ts"],
+        "mode": "signature-impact",
+        "symbol": "format",
+    });
+    let output =
+        crate::codebase::symbols_json_impl(crate::options::test_json_arg(options.to_string()))
+            .unwrap();
+    let report: serde_json::Value = serde_json::from_str(&output).unwrap();
+    let callers = report["productionCallers"].as_array().unwrap();
+    for file in ["src/routes/+page.svelte", "src/routes/Panel.vue"] {
+        assert!(
+            callers.iter().any(|caller| caller["file"] == file),
+            "{report}"
+        );
+    }
+}

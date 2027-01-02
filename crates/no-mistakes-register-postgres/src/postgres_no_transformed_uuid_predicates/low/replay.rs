@@ -1,10 +1,11 @@
 use super::cache;
 use crate::empty_replay::Application;
-use crate::postgres_no_transformed_uuid_predicates::evaluate::Columns;
-use crate::postgres_no_transformed_uuid_predicates::{CompiledOptions, RULE_ID};
-use no_mistakes_core::codebase::postgres::sql_identifier_syntax::{
+use crate::postgres::sql_identifier_syntax::{
     helper_recovery::ApplicationKey, literal_projection::ProjectedLiteral, Input,
 };
+use crate::postgres_no_transformed_uuid_predicates::evaluate::Columns;
+use crate::postgres_no_transformed_uuid_predicates::{CompiledOptions, RULE_ID};
+use crate::CheckFileFactsPostgresExt as _;
 use std::path::PathBuf;
 
 /// Whether a literal passed to an executor transforms a column with no known owner.

@@ -354,6 +354,33 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
     "no-mistakes-napi",
     "no-mistakes-test-plan",
   ]);
+  assert.deepEqual(
+    [...select(["crates/no-mistakes-test-plan/src/plan/global_config.rs"]).selectedCrates].sort(),
+    ["no-mistakes", "no-mistakes-napi", "no-mistakes-test-plan"],
+  );
+  assert.deepEqual(
+    [...select(["crates/no-mistakes-test-plan/src/task_inputs/compile.rs"]).selectedCrates].sort(),
+    ["no-mistakes", "no-mistakes-napi", "no-mistakes-test-plan"],
+  );
+  assert.deepEqual(
+    [...select(["crates/no-mistakes-test-plan/src/configured_plan.rs"]).selectedCrates].sort(),
+    ["no-mistakes", "no-mistakes-napi", "no-mistakes-test-plan"],
+  );
+  assert.deepEqual(
+    [
+      ...select(["crates/no-mistakes-test-plan/src/configured_plan/native_fallback.rs"])
+        .selectedCrates,
+    ].sort(),
+    ["no-mistakes", "no-mistakes-napi", "no-mistakes-test-plan"],
+  );
+  assert.deepEqual(
+    [...select(["crates/no-mistakes-test-plan/src/prepared_plan.rs"]).selectedCrates].sort(),
+    ["no-mistakes", "no-mistakes-napi", "no-mistakes-test-plan"],
+  );
+  assert.deepEqual(
+    [...select(["crates/no-mistakes-test-plan/src/changed_files.rs"]).selectedCrates].sort(),
+    ["no-mistakes", "no-mistakes-napi", "no-mistakes-test-plan"],
+  );
   assert.deepEqual(select(["crates/no-mistakes-test-plan/src/lib.rs"]).jobs, withNapi());
   assert.deepEqual(
     [...select(["crates/no-mistakes-register-quality/src/lib.rs"]).selectedCrates].sort(),
@@ -1822,7 +1849,6 @@ test("bare fixtures/test-cases root joins with relative literals still select th
   const sqlLocationPath = "fixtures/postgres-facts/source/unicode-locations.sql";
   assert.deepEqual(ownersForPath(sqlLocationPath, graph), [
     "no-mistakes",
-    "no-mistakes-core",
     "no-mistakes-postgres-engine",
     "no-mistakes-postgres-sql",
     "no-mistakes-register-postgres",

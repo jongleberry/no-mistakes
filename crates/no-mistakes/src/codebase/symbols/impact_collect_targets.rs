@@ -47,6 +47,7 @@ fn signature_target_symbols(
                                 symbol,
                                 candidate,
                                 visible_files,
+                                export_nodes,
                             )
                         })
                         .max_by_key(|candidate| candidate.matches('.').count())

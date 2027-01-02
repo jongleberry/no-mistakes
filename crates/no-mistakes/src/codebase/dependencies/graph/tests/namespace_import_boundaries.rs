@@ -11,9 +11,13 @@ fn absent_other_external_and_cyclic_star_exports_never_become_namespace_construc
     assert_eq!(sites.len(), 7, "{sites:#?}");
     let good = sites
         .iter()
-        .find(|site| site.source_callee == "Good.Item")
+        .find(|site| site.source_callee == std::sync::Arc::from("Good.Item"))
         .unwrap();
-    assert_eq!(good.target_node.as_ref(), Some(&class.node()), "{good:#?}");
+    assert_eq!(
+        good.target_node.as_deref(),
+        Some(&class.node()),
+        "{good:#?}"
+    );
     assert!(!good.has_unknown_target(), "{good:#?}");
     for callee in [
         "Absent.Item",
@@ -25,10 +29,10 @@ fn absent_other_external_and_cyclic_star_exports_never_become_namespace_construc
     ] {
         let site = sites
             .iter()
-            .find(|site| site.source_callee == callee)
+            .find(|site| site.source_callee == std::sync::Arc::from(callee))
             .unwrap();
         assert_ne!(
-            site.target_node.as_ref(),
+            site.target_node.as_deref(),
             Some(&class.node()),
             "{callee}: {site:#?}"
         );

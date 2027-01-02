@@ -1,0 +1,29 @@
+{
+  // Angular CLI accepts comments and trailing commas in angular.json.
+  "version": 1,
+  "projects": {
+    "shop": {
+      "root": "",
+      "sourceRoot": "src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "src/main.ts",
+          },
+          /* Production overrides */
+          "configurations": {
+            "production": {
+              "fileReplacements": [
+                {
+                  "replace": "src/config/env.ts",
+                  "with": "src/config/env.prod.ts",
+                },
+              ],
+            },
+          },
+        },
+      },
+    },
+  },
+}

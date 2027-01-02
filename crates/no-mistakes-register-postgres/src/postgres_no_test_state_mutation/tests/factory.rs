@@ -19,7 +19,7 @@ fn declared_factory_forwarding_keeps_opaque_advice_and_known_helper_mutation() {
         &sources,
     )
     .unwrap();
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         &files,
         Arc::clone(&sources),
@@ -50,7 +50,7 @@ fn declared_factory_forwarding_keeps_opaque_advice_and_known_helper_mutation() {
                         &source,
                         row.span.0 as usize,
                     ) == line(marker)
-                    && row.status == no_mistakes_core::codebase::postgres::SqlVerdictStatus::Abstain
+                    && row.status == crate::postgres::SqlVerdictStatus::Abstain
                     && row.advisory
             }),
             "{marker}: {rows:?}"
@@ -64,7 +64,7 @@ fn declared_factory_forwarding_keeps_opaque_advice_and_known_helper_mutation() {
                     &source,
                     row.span.0 as usize,
                 ) == mutation
-                && row.status == no_mistakes_core::codebase::postgres::SqlVerdictStatus::Violation
+                && row.status == crate::postgres::SqlVerdictStatus::Violation
                 && row.residual_reasons.is_empty()
         }),
         "known helper mutation lost: {rows:?}"
@@ -103,7 +103,7 @@ fn declared_relative_factory_creates_real_low_sql_obligations() {
         &sources,
     )
     .unwrap();
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         &files,
         Arc::clone(&sources),
@@ -149,7 +149,7 @@ fn declared_relative_factory_creates_real_low_sql_obligations() {
     assert!(
         ledger.iter().any(|row| {
             row.file == "tests/declared.test.ts"
-                && row.status == no_mistakes_core::codebase::postgres::SqlVerdictStatus::Violation
+                && row.status == crate::postgres::SqlVerdictStatus::Violation
                 && row.residual_reasons.is_empty()
         }),
         "missing definite SQL obligation: {ledger:?}"
@@ -157,7 +157,7 @@ fn declared_relative_factory_creates_real_low_sql_obligations() {
     assert!(
         ledger.iter().any(|row| {
             row.file == "tests/declared.test.ts"
-                && row.status == no_mistakes_core::codebase::postgres::SqlVerdictStatus::ProvenClear
+                && row.status == crate::postgres::SqlVerdictStatus::ProvenClear
                 && row.residual_reasons.is_empty()
         }),
         "safe SQL at the same factory was not judged: {ledger:?}"
@@ -178,7 +178,7 @@ fn declared_relative_factory_creates_real_low_sql_obligations() {
     assert!(
         ledger.iter().any(|row| {
             row.file == "tests/mutation.test.ts"
-                && row.status == no_mistakes_core::codebase::postgres::SqlVerdictStatus::Abstain
+                && row.status == crate::postgres::SqlVerdictStatus::Abstain
                 && row.advisory
         }),
         "mutable factory receiver lost its uncertainty: {ledger:?}"
@@ -186,7 +186,7 @@ fn declared_relative_factory_creates_real_low_sql_obligations() {
     assert!(
         ledger.iter().any(|row| {
             row.file == "tests/opaque-use.test.ts"
-                && row.status == no_mistakes_core::codebase::postgres::SqlVerdictStatus::Abstain
+                && row.status == crate::postgres::SqlVerdictStatus::Abstain
                 && row.advisory
         }),
         "escaped finite map lost its uncertainty: {ledger:?}"
@@ -237,7 +237,7 @@ fn declared_namespace_and_default_factory_results_retain_uncertainty() {
         &sources,
     )
     .unwrap();
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         &files,
         Arc::clone(&sources),
@@ -260,7 +260,7 @@ fn declared_namespace_and_default_factory_results_retain_uncertainty() {
         .iter()
         .filter(|row| {
             row.file == "tests/import-forms.test.ts"
-                && row.status == no_mistakes_core::codebase::postgres::SqlVerdictStatus::Abstain
+                && row.status == crate::postgres::SqlVerdictStatus::Abstain
         })
         .map(|row| {
             assert!(row.advisory, "{row:?}");
@@ -300,7 +300,7 @@ fn declared_namespace_and_default_factory_results_retain_uncertainty() {
         if config_name == "no-opt-in.yml" {
             config.rules[0].include.clear();
         }
-        let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+        let facts = crate::postgres::prepare_rule_sql_facts(
             &root,
             &files,
             Arc::clone(&sources),

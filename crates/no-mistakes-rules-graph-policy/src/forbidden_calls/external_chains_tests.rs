@@ -103,7 +103,7 @@ fn external_chain_provenance_does_not_leak_to_another_call_at_the_same_offset() 
     let site = graph
         .resolved_call_sites()
         .iter()
-        .find(|site| site.source_callee == "ns.a.b")
+        .find(|site| site.source_callee.as_ref() == "ns.a.b")
         .unwrap();
     assert!(graph.opaque_external_member_call(site));
     let mut other = site.clone();

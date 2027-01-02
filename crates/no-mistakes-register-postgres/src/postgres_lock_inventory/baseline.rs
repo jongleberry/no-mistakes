@@ -1,6 +1,6 @@
 use super::{LockInventoryBaseline, RULE_ID};
+use crate::postgres::normalize_schema_catalog_path;
 use anyhow::{anyhow, ensure, Context, Result};
-use no_mistakes_core::codebase::postgres::normalize_schema_catalog_path;
 use no_mistakes_core::codebase::ts_source::SourceStore;
 use no_mistakes_invocation::RepoPath;
 use no_mistakes_rule_kernel::paths::is_portably_absolute_path;

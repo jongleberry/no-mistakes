@@ -6,6 +6,8 @@ use crate::server_routes::types::{EdgeKind, RelationshipNode};
 use serde::Serialize;
 use std::collections::HashSet;
 
+pub(crate) type FileFactsMap = crate::fx::FxHashMap<std::path::PathBuf, FileFacts>;
+
 #[doc(hidden)]
 #[derive(Debug, Clone)]
 pub struct PreparedProjectReport {

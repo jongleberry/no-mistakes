@@ -1,6 +1,6 @@
 use anyhow::Result;
 use globset::GlobSet;
-use no_mistakes_rule_kernel::paths::relative_slash_path;
+use no_mistakes_rule_kernel::paths::relative_slash_path_cow;
 use no_mistakes_rule_kernel::validate_options::compile_globs;
 use std::path::{Path, PathBuf};
 
@@ -24,12 +24,16 @@ impl<'a> FileMatcher<'a> {
     }
 
     pub fn is_match(&self, path: &Path) -> bool {
-        self.globs.is_match(relative_slash_path(self.root, path))
+        self.globs
+            .is_match(relative_slash_path_cow(self.root, path).as_ref())
             || self
                 .target_roots
                 .iter()
                 .filter(|target_root| *target_root != self.root && path.starts_with(target_root))
-                .any(|target_root| self.globs.is_match(relative_slash_path(target_root, path)))
+                .any(|target_root| {
+                    self.globs
+                        .is_match(relative_slash_path_cow(target_root, path).as_ref())
+                })
     }
 
     pub fn select(&self, files: &[PathBuf]) -> Vec<PathBuf> {

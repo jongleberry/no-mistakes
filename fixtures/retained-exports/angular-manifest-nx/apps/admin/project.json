@@ -1,0 +1,48 @@
+{
+  "name": "admin",
+  "targets": {
+    "build": {
+      "executor": "@nx/angular:browser-esbuild",
+      "configurations": {
+        "production": {
+          "fileReplacements": [
+            {
+              "replace": "libs/admin-env/src/index.ts",
+              "with": "libs/admin-env/src/index.prod.ts"
+            }
+          ]
+        }
+      }
+    },
+    "webpack": {
+      "executor": "@nx/angular:webpack-browser",
+      "configurations": {
+        "production": {
+          "fileReplacements": [
+            {
+              "replace": "libs/wb-env/src/index.ts",
+              "with": "libs/wb-env/src/index.prod.ts"
+            }
+          ]
+        }
+      }
+    },
+    "server": {
+      "executor": "@nx/angular:webpack-server",
+      "options": {
+        "main": "apps/admin/src/server.ts"
+      }
+    },
+    "pack": {
+      "executor": "@nx/angular:package",
+      "options": {
+        "fileReplacements": [
+          {
+            "replace": "libs/ignored-pack/src/index.ts",
+            "with": "libs/ignored-pack/src/index.prod.ts"
+          }
+        ]
+      }
+    }
+  }
+}

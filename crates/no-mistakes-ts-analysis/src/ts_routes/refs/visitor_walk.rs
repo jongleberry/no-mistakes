@@ -14,25 +14,29 @@ impl<'a> Visit<'a> for RouteRefVisitor<'a, '_> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        check_call_for_route_ref(
-            call,
-            self.source,
-            self.file,
-            &self.router,
-            self.fetch_env,
-            &mut self.route_refs,
-        );
+        if !self.record_playwright_request(call) {
+            check_call_for_route_ref(
+                call,
+                self.source,
+                self.file,
+                &self.router,
+                self.fetch_env,
+                &mut self.route_refs,
+            );
+        }
         if !self.summarized {
             collect_route_context_helper_ref(
                 call,
                 self.source,
                 self.file,
                 &self.router,
+                self.fetch_env,
                 &self.helpers,
                 self.local_helpers,
                 &mut self.helper_refs,
             );
         }
+        mark_playwright_fixture_callbacks(call, &self.router, &mut self.playwright_fixture_callbacks);
         walk::walk_call_expression(self, call);
     }
 
@@ -61,7 +65,7 @@ impl<'a> Visit<'a> for RouteRefVisitor<'a, '_> {
             walk::walk_jsx_attribute(self, attribute);
             return;
         };
-        self.record_value(value, attribute.span.start);
+        self.record_value(value, attribute.span.start, Some("GET".to_string()));
         self.walk_recorded_value(|this| walk::walk_jsx_attribute(this, attribute));
     }
 
@@ -70,12 +74,13 @@ impl<'a> Visit<'a> for RouteRefVisitor<'a, '_> {
             walk::walk_object_property(self, property);
             return;
         }
-        self.record_value(&property.value, property.span.start);
+        self.record_value(&property.value, property.span.start, None);
         self.walk_recorded_value(|this| walk::walk_object_property(this, property));
     }
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
         register_helper_assignment_alias(assignment, &mut self.helpers);
+        register_playwright_assignment_binding(assignment, &mut self.router);
         walk::walk_assignment_expression(self, assignment);
     }
 
@@ -83,16 +88,14 @@ impl<'a> Visit<'a> for RouteRefVisitor<'a, '_> {
         self.walk_function_scope(|this| {
             remove_shadowed_function_binding(function, &mut this.router);
             remove_shadowed_helper_function_binding(function, &mut this.helpers);
-            remove_shadowed_parameters(&function.params, &mut this.router);
-            remove_shadowed_helper_parameters(&function.params, &mut this.helpers);
+            this.bind_fn_params(&function.params, function.span.start);
             walk::walk_function(this, function, flags);
         });
     }
 
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
         self.walk_function_scope(|this| {
-            remove_shadowed_parameters(&arrow.params, &mut this.router);
-            remove_shadowed_helper_parameters(&arrow.params, &mut this.helpers);
+            this.bind_fn_params(&arrow.params, arrow.span.start);
             walk::walk_arrow_function_expression(this, arrow);
         });
     }

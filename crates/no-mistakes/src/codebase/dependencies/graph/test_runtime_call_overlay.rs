@@ -20,7 +20,7 @@ fn runtime_call_overlay(
                 retained.extend(
                     projected
                         .iter()
-                        .filter_map(|call| call.target_node.as_ref())
+                        .filter_map(|call| call.target_node.as_deref())
                         .map(edge),
                 );
             } else {

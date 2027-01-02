@@ -1,4 +1,7 @@
-use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_report, rules_path};
+use super::check_json_snapshot::{
+    assert_saved_fixture, assert_saved_fixture_report, rules_path,
+};
+use super::check_json_batch::assert_saved_fixture_batched;
 use std::path::Path;
 
 #[test]
@@ -91,7 +94,7 @@ fn postgres_no_transformed_uuid_predicates_check_json_snapshot() {
         .flatten()
         .map(|&(label, config)| (label, root.clone(), rules_path(rule, "configs", config)))
         .collect();
-    assert_saved_fixture("postgres_no_transformed_uuid_predicates", &cases);
+    assert_saved_fixture_batched("postgres_no_transformed_uuid_predicates", &cases);
 }
 
 #[test]

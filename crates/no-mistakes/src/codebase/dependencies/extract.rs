@@ -28,6 +28,7 @@ pub(crate) fn extract_import_facts_with_forwarders(
         injected_require: context.injected_require,
         per_item_calls: plan.per_item_calls,
         query_chunk_proofs: plan.query_chunk_proofs,
+        recursion_facts: plan.recursion_facts,
         value_flow: plan.needs_value_flow() && !skip,
         identifier_provenance: plan.identifier_provenance,
         // Query chunk proofs also collect per-item calls. Both paths need dead
@@ -74,10 +75,6 @@ pub(crate) fn extract_import_facts_with_forwarders(
     }
     facts
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-#[path = "extract/tests/no_object_mutation_literal.rs"]
-mod no_object_mutation_literal;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "extract_value_flow/identifier_provenance_demand_tests.rs"]

@@ -7,6 +7,8 @@ pub struct HttpClientHelper {
     pub module: String,
     pub export: String,
     pub method: String,
+    pub function: bool,
+    pub method_argument: Option<usize>,
     pub url_argument: usize,
 }
 
@@ -87,7 +89,7 @@ impl FetchVisitor<'_> {
                         self.helper_references
                             .entry(*reference)
                             .or_default()
-                            .push((helper.method.clone(), helper.url_argument));
+                            .push(helper.clone());
                     }
                 }
             }

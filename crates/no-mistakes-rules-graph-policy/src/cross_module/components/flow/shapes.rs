@@ -1,16 +1,18 @@
 use super::Field;
+use super::Modules;
 use no_mistakes_core::codebase::ts_source::facts::cross_module::jsx::{
     Attribute, FileFacts, Shape, Site,
 };
-use no_mistakes_core::diagnostics::InvocationObserver;
 use no_mistakes_core::fx::{fx_map, FxHashMap};
 use oxc_semantic::SymbolId;
+use std::path::Path;
 
 pub(in crate::cross_module::components) fn site_input(
     file: &FileFacts,
     site: &Site,
     name: &str,
-    observer: Option<&InvocationObserver>,
+    modules: &Modules,
+    path: &Path,
 ) -> Field {
     site.attrs
         .iter()
@@ -21,7 +23,8 @@ pub(in crate::cross_module::components) fn site_input(
                 name,
                 None,
                 file.forwarding_spreads.get(offset).copied(),
-                observer,
+                modules,
+                path,
             )
             .evaluate(shape)
             .over(field, true),
@@ -34,7 +37,8 @@ pub(super) struct Shapes<'a> {
     name: &'a str,
     parameter: Option<SymbolId>,
     excluded: Option<SymbolId>,
-    observer: Option<&'a InvocationObserver>,
+    modules: &'a Modules<'a>,
+    path: &'a Path,
     bindings: FxHashMap<SymbolId, Option<Field>>,
     cycle: bool,
 }
@@ -45,14 +49,16 @@ impl<'a> Shapes<'a> {
         name: &'a str,
         parameter: Option<SymbolId>,
         excluded: Option<SymbolId>,
-        observer: Option<&'a InvocationObserver>,
+        modules: &'a Modules<'a>,
+        path: &'a Path,
     ) -> Self {
         Self {
             file,
             name,
             parameter,
             excluded,
-            observer,
+            modules,
+            path,
             bindings: fx_map(),
             cycle: false,
         }
@@ -76,6 +82,22 @@ impl<'a> Shapes<'a> {
             Shape::Binding(symbol) if self.excluded == Some(*symbol) => Field::Absent,
             Shape::Binding(symbol) => self.binding(*symbol),
             Shape::Object(attrs) => self.object_field(attrs),
+            Shape::Alternatives(arms) => {
+                let first = self.field(&arms[0]);
+                if first == self.field(&arms[1]) {
+                    first
+                } else {
+                    Field::Unknown
+                }
+            }
+            Shape::ImportedCall(symbol) => {
+                let Some(result) =
+                    super::super::resolve::returned(self.modules, self.path, *symbol)
+                else {
+                    return Field::Unknown;
+                };
+                self.field(result)
+            }
             Shape::Unknown => Field::Unknown,
         }
     }
@@ -104,11 +126,27 @@ impl<'a> Shapes<'a> {
             self.cycle |= result.is_none();
             return result.unwrap_or(Field::Unknown);
         }
+        if let Some(input) = self.file.inputs.get(&symbol) {
+            if input.excluded.iter().any(|key| key == self.name) {
+                return Field::Absent;
+            }
+            if let Some(callers) = &input.callers {
+                // Recursive calls cannot establish absence.
+                self.bindings.insert(symbol, Some(Field::Unknown));
+                // Presence belongs to the caller, never to the forwarding site.
+                let result = match self.field(callers) {
+                    Field::Absent => Field::Absent,
+                    _ => Field::Unknown,
+                };
+                self.bindings.insert(symbol, Some(result));
+                return result;
+            }
+        }
         let Some(shape) = self.file.objects.get(&symbol) else {
             return Field::Unknown;
         };
         self.bindings.insert(symbol, None);
-        if let Some(observer) = self.observer {
+        if let Some(observer) = self.modules.observer {
             observer.increment("cross_module.object_resolutions", 1);
         }
         let field = self.field(shape);

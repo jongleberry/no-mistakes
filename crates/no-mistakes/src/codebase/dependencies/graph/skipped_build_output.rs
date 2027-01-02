@@ -1,5 +1,6 @@
 /// Build the shared diagnostic message for omitted build-output imports.
-pub(crate) fn build_output_imports_skipped_message(count: usize) -> String {
+#[doc(hidden)]
+pub fn build_output_imports_skipped_message(count: usize) -> String {
     let (noun, verb) = if count == 1 {
         ("import", "was")
     } else {
@@ -14,13 +15,19 @@ pub(crate) fn build_output_imports_skipped_message(count: usize) -> String {
 /// Inputs for counting non-computed imports into withheld build-output folders
 /// by listing withheld build-output paths and resolving specifiers against
 /// them without reading or parsing those files.
-pub(crate) struct OmittedBuildOutputProbe<'a> {
-    pub(crate) tsconfig: &'a TsConfig,
-    pub(crate) tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
-    pub(crate) workspace: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    pub(crate) import_resolution_cache:
+#[doc(hidden)]
+pub struct OmittedBuildOutputProbe<'a> {
+    #[doc(hidden)]
+    pub tsconfig: &'a TsConfig,
+    #[doc(hidden)]
+    pub tsconfig_catalog: Option<&'a crate::codebase::ts_resolver::TsConfigCatalog>,
+    #[doc(hidden)]
+    pub workspace: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+    #[doc(hidden)]
+    pub import_resolution_cache:
         Option<&'a crate::codebase::ts_resolver::ImportResolutionCache>,
-    pub(crate) session: &'a crate::codebase::analysis_session::AnalysisSession,
+    #[doc(hidden)]
+    pub session: &'a crate::codebase::analysis_session::AnalysisSession,
 }
 
 impl GraphFiles {
@@ -31,7 +38,8 @@ impl GraphFiles {
         *self.skipped.omitted_build_output_count.get_or_init(compute)
     }
 
-    pub(crate) fn count_omitted_build_output_imports<'a>(
+    #[doc(hidden)]
+    pub fn count_omitted_build_output_imports<'a>(
         &self,
         importers: impl IntoIterator<Item = &'a Path>,
         probe: &OmittedBuildOutputProbe<'_>,

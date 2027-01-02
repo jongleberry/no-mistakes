@@ -7,7 +7,6 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 mod demand;
-mod graph;
 mod reuse;
 mod settings;
 

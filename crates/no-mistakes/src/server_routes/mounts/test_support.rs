@@ -1,14 +1,14 @@
-use super::{resolve_mounts_with_resolver, FileFacts, ResolvedMount};
+use super::{resolve_mounts_with_resolver, ResolvedMount};
 use crate::codebase::ts_resolver::ImportResolver;
-use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use crate::server_routes::model::FileFactsMap;
+use std::path::Path;
 
-pub(crate) fn resolve_mounts(facts: &HashMap<PathBuf, FileFacts>) -> Vec<ResolvedMount> {
+pub(crate) fn resolve_mounts(facts: &FileFactsMap) -> Vec<ResolvedMount> {
     resolve_with_index(facts, &mut Default::default())
 }
 
 pub(crate) fn resolve_with_index<'a>(
-    facts: &'a HashMap<PathBuf, FileFacts>,
+    facts: &'a FileFactsMap,
     imports: &mut crate::server_routes::hono_imports::ImportIndex<'a>,
 ) -> Vec<ResolvedMount> {
     let visible = facts.keys().cloned().collect::<crate::fx::PathSet>();

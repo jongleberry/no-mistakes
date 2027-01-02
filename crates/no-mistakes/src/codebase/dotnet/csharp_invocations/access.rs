@@ -51,7 +51,7 @@ impl FileResolveCtx<'_> {
         decl: &CSharpCallableDecl,
         inv: &CSharpInvocation,
     ) -> Option<bool> {
-        let same_project = self.file.project == self.facts.files.get(path)?.project;
+        let same_project = self.source.owns(self.facts, self.facts.files.get(path)?);
         accessible_from(same_project, decl, inv)
     }
 }

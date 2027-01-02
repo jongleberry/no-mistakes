@@ -1,4 +1,6 @@
 use super::*;
+use crate::CheckFactMapPostgresExt as _;
+use no_mistakes_core::codebase::check_facts::SqlFactContext as _;
 
 #[test]
 fn schema_only_preparation_keeps_embedded_typescript_out_of_scope() {
@@ -8,7 +10,7 @@ fn schema_only_preparation_keeps_embedded_typescript_out_of_scope() {
     let root = sql.parent().unwrap();
     let sources = no_mistakes_core::codebase::rules::source_store_for_files(&paths);
     let config = config("maxBytes: 10\n");
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         root,
         &paths,
         std::sync::Arc::clone(&sources),
@@ -36,7 +38,7 @@ fn configured_schema_rules_borrow_one_prepared_migration_projection() {
         ..Default::default()
     });
     let sources = no_mistakes_core::codebase::rules::source_store_for_files(&paths);
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         root,
         &paths,
         std::sync::Arc::clone(&sources),

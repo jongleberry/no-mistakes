@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: nested-to-sorted.config.ts

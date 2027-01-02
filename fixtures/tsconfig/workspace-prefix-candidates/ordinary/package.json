@@ -1,0 +1,9 @@
+{
+  "name": "ordinary",
+  "exports": {
+    ".": { "types": "./index.d.ts", "import": "./index.mjs", "require": "./index.cjs" },
+    "./feature/*": ["./src/*.js", { "node": "./node/*.js", "default": "./other/*.js" }],
+    "./internal": null
+  },
+  "imports": { "#local/*": { "node": "./node/*.js", "default": "./other/*.js" } }
+}

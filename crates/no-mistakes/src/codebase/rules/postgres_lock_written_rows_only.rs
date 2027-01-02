@@ -11,7 +11,8 @@ use std::path::{Path, PathBuf};
 
 pub use no_mistakes_postgres_engine::lock_written_rows_only::RULE_ID;
 use no_mistakes_postgres_engine::lock_written_rows_only::{embedded_checks_enabled, Mode};
-pub(crate) use no_mistakes_postgres_engine::lock_written_rows_only::{
+#[doc(hidden)]
+pub use no_mistakes_postgres_engine::lock_written_rows_only::{
     REDUNDANT_PRELOCK, SHARE_LOCK_THEN_WRITE,
 };
 

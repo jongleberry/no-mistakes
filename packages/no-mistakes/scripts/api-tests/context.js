@@ -110,22 +110,27 @@ function loadTypeScript() {
   return cachedTs;
 }
 
-function assertFixturesCompile(rootNames, compilerOptions) {
-  const ts = loadTypeScript();
-  const options = typeof compilerOptions === "function" ? compilerOptions(ts) : compilerOptions;
+function createCachedCompilerHost(ts, options) {
   const host = ts.createCompilerHost(options);
   const originalGetSourceFile = host.getSourceFile.bind(host);
   host.getSourceFile = (fileName, languageVersionOrOptions, ...rest) => {
-    const version =
-      typeof languageVersionOrOptions === "object" && languageVersionOrOptions !== null
-        ? languageVersionOrOptions.languageVersion
-        : languageVersionOrOptions;
-    const cacheKey = `${version}:${fileName}`;
+    const isOptions =
+      typeof languageVersionOrOptions === "object" && languageVersionOrOptions !== null;
+    const version = isOptions ? languageVersionOrOptions.languageVersion : languageVersionOrOptions;
+    const format = isOptions ? (languageVersionOrOptions.impliedNodeFormat ?? "") : "";
+    const cacheKey = `${version}:${format}:${fileName}`;
     if (cachedSourceFiles.has(cacheKey)) return cachedSourceFiles.get(cacheKey);
     const sourceFile = originalGetSourceFile(fileName, languageVersionOrOptions, ...rest);
     if (sourceFile) cachedSourceFiles.set(cacheKey, sourceFile);
     return sourceFile;
   };
+  return host;
+}
+
+function assertFixturesCompile(rootNames, compilerOptions) {
+  const ts = loadTypeScript();
+  const options = typeof compilerOptions === "function" ? compilerOptions(ts) : compilerOptions;
+  const host = createCachedCompilerHost(ts, options);
   const program = ts.createProgram(rootNames, options, host);
   assert.deepEqual(
     ts
@@ -159,5 +164,6 @@ module.exports = {
   declarationExportNames,
   nativeExportNameForApi,
   assertFixturesCompile,
+  createCachedCompilerHost,
   loadTypeScript,
 };

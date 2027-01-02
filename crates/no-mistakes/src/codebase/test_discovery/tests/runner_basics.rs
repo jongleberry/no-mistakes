@@ -294,6 +294,7 @@ fn vitest_project_discovery_without_playwright_projects_keeps_matching_tests() {
         unproven_include: Vec::new(),
         any_folder: Default::default(),
         matcher_warnings: Vec::new(),
+        vitest_conditions: Default::default(),
         runtime_aliases: Default::default(),
         additional_suites: Vec::new(),
         vitest_concurrent: false,
@@ -454,4 +455,35 @@ fn minitest_load_paths_for_targets_rooted_in_test_directories() {
         assert_eq!(command[1], format!("-I{base}lib"), "{suite}");
         assert_eq!(command[2], format!("-I{base}test"), "{suite}");
     }
+}
+
+#[test]
+fn dotnet_discovery_keeps_test_facts_without_collecting_check_exports() {
+    use crate::codebase::dotnet::{collect_dotnet_facts_with_sources, configured_projects};
+    let root = fixture_root("dotnet-test-plan");
+    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
+    let visible = crate::codebase::ts_source::discover_visible_paths(&root);
+    let tsconfig = resolve_tsconfig_lossy(&root, &visible);
+    let prepared = prepare_test_projects_from_visible(
+        &root,
+        &config,
+        &visible,
+        &tsconfig,
+        &[],
+        Default::default(),
+        Default::default(),
+    );
+    let path = root.join("dotnet-clients/tests/App.Tests/FeedServiceTests.cs");
+    let file = &prepared.dotnet_facts().unwrap().files[&path];
+    assert!(file.has_test_methods);
+    assert!(file.references.contains(&"FeedService".to_owned()));
+    assert_eq!(file.exports, Default::default());
+
+    let projects = configured_projects(&root, &config.tests.dotnet);
+    let full = collect_dotnet_facts_with_sources(&root, &visible, &projects, None);
+    assert!(full.files[&path]
+        .exports
+        .decls
+        .iter()
+        .any(|decl| decl.name == "FeedServiceTests"));
 }

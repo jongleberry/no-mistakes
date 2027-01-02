@@ -1,3 +1,14 @@
+impl ServerContractsReport {
+    pub fn warn_diagnostics(&self) {
+        for diagnostic in &self.diagnostics {
+            eprintln!(
+                "warning: {}:{}: {}",
+                diagnostic.file, diagnostic.line, diagnostic.message
+            );
+        }
+    }
+}
+
 struct ClientContractCollector<'a> {
     endpoints: bool,
     root: &'a Path,
@@ -103,17 +114,6 @@ fn is_wildcard_method(method: &str) -> bool {
     method.eq_ignore_ascii_case("all") || method == "*"
 }
 
-fn filesystem_endpoint(route: &ServerRoute) -> bool {
-    matches!(
-        route.framework,
-        super::Framework::Astro | super::Framework::SvelteKit
-    )
-}
-
-fn dynamic_endpoint(route: &ServerRoute) -> bool {
-    filesystem_endpoint(route) && (route.route.contains('*') || route.route.contains('?'))
-}
-
 fn has_unknown_query_keys(route: &ServerRoute) -> bool {
     // Filesystem handlers may be re-exported. No query-key analysis is available.
     (is_wildcard_method(&route.method) || filesystem_endpoint(route))
@@ -125,23 +125,28 @@ fn matching_route<'a>(
     route_path: &str,
     method: &str,
 ) -> Option<&'a ServerRoute> {
-    patterns
-        .iter()
-        .find_map(|(route, pattern)| {
-            (route.method.eq_ignore_ascii_case(method) && matcher::matches(route_path, pattern))
-                .then_some(*route)
+    let registration = (0..=3).find_map(|target| {
+        patterns.iter().find_map(|(route, pattern)| {
+            (!filesystem_endpoint(route)
+                && method_priority(route, method) == Some(target)
+                && matcher::matches(route_path, pattern))
+            .then_some(*route)
         })
-        .or_else(|| {
-            patterns.iter().find_map(|(route, pattern)| {
-                (route.method.eq_ignore_ascii_case("all") && matcher::matches(route_path, pattern))
-                    .then_some(*route)
-            })
-        })
-        .or_else(|| {
-            patterns.iter().find_map(|(route, pattern)| {
-                (route.method == "*" && matcher::matches(route_path, pattern)).then_some(*route)
-            })
-        })
+    });
+    let filesystem = matching_filesystem_route(patterns, route_path, method);
+    match (registration, filesystem) {
+        (Some(reg), Some(fs)) => {
+            let fs_dynamic = filesystem_specificity(fs).iter().any(|&rank| rank > 0);
+            if fs_dynamic || method_priority(reg, method) <= method_priority(fs, method) {
+                Some(reg)
+            } else {
+                Some(fs)
+            }
+        }
+        (Some(reg), None) => Some(reg),
+        (None, Some(fs)) => Some(fs),
+        (None, None) => None,
+    }
 }
 
 fn matching_routes<'a>(

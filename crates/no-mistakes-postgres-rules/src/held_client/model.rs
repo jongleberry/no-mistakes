@@ -21,6 +21,7 @@ pub struct PoolId {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ArgExpr {
+    Undefined,
     Array,
     Object(FxHashMap<String, ArgExpr>),
     Local {
@@ -167,6 +168,7 @@ pub struct FileProjection {
     pub held_checkouts: Vec<HeldCheckout>,
     pub closure_guards: Vec<ClosureGuard>,
     pub parameters: Vec<ParamDecl>,
+    pub parameter_defaults: FxHashMap<(u32, usize), ArgExpr>,
     pub local_aliases: Vec<LocalAlias>,
     /// Aliases of a value that got a property write, as in `same.options.max = 1`. The
     /// name keeps its pool, but its methods may be replaced.

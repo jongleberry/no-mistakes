@@ -44,10 +44,9 @@ pub(crate) fn run_sql_rule_with_glob_filters<O: DeserializeOwned + Default, C>(
                     root, rule_id, files, include, exclude,
                 )?;
                 let view =
-                    if no_mistakes_core::codebase::postgres::sql_identifier_syntax::statement_policy::supports(
-                        rule_id,
-                    ) && config.effective_rule_analysis(rule)?.effort
-                        == no_mistakes_core::config::v2::Effort::Low
+                    if crate::postgres::sql_identifier_syntax::statement_policy::supports(rule_id)
+                        && config.effective_rule_analysis(rule)?.effort
+                            == no_mistakes_core::config::v2::Effort::Low
                     {
                         Some(
                             facts

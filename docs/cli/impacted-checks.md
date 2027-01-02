@@ -1,5 +1,13 @@
 # `no-mistakes impacted-checks`
 
+Jest and Vitest checks include tests affected by either the TypeScript
+`moduleSuffixes` target or the plain file a runner can load. A plain file
+can trigger a test even when it has no compiler-facing dependents.
+
+An SQL view can change what tests see without an import. When no runner
+accounts for a changed SQL definition, the [test plan warning](tests-plan.md)
+names the file and the trigger setting. It does not add checks.
+
 Long lists of files in planner warnings show the first five sorted paths,
 the remaining count and the total. The full list is available with
 `--full-warning-files` without changing the selection policy.
@@ -10,6 +18,9 @@ Recovered imports still select tests. The warning alone never selects a full sui
 
 A changed file can require several kinds of validation. The report collects
 applicable checks and explains when a broader fallback was necessary.
+
+For Storybook’s Vitest addon, browser checks use the project’s story patterns.
+A unit test for the same component stays with its unit project.
 
 Vitest checks keep the working directory of each mapped config. Two packages
 with the same local test path and command run separately. Identical commands

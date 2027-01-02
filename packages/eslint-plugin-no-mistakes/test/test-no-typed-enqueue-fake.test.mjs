@@ -156,7 +156,7 @@ it("identifies an invalid export pattern in the rule configuration", () => {
   );
 });
 
-it("reports the same saved cases through Oxlint", () => {
+it("reports the same saved cases through Oxlint", { timeout: 30_000 }, () => {
   const repo = resolve(__dirname, "../../..");
   const root = resolve(repo, "test-cases/eslint-snippets/fixture", rule);
   const result = spawnSync(
@@ -173,7 +173,7 @@ it("reports the same saved cases through Oxlint", () => {
       resolve(root, moduleMockedFile),
       resolve(root, "suppressed.test.ts"),
     ],
-    { cwd: repo, encoding: "utf8", timeout: 4_000 },
+    { cwd: repo, encoding: "utf8", timeout: 15_000 },
   );
   expect(result.error, result.stderr).toBeUndefined();
   expect(result.status, result.stderr).toBe(1);

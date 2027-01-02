@@ -1,0 +1,8 @@
+{
+  "name": "ui",
+  "type": "module",
+  "exports": {
+    ".": { "node": "./node.js", "default": "./browser.js" },
+    "./*": { "import": { "node": "./node.js", "default": "./*.js" } }
+  }
+}

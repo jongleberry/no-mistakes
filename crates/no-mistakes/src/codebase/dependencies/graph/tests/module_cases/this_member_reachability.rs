@@ -142,11 +142,11 @@ fn instance_this_member_call_resolves_to_the_method() {
             if file.as_ref() == source.as_path() && symbol.as_ref() == "Service/load"
     )));
     assert!(graph.resolved_call_sites().iter().any(|site| {
-        site.file == source
-            && site.source_callee == "this.load"
+        site.file.as_ref() == source.as_path()
+            && site.source_callee == std::sync::Arc::from("this.load")
             && matches!(
                 &site.target,
-                ResolvedCallTarget::RepositoryFunction { scope, .. } if scope == "Service/load"
+                ResolvedCallTarget::RepositoryFunction { scope, .. } if scope.as_ref() == "Service/load"
             )
     }));
 }
@@ -319,19 +319,19 @@ fn nested_this_member_resolves_from_unique_instance_and_static_methods() {
     .unwrap();
     let source = root.join("src/this-member-nested.mts");
     assert!(graph.resolved_call_sites().iter().any(|site| {
-        site.file == source
-            && site.source_callee == "this.load"
+        site.file.as_ref() == source.as_path()
+            && site.source_callee == std::sync::Arc::from("this.load")
             && matches!(
                 &site.target,
-                ResolvedCallTarget::RepositoryFunction { scope, .. } if scope == "Service/load"
+                ResolvedCallTarget::RepositoryFunction { scope, .. } if scope.as_ref() == "Service/load"
             )
     }));
     assert!(graph.resolved_call_sites().iter().any(|site| {
-        site.file == source
-            && site.source_callee == "this.load"
+        site.file.as_ref() == source.as_path()
+            && site.source_callee == std::sync::Arc::from("this.load")
             && matches!(
                 &site.target,
-                ResolvedCallTarget::RepositoryFunction { scope, .. } if scope == "StaticService/load"
+                ResolvedCallTarget::RepositoryFunction { scope, .. } if scope.as_ref() == "StaticService/load"
             )
     }));
 }
@@ -356,11 +356,11 @@ fn static_getter_this_member_resolves_as_static() {
     .unwrap();
     let source = root.join("src/this-member-static-getter.mts");
     assert!(graph.resolved_call_sites().iter().any(|site| {
-        site.file == source
-            && site.source_callee == "this.load"
+        site.file.as_ref() == source.as_path()
+            && site.source_callee == std::sync::Arc::from("this.load")
             && matches!(
                 &site.target,
-                ResolvedCallTarget::RepositoryFunction { scope, .. } if scope == "Service/load"
+                ResolvedCallTarget::RepositoryFunction { scope, .. } if scope.as_ref() == "Service/load"
             )
     }));
 }
@@ -385,8 +385,8 @@ fn sibling_same_named_classes_leave_this_member_unresolved() {
     .unwrap();
     let source = root.join("src/this-member-sibling.mts");
     assert!(!graph.resolved_call_sites().iter().any(|site| {
-        site.file == source
-            && site.source_callee == "this.load"
+        site.file.as_ref() == source.as_path()
+            && site.source_callee == std::sync::Arc::from("this.load")
             && matches!(&site.target, ResolvedCallTarget::RepositoryFunction { .. })
     }));
 }
@@ -411,8 +411,8 @@ fn cyclic_heritage_leaves_missing_this_member_unresolved() {
     .unwrap();
     let source = root.join("src/this-member-cycle.mts");
     assert!(!graph.resolved_call_sites().iter().any(|site| {
-        site.file == source
-            && site.source_callee == "this.missing"
+        site.file.as_ref() == source.as_path()
+            && site.source_callee == std::sync::Arc::from("this.missing")
             && matches!(&site.target, ResolvedCallTarget::RepositoryFunction { .. })
     }));
 }
@@ -437,8 +437,8 @@ fn mixed_kind_this_member_stays_unresolved_on_the_other_kind() {
     .unwrap();
     let source = root.join("src/this-member-wrong-kind.mts");
     assert!(!graph.resolved_call_sites().iter().any(|site| {
-        site.file == source
-            && matches!(site.source_callee.as_str(), "this.load" | "this.run")
+        site.file.as_ref() == source.as_path()
+            && matches!(site.source_callee.as_ref(), "this.load" | "this.run")
             && matches!(&site.target, ResolvedCallTarget::RepositoryFunction { .. })
     }));
 }

@@ -10,6 +10,7 @@ mod field_imports;
 mod job_option_sites;
 mod processor;
 mod producer_library;
+pub(crate) use producer_library::binding_queue_library;
 mod queue_origin;
 mod value_exports;
 
@@ -76,6 +77,7 @@ pub(super) fn resolve_workers<R: ImportResolverFacade>(
                     HashSet::new()
                 };
             out.push(InternalWorker {
+                check: Default::default(),
                 site,
                 queue,
                 alternative_targets,

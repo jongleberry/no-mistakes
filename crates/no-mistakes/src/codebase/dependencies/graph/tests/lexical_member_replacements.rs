@@ -23,7 +23,7 @@ fn one_time_lexical_member_replacements_invalidate_direct_imported_calls() {
     let sites = graph.call_sites_in_file(&root.join("src/entry.mts"));
     let primary: Vec<_> = sites
         .iter()
-        .filter(|site| site.source_callee == "primary.get")
+        .filter(|site| site.source_callee == std::sync::Arc::from("primary.get"))
         .collect();
     assert_eq!(primary.len(), 2);
     assert!(!primary[0].has_unknown_target());
@@ -33,7 +33,7 @@ fn one_time_lexical_member_replacements_invalidate_direct_imported_calls() {
     for callee in ["dynamic.get", "opaque.get"] {
         let site = sites
             .iter()
-            .find(|site| site.source_callee == callee)
+            .find(|site| site.source_callee == std::sync::Arc::from(callee))
             .unwrap();
         assert!(site.target_nodes().next().is_none());
         assert!(
@@ -48,7 +48,7 @@ fn one_time_lexical_member_replacements_invalidate_direct_imported_calls() {
     ] {
         let site = sites
             .iter()
-            .find(|site| site.source_callee == callee)
+            .find(|site| site.source_callee == std::sync::Arc::from(callee))
             .unwrap();
         let targets: Vec<_> = site.targets().collect();
         assert_eq!(targets.len(), 1, "{site:?}");
@@ -61,7 +61,7 @@ fn one_time_lexical_member_replacements_invalidate_direct_imported_calls() {
     let minimal = graph.call_sites_in_file(&root.join("src/minimal.mts"));
     let site = minimal
         .iter()
-        .find(|site| site.source_callee == "primary.get")
+        .find(|site| site.source_callee == std::sync::Arc::from("primary.get"))
         .unwrap();
     assert!(
         site.has_unknown_target() && site.targets().next().is_none(),
@@ -70,7 +70,7 @@ fn one_time_lexical_member_replacements_invalidate_direct_imported_calls() {
     let after = graph.call_sites_in_file(&root.join("src/after.mts"));
     let site = after
         .iter()
-        .find(|site| site.source_callee == "primary.get")
+        .find(|site| site.source_callee == std::sync::Arc::from("primary.get"))
         .unwrap();
     assert!(!site.has_unknown_target(), "{site:?}");
 }

@@ -10,6 +10,7 @@ use crate::codebase::lang_frontends::native_syntax_gaps::{
     push_native_call_site, NativeCallSiteInput,
 };
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 pub(super) type TargetPair = (ResolvedCallTarget, Option<(PathBuf, String)>);
 
@@ -121,8 +122,8 @@ impl RustCallIndex<'_> {
                         return match &local.kind {
                             RustLocalKind::LocalFn { canonical_scope } => (
                                 ResolvedCallTarget::RepositoryFunction {
-                                    file: file.to_path_buf(),
-                                    scope: canonical_scope.clone(),
+                                    file: Arc::from(file),
+                                    scope: Arc::from(canonical_scope.as_str()),
                                 },
                                 Some((file.to_path_buf(), canonical_scope.clone())),
                             ),

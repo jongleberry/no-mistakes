@@ -64,7 +64,8 @@ pub(super) fn settings_from_loaded_v2(
     )
 }
 
-pub(in crate::playwright) fn settings_for_test_flow(
+#[doc(hidden)]
+pub fn settings_for_test_flow(
     root: &Path,
     config: &crate::config::v2::NoMistakesConfig,
     project: Option<String>,

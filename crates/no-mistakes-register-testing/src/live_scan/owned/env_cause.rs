@@ -57,7 +57,7 @@ impl Owners<'_> {
             .into_iter()
             .filter(|entry| !self.env_argument_owned(&hint.name, None, entry, facts))
             .map(|entry| Entry {
-                file: entry.file.clone(),
+                file: entry.file.to_path_buf(),
                 offset: Some(entry.offset),
                 line: entry.line,
                 concrete: true,
@@ -68,7 +68,7 @@ impl Owners<'_> {
         }
         if entries.is_empty() {
             entries.push(Entry {
-                file: site.file.clone(),
+                file: site.file.to_path_buf(),
                 offset: None,
                 line: site.line,
                 concrete: false,
@@ -117,14 +117,14 @@ pub(super) fn getter_environment_hint(
     call: &ResolvedCallSite,
     facts: &dyn TsFactLookup,
 ) -> Option<EnvDiagnostic> {
-    if !call.alternatives.is_empty() {
+    if !call.alternatives().is_empty() {
         return None;
     }
     let NodeId::Symbol {
         file,
         callable_id: Some(id),
         ..
-    } = call.target_node.as_ref()?
+    } = call.target_node.as_deref()?
     else {
         return None;
     };

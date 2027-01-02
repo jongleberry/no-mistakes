@@ -89,7 +89,7 @@ fn target(graph: &DepGraph, file: &Path, offset: u32) -> Option<(PathBuf, Callab
         .filter(|site| site.invocation == InvocationKind::Call);
     let site = sites.next()?;
     if sites.next().is_some()
-        || !site.alternatives.is_empty()
+        || !site.alternatives().is_empty()
         || graph.failed_call_sources(site).next().is_some()
     {
         return None;
@@ -98,7 +98,7 @@ fn target(graph: &DepGraph, file: &Path, offset: u32) -> Option<(PathBuf, Callab
         file,
         callable_id: Some(owner),
         ..
-    } = site.target_node.as_ref()?
+    } = site.target_node.as_deref()?
     else {
         return None;
     };

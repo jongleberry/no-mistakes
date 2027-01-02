@@ -1,0 +1,14 @@
+effects:
+  postgres:
+    targets:
+      - { module: '@data-stores/psql', export: read, category: query }
+      - { module: '@data-stores/psql', export: write, category: query }
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    include: [src/entry.mts]
+    options:
+      effects: [postgres]
+      checkRecursion: true
+      unanalyzable: ignore
+      exemptCappedCursorPageReads: false

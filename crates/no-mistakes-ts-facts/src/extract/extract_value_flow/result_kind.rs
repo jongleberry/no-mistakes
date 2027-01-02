@@ -1,3 +1,5 @@
+#[path = "arithmetic.rs"]
+mod arithmetic;
 use super::{Expression, ImportCollector};
 
 impl ImportCollector {
@@ -5,6 +7,11 @@ impl ImportCollector {
         &mut self,
         function: &oxc_ast::ast::Function<'_>,
     ) {
+        if self.collect_value_flow && arithmetic::factory(function) {
+            if let Some(owner) = self.current_function_id() {
+                self.value_flow.callbacks.arithmetic_factories.insert(owner);
+            }
+        }
         let simple_parameters = function.generator
             && function.params.rest.is_none()
             && function.params.items.iter().all(|param| {

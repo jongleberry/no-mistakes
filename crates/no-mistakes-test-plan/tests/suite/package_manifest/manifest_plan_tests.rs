@@ -367,7 +367,7 @@ fn pnpm_workspace_catalog_override_and_patch_changes_remain_broad() {
 
 #[test]
 fn directory_projection_reuses_graph_importer_selections() {
-    use no_mistakes_core::tests::prepared_plan::PreparedTestPlanRequest;
+    use no_mistakes_test_plan::prepared_plan::PreparedTestPlanRequest;
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/codebase-analysis/mallow-directory");
     let fixture = materialize_saved_fixture(&source);

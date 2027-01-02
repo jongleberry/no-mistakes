@@ -1,4 +1,5 @@
 use super::{CompiledOptions, RULE_ID};
+use crate::CheckFactMapPostgresExt as _;
 use anyhow::{Context, Result};
 use no_mistakes_core::codebase::check_facts::{CheckFactMap, SqlFactContext};
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
@@ -77,7 +78,7 @@ pub(super) fn scan_with_sources(
                 continue;
             }
             if let Some(proof) = literal_helpers::proof(prepared, path, opts, *span) {
-                use no_mistakes_core::codebase::postgres::query_annotation::heads::HeadProof;
+                use crate::postgres::query_annotation::heads::HeadProof;
                 if proof == HeadProof::Unproven {
                     prepared.record_baseline_sql_gap(
                         path,
@@ -127,7 +128,7 @@ pub(super) fn scan_with_sources(
                             dedup.push(
                                 &mut findings,
                                 statement,
-                                no_mistakes_core::codebase::postgres::statements::SqlFactSite::Annotation,
+                                crate::postgres::statements::SqlFactSite::Annotation,
                                 Some(&source),
                                 finding,
                             );

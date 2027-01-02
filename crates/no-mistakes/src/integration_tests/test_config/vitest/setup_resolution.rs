@@ -3,9 +3,29 @@ use crate::integration_tests::test_config::vitest::project_arrays::imports::impo
 use crate::integration_tests::types::VitestSetupDependency;
 use no_mistakes_ts_facts::extract::ImportKind;
 use std::collections::BTreeSet;
+use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
 
 mod resource_candidates;
+thread_local! {
+    static NEED_DELETED_SETUP_PATHS: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
+}
+
+// Like the runner config source scope, this demand is local to synchronous
+// preparation. Unscoped callers and other threads collect the full evidence.
+pub struct SetupPathDemand(bool, PhantomData<std::rc::Rc<()>>);
+
+impl SetupPathDemand {
+    pub fn enter(deletions: bool) -> Self {
+        Self(NEED_DELETED_SETUP_PATHS.replace(deletions), PhantomData)
+    }
+}
+
+impl Drop for SetupPathDemand {
+    fn drop(&mut self) {
+        NEED_DELETED_SETUP_PATHS.set(self.0);
+    }
+}
 
 // Hard safety limit for malformed import graphs; sources/ASTs are request-cached.
 const MAX_RUNTIME_SETUP_MODULES: usize = 64;
@@ -51,13 +71,17 @@ pub(crate) fn resolve_setup_dependencies<'a>(
             dependency.resolver_candidate_paths.extend(candidates);
             dependency.resolved_path = target_path;
         }
-        if let Some(path) = dependency.resolved_path.as_ref() {
-            runtime_setup_candidates(
-                path,
-                analysis_root,
-                resolver,
-                &mut dependency.transitive_trigger_paths,
-            );
+        // Only deleted-file fallback reads a resolved literal's transitive paths.
+        // Conservative specifiers above also contribute ordinary trigger paths.
+        if NEED_DELETED_SETUP_PATHS.get() {
+            if let Some(path) = dependency.resolved_path.as_ref() {
+                runtime_setup_candidates(
+                    path,
+                    analysis_root,
+                    resolver,
+                    &mut dependency.transitive_trigger_paths,
+                );
+            }
         }
     }
 }
@@ -82,6 +106,17 @@ fn resolve_setup_specifier(
         let relative = format!("./{specifier}");
         target_path = resolver.resolve_for_load(&relative, source, kind);
         candidates.extend(resolver.resolution_candidates_for_load(&relative, source, kind));
+    }
+    if target_path.is_none()
+        && Path::new(specifier)
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| matches!(e.to_ascii_lowercase().as_str(), "json" | "jsonc" | "toml"))
+    {
+        let base = source.parent().unwrap_or(Path::new("."));
+        let path = crate::codebase::ts_resolver::normalize_path(&base.join(specifier));
+        candidates.insert(path.clone());
+        return (Some(path), candidates);
     }
     candidates.retain(|candidate| is_runtime_module(candidate));
     (

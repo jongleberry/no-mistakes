@@ -1,4 +1,5 @@
 use super::{imports, FxHashMap, Key, Path, PathBuf, Proof, ValueExpression};
+use no_mistakes_core::codebase::check_facts::SqlFactContext as _;
 use no_mistakes_core::codebase::dependencies::extract::{
     CallableId, CatalogReadKind, InvocationKind, ValueParameter,
 };

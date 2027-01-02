@@ -20,7 +20,7 @@ pub(crate) fn note_string(visitor: &mut QueueVisitor<'_>, decl: &VariableDeclara
     }
 }
 
-pub(super) fn dispatch_value(
+pub(crate) fn dispatch_value(
     visitor: &QueueVisitor<'_>,
     expr: &Expression<'_>,
     guard: bool,

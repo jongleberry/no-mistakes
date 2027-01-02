@@ -98,3 +98,48 @@ impl<'a> Instance<'a> {
             .filter(move |on| plain || !on.requires_plain_layout)
     }
 }
+
+pub(super) fn build_inner_scope(cols: Cols) -> Option<Box<crate::SqlInnerScopePredicateFact>> {
+    if cols.proven.is_empty()
+        && cols.pending.is_empty()
+        && cols.deferred.is_empty()
+        && cols.uncertain_unqualified.is_empty()
+    {
+        return None;
+    }
+    Some(Box::new(crate::SqlInnerScopePredicateFact {
+        constrained_columns: cols.proven.into_iter().collect(),
+        unqualified_columns: cols.pending.into_iter().collect(),
+        pending_comparisons: collect_pending(cols.deferred),
+        uncertain_unqualified_columns: cols.uncertain_unqualified.into_iter().collect(),
+    }))
+}
+
+pub(in super::super) struct Selection<'a> {
+    pub predicate: Option<&'a Expr>,
+    pub ranked_nulls: Vec<&'a Expr>,
+}
+
+impl<'a> Selection<'a> {
+    pub(in super::super) fn new(
+        select: &'a sqlparser::ast::Select,
+        ranked: &[(&sqlparser::ast::Select, &'a Expr)],
+    ) -> Self {
+        Self {
+            predicate: select.selection.as_ref(),
+            ranked_nulls: ranked
+                .iter()
+                .filter_map(|&(owner, column)| std::ptr::eq(owner, select).then_some(column))
+                .collect(),
+        }
+    }
+}
+
+impl<'a> From<Option<&'a Expr>> for Selection<'a> {
+    fn from(predicate: Option<&'a Expr>) -> Self {
+        Self {
+            predicate,
+            ranked_nulls: Vec::new(),
+        }
+    }
+}

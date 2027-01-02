@@ -6,7 +6,8 @@ use super::offline::{
 use crate::config::v2::schema::RuleDef;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum CatalogCoverageRequirement {
+#[doc(hidden)]
+pub enum CatalogCoverageRequirement {
     Complete,
     Ordering,
     LocalColumnsUnlessForeignKeys,
@@ -28,18 +29,20 @@ use CatalogCoverageRequirement::{
 };
 
 #[derive(Clone, Copy)]
-pub(crate) struct CatalogRuleSpec {
-    pub(crate) rule_id: &'static str,
-    pub(crate) coverage: CatalogCoverageRequirement,
-    pub(crate) requires_database: bool,
-    pub(crate) requires_database_indexes: bool,
-    pub(crate) prepare_offline: fn(&mut RuleDef, &RuleDef) -> OfflineOutcome,
-    pub(crate) warning_without_catalog: fn(&RuleDef) -> Option<&'static str>,
+#[doc(hidden)]
+pub struct CatalogRuleSpec {
+    pub rule_id: &'static str,
+    pub coverage: CatalogCoverageRequirement,
+    pub requires_database: bool,
+    pub requires_database_indexes: bool,
+    pub prepare_offline: fn(&mut RuleDef, &RuleDef) -> OfflineOutcome,
+    pub warning_without_catalog: fn(&RuleDef) -> Option<&'static str>,
 }
 
 const DEFAULT_SPEC: CatalogRuleSpec = spec("default", Complete);
 
-pub(crate) const CATALOG_RULE_SPECS: &[CatalogRuleSpec] = &[
+#[doc(hidden)]
+pub const CATALOG_RULE_SPECS: &[CatalogRuleSpec] = &[
     CatalogRuleSpec {
         prepare_offline: lock_written_rows_offline,
         warning_without_catalog: lock_rewrite_evidence_warning,
@@ -117,7 +120,8 @@ pub(crate) const CATALOG_RULE_SPECS: &[CatalogRuleSpec] = &[
     },
 ];
 
-pub(crate) fn catalog_rule_spec(rule_id: &str) -> CatalogRuleSpec {
+#[doc(hidden)]
+pub fn catalog_rule_spec(rule_id: &str) -> CatalogRuleSpec {
     CATALOG_RULE_SPECS
         .iter()
         .copied()
@@ -151,7 +155,8 @@ pub(super) const fn db_spec(
     }
 }
 
-pub(crate) fn uses_migration_objects(rule: &str) -> bool {
+#[doc(hidden)]
+pub fn uses_migration_objects(rule: &str) -> bool {
     matches!(
         catalog_rule_spec(rule).coverage,
         CatalogCoverageRequirement::MigrationObjects | CatalogCoverageRequirement::LockProofs
@@ -159,7 +164,8 @@ pub(crate) fn uses_migration_objects(rule: &str) -> bool {
 }
 
 /// Whether check must prepare migration facts for the rule to bind.
-pub(crate) fn requests_replay(rule: &str) -> bool {
+#[doc(hidden)]
+pub fn requests_replay(rule: &str) -> bool {
     uses_migration_objects(rule)
         || catalog_rule_spec(rule).coverage == CatalogCoverageRequirement::Replay
 }
@@ -167,7 +173,8 @@ pub(crate) fn requests_replay(rule: &str) -> bool {
 /// Whether the rule scans migration files directly, so its include filter
 /// scopes migration paths. Embedded lock checks select query files with that
 /// filter instead; the migration evidence behind them is selected separately.
-pub(crate) fn scans_migrations_directly(rule: &str) -> bool {
+#[doc(hidden)]
+pub fn scans_migrations_directly(rule: &str) -> bool {
     matches!(
         catalog_rule_spec(rule).coverage,
         CatalogCoverageRequirement::MigrationObjects

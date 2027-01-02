@@ -13,7 +13,7 @@ pub(super) fn apply_value(
         value = match value {
             FlowValue::Possible(inner) => {
                 apply_value(inputs, facts, indexes, site, *inner, replacement_read);
-                possible::widen(site);
+                possible::widen(&inputs.interner, site);
                 return;
             }
             FlowValue::Provenance {
@@ -22,14 +22,29 @@ pub(super) fn apply_value(
                 members,
                 ..
             } => {
-                site.typed_from.extend(typed);
-                site.returned_member_from.extend(members);
+                if !typed.is_empty() || !members.is_empty() {
+                    let extras = site.extras_mut();
+                    extras.typed_from.extend(typed.into_iter().map(|(a, b)| {
+                        (inputs.interner.intern_str(a), inputs.interner.intern_str(b))
+                    }));
+                    extras.returned_member_from.extend(members.into_iter().map(|(a, b, c)| {
+                        (
+                            inputs.interner.intern_str(a),
+                            inputs.interner.intern_str(b),
+                            inputs.interner.intern_str(c),
+                        )
+                    }));
+                }
                 *executor
             }
             FlowValue::Returned {
                 factory, executor, ..
             } => {
-                site.returned_from.extend(factory);
+                if !factory.is_empty() {
+                    site.extras_mut().returned_from.extend(factory.into_iter().map(|(a, b)| {
+                        (inputs.interner.intern_str(a), inputs.interner.intern_str(b))
+                    }));
+                }
                 *executor
             }
             FlowValue::Bound { target, .. }
@@ -39,11 +54,11 @@ pub(super) fn apply_value(
             FlowValue::Choice(values) => {
                 site.target = ResolvedCallTarget::Unknown;
                 site.target_node = None;
-                site.alternatives = values
+                let alternatives: Vec<_> = values
                     .into_iter()
                     .map(|value| {
                         let mut alternative = site.clone();
-                        alternative.alternatives.clear();
+                        alternative.clear_alternatives();
                         apply_value(
                             inputs,
                             facts,
@@ -55,7 +70,8 @@ pub(super) fn apply_value(
                         alternative
                     })
                     .collect();
-                site.target = super::choice_targets::target(&site.alternatives);
+                site.target = super::choice_targets::target(&inputs.interner, &alternatives);
+                site.set_alternatives(alternatives);
                 return;
             }
             other => {
@@ -73,8 +89,7 @@ pub(super) fn apply_value(
             | FlowValue::Undefined
             | FlowValue::Null
     ) {
-        site.typed_from.clear();
-        site.returned_member_from.clear();
+        site.clear_provenance();
     }
     if indexes.external_namespaces
         && matches!(&value, FlowValue::Target(ResolvedCallTarget::ModuleExport { export_path, .. }) if export_path.is_empty())
@@ -102,15 +117,17 @@ pub(super) fn apply_value(
     }
     let (target, exact_id) = match value {
         FlowValue::Callable { file, scope, id } => {
+            let file = inputs.interner.intern_path(file);
+            let scope = inputs.interner.intern_str(scope);
             let target = match &site.target {
                 ResolvedCallTarget::ModuleExport {
                     specifier,
                     export_path,
                     ..
                 } => ResolvedCallTarget::ModuleExport {
-                    specifier: specifier.clone(),
-                    export_path: export_path.clone(),
-                    repository_target: Some((file, scope)),
+                    specifier: std::sync::Arc::clone(specifier),
+                    export_path: std::sync::Arc::clone(export_path),
+                    repository_target: Some(Box::new((file, scope))),
                     callable_id: Some(id),
                 },
                 _ => ResolvedCallTarget::RepositoryFunction { file, scope },
@@ -133,7 +150,7 @@ pub(super) fn apply_value(
     };
     if let Some(node) = graph_call_target_node(&inputs.interner, facts, indexes, &target, exact_id)
     {
-        site.target_node = Some(node);
+        site.target_node = Some(Box::new(node));
     }
     site.target = target;
 }

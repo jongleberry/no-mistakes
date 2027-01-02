@@ -25,6 +25,7 @@ impl ServerRouteVisitor<'_> {
             return;
         }
         let mut handlers = Vec::new();
+        let mut star_reexport_lines = Vec::new();
         let mut record = |name: &str, start| {
             let method = match name {
                 "GET" | "POST" | "PUT" | "DELETE" | "PATCH" | "OPTIONS" | "HEAD" | "QUERY" => name,
@@ -59,14 +60,24 @@ impl ServerRouteVisitor<'_> {
                 }
                 Statement::ExportNamedDeclaration(e) if !e.export_kind.is_type() => &e.specifiers,
                 Statement::ExportFromDeclaration(e) if !e.export_kind.is_type() => &e.specifiers,
+                Statement::ExportAllDeclaration(e)
+                    if !e.export_kind.is_type() && e.exported.is_none() =>
+                {
+                    star_reexport_lines.push(crate::text::line_number(self.source, e.span.start));
+                    continue;
+                }
                 _ => continue,
             };
             for spec in specs.iter().filter(|s| !s.export_kind.is_type()) {
                 record(&module_export_name(&spec.exported), spec.span().start);
             }
         }
-        if !handlers.is_empty() {
-            self.facts.filesystem = Some(Box::new(FilesystemFacts::Handlers { kit, handlers }));
+        if !handlers.is_empty() || !star_reexport_lines.is_empty() {
+            self.facts.filesystem = Some(Box::new(FilesystemFacts::Handlers {
+                kit,
+                handlers,
+                star_reexport_lines,
+            }));
         }
     }
 }

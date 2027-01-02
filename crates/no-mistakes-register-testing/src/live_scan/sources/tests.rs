@@ -7,18 +7,15 @@ use std::path::Path;
 
 fn site(file: &str, name: Option<&str>, id: Option<u32>) -> ResolvedCallSite {
     ResolvedCallSite {
-        file: file.into(),
-        caller: name.map(str::to_owned),
+        file: std::sync::Arc::from(Path::new(file)),
+        caller: name.map(std::sync::Arc::from),
         caller_id: id.map(CallableId),
         line: 1,
         offset: 0,
         invocation: InvocationKind::Call,
         source_callee: "scan".into(),
         target: ResolvedCallTarget::Unknown,
-        alternatives: Vec::new(),
-        returned_from: Vec::new(),
-        typed_from: Vec::new(),
-        returned_member_from: Vec::new(),
+        extras: None,
         target_node: None,
     }
 }

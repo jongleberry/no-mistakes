@@ -6,6 +6,7 @@ use std::sync::{atomic::AtomicUsize, Arc, OnceLock};
 mod config_locations;
 mod disable_comments;
 mod discovery_facts;
+mod discovery_scan;
 #[doc(hidden)]
 pub use disable_comments::SourceDisableComments;
 mod dockerfile;
@@ -13,6 +14,7 @@ mod file_reads;
 mod json;
 pub use json::{JsonLoadError, JsonParseOutcome};
 mod go;
+mod graphql;
 mod msbuild;
 pub(crate) use msbuild::MsbuildError;
 mod optional;
@@ -29,6 +31,7 @@ mod roots;
 mod rust_complexity;
 mod rust_parses;
 mod samples;
+mod sass;
 mod structured_yaml;
 mod validation;
 mod yaml;
@@ -43,12 +46,15 @@ type YamlDocumentSlots = DashMap<(PathBuf, yaml::YamlProjection), Arc<OnceLock<y
 /// Request-local inventory retaining successful reads and failures until drop.
 #[doc(hidden)]
 pub struct SourceStore {
+    sass: OnceLock<sass::Slots>,
+    graphql: OnceLock<graphql::Slots>,
     samples: OnceLock<samples::Samples>,
     physical: Option<Arc<SourceStore>>,
     skipped: Arc<OnceLock<DashMap<PathBuf, String>>>,
     policy: Arc<OnceLock<policy::ReadPolicy>>,
     python_diagnostics: python::Diagnostics,
-    pub(crate) plan_links: OnceLock<Arc<crate::codebase::dependencies::graph::LinkedInputs>>,
+    #[doc(hidden)]
+    pub plan_links: OnceLock<Arc<crate::codebase::dependencies::graph::LinkedInputs>>,
     linked_visible_aliases:
         OnceLock<Vec<no_mistakes_ts_analysis::source_access::LinkedDirectoryAlias>>,
     linked_alias_index_builds: AtomicUsize,
@@ -90,6 +96,8 @@ pub struct SourceStore {
     guarded_workflows: DashSet<PathBuf>,
     trusted_regular_paths: DashSet<PathBuf>,
     physical_reads: AtomicUsize,
+    pub(crate) cargo_docs:
+        OnceLock<crate::codebase::dependencies::graph::rust_test_facts::doctests::Documents>,
     rust_parses: rust_parses::RustParses,
     json_parse_count: AtomicUsize,
     yaml_parse_count: AtomicUsize,
@@ -105,6 +113,8 @@ impl SourceStore {
         observer: Option<Arc<crate::diagnostics::InvocationObserver>>,
     ) -> Self {
         Self {
+            sass: OnceLock::new(),
+            graphql: OnceLock::new(),
             samples: OnceLock::new(),
             physical: None,
             skipped: Arc::default(),
@@ -150,6 +160,7 @@ impl SourceStore {
             guarded_workflows: DashSet::new(),
             trusted_regular_paths: DashSet::new(),
             physical_reads: AtomicUsize::new(0),
+            cargo_docs: Default::default(),
             rust_parses: Default::default(),
             json_parse_count: AtomicUsize::new(0),
             yaml_parse_count: AtomicUsize::new(0),

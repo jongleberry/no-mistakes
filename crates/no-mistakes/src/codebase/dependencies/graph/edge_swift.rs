@@ -10,8 +10,10 @@ struct SwiftRouteDefInputs<'a> {
 }
 
 pub struct SwiftReverseSeeds {
-    pub(crate) inputs: Vec<PathBuf>,
-    pub(crate) expansion: Vec<PathBuf>,
+    #[doc(hidden)]
+    pub inputs: Vec<PathBuf>,
+    #[doc(hidden)]
+    pub expansion: Vec<PathBuf>,
 }
 
 struct SwiftEdgeInputs<'a> {
@@ -69,8 +71,9 @@ fn collect_swift_edges_with_facts(
             interner,
         );
     } else {
-        collect_swift_import_edges(facts, &mut edges, interner);
-        collect_swift_reference_edges(facts, &mut edges, interner);
+        let scope = SwiftScope::new(facts);
+        collect_scoped_swift_imports(facts, &mut edges, interner, &scope, || {});
+        collect_scoped_swift_references(facts, &mut edges, interner, &scope);
         collect_swift_package_edges(facts, &mut edges, interner);
         collect_swift_manifest_edges(facts, inputs.all_files, &mut edges, interner);
         collect_swift_route_edges(inputs.root, facts, config_options, &mut edges, interner);
@@ -102,12 +105,12 @@ include!("edge_swift_seeded.rs");
 
 struct ResourceOwner<'a> {
     members: Vec<&'a PathBuf>,
-    root: &'a Path,
+    root: Option<&'a Path>,
     excluded: &'a [PathBuf],
 }
 
-/// SwiftPM bundles these inputs for the target as a whole. A file need
-/// not mention the resource by name to depend on the resulting bundle.
+/// SwiftPM and Xcode bundle these inputs for the target as a whole. A file
+/// need not mention the resource by name to depend on the resulting bundle.
 fn collect_swift_resources(
     facts: &crate::codebase::swift::SwiftFactMap,
     candidates: &[PathBuf],
@@ -118,13 +121,11 @@ fn collect_swift_resources(
     for package in &facts.packages {
         for target in package.targets.values().filter(|t| !t.resources.is_empty()) {
             let members = swift_target_members(facts, package, target);
-            for root in &target.roots {
-                for resource in &target.resources {
-                    let path =
-                        no_mistakes_invocation::RepoPath::resolve_os_path(root, &resource.path);
+            for resource in &target.resources {
+                for_each_resource_path(target, resource, |path, root| {
                     // SwiftPM checks the directory itself before deciding whether to descend.
-                    if swift_resource_excluded(root, &path, &target.exclude) {
-                        continue;
+                    if root.is_some_and(|root| swift_resource_excluded(root, &path, &target.exclude)) {
+                        return;
                     }
                     owners.entry(path).or_default().push(ResourceOwner {
                         members: members.iter().copied().collect(),
@@ -135,7 +136,7 @@ fn collect_swift_resources(
                             &target.exclude
                         },
                     });
-                }
+                });
             }
         }
     }
@@ -148,7 +149,10 @@ fn collect_swift_resources(
             .filter_map(|path| owners.get(path))
             .flatten()
         {
-            if swift_resource_excluded(owner.root, file, owner.excluded) {
+            if owner
+                .root
+                .is_some_and(|root| swift_resource_excluded(root, file, owner.excluded))
+            {
                 continue;
             }
             for reader in &owner.members {
@@ -159,6 +163,22 @@ fn collect_swift_resources(
                     EdgeKind::SwiftPackageDependency,
                     interner,
                 );
+            }
+        }
+    }
+}
+
+fn for_each_resource_path<'a>(
+    target: &'a crate::codebase::swift::SwiftTargetFacts,
+    resource: &crate::codebase::swift::SwiftResource,
+    mut visit: impl FnMut(PathBuf, Option<&'a std::path::Path>),
+) {
+    match &resource.path {
+        crate::codebase::swift::SwiftResourcePath::Resolved(path) => visit(path.clone(), None),
+        crate::codebase::swift::SwiftResourcePath::Declared(declared) => {
+            for root in &target.roots {
+                let path = no_mistakes_invocation::RepoPath::resolve_os_path(root, declared);
+                visit(path, Some(root));
             }
         }
     }

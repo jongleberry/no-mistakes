@@ -21,6 +21,7 @@ pub struct EmbeddedSqlFragment {
 }
 
 mod prefix_end;
+mod release;
 pub use prefix_end::CallSqlPrefixEnd;
 
 /// Embedded-SQL facts for one source file.
@@ -58,6 +59,8 @@ pub struct EmbeddedSqlFileFacts {
     pub exported_constants: crate::fx::FxHashMap<String, super::helpers::ExportedConstant>,
     pub exported_const_records: crate::fx::FxHashMap<String, super::helpers::ExportedConstRecord>,
     pub imported_record_escapes: Vec<super::helpers::ImportedRecordEscape>,
+    /// Direct static exports with no local uses and imports used only in fresh appends.
+    pub static_fragments: crate::fx::FxHashSet<String>,
     /// Executor SQL that is complete once imported helpers resolve.
     pub pending_imported: Vec<super::helpers::PendingImportedSql>,
     /// Caller lines of the imported-helper calls completed into a call, by span.

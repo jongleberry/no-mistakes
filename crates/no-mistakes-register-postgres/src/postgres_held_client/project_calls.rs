@@ -39,7 +39,7 @@ pub(super) fn project_call_sites(
         .iter()
         .filter(|site| site.invocation == InvocationKind::Call)
     {
-        let key = (site.offset, site.source_callee.as_str());
+        let key = (site.offset, site.source_callee.as_ref());
         let cursor = cursors.entry(key).or_insert(0);
         let call = calls_by_key
             .get(&key)
@@ -74,7 +74,7 @@ pub(super) fn project_call_sites(
             end: call.end,
             awaited: flow.held_client.awaited_calls.contains(&span),
             callback_join: flow.held_client.callback_joins.contains(&span),
-            source_callee: site.source_callee.clone(),
+            source_callee: site.source_callee.to_string(),
             callee_expr,
             // Bound arguments capture values at bind time, before the current aliases.
             bound_count: if spread_at.is_some_and(|index| index >= arguments.len()) {
@@ -86,7 +86,7 @@ pub(super) fn project_call_sites(
             spread_at,
             target: CallTarget::Unknown,
         };
-        if site.alternatives.is_empty() {
+        if site.alternatives().is_empty() {
             // Match arguments once per physical call, then follow each candidate.
             let multiple = site.targets().len() > 1;
             for candidate in site.targets() {
@@ -112,12 +112,16 @@ pub(super) fn project_arg_expr(expr: &ValueExpression) -> ArgExpr {
         },
         ValueExpression::Callable(id) => ArgExpr::Callable(id.0),
         ValueExpression::Array(_) => ArgExpr::Array,
-        ValueExpression::Object(fields, _) => ArgExpr::Object(
-            fields
-                .iter()
-                .map(|(key, value)| (key.clone(), project_arg_expr(value)))
-                .collect(),
-        ),
+        // Explicit fields after a spread still identify a passed handle.
+        // Fields that a later spread can overwrite project as unknown.
+        ValueExpression::Object(fields, _) | ValueExpression::OpenObject(fields, ..) => {
+            ArgExpr::Object(
+                fields
+                    .iter()
+                    .map(|(key, value)| (key.clone(), project_arg_expr(value)))
+                    .collect(),
+            )
+        }
         ValueExpression::Call(start, _) => ArgExpr::Call(*start),
         ValueExpression::Awaited(inner) => project_arg_expr(inner),
         ValueExpression::Member(inner, prop) => {

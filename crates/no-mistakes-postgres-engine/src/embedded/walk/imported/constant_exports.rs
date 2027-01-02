@@ -127,6 +127,8 @@ fn exported_constant(
     if let Some(Expression::NumericLiteral(number)) = initializer.map(unwrap_ts_wrappers) {
         let sql = visitor.source[number.span.start as usize..number.span.end as usize].to_string();
         return Some(ExportedConstant {
+            numeric: true,
+            member_read: None,
             fragment: false,
             sql: RecoveredSql {
                 invocations: Default::default(),
@@ -151,6 +153,8 @@ fn exported_constant(
         return None;
     }
     Some(ExportedConstant {
+        numeric: false,
+        member_read: None,
         fragment,
         sql: RecoveredSql {
             invocations: Default::default(),

@@ -21,7 +21,7 @@ fn call_traversal_reaches_static_decorators_without_guessing_computed_decorators
             graph
                 .resolved_call_sites()
                 .iter()
-                .filter(|site| site.file == decorators)
+                .filter(|site| site.file.as_ref() == decorators.as_path())
                 .collect::<Vec<_>>()
         );
     }
@@ -35,14 +35,14 @@ fn call_traversal_reaches_static_decorators_without_guessing_computed_decorators
     let sites = graph
         .resolved_call_sites()
         .iter()
-        .filter(|site| site.file == decorators)
+        .filter(|site| site.file.as_ref() == decorators.as_path())
         .collect::<Vec<_>>();
     let factory = sites
         .iter()
-        .find(|site| site.source_callee == "classDecorator")
+        .find(|site| site.source_callee == std::sync::Arc::from("classDecorator"))
         .expect("decorator factory call must remain named");
     assert!(sites.iter().any(|site| {
-        site.source_callee == "<unknown>"
+        site.source_callee == std::sync::Arc::from("<unknown>")
             && site.line == factory.line
             && site.caller_id == factory.caller_id
     }), "the returned decorator application is a distinct unknown call: {sites:#?}");

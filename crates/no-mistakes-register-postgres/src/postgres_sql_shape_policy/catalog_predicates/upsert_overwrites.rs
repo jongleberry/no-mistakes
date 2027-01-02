@@ -1,7 +1,7 @@
 use super::{
     locations::CatalogSite, Checks, PreparedSqlFragment, SqlFactSite, SqlStatementFileFacts,
 };
-use no_mistakes_core::codebase::postgres::SqlVerdictStatus;
+use crate::postgres::SqlVerdictStatus;
 use no_mistakes_postgres_rules::sql_shape_policy::catalog::overwrites_all;
 impl Checks<'_> {
     pub(super) fn advise_upserts(

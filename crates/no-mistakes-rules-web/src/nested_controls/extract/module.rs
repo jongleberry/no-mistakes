@@ -51,7 +51,14 @@ fn variable<'s, 'a>(
 ) -> Option<Definition<'s, 'a>> {
     let id = single_binding(declared)?;
     let name = id.name.as_str();
-    let found = definition::value(declared.declarations.first()?.init.as_ref()?)?;
+    let init = declared.declarations.first()?.init.as_ref()?;
+    let found = definition::value(init)?;
+    if matches!(
+        init.get_inner_expression(),
+        oxc_ast::ast::Expression::CallExpression(_)
+    ) {
+        facts.opaque.insert(name.to_owned());
+    }
     let traceable = (name == "default" || name.starts_with(|c: char| c.is_uppercase()))
         && scoping.is_none_or(|s| !s.symbol_is_mutated(id.symbol_id()));
     definition::declare(name, found, traceable, facts, followed)
@@ -82,6 +89,11 @@ pub(super) fn read<'s, 'a>(
                         (&namespace.local, "*".into())
                     }
                 };
+                if import.import_kind.is_type()
+                    || matches!(specifier, ImportDeclarationSpecifier::ImportSpecifier(named) if named.import_kind.is_type())
+                {
+                    facts.opaque.insert(local.name.to_string());
+                }
                 let source = js_literal(&import.source).into_owned();
                 let binding = (source, imported.into_owned());
                 facts.imports.insert(local.name.to_string(), binding);
@@ -98,6 +110,11 @@ pub(super) fn read<'s, 'a>(
         }
         Statement::ExportNamedDeclaration(named) => {
             for specifier in &named.specifiers {
+                if named.export_kind.is_type() || specifier.export_kind.is_type() {
+                    facts
+                        .opaque
+                        .insert(module_export_name(&specifier.exported).into_owned());
+                }
                 let local = module_export_name(&specifier.local).into_owned();
                 let exported = module_export_name(&specifier.exported);
                 export(facts, &exported, Export::Local(local));
@@ -106,6 +123,11 @@ pub(super) fn read<'s, 'a>(
         }
         Statement::ExportFromDeclaration(from) => {
             for specifier in &from.specifiers {
+                if from.export_kind.is_type() || specifier.export_kind.is_type() {
+                    facts
+                        .opaque
+                        .insert(module_export_name(&specifier.exported).into_owned());
+                }
                 let local = module_export_name(&specifier.local).into_owned();
                 let exported = module_export_name(&specifier.exported);
                 let source = js_literal(&from.source).into_owned();
@@ -125,7 +147,14 @@ pub(super) fn read<'s, 'a>(
                 Some(definition::function(name, f))
             }
             other => {
-                let found = definition::value(other.as_expression()?)?;
+                let expr = other.as_expression()?;
+                let found = definition::value(expr)?;
+                if matches!(
+                    expr.get_inner_expression(),
+                    oxc_ast::ast::Expression::CallExpression(_)
+                ) {
+                    facts.opaque.insert("default".to_owned());
+                }
                 let name = match &found {
                     Value::Alias(local) => local.name.as_str(),
                     Value::Function(..) => "default",

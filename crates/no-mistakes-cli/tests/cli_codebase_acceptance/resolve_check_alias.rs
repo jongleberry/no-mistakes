@@ -224,3 +224,221 @@ fn nested_entries_must_exist_and_export_stars_can_match_empty_text() {
         ]
     );
 }
+
+#[test]
+fn installed_package_subpaths_cover_erased_wildcards_and_missing_exports() {
+    let root = fixture("resolve-check-installed-subpaths");
+    let run_check = |file: &str, tsconfig: Option<&str>| {
+        let mut args = vec![
+            "resolve-check",
+            file,
+            "--root",
+            root.to_str().expect("utf8 root"),
+            "--format",
+            "json",
+        ];
+        if let Some(cfg) = tsconfig {
+            args.extend(["--tsconfig", cfg]);
+        }
+        let output = run(&args);
+        let report: Value = serde_json::from_slice(&output.stdout).expect("resolve-check JSON");
+        (output.status.code(), report)
+    };
+
+    let (code, valid) = run_check("app/valid.ts", None);
+    assert_eq!(code, Some(0), "{valid}");
+    assert_eq!(valid["allResolve"], true, "{valid}");
+    assert_eq!(valid["unresolved"], json!([]));
+
+    let (code, broken) = run_check("app/broken.ts", None);
+    assert_eq!(code, Some(1), "{broken}");
+    assert_eq!(
+        broken["unresolved"],
+        json!([
+            "canvas-kit/missing",
+            "canvas-kit/elided",
+            "canvas-kit/reexported",
+            "canvas-kit/internal.js",
+            "glyph-pack/icons/missing.css",
+            "prism-ui/beta",
+            "prism-ui/missing",
+            "ledger-sdk/missing",
+            "split-kit/missing",
+            "ledger-sdk/missing-dyn",
+        ])
+    );
+
+    let (code, legacy) = run_check("app/broken.ts", Some("tsconfig.legacy.json"));
+    assert_eq!(code, Some(0), "{legacy}");
+    assert_eq!(legacy["allResolve"], true, "{legacy}");
+}
+
+#[test]
+fn ambient_declarations_keep_declared_subpaths_external() {
+    let root = fixture("resolve-check-ambient-subpaths");
+    let run_check = |file: &str, tsconfig: Option<&str>| {
+        let mut args = vec![
+            "resolve-check",
+            file,
+            "--root",
+            root.to_str().expect("utf8 root"),
+            "--format",
+            "json",
+        ];
+        if let Some(cfg) = tsconfig {
+            args.extend(["--tsconfig", cfg]);
+        }
+        let output = run(&args);
+        let report: Value = serde_json::from_slice(&output.stdout).expect("resolve-check JSON");
+        (output.status.code(), report)
+    };
+
+    let (code, valid) = run_check("app/valid.ts", None);
+    assert_eq!(code, Some(0), "{valid}");
+    assert_eq!(valid["allResolve"], true, "{valid}");
+
+    let (code, report) = run_check("app/index.ts", None);
+    assert_eq!(code, Some(1), "{report}");
+    assert_eq!(
+        report["unresolved"],
+        json!([
+            "canvas-kit/missing",
+            "canvas-kit/augmented",
+            "canvas-kit/aXbYc",
+            "ledger-sdk/missing",
+        ])
+    );
+
+    let (code, unreadable) = run_check("app/index.ts", Some("tsconfig.unreadable.json"));
+    assert_eq!(code, Some(0), "{unreadable}");
+    assert_eq!(unreadable["allResolve"], true, "{unreadable}");
+    assert_eq!(
+        unreadable["warnings"][0]["type"],
+        json!("ambient-declaration-incomplete"),
+        "{unreadable}"
+    );
+    assert_eq!(
+        unreadable["warnings"][0]["file"],
+        json!("broken-types/invalid.d.ts"),
+        "{unreadable}"
+    );
+
+    let root = fixture("resolve-check-ambient-program");
+    let run_prog = |file: &str, tsconfig: Option<&str>| {
+        let mut args = vec![
+            "resolve-check",
+            file,
+            "--root",
+            root.to_str().expect("utf8 root"),
+            "--format",
+            "json",
+        ];
+        if let Some(cfg) = tsconfig {
+            args.extend(["--tsconfig", cfg]);
+        }
+        let output = run(&args);
+        let report: Value = serde_json::from_slice(&output.stdout).expect("resolve-check JSON");
+        (output.status.code(), report)
+    };
+    let (code, prog) = run_prog("src/index.ts", None);
+    assert_eq!(code, Some(1), "{prog}");
+    assert_eq!(
+        prog["unresolved"],
+        json!(["canvas-kit/from-augment", "canvas-kit/missing"]),
+        "{prog}"
+    );
+    assert!(prog.get("warnings").is_none(), "{prog}");
+
+    let (code, explicit) = run_prog("src/types-check.ts", Some("tsconfig.explicit-types.json"));
+    assert_eq!(code, Some(1), "{explicit}");
+    assert_eq!(
+        explicit["unresolved"],
+        json!(["canvas-kit/from-auto-types", "canvas-kit/from-type-root"]),
+        "{explicit}"
+    );
+
+    let (code, no_types) = run_prog("src/types-check.ts", Some("tsconfig.no-types.json"));
+    assert_eq!(code, Some(1), "{no_types}");
+    assert_eq!(
+        no_types["unresolved"].as_array().unwrap().len(),
+        3,
+        "{no_types}"
+    );
+
+    let (code, type_roots) = run_prog("src/types-check.ts", Some("tsconfig.type-roots.json"));
+    assert_eq!(code, Some(1), "{type_roots}");
+    assert_eq!(
+        type_roots["unresolved"],
+        json!([
+            "canvas-kit/from-explicit-types",
+            "canvas-kit/from-auto-types"
+        ]),
+        "{type_roots}"
+    );
+
+    let (code, inc_exc) = run_prog(
+        "src/exclude-check.ts",
+        Some("tsconfig.include-exclude.json"),
+    );
+    assert_eq!(code, Some(1), "{inc_exc}");
+    assert_eq!(
+        inc_exc["unresolved"],
+        json!(["canvas-kit/from-excluded", "canvas-kit/missing"]),
+        "{inc_exc}"
+    );
+
+    let (code, files_exc) = run_prog(
+        "src/exclude-check.ts",
+        Some("tsconfig.files-bypass-exclude.json"),
+    );
+    assert_eq!(code, Some(1), "{files_exc}");
+    assert_eq!(
+        files_exc["unresolved"],
+        json!(["canvas-kit/missing"]),
+        "{files_exc}"
+    );
+
+    let (code, solution) = run_prog("solution/app/entry.ts", Some("solution/tsconfig.json"));
+    assert_eq!(code, Some(1), "{solution}");
+    assert_eq!(
+        solution["unresolved"],
+        json!(["canvas-kit/from-worker-ref"]),
+        "{solution}"
+    );
+    let (code, solution_auto) = run_prog("solution/app/entry.ts", None);
+    assert_eq!(code, Some(1), "{solution_auto}");
+    assert_eq!(
+        solution_auto["unresolved"],
+        json!(["canvas-kit/from-worker-ref"]),
+        "{solution_auto}"
+    );
+
+    let (code, broken_sol) = run_prog(
+        "solution/app/entry.ts",
+        Some("solution-broken/tsconfig.json"),
+    );
+    assert_eq!(code, Some(0), "{broken_sol}");
+    assert_eq!(
+        broken_sol["warnings"][0]["file"],
+        json!("solution-broken/tsconfig.missing.json"),
+        "{broken_sol}"
+    );
+
+    let human_out = run(&[
+        "resolve-check",
+        "app/index.ts",
+        "--root",
+        fixture("resolve-check-ambient-subpaths")
+            .to_str()
+            .expect("utf8 root"),
+        "--tsconfig",
+        "tsconfig.unreadable.json",
+        "--format",
+        "human",
+    ]);
+    let human = String::from_utf8_lossy(&human_out.stdout);
+    assert!(
+        human.contains("warning") && human.contains("broken-types/invalid.d.ts"),
+        "{human}"
+    );
+}

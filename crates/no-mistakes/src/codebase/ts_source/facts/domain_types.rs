@@ -26,12 +26,15 @@ pub struct TsFactContext {
     pub(crate) http_client_helpers: Arc<Vec<crate::fetch::helpers::HttpClientHelper>>,
     pub effect_functions: HashMap<String, Option<String>>,
     /// Only diff inputs need semantic import-use comparison for Vitest.
-    pub(crate) vitest_diff_files: Arc<crate::fx::PathSet>,
-    pub(crate) plan_links: Option<Arc<crate::codebase::dependencies::graph::LinkedInputs>>,
+    #[doc(hidden)]
+    pub vitest_diff_files: Arc<crate::fx::PathSet>,
+    #[doc(hidden)]
+    pub plan_links: Option<Arc<crate::codebase::dependencies::graph::LinkedInputs>>,
     pub visible_files: Option<Arc<crate::fx::PathSet>>,
     // Per-file contexts override the root and queue settings but use the same compiled suites.
     pub(crate) server_route_filter: Option<Arc<ServerRouteFactFilter>>,
     pub trpc_router_glob: Option<GlobSet>,
+    pub kafka_ts_glob: Option<GlobSet>,
     pub fixture_reads: Option<Arc<FixtureReadIndex>>,
     #[doc(hidden)]
     pub(crate) injected_require: bool,
@@ -50,7 +53,9 @@ pub struct BackendRouteExtractor {
 pub struct BackendRouteFact {
     pub register_object: String,
     pub route: String,
+    pub method: String,
     pub line: u32,
+    pub implicit_head: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -152,6 +157,7 @@ impl TsFactContext {
             .take()
             .or(other.server_route_filter);
         self.trpc_router_glob = self.trpc_router_glob.take().or(other.trpc_router_glob);
+        self.kafka_ts_glob = self.kafka_ts_glob.take().or(other.kafka_ts_glob);
         self.fixture_reads = self.fixture_reads.take().or(other.fixture_reads);
         if !other.vitest_diff_files.is_empty() {
             Arc::make_mut(&mut self.vitest_diff_files)

@@ -51,7 +51,7 @@ pub(super) fn parse_program(
             .and_then(|error| error.labels.iter().next())
             .map(|label| label.offset() as usize);
         Ok(ParsedProgram {
-            diagnostic_offset,
+            diagnostic: super::offset::Diagnostic::new(diagnostic_offset, &parsed),
             program: parsed.program,
             tokens: crate::ast::token_demand::requested(path).then_some(parsed.tokens),
             syntax_error,

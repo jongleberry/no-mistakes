@@ -11,7 +11,7 @@ mod deadline_inheritance;
 mod helpers;
 use crate::integration_tests::test_config::vitest::merge::combine_excludes;
 use deadline_inheritance::inherit_unresolved_deadlines;
-use helpers::normalize_inherited_root;
+use helpers::{append_setup_dependency, normalize_inherited_root};
 
 pub(super) fn resolve_config_extends(options: &mut Options, ctx: &mut Ctx<'_, '_>) -> Result<()> {
     let Some(Extends::Config(specifier)) = &options.extends else {
@@ -27,6 +27,7 @@ pub(super) fn resolve_config_extends(options: &mut Options, ctx: &mut Ctx<'_, '_
         return Ok(());
     };
     if !ctx.seen.insert(path.clone()) {
+        options.conditions.unknown = true;
         options.aliases = RuntimeAliases::Unknown;
         inherit_unresolved_deadlines(options, ctx);
         return Ok(());
@@ -74,6 +75,7 @@ pub(super) fn resolve_config_extends(options: &mut Options, ctx: &mut Ctx<'_, '_
 }
 
 fn merge_inherited_options(options: &mut Options, mut inherited: Options, path: &Path) {
+    helpers::merge_inherited_plugins(options, &mut inherited);
     deadline_inheritance::inherit_named_deadlines(options, &mut inherited, path);
     options.incomplete_projects |= inherited.incomplete_projects;
     options.hidden_fields |= inherited.hidden_fields;
@@ -87,12 +89,16 @@ fn merge_inherited_options(options: &mut Options, mut inherited: Options, path: 
         std::mem::take(&mut options.test_aliases),
         inherited.test_aliases,
     );
+    options.conditions = inherited
+        .conditions
+        .merged(std::mem::take(&mut options.conditions));
     options.aliases = combined_aliases(std::mem::take(&mut options.aliases), inherited.aliases);
     if options.root.is_none() && !options.unread_root {
         options.root = inherited.root;
         options.unread_root = inherited.unread_root;
         options.proven_only |= inherited.proven_only;
     }
+    options.discovery_dir = options.discovery_dir.take().or(inherited.discovery_dir);
     if options.include.is_none() {
         options.include = inherited.include;
         options.proven_only |= inherited.proven_only;
@@ -107,14 +113,14 @@ fn merge_inherited_options(options: &mut Options, mut inherited: Options, path: 
     options.modules = inherited.modules;
     if !options.setup_files_cleared {
         options.setup_files =
-            crate::integration_tests::test_config::vitest::merge::inherit_setup_files(
+            crate::integration_tests::test_config::vitest::merge_setups::inherit_setup_files(
                 inherited.setup_files,
                 options.setup_files.take(),
             );
     }
     if !options.global_setup_cleared {
         options.global_setup =
-            crate::integration_tests::test_config::vitest::merge::inherit_setup_files(
+            crate::integration_tests::test_config::vitest::merge_setups::inherit_setup_files(
                 inherited.global_setup,
                 options.global_setup.take(),
             );
@@ -128,6 +134,7 @@ fn add_unresolved_config_extends(
     ctx: &Ctx<'_, '_>,
 ) {
     inherit_unresolved_deadlines(options, ctx);
+    options.conditions.unknown = true;
     options.aliases = RuntimeAliases::Unknown;
     candidates.insert(ctx.path.to_path_buf());
     let extends_path = Path::new(&specifier);
@@ -190,10 +197,4 @@ fn add_config_extends_provenance(
         transitive_trigger_paths: BTreeSet::new(),
     };
     append_setup_dependency(options, provenance);
-}
-
-fn append_setup_dependency(options: &mut Options, dependency: VitestSetupDependency) {
-    let mut setups = vec![dependency];
-    setups.extend(options.setup_files.take().unwrap_or_default());
-    options.setup_files = Some(setups);
 }

@@ -10,7 +10,6 @@ fn report_graph(
         shared.graph_shared()
     }
 }
-
 /// What the traversal reached. A filter can leave out the file a gap is about
 /// and keep the report it changes.
 fn reached_before_filters(entries: &[graph::NodeEntry]) -> Vec<NodeId> {
@@ -27,9 +26,6 @@ fn answered_files<'a>(nodes: [&'a [NodeId]; 2], entries: &'a [graph::NodeEntry])
         .collect()
 }
 
-/// Unreadable launches, undecided Rust names and omitted server routes can
-/// change the answer. Each follows its missing edge kind (`process`,
-/// `rust-use`, or `route-ref` and `http-call` for routes).
 fn graph_gap_diagnostics(
     use_symbols: bool,
     shared: &SharedTraversalContext,
@@ -48,8 +44,15 @@ fn graph_gap_diagnostics(
         });
     let mut diagnostics = Vec::new();
     let routes = wants(EdgeKind::RouteRef) || wants(EdgeKind::HttpCall);
-    if launches || names || python || routes || wants(EdgeKind::Resource) {
+    let navigation = wants(EdgeKind::RouteTest);
+    if launches || names || python || routes || navigation || wants(EdgeKind::Resource) {
         let graph = report_graph(use_symbols, shared, allowed)?;
+        let nav = graph.playwright_navigations();
+        if navigation && !nav.limited.is_empty() {
+            let forward = matches!(direction, Direction::Deps)
+                .then(|| roots.iter().chain(before).filter_map(NodeId::as_file).collect());
+            diagnostics.extend(nav.limit_diagnostics(forward));
+        }
         if wants(EdgeKind::Resource) {
             let answered = answered_files([roots, before], entries);
             diagnostics.extend(graph.unreadable_bundles(&answered, matches!(direction, Direction::Deps)));

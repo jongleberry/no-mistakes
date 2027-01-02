@@ -4,17 +4,17 @@
   "warnings": [
     {
       "type": "dynamic-import",
-      "message": "Dynamic import in `first.test.ts` might not be fully resolved.",
+      "message": "Dynamic import might not be fully resolved.",
       "file": "first.test.ts"
     },
     {
       "type": "dynamic-import",
-      "message": "Dynamic import in `second.test.ts` might not be fully resolved.",
+      "message": "Dynamic import might not be fully resolved.",
       "file": "second.test.ts"
     },
     {
       "type": "dynamic-resource-path",
-      "message": "Dynamic filesystem resource path in `second.test.ts` at line 4 cannot be resolved statically; use a literal path or configure a test target trigger.",
+      "message": "Dynamic filesystem resource path cannot be resolved statically; use a static path or configure `testPlan.vitest.fullSuiteTriggers`.",
       "file": "second.test.ts",
       "line": 4
     },

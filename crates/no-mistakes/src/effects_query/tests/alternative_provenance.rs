@@ -46,9 +46,12 @@ fn alternative_projection_keeps_trusted_provenance_and_physical_offsets() {
         let original = graph
             .resolved_call_sites()
             .iter()
-            .find(|site| site.file.ends_with("provenance.mts") && site.source_callee == callee)
+            .find(|site| {
+                site.file.ends_with("provenance.mts")
+                    && site.source_callee == std::sync::Arc::from(callee)
+            })
             .unwrap();
-        assert!(!original.typed_from.is_empty() || !original.returned_from.is_empty());
+        assert!(!original.typed_from().is_empty() || !original.returned_from().is_empty());
         for known in [
             vec![leaf("begin"), leaf("primary.read")],
             vec![leaf("primary.read"), leaf("begin")],
@@ -108,9 +111,12 @@ fn degenerate_target_sets_preserve_singleton_precedence_without_inventing_unknow
     let original = graph
         .resolved_call_sites()
         .iter()
-        .find(|site| site.file.ends_with("provenance.mts") && site.source_callee == "transaction")
+        .find(|site| {
+            site.file.ends_with("provenance.mts")
+                && site.source_callee == std::sync::Arc::from("transaction")
+        })
         .unwrap();
-    assert!(!original.typed_from.is_empty());
+    assert!(!original.typed_from().is_empty());
     for (known_count, unknown, expected) in [
         (0, true, vec!["TransactionQuery"]),
         (1, false, vec!["primary.read"]),

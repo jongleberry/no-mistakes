@@ -49,6 +49,9 @@ impl EffectiveConfig {
         path: &Path,
         dir: &Path,
     ) -> Result<(), String> {
+        if let Some(suffixes) = compiler.get("moduleSuffixes") {
+            self.module_suffixes = Some(parse_module_suffixes(suffixes, path)?);
+        }
         if let Some(conditions) = compiler.get("customConditions") {
             self.custom_conditions_shadowed = false;
             self.custom_conditions = Some(parse_custom_conditions(conditions));
@@ -86,6 +89,9 @@ impl EffectiveConfig {
                 config_relative_path(root_dir, dir, &self.config_dir, "compilerOptions.rootDir")
                     .ok(),
             );
+        }
+        if let Some(composite) = compiler.get("composite") {
+            self.composite = composite.as_bool();
         }
         if let Some(no_emit) = compiler.get("noEmit") {
             self.no_emit = Some(no_emit.as_bool().unwrap_or(false));
@@ -130,6 +136,15 @@ impl EffectiveConfig {
         }
         if let Some(verbatim) = compiler.get("verbatimModuleSyntax") {
             self.verbatim_module_syntax = Some(parse_optional_bool(verbatim, path, "verbatimModuleSyntax")?);
+        }
+        if let Some(types) = compiler.get("types") {
+            self.type_options.types = parse_types_option(types);
+        }
+        if let Some(type_roots) = compiler.get("typeRoots") {
+            self.type_options.type_roots = parse_type_roots_option(type_roots, dir, &self.config_dir);
+        }
+        if let Some(detection) = compiler.get("moduleDetection") {
+            self.type_options.module_detection_force = parse_module_detection_force(detection);
         }
         Ok(())
     }

@@ -57,7 +57,7 @@ fn stage_methods_are_shared_canonical_call_targets() {
     let stage = graph
         .resolved_call_sites()
         .iter()
-        .find(|site| site.file == root.join("src/entry.mts") && site.line == 11)
+        .find(|site| site.file.as_ref() == root.join("src/entry.mts") && site.line == 11)
         .unwrap();
     assert!(!stage.has_unknown_target(), "{stage:?}");
     assert_eq!(stage.target_nodes().count(), 2, "{stage:?}");
@@ -66,7 +66,9 @@ fn stage_methods_are_shared_canonical_call_targets() {
             .resolved_call_sites()
             .iter()
             .find(|site| {
-                site.file == stage.file && site.line == line && site.source_callee == "stage.run"
+                site.file.as_ref() == stage.file.as_ref()
+                    && site.line == line
+                    && site.source_callee.as_ref() == "stage.run"
             })
             .unwrap();
         assert!(site.target_nodes().next().is_none(), "{site:?}");
@@ -95,7 +97,8 @@ fn imported_multi_method_stages_forward_typed_query_parameters() {
     )
     .unwrap();
     for site in graph.resolved_call_sites().iter().filter(|site| {
-        site.file == root.join("src/controls.mts") && site.source_callee == "stage.run"
+        site.file.as_ref() == root.join("src/controls.mts")
+            && site.source_callee.as_ref() == "stage.run"
     }) {
         assert!(site.target_nodes().next().is_none(), "{site:?}");
     }
@@ -103,7 +106,7 @@ fn imported_multi_method_stages_forward_typed_query_parameters() {
         let site = graph
             .resolved_call_sites()
             .iter()
-            .find(|site| site.file == root.join("src/caller.mts") && site.line == line)
+            .find(|site| site.file.as_ref() == root.join("src/caller.mts") && site.line == line)
             .unwrap();
         assert!(!site.has_unknown_target(), "{site:?}");
         assert_eq!(site.target_nodes().count(), 2, "{site:?}");
@@ -199,7 +202,8 @@ fn namespace_members_stars_cycles_and_unresolved_stars_prevent_imported_stage_pr
             .resolved_call_sites()
             .iter()
             .find(|site| {
-                site.file == root.join("src/caller.mts") && site.source_callee == "stage.run"
+                site.file.as_ref() == root.join("src/caller.mts")
+                    && site.source_callee.as_ref() == "stage.run"
             })
             .unwrap();
         assert!(site.target_nodes().next().is_none(), "{name}: {site:?}");
@@ -218,7 +222,7 @@ fn workspace_stage_results_keep_query_reachability_across_terminal_checkpoint_gu
             findings
                 .iter()
                 .map(|finding| (
-                    finding.file.as_str(),
+                    finding.file.as_ref(),
                     finding.line,
                     finding.import.as_deref()
                 ))
@@ -255,11 +259,12 @@ fn terminal_guards_do_not_prove_every_imported_scenario_row_executes() {
     )
     .unwrap();
     assert!(graph.resolved_call_sites().iter().any(|site| {
-        site.file == root.join("src/ownership.mts") && site.source_callee == "stage.run"
+        site.file.as_ref() == root.join("src/ownership.mts")
+            && site.source_callee.as_ref() == "stage.run"
     }));
     assert!(!graph.assertion_call_sites().iter().any(|site| {
-        site.file == root.join("src/ownership.mts")
-            && site.source_callee == "stage.run"
+        site.file.as_ref() == root.join("src/ownership.mts")
+            && site.source_callee.as_ref() == "stage.run"
             && site.target_nodes().next().is_some()
     }));
 }
@@ -298,7 +303,7 @@ fn contextually_typed_stage_arrows_reach_executor_typed_parameters() {
         findings
             .iter()
             .map(|finding| (
-                finding.file.as_str(),
+                finding.file.as_ref(),
                 finding.line,
                 finding.import.as_deref()
             ))
@@ -362,7 +367,9 @@ fn computed_stage_keys_and_aliased_signatures_keep_contextual_targets_conservati
         graph
             .resolved_call_sites()
             .iter()
-            .find(|site| site.file == file && site.source_callee == callee)
+            .find(|site| {
+                site.file.as_ref() == file.as_path() && site.source_callee.as_ref() == callee
+            })
             .unwrap()
     };
     let stage = call("stage.run");
@@ -372,5 +379,101 @@ fn computed_stage_keys_and_aliased_signatures_keep_contextual_targets_conservati
         let site = call(callee);
         assert!(site.has_unknown_target(), "{site:?}");
         assert_eq!(site.target_nodes().count(), 0, "{site:?}");
+    }
+}
+
+#[test]
+fn recursion_option_reports_repeating_sinks_and_defaults_to_false() {
+    crate::tests::ensure_installed();
+    let root = root().with_file_name("recursion");
+    let run = |config: &str| {
+        no_mistakes_core::codebase::rules::run_check(&root, Some(&root.join(config)), None)
+            .unwrap()
+            .into_iter()
+            .filter(|finding| finding.rule == RULE_ID)
+            .collect::<Vec<_>>()
+    };
+    let default = run(".no-mistakes.yml");
+    let off = run("off.yml");
+    let on = run("on.yml");
+    let exempt_cursor = run("on-exempt-cursor.yml");
+    assert_eq!(default, off);
+    assert_eq!(
+        off.iter()
+            .map(|f| (f.file.as_str(), f.line))
+            .collect::<Vec<_>>(),
+        [("src/direct.mts", 4)]
+    );
+    for (file, line, callee) in [
+        ("src/direct.mts", 10, "viaRecursion"),
+        ("src/mutual-a.mts", 7, "stepB"),
+        ("src/mutual-b.mts", 5, "stepA"),
+        ("src/paging.mts", 11, "readPages"),
+        ("src/paging.mts", 21, "readPagesCountdown"),
+        ("src/paging.mts", 31, "readPagesLiteralCap"),
+        ("src/mutual-guard-a.mts", 10, "guardStepB"),
+        ("src/mutual-guard-b.mts", 4, "guardStepA"),
+        ("src/proofs.mts", 9, "spreadOverwrite"),
+        ("src/proofs.mts", 20, "computedOverwrite"),
+        ("src/proofs.mts", 27, "defaultRetry"),
+        ("src/proofs.mts", 34, "nonNullZero"),
+        // Reassigned or updated guarded parameters invalidate once-only proofs.
+        ("src/proofs.mts", 42, "reassignedRetry"),
+        ("src/proofs.mts", 50, "updatedAttempt"),
+        ("src/proofs.mts", 61, "reassignedOptsMember"),
+    ] {
+        assert!(
+            on.iter()
+                .any(|f| f.file == file && f.line == line && f.import.as_deref() == Some(callee)),
+            "missing expected finding {file}:{line} ({callee}): {on:#?}"
+        );
+    }
+    let once = on
+        .iter()
+        .filter(|f| f.file == "src/once.mts")
+        .map(|f| f.import.as_deref().unwrap())
+        .collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(
+        once,
+        std::collections::BTreeSet::from([
+            "retrySpreadBefore",
+            "ensureOptions",
+            "omitRefresh",
+            "sinkInElseBranch",
+            "retryViaConst",
+            "retryAndGuard",
+            "retryOrEarlyReturn",
+            "retrySwapped",
+            "retryNullish",
+            "retryMemberGuards",
+            "retryNegativeBound"
+        ])
+    );
+    assert!(
+        !on.iter().any(|f| f.file == "src/no-sink.mts"),
+        "expected no-sink.mts to stay quiet: {on:#?}"
+    );
+    assert!(
+        !exempt_cursor.iter().any(|f| f.file == "src/paging.mts"),
+        "expected paging.mts to be exempt under on-exempt-cursor.yml: {exempt_cursor:#?}"
+    );
+}
+
+#[test]
+fn recursion_facts_are_only_collected_when_requested() {
+    crate::tests::ensure_installed();
+    let file = root().with_file_name("recursion").join("src/direct.mts");
+    use no_mistakes_core::codebase::ts_source::facts::{collect_ts_facts, TsFactPlan};
+    for enabled in [false, true] {
+        let facts = collect_ts_facts(
+            std::slice::from_ref(&file),
+            TsFactPlan {
+                per_item_calls: true,
+                query_chunk_proofs: true,
+                recursion_facts: enabled,
+                ..TsFactPlan::imports()
+            },
+        );
+        assert_eq!(!facts[&file].recursion_facts.call_facts.is_empty(), enabled);
     }
 }

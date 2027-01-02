@@ -1,5 +1,6 @@
 ---
 source: crates/no-mistakes-cli/tests/cli_test_plan_json_asset_loader_members.rs
+assertion_line: 373
 expression: "serde_json::to_string_pretty(&reports).unwrap()"
 ---
 {
@@ -10,7 +11,7 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
     [
       {
         "type": "dynamic-resource-path",
-        "message": "Dynamic filesystem resource path in `reader.test.ts` at line 8 cannot be resolved statically; use a literal path or configure a test target trigger.",
+        "message": "Dynamic filesystem resource path cannot be resolved statically; use a static path or configure `testPlan.vitest.fullSuiteTriggers`.",
         "file": "reader.test.ts",
         "line": 8
       }
@@ -23,7 +24,7 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
     [
       {
         "type": "dynamic-resource-path",
-        "message": "Dynamic filesystem resource path in `reader.test.ts` at line 8 cannot be resolved statically; use a literal path or configure a test target trigger.",
+        "message": "Dynamic filesystem resource path cannot be resolved statically; use a static path or configure `testPlan.vitest.fullSuiteTriggers`.",
         "file": "reader.test.ts",
         "line": 8
       }
@@ -42,7 +43,7 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
       },
       {
         "type": "dynamic-resource-path",
-        "message": "Dynamic filesystem resource path in `reader.test.ts` at line 8 cannot be resolved statically; use a literal path or configure a test target trigger.",
+        "message": "Dynamic filesystem resource path cannot be resolved statically; use a static path or configure `testPlan.vitest.fullSuiteTriggers`.",
         "file": "reader.test.ts",
         "line": 8
       }
@@ -61,7 +62,7 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
       },
       {
         "type": "dynamic-resource-path",
-        "message": "Dynamic filesystem resource path in `reader.test.ts` at line 8 cannot be resolved statically; use a literal path or configure a test target trigger.",
+        "message": "Dynamic filesystem resource path cannot be resolved statically; use a static path or configure `testPlan.vitest.fullSuiteTriggers`.",
         "file": "reader.test.ts",
         "line": 8
       }
@@ -80,7 +81,7 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
       },
       {
         "type": "dynamic-resource-path",
-        "message": "Dynamic filesystem resource path in `reader.test.ts` at line 8 cannot be resolved statically; use a literal path or configure a test target trigger.",
+        "message": "Dynamic filesystem resource path cannot be resolved statically; use a static path or configure `testPlan.vitest.fullSuiteTriggers`.",
         "file": "reader.test.ts",
         "line": 8
       }

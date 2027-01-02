@@ -90,9 +90,9 @@ pub(in super::super::super) fn project_forwarded_callbacks(
         let defaults = if defaults.is_empty() {
             &[][..]
         } else {
-            pass.assertion_sites.defaults.entry(outer.file.clone()).or_default()
+            pass.assertion_sites.defaults.entry(outer.file.to_path_buf()).or_default()
                 .entry((outer.offset, outer.invocation)).or_default()
-                .entry(outer.source_callee.clone()).or_insert(defaults).as_slice()
+                .entry(outer.source_callee.to_string()).or_insert(defaults).as_slice()
         };
         if !assertion_execution_site(outer, file_facts) {
             continue;
@@ -135,7 +135,7 @@ pub(in super::super::super) fn project_forwarded_callbacks(
                 .unwrap_or_else(|| flow.parameter_default(file, parameter));
             let failed_sources = std::mem::take(&mut flow.callback_failures);
             if let (Some(caller), Some(parameter)) = (outer.caller_id, canonical_parameter) {
-                demands.push((outer.file.clone(), caller, parameter, *inner));
+                demands.push((outer.file.to_path_buf(), caller, parameter, *inner));
             }
             // Unknown execution retains import prerequisites without a target or edge.
             let (site, table_members) = if execution.is_none() {
@@ -149,7 +149,7 @@ pub(in super::super::super) fn project_forwarded_callbacks(
                     &mut flow,
                     &parameter_calls,
                     members,
-                    &site.alternatives,
+                    site.alternatives(),
                     inner,
                 );
                 (site, Some(projections))
@@ -165,7 +165,7 @@ pub(in super::super::super) fn project_forwarded_callbacks(
             );
             pass.assertion_sites
                 .forwarded
-                .entry(outer.file.clone())
+                .entry(outer.file.to_path_buf())
                 .or_default()
                 .entry((outer.offset, outer.invocation))
                 .or_default()

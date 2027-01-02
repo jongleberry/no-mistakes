@@ -1,9 +1,7 @@
 use super::{scan::finding, CompiledOptions, RULE_ID, UNION_ARM_PER_ITEM};
+use crate::postgres::embedded::CallSqlFragment;
+use crate::postgres::{EmbeddedSqlFileFacts, SqlObligationVerdict, SqlVerdictStatus};
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
-use no_mistakes_core::codebase::postgres::embedded::CallSqlFragment;
-use no_mistakes_core::codebase::postgres::{
-    EmbeddedSqlFileFacts, SqlObligationVerdict, SqlVerdictStatus,
-};
 use no_mistakes_core::codebase::rules::PostgresFindings;
 use no_mistakes_postgres_engine::rule_options::{unparsed_sql, unrecoverable_sql};
 use no_mistakes_postgres_engine::sql_shape_policy::union::{

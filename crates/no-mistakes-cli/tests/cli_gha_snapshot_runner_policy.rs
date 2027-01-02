@@ -313,3 +313,21 @@ fn literal_runner_with_dynamic_matrix() {
     });
     assert_saved_fixture("github_actions_runner_policy_literal", &cases);
 }
+
+#[test]
+fn static_check_proofs_preserve_unresolved_inputs() {
+    let root = rules_path("static-check-proofs", "", "");
+    assert_saved_fixture(
+        "static_check_proofs",
+        &[("proofs", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
+fn proof_cases_runner_shards() {
+    let root = rules_path(RULE, "fixture", "shards");
+    assert_saved_fixture(
+        "runner_shards",
+        &[("shards", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

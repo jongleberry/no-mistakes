@@ -15,7 +15,9 @@ pub struct PreparedResolveCheckResolution<'a> {
 }
 
 /// Resolve checks for a file closure whose imports were already collected by
-/// `analyzeProject`. No source discovery or parsing occurs on this path.
+/// `analyzeProject`. Ordinary runs perform no source discovery or parsing;
+/// only a missing installed-package subpath walks and parses the importing
+/// tsconfig's ambient module sources through `source_store`.
 pub fn batch_report_from_prepared_facts(
     root: &std::path::Path,
     files: impl IntoIterator<Item = std::path::PathBuf>,
@@ -56,11 +58,12 @@ pub fn batch_report_from_prepared_facts(
         files.iter().map(|file| file.as_path()),
         &normalized_visible,
     )?;
+    let ambient = super::super::classification::AmbientModulesCache::default();
     let rows = files
         .par_iter()
         .zip(configs)
         .map(|(file, selected)| {
-            let (tsconfig, emit, conditions, root_dirs) = selected.resolution;
+            let (tsconfig, emit, conditions, root_dirs, suffixes) = selected.resolution;
             let file_facts = facts
                 .get(file)
                 .ok_or_else(|| anyhow::anyhow!("missing prepared facts for {}", file.display()))?;
@@ -89,17 +92,21 @@ pub fn batch_report_from_prepared_facts(
                 session,
                 mode,
             )
-            .with_custom_conditions(&conditions);
+            .with_custom_conditions(&conditions)
+            .with_module_suffix_list(suffixes);
             let importer = Importer {
                 file,
+                tsconfig_path: selected.tsconfig_path.as_deref(),
                 root,
                 emit: &emit,
                 role_emit: &selected.roles,
                 root_dirs: &root_dirs,
                 facts: file_facts,
                 sources: source_store,
+                ambient: &ambient,
             };
-            let mut rows = import_rows(importer, &resolver, workspace, resolution_visible);
+            let (mut rows, warnings) =
+                import_rows(importer, &resolver, workspace, resolution_visible);
             rows.extend(unresolved_glob_alias_rows(
                 &file_facts.namespaces.import_meta_globs,
                 &resolver,
@@ -111,7 +118,11 @@ pub fn batch_report_from_prepared_facts(
                 visible,
                 |call| module_url_candidates(call, file, &resolver, workspace),
             ));
-            Ok((super::super::super::shared::rel_str(file, root), rows))
+            Ok((
+                super::super::super::shared::rel_str(file, root),
+                rows,
+                warnings,
+            ))
         })
         .collect::<Result<Vec<_>>>()?;
     let mut results = ignored::file_reports(root, rows)?;

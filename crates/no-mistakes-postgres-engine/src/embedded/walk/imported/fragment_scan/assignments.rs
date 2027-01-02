@@ -111,6 +111,8 @@ pub(super) fn note_assignment_fragments(visitor: &mut ScopeVisitor<'_>, program:
             .exported_constants
             .entry(name)
             .or_insert_with(|| ExportedConstant {
+                numeric: false,
+                member_read: None,
                 fragment: true,
                 sql: RecoveredSql {
                     invocations: Default::default(),

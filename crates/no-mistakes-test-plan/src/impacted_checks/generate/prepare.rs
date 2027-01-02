@@ -1,8 +1,8 @@
 use super::super::frameworks::framework_present;
 use super::super::ImpactedChecksArgs;
+use crate::prepared_plan::{PreparedTestPlanInputs, PreparedTestPlanRequest};
 use anyhow::Result;
 use no_mistakes_core::config::v2::schema::NoMistakesConfig;
-use no_mistakes_core::tests::prepared_plan::{PreparedTestPlanInputs, PreparedTestPlanRequest};
 use no_mistakes_core::tests::TestFramework;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -152,27 +152,10 @@ fn configured_frameworks(
     config: &NoMistakesConfig,
     visible_paths: &[PathBuf],
 ) -> Vec<TestFramework> {
-    [
-        TestFramework::Dotnet,
-        TestFramework::Vitest,
-        TestFramework::Playwright,
-        TestFramework::Swift,
-        TestFramework::Python,
-        TestFramework::Go,
-        TestFramework::Cargo,
-        TestFramework::Rails,
-        TestFramework::Php,
-        TestFramework::Java,
-        TestFramework::Kotlin,
-        TestFramework::Elixir,
-        TestFramework::Dart,
-        TestFramework::Bun,
-        TestFramework::Node,
-        TestFramework::Jest,
-    ]
-    .into_iter()
-    .filter(|framework| framework_present(root, config, *framework, visible_paths))
-    .collect()
+    crate::runner_presence::all_test_frameworks()
+        .into_iter()
+        .filter(|framework| framework_present(root, config, *framework, visible_paths))
+        .collect()
 }
 
 fn sorted_unique(values: impl Iterator<Item = String>) -> Vec<String> {

@@ -39,14 +39,14 @@ fn verdicts_and_advisories_preserve_low_demand_and_call_spans() {
             ["query(`SELECT 1 ${tail}`)", r"query('SELECT 1\nOFFSET 9')"]
         );
         assert!(residuals.iter().all(|record| record.span.1 > record.span.0));
-        assert!(residuals.iter().all(|record| record.status
-            == no_mistakes_core::codebase::postgres::SqlVerdictStatus::Abstain));
+        assert!(residuals
+            .iter()
+            .all(|record| record.status == crate::postgres::SqlVerdictStatus::Abstain));
         if verdicts {
             assert_eq!(records.len(), 10);
             assert!(records.iter().any(|record| record.file == "src/query.ts"
                 && &source[record.span.0 as usize..record.span.1 as usize] == "query(build())"
-                && record.status
-                    == no_mistakes_core::codebase::postgres::SqlVerdictStatus::Violation
+                && record.status == crate::postgres::SqlVerdictStatus::Violation
                 && !record.advisory));
         }
     }

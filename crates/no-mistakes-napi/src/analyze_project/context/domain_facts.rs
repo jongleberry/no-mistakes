@@ -50,9 +50,11 @@ fn discovered_domain_files(
     traversal: &SharedTraversalContext,
 ) -> Option<Vec<PathBuf>> {
     has_domain_report(options).then(|| {
-        let mut files = traversal.graph_files().all().to_vec();
-        files.sort();
-        files
+        no_mistakes::codebase::ts_source::discover_source_files_from_visible(
+            traversal.root(),
+            &traversal.config().filesystem.skip_directories,
+            &traversal.visible_paths_arc().paths_for(traversal.root()),
+        )
     })
 }
 

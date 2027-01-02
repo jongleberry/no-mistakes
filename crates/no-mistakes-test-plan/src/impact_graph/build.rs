@@ -3,10 +3,11 @@ use super::{
     prepare, Arc, DepGraph, HashSet, ImpactGraph, PreparedGraphBuild, PreparedImpactGraph,
     PreparedImpactGraphRequest, Result, TestFileFilter, TestRunner,
 };
+use crate::{queue_globs, unread_markdown};
 use no_mistakes_core::codebase::{
     check_facts, dependencies::graph, test_discovery, ts_source::facts as ts_facts,
 };
-use no_mistakes_core::tests::{plan, queue_globs, unread_markdown, WarningFiles};
+use no_mistakes_core::tests::{plan, WarningFiles};
 
 include!("missing_facts.rs");
 
@@ -121,7 +122,7 @@ pub(super) fn finish(
             session,
         },
         &facts,
-        &projects.jest_mappers(),
+        &projects.plan_mappers(prepared_graph_config.workspace()),
         |paths| {
             ts_facts::collect_ts_facts_with_context_sources_and_session(
                 session,
@@ -154,6 +155,7 @@ pub(super) fn finish(
     )?;
     Ok(PreparedImpactGraph {
         impact: ImpactGraph {
+            sources: Arc::clone(sources),
             config_warnings: projects
                 .dotnet_facts()
                 .map(|facts| {
@@ -175,7 +177,9 @@ pub(super) fn finish(
                 sources,
                 &graph,
             ),
-            graph: graph.with_vitest_setup_projects(projects.vitest_setup_projects()),
+            graph: graph.with_vitest_setup_projects(
+                projects.plan_setup_projects(Some(prepared_graph_config.workspace())),
+            ),
             test_filter,
             vitest_projects,
             jest_projects,

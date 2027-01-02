@@ -46,10 +46,10 @@ impl ValueFlowResolution<'_, '_> {
                 let owner = match target {
                     FlowValue::Callable { file, id, .. } => (file, id),
                     FlowValue::Target(ResolvedCallTarget::ModuleExport {
-                        repository_target: Some((file, _)),
+                        repository_target: Some(target),
                         callable_id: Some(id),
                         ..
-                    }) => (file, id),
+                    }) => (target.0.to_path_buf(), id),
                     _ => return false,
                 };
                 self.used_parameters.insert(owner.clone());

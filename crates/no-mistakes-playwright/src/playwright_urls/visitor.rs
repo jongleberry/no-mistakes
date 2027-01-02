@@ -1,7 +1,7 @@
 use crate::playwright_tests;
 use oxc_ast::ast::{
     CallExpression, ConditionalExpression, IfStatement, LogicalExpression, Program,
-    SimpleAssignmentTarget, VariableDeclarator,
+    SimpleAssignmentTarget, Statement, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use std::collections::HashMap;
@@ -11,6 +11,8 @@ mod calls;
 pub mod computed;
 mod context;
 mod fixture_writes;
+mod helper;
+mod native;
 mod registration;
 mod variables;
 pub use fixture_writes::option_writes;
@@ -35,16 +37,14 @@ pub(super) struct UrlVisitor<'a, 'h> {
     pub describe_stack: Vec<String>,
     has_base_override: bool,
     callbacks: Vec<registration::Callback>,
+    native_pages: native::NativePages,
     project_bindings: Receivers,
     fixture_writes: fixture_writes::Writes,
     test_bindings: Receivers,
 }
 
 impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
-    fn visit_statements(
-        &mut self,
-        statements: &oxc_allocator::Vec<'a, oxc_ast::ast::Statement<'a>>,
-    ) {
+    fn visit_statements(&mut self, statements: &oxc_allocator::Vec<'a, Statement<'a>>) {
         self.test_bindings
             .computed
             .declarations(statements, self.scope);
@@ -54,6 +54,7 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
     fn visit_variable_declarator(&mut self, node: &VariableDeclarator<'a>) {
         self.test_bindings
             .remember_declaration(node, self.scope, Some(&mut self.project_bindings));
+        self.native_pages.remember(node, self.scope);
         walk::walk_variable_declarator(self, node);
     }
 
@@ -182,6 +183,7 @@ pub fn extract_with_static_templates(
         suite_path: Vec::new(),
         has_base_override: false,
         callbacks: Vec::new(),
+        native_pages: native::NativePages::default(),
         project_bindings,
         fixture_writes: fixture_writes::collect(program, scope),
         test_bindings,

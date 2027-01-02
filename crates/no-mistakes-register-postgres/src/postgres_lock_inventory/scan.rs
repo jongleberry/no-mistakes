@@ -1,8 +1,10 @@
 use super::options::LockScanTarget;
 use super::{CompiledOptions, LockInventoryReport};
+use crate::postgres::compile_sql_include;
+use crate::CheckFactMapPostgresExt as _;
+use crate::CheckFileFactsPostgresExt as _;
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
-use no_mistakes_core::codebase::postgres::compile_sql_include;
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_core::fx::FxHashSet;
 use no_mistakes_postgres_engine::lock_inventory::{

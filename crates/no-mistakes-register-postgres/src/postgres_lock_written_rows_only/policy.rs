@@ -73,14 +73,13 @@ pub(super) fn validate(options: &Options) -> anyhow::Result<()> {
 }
 fn valid_relation(relation: &str) -> anyhow::Result<()> {
     anyhow::ensure!(
-        no_mistakes_core::codebase::postgres::idents::parse_relation_identity(relation).is_some(),
+        crate::postgres::idents::parse_relation_identity(relation).is_some(),
         "{RULE_ID}: invalid relation {relation}"
     );
     Ok(())
 }
 pub(super) fn relation_matches(configured: &str, relation: &str) -> bool {
-    no_mistakes_core::codebase::postgres::idents::parse_relation_identity(configured).as_deref()
-        == Some(relation)
+    crate::postgres::idents::parse_relation_identity(configured).as_deref() == Some(relation)
 }
 impl Allow {
     pub fn matches(

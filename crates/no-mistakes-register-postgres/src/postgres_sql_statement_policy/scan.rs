@@ -1,11 +1,11 @@
 mod plan_evidence;
 
 use super::{sql_rel, CompiledOptions, RULE_ID};
+use crate::postgres::collect_prepared_schema_facts;
 use crate::PostgresFindings;
 use anyhow::Context;
 use no_mistakes_core::codebase::{
-    check_facts::SqlFactContext, postgres::collect_prepared_schema_facts,
-    rules::VariantFindingDedup, ts_source::SourceStore,
+    check_facts::SqlFactContext, rules::VariantFindingDedup, ts_source::SourceStore,
 };
 use no_mistakes_postgres_rules::sql_statement_policy as evaluator;
 use plan_evidence::plan_evidence_findings;
@@ -71,10 +71,7 @@ pub(super) fn scan(
     for path in files.iter().filter(|path| {
         no_mistakes_core::codebase::dependencies::extract::is_indexable(path)
             || (!facts.is_low_sql()
-                && no_mistakes_core::codebase::postgres::prepared::rust_sql::supports(
-                    path,
-                    &policy.embedded,
-                ))
+                && crate::postgres::prepared::rust_sql::supports(path, &policy.embedded))
     }) {
         let embedded = prepared.embedded_sql(path, &policy.embedded)?;
         let rel = sql_rel(root, path);
@@ -90,8 +87,8 @@ pub(super) fn scan(
             )
             .check
         };
-        no_mistakes_core::codebase::postgres::record_sql_policy_verdicts(
-            no_mistakes_core::codebase::postgres::SqlPolicyVerdictContext {
+        crate::postgres::record_sql_policy_verdicts(
+            crate::postgres::SqlPolicyVerdictContext {
                 facts,
                 embedded,
                 statements,
@@ -125,8 +122,7 @@ pub(super) fn scan(
                 .into_iter()
                 .enumerate()
                 {
-                    let site =
-                        no_mistakes_core::codebase::postgres::statements::SqlFactSite::PlanQuery(i);
+                    let site = crate::postgres::statements::SqlFactSite::PlanQuery(i);
                     if policy.report_raw_sql_literals {
                         covered_executor_sites.record(root, &rel, embedded, file, site.clone());
                     }

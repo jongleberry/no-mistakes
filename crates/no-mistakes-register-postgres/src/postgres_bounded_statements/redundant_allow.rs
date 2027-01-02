@@ -1,7 +1,7 @@
 //! An allow entry the domain proof makes redundant.
 use super::evaluate::DomainAccept;
 use super::CompiledOptions;
-use no_mistakes_core::codebase::postgres::{canonical_key, AllowList, CatalogObjectRef};
+use crate::postgres::{canonical_key, AllowList, CatalogObjectRef};
 use no_mistakes_core::codebase::rules::config_diagnostic::ConfigAnchor;
 use no_mistakes_core::codebase::rules::PostgresFindings;
 use std::collections::BTreeSet;

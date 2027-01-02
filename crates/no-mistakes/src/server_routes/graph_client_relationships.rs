@@ -4,9 +4,8 @@ pub struct PreparedClientRelationships {
 }
 
 pub(super) struct ClientRelationshipInputs<'a> {
-    pub(super) source_paths: &'a [PathBuf],
-    pub(super) facts: &'a crate::codebase::ts_source::facts::TsFactMap,
-    pub(super) prepared: &'a PreparedClientRelationships,
+    pub(super) analysis: &'a PreparedServerAnalysis,
+    pub(super) source_paths: &'a [ClientSource],
 }
 
 impl PreparedClientRelationships {
@@ -31,19 +30,33 @@ impl PreparedClientRelationships {
     }
 }
 
+pub(super) struct ClientSource {
+    path: PathBuf,
+    playwright_only: bool,
+}
+
 fn client_source_paths(
     prepared: &PreparedServerAnalysis,
     filter: Option<&GlobSet>,
     test_filter: Option<&crate::codebase::testing_analysis::test_filter::TestFileFilter>,
-) -> Vec<PathBuf> {
+) -> Vec<ClientSource> {
     prepared
         .source_files
         .iter()
-        .filter(|path| {
+        .filter_map(|path| {
             let rel = path.strip_prefix(&prepared.root).unwrap_or(path);
-            filter.is_none_or(|filter| filter.is_match(rel))
-                && !test_filter.is_some_and(|filter| filter.is_match(&prepared.root, path))
+            if filter.is_some_and(|filter| !filter.is_match(rel)) {
+                return None;
+            }
+            // Tests cannot supply production routes or ordinary client edges, but
+            // their Playwright requests still need origin and fixture resolution.
+            let playwright_only = test_filter.is_some_and(|f| f.is_match(&prepared.root, path));
+            if playwright_only && prepared.facts.get(path).is_none_or(|f| {
+                f.playwright_routes.requests.is_empty() && f.playwright_routes.direct_refs.is_empty()
+            }) {
+                return None;
+            }
+            Some(ClientSource { path: path.clone(), playwright_only })
         })
-        .cloned()
         .collect()
 }

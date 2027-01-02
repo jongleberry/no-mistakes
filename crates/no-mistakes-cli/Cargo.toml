@@ -20,7 +20,7 @@ test = false
 default = ["mermaid-validation", "cli-jemalloc"]
 cli-jemalloc = ["no-mistakes-invocation/cli-jemalloc"]
 mermaid-validation = ["no-mistakes-core/mermaid-validation", "no-mistakes-rules-quality/mermaid-validation", "no-mistakes-register-quality/mermaid-validation"]
-test-support = ["no-mistakes-core/test-support", "no-mistakes-test-plan/test-support"]
+test-support = ["no-mistakes-core/test-support", "no-mistakes-register-postgres/test-support", "no-mistakes-test-plan/test-support"]
 test-instrumentation = [
   "no-mistakes-core/test-instrumentation",
   "no-mistakes-register-postgres/test-instrumentation",
@@ -49,6 +49,8 @@ signal-hook = "0.4"
 
 [dev-dependencies]
 no-mistakes-core = { workspace = true, features = ["test-support"] }
+no-mistakes-register-postgres = { workspace = true, features = ["test-support"] }
+no-mistakes-test-plan = { workspace = true, features = ["test-support"] }
 serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
 wait-timeout = "0.2"
 no-mistakes-metrics.workspace = true
@@ -80,7 +82,7 @@ pulldown-cmark = { version = "0.13", default-features = false }
 sqlparser = { version = "0.64", features = ["visitor", "serde"] }
 syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
 tempfile = "3"
-criterion = { package = "codspeed-criterion-compat", version = "=5.0.1", default-features = false, features = ["cargo_bench_support", "rayon"] }
+criterion = { package = "codspeed-criterion-compat", version = "5.0.1", default-features = false, features = ["cargo_bench_support", "rayon"] }
 insta = "1.49.0"
 
 [[bench]]

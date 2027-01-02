@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "moduleResolution": "bundler",
+    "module": "esnext",
+    "types": ["./external-decls/relative-types.d.ts"]
+  },
+  "include": ["src/valid.ts"]
+}

@@ -3,6 +3,10 @@ use super::{Evaluator, Memo, ReachedFunction};
 use crate::navigation::ir::{entries, Expr, ExprId, FunctionId};
 
 impl Evaluator<'_> {
+    pub(super) fn at_limit(&self) -> bool {
+        self.reached.len() >= super::FUNCTION_LIMIT
+    }
+
     pub(super) fn settle(&mut self) {
         loop {
             self.propagate_changes();
@@ -12,6 +16,9 @@ impl Evaluator<'_> {
             self.escaped.clear();
             let mut next = 0;
             while next < self.reached.len() {
+                if self.at_limit() {
+                    return;
+                }
                 let entry = self.reached[next];
                 let (file, function) = entry.site;
                 if entry.last_round != 0 && !self.dependencies_changed(entry.last_round, entry.read)
@@ -37,7 +44,7 @@ impl Evaluator<'_> {
     }
 
     pub(super) fn reach(&mut self, file: FileId, function: FunctionId) {
-        if self.reached_set.insert((file, function)) {
+        if !self.at_limit() && self.reached_set.insert((file, function)) {
             self.reached.push(ReachedFunction {
                 site: (file, function),
                 last_round: 0,

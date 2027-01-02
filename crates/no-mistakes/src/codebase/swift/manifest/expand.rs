@@ -9,25 +9,19 @@ use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use tree_sitter::{Node, Tree};
 
-/// Limits on nested and on all helper calls, for helpers that call themselves.
+/// Limits on nested and total helper calls, for helpers that call themselves.
 const MAX_DEPTH: usize = 8;
 const MAX_CALLS: usize = 1000;
 
 pub(crate) struct ExpandedManifest<'a> {
     pub(crate) text: Cow<'a, str>,
-    /// The syntax tree of `text`.
     pub(crate) tree: Tree,
-    /// Places in the original source that can add targets, dependencies or local
-    /// packages the text does not show.
     pub(crate) gaps: Vec<ManifestGap>,
+    pub(crate) has_parse_error: bool,
 }
 
-/// Writes out the string arguments and list items of a manifest that are built
-/// from top-level string constants (`name: login`, `"\(login)Tests"`), and the
-/// targets of each call to a helper function (`feature("Login")`), so the
-/// manifest reader sees literals. The declarations of the helpers whose calls
-/// are written out are removed. Everything else keeps its text, including the
-/// `path:` of a top-level target, for which the reader has its own fallback.
+/// Expands top-level string constants and helper target calls into literals so
+/// the manifest reader sees them; target `path:` keeps its own fallback.
 pub(crate) fn expand_manifest(source: &str) -> ExpandedManifest<'_> {
     let tree = parse_tree(source);
     let root = tree.root_node();
@@ -57,9 +51,15 @@ pub(crate) fn expand_manifest(source: &str) -> ExpandedManifest<'_> {
         Cow::Owned(text) => Some(parse_tree(text)),
     };
     let of_text = written.as_ref().unwrap_or(&tree);
+    let has_parse_error = root.has_error() || of_text.root_node().has_error();
     let gaps = find_gaps(root, source, &helpers, &edits, &text, of_text);
     let tree = written.unwrap_or(tree);
-    ExpandedManifest { text, tree, gaps }
+    ExpandedManifest {
+        text,
+        tree,
+        gaps,
+        has_parse_error,
+    }
 }
 
 /// Names a piece of source can use, at a depth of helper calls.

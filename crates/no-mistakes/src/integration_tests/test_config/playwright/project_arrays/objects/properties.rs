@@ -28,7 +28,7 @@ pub(super) fn merge_property(
     name: Option<&str>,
     value: &Expression<'_>,
     property_start: u32,
-    ctx: &Ctx<'_, '_>,
+    ctx: &mut Ctx<'_, '_>,
 ) -> Result<()> {
     match name {
         Some("timeout") => options.deadlines.case = Some(deadlines::declaration(value, ctx.path)),

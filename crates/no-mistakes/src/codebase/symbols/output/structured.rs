@@ -44,8 +44,9 @@ pub fn write_md(roots: &[String], entries: &[FileEntry], w: &mut dyn Write) -> R
             let kind = export_kind_str(&e.kind);
             if let ExportKind::ReExport { source, imported } = &e.kind {
                 let src = display_source(&e.resolved, source);
+                let note = wildcard_note(&e.name, imported);
                 let line = format!(
-                    "- `{}` ({}, line {}) - re-exports `{}` from `{}`",
+                    "- `{}` ({}, line {}) - re-exports `{}` from `{}`{note}",
                     e.name, kind, e.line, imported, src
                 );
                 writeln!(w, "{line}")?;

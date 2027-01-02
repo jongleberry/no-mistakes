@@ -68,12 +68,24 @@ A module loaded through `#[path]` can live outside the package directory when
 the declaring crate owns that module unambiguously.
 The Rust profile checks files with a unique owning Cargo package. Files without
 an owner or with ambiguous ownership are skipped.
+When an integration test names a module declared in a library macro invocation,
+an unresolved subject is `unanalyzable`. Move the module declaration outside
+the macro to make ownership explicit. The check does not expand macros.
+
 Rust subject resolution understands direct module paths, named imports and
 re-exports, root extern crate aliases, and common assertion macros. Imports in a
 block apply within that block. Cargo target editions determine how Rust resolves
 imports. Use a direct module path or named
 import when a glob re-export hides the subject of an associated path. References to another package whose library
 name is shared by multiple packages require an unambiguous path.
+
+For a literal Ruby `load`, give the exact filename including its extension.
+Use `./` or `../` to start at the configured app root. For other relative
+names RSpec searches `spec`, then `lib`, then the app root. The first match
+wins. Check `.rspec` for extra `-I` paths manually. The analyzer does not
+read them. To load a sibling of the spec, use `require_relative`. If the expected
+source is missing, fix the location finding first.
+
 A Vitest test that calls `vi.importActual` or `vi.importMock` must also
 have a static `import` of the subject; the dynamic call alone does not count.
 The nearest `package.json` identifies TS/JS package

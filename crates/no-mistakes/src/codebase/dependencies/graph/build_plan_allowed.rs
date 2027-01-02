@@ -56,6 +56,7 @@ impl GraphBuildPlan {
                 || allowed.contains(&EdgeKind::WorkflowUses)
                 || allowed.contains(&EdgeKind::WorkflowRun)
                 || allowed.contains(&EdgeKind::WorkflowArtifact),
+            recall_route_matching: false,
             routes: allowed.contains(&EdgeKind::RouteRef),
             queues: allowed.contains(&EdgeKind::QueueEnqueue)
                 || allowed.contains(&EdgeKind::QueueWorker),

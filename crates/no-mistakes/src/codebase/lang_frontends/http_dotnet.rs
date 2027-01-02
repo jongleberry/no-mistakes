@@ -1,14 +1,30 @@
 use super::super::http_evidence::{static_client_path, NativeHttpCallFact};
-use tree_sitter::{Node, Parser};
+use tree_sitter::Node;
 
-pub(crate) fn extract_dotnet_facts(source: &str) -> Vec<NativeHttpCallFact> {
-    let mut parser = Parser::new();
-    parser
-        .set_language(&tree_sitter_c_sharp::LANGUAGE.into())
-        .expect("compatible C# grammar");
-    let Some(tree) = parser.parse(source, None) else {
+pub(crate) fn may_have_dotnet_facts(source: &str) -> bool {
+    [
+        "GetAsync",
+        "GetFromJsonAsync",
+        "PostAsync",
+        "PostAsJsonAsync",
+        "PutAsync",
+        "PutAsJsonAsync",
+        "PatchAsync",
+        "PatchAsJsonAsync",
+        "DeleteAsync",
+        "HttpRequestMessage",
+    ]
+    .iter()
+    .any(|needle| source.contains(needle))
+}
+
+pub(crate) fn extract_dotnet_facts_from_tree(
+    tree: &tree_sitter::Tree,
+    source: &str,
+) -> Vec<NativeHttpCallFact> {
+    if !may_have_dotnet_facts(source) {
         return Vec::new();
-    };
+    }
     let mut calls = Vec::new();
     let mut stack = vec![tree.root_node()];
     while let Some(node) = stack.pop() {
@@ -135,3 +151,7 @@ fn dotnet_path(raw: &str) -> Option<String> {
     }
     static_client_path(raw, false)
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "http_dotnet_tests.rs"]
+mod tests;

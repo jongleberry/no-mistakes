@@ -1,0 +1,11 @@
+diff --git a/src/imported-queue-worker.ts b/src/imported-queue-worker.ts
+--- a/src/imported-queue-worker.ts
++++ b/src/imported-queue-worker.ts
+@@ -1,5 +1,4 @@
+ import { Worker } from "glide-mq";
+-import { alphaName } from "./queue-names";
+-new Worker(alphaName, async (job) => {
+-  if (job.name === "imported-queue-legacy") return job.data;
++new Worker("beta", async (job) => {
++  if (job.name === "imported-queue-replacement") return job.data;
+ });

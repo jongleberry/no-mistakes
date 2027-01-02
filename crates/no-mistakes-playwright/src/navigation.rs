@@ -16,7 +16,7 @@ mod lower;
 
 pub use evaluate::{
     evaluate, evaluate_with_bases, prepare_shared_bases, BaseSnapshots, NavigationModules,
-    Navigations,
+    Navigations, FUNCTION_LIMIT,
 };
 pub use ir::FileNavigation;
 pub use lower::collect;

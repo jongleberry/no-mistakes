@@ -47,7 +47,9 @@ pub fn run_queue_check(
                     report.diagnostics.into_iter().partition(|d| {
                         matches!(
                             d.kind,
-                            DiagnosticKind::PolicyNote | DiagnosticKind::MessengerGap
+                            DiagnosticKind::PolicyNote
+                                | DiagnosticKind::MessengerGap
+                                | DiagnosticKind::KafkaGap
                         )
                     });
                 let mut warnings: Vec<_> = other.into_iter().filter(is_check_warning).collect();

@@ -1,5 +1,12 @@
 # Node/N-API Guide
 
+A C# receiver inferred from a factory or alternative values and a Swift
+extension's bare property read can point to more than one declaration.
+Native call sites return one row per file. A definite reference takes
+precedence over a possible match in that file. Only a possible match on
+its own carries `possible: true`. If all uses are possible, the dead-exports
+report marks the member with `uncertain: true`.
+
 Use `await check({ root, files: ["src/a.ts"] })` for a partial check.
 The array must be nonempty. Read `partial` and `skippedRules` even on a
 clean report. Omit `files` for the full check. File selection is unavailable
@@ -289,10 +296,10 @@ runtime binding. The exported `EntrypointEffectBarrierOptions`,
 `EntrypointEffectBarrierBarrier`, and `EntrypointEffectBarrierAllowEntry`
 types describe the YAML rule options.
 
-`query-reached-per-item` accepts `exemptCappedCursorPageReads` and `languages`
-in the rule's YAML `options`, selected by `check({ root, config })` or an
-`analyzeProject()` check report. `exemptCappedCursorPageReads` defaults to
-`false`. `languages` lists shipped frontends (`python`, `go`, `rust`, `rails`,
+`query-reached-per-item` accepts `exemptCappedCursorPageReads`, `checkRecursion`,
+and `languages` in the rule's YAML `options`, selected by `check({ root, config })`
+or an `analyzeProject()` check report. `exemptCappedCursorPageReads` and
+`checkRecursion` both default to `false`. `languages` lists shipped frontends (`python`, `go`, `rust`, `rails`,
 `php`, `java`, `kotlin`, `elixir`, `dart`, `swift`, `dotnet`) that share that
 check report; it defaults to empty, so TypeScript behavior is unchanged. There
 is no new binding. The exported `QueryReachedPerItemOptions` and
@@ -416,6 +423,13 @@ languages and plans report unread files.
 Look for `unreadable-markdown` in `diagnostics` of `dependencies()` and
 `dependents()`, and in `warnings` of `testsPlan()`, `testsImpact()` and
 `impactedChecks()`. It names a Markdown page (`file`) whose links are missing.
+
+An empty named-framework `testsPlan()` result carries `unconfigured-test-runner`
+when the requested runner is not configured, another runner is, and planner
+discovery finds no tests that runner could plan for any change. Read the
+warning's message for the requested and configured runners, then configure the
+missing `tests.<runner>` section (`tests.rust` for Cargo) or use a
+configured runner.
 
 For `dependencies()`, `dependents()` and their batched `analyzeProject()`
 reports, look for `dotnet-msbuild-fallback` in `diagnostics`. Each entry gives
@@ -687,6 +701,7 @@ returned in `rules` from `check()` and `analyzeProject()`.
 The async `check()` and `analyzeProject()` check reports include the configured cross-module type and JSX rules. They return proven findings in `rules` and use the shared `unanalyzable` policy for uncertain cases. [`no-placeholder-never-type-reexports`](../rules/no-placeholder-never-type-reexports.md), [`playwright-consistent-component-attribute`](../rules/playwright-consistent-component-attribute.md)
 
 The opt-in [`react-no-nested-buttons-and-links`](../rules/react-no-nested-buttons-and-links.md) rule runs through async `check()` via `checkJson` and through the `analyzeProject()` check report. It uses common YAML rule options, returns definite nested controls in `rules`, and routes unanalyzable shapes through `options.unanalyzable` (defaulting to `advise` in `advisories`).
+The opt-in [`react-no-shared-pending-id`](../rules/react-no-shared-pending-id.md) rule runs through async `check()` via `checkJson` and through the `analyzeProject()` check report, reusing the single prepared parse pass and routing unresolved wiring through `options.unanalyzable` (defaulting to `advise` in `advisories`).
 The opt-in [`swift-max-lines-per-file`](../rules/swift-max-lines-per-file.md)
 rule runs through async `check()` via `checkJson` and through the
 `analyzeProject()` check report.

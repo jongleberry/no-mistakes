@@ -51,7 +51,7 @@ pub(super) fn inline_iterator_source<'a>(
             .iter()
             .any(|site| {
                 site.offset == call.offset
-                    && site.source_callee == call.source_callee
+                    && site.source_callee.as_ref() == call.source_callee
                     && site.target_nodes().next().is_some()
             })
         {

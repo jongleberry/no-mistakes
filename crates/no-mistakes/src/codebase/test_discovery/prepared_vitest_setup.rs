@@ -90,8 +90,9 @@ impl PreparedTestProjects {
                             .map(|((_, _, path), value)| (path.clone(), value.clone()))
                             .collect()
                     };
-                let projection = workspace.filter(|_| runner == TestRunner::Vitest)
-                    .and_then(|workspace| vitest_mapper(project, workspace));
+                let projection = workspace
+                    .filter(|_| matches!(runner, TestRunner::Vitest | TestRunner::Jest))
+                    .and_then(|workspace| runner_mapper(runner, project, workspace));
                 let needs_inventory = runner == TestRunner::Playwright || !setups.is_empty()
                     || !project.module_name_mapper.is_empty() || !linked_tests.is_empty();
                 (projection.is_some() || needs_inventory).then(|| {
@@ -190,8 +191,20 @@ impl PreparedTestProjects {
     }
 }
 
-fn vitest_mapper(project: &ConfigProject, workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap) -> Option<BoundMapper> {
+fn runner_mapper(
+    runner: TestRunner,
+    project: &ConfigProject,
+    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+) -> Option<BoundMapper> {
     let conditions = &project.vitest_conditions;
-    workspace.vitest_resolver(&conditions.names, conditions.browser.unwrap_or(false), conditions.unknown)
-        .map(|resolver| BoundMapper::Vitest(std::sync::Arc::new(resolver)))
+    let resolver = match runner {
+        TestRunner::Vitest => workspace.vitest_resolver(
+            &conditions.names,
+            conditions.browser.unwrap_or(false),
+            conditions.unknown,
+        ),
+        TestRunner::Jest => workspace.jest_resolver(&conditions.names, conditions.unknown),
+        _ => None,
+    }?;
+    Some(BoundMapper::Vitest(std::sync::Arc::new(resolver)))
 }

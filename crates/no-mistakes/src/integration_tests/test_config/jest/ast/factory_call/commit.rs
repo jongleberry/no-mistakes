@@ -91,6 +91,8 @@ pub(super) fn apply_fallback_args(
 pub(super) fn commit_candidate(options: &mut JestRawOptions, candidate: JestRawOptions) {
     let JestRawOptions {
         display_name,
+        test_environment,
+        custom_export_conditions,
         transforms,
         root_dir,
         roots,
@@ -123,6 +125,12 @@ pub(super) fn commit_candidate(options: &mut JestRawOptions, candidate: JestRawO
     options.transforms.overlay(transforms);
     if display_name.is_some() {
         options.display_name = display_name;
+    }
+    if !test_environment.is_inherit() {
+        options.test_environment = test_environment;
+    }
+    if !custom_export_conditions.is_inherit() {
+        options.custom_export_conditions = custom_export_conditions;
     }
     if root_dir.is_some() {
         options.root_dir = root_dir;

@@ -24,6 +24,9 @@ pub enum JestGap {
     CallbackScope,
     /// The `projects` of a config that another config lists as a project.
     IgnoredProjects,
+    /// `testEnvironmentOptions.customExportConditions` or the environment supplying its
+    /// defaults cannot be read statically.
+    ExportConditions,
     /// An inline `rootDir`, as written, that names no folder with a visible file.
     MissingRootDir(String),
     /// A config whose `projects` name only its own folder, away from the plan root: the

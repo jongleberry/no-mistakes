@@ -28,6 +28,10 @@ pub(in crate::integration_tests) fn record_jest_gap(path: &Path, gap: JestGap) {
     record(path, gap, 1);
 }
 
+pub(in crate::integration_tests) fn record_jest_gap_at(path: &Path, gap: JestGap, line: u32) {
+    record(path, gap, line);
+}
+
 /// A config that is planned itself loses nothing where another config lists it.
 pub(in crate::integration_tests) fn forget_ignored_jest_projects(path: &Path) {
     let key = (normalize_path(path), JestGap::IgnoredProjects);

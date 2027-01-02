@@ -6,6 +6,13 @@ pub struct VitestResolver {
     conditions: Vec<String>,
     unknown: bool,
     project_node_keys: bool,
+    profile: RunnerConditionProfile,
+}
+
+#[derive(Clone, Debug)]
+enum RunnerConditionProfile {
+    Vitest,
+    Jest,
 }
 
 impl IndexedWorkspaceMap {
@@ -26,13 +33,18 @@ impl IndexedWorkspaceMap {
             conditions,
             unknown,
             project_node_keys,
+            profile: RunnerConditionProfile::Vitest,
         })
     }
 }
 
 impl VitestResolver {
-    pub fn condition_key(&self) -> (&[String], bool) {
-        (&self.conditions, self.unknown)
+    pub fn condition_key(&self) -> (&[String], bool, &'static str) {
+        let profile = match self.profile {
+            RunnerConditionProfile::Vitest => "vitest",
+            RunnerConditionProfile::Jest => "jest",
+        };
+        (&self.conditions, self.unknown, profile)
     }
 
     /// Resolve against the caller's visibility tier, including virtual output
@@ -137,22 +149,36 @@ impl VitestResolver {
             visit_possible_targets(value, internal, &mut add);
             return;
         }
-        for mode in ["development", "production"] {
-            let applies = |key: &String| {
-                matches!(key.as_str(), "default" | "module")
-                    || key == if require { "require" } else { "import" }
-                    || key == mode
-                    || self.conditions.contains(key)
-            };
-            if let PackageTarget::Selected(target) =
-                select_package_target(value, internal, &applies)
-            {
-                add(target);
+        let syntax = if require { "require" } else { "import" };
+        match self.profile {
+            RunnerConditionProfile::Vitest => {
+                for mode in ["development", "production"] {
+                    let applies = |key: &String| {
+                        matches!(key.as_str(), "default" | "module")
+                            || key == syntax
+                            || key == mode
+                            || self.conditions.contains(key)
+                    };
+                    if let PackageTarget::Selected(target) =
+                        select_package_target(value, internal, &applies)
+                    {
+                        add(target);
+                    }
+                }
+            }
+            RunnerConditionProfile::Jest => {
+                let applies = |key: &String| {
+                    key.as_str() == "default" || key == syntax || self.conditions.contains(key)
+                };
+                if let PackageTarget::Selected(target) =
+                    select_package_target(value, internal, &applies)
+                {
+                    add(target);
+                }
             }
         }
     }
 }
-
 fn visit_possible_targets(value: &serde_json::Value, internal: bool, add: &mut impl FnMut(&str)) {
     match value {
         serde_json::Value::String(path) if valid_target(path, internal) => add(path),
@@ -171,3 +197,4 @@ fn visit_possible_targets(value: &serde_json::Value, internal: bool, add: &mut i
 }
 
 include!("vitest_keys.rs");
+include!("jest_resolver.rs");

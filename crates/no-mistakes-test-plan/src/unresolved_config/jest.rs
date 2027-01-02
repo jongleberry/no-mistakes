@@ -11,7 +11,7 @@ const UNRUNNABLE: &str = "A Jest config cannot be run from the plan root";
 /// which `append` reports without a fallback.
 fn describe(gap: &JestGap, config: &str) -> Option<(&'static str, String)> {
     Some(match gap {
-        JestGap::CallbackScope => return None,
+        JestGap::CallbackScope | JestGap::ExportConditions => return None,
         JestGap::Setting(key) => (
             UNRESOLVED,
             format!("Cannot resolve all Jest `{key}` entries. Use static configuration values to narrow test selection."),
@@ -72,6 +72,17 @@ pub fn append(
             });
         }
     }
+    for ((path, gap), line) in gaps {
+        if *gap != JestGap::ExportConditions {
+            continue;
+        }
+        plan.warnings.push(Warning {
+            r#type: super::WARNING_TYPE.into(),
+            file: super::super::plan::relative_path(root, path),
+            line: Some(*line),
+            message: "Cannot determine Jest export conditions statically. Planning keeps every conditional package target. Set `testEnvironmentOptions.customExportConditions` to a static array of strings to narrow test selection.".into(),
+        });
+    }
     // Keep diagnostics for strict mode. A setup list cannot load files outside
     // Jest's module extensions. Discovery gaps still apply to every change.
     let setup_only = !gaps.is_empty()
@@ -80,7 +91,7 @@ pub fn append(
                 key.as_str(),
                 "setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown"
             ),
-            JestGap::CallbackScope => true,
+            JestGap::CallbackScope | JestGap::ExportConditions => true,
             _ => false,
         });
     let advisory = setup_only

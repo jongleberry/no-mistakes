@@ -158,6 +158,7 @@ fn mark_unresolved(
 ) {
     let line = line_number(source, offset) as u32;
     record_unresolved_jest_config(scope.path, line);
+    super::environment::opaque_may_override(source, offset, scope.path, options);
     options.test_match_has_dynamic = true;
     options.partly_read = true;
     setup::add(options, setup::unread(None, source, expr, scope.path, line));

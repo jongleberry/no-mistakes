@@ -4,7 +4,7 @@ use super::props::{self, Ancestor};
 use super::{Item, UnanalyzableReason};
 use oxc_ast::ast::JSXElement;
 
-pub(super) fn html(tag: Option<&str>) -> bool {
+pub(super) fn html_tag(tag: Option<&str>) -> Option<&'static str> {
     const TAGS: &str = concat!(
         " a abbr address area article aside audio b base bdi bdo blockquote body br button ",
         "canvas caption cite code col colgroup data datalist dd del details dfn dialog div dl dt ",
@@ -16,7 +16,11 @@ pub(super) fn html(tag: Option<&str>) -> bool {
         "u ul var video wbr ",
     );
 
-    TAGS.split_ascii_whitespace().any(|t| Some(t) == tag)
+    TAGS.split_ascii_whitespace().find(|t| Some(*t) == tag)
+}
+
+pub(super) fn html(tag: Option<&str>) -> bool {
+    html_tag(tag).is_some()
 }
 
 impl super::Collector<'_, '_, '_> {
@@ -42,7 +46,7 @@ impl super::Collector<'_, '_, '_> {
     }
 }
 
-pub(super) fn svg(tag: Option<&str>) -> bool {
+pub(super) fn svg_tag(tag: Option<&str>) -> Option<&'static str> {
     const TAGS: &str = concat!(
         "svg path g circle rect line ellipse polygon polyline defs clipPath desc ",
         "use symbol image text tspan textPath linearGradient radialGradient stop mask ",
@@ -53,5 +57,9 @@ pub(super) fn svg(tag: Option<&str>) -> bool {
         "feMerge feMergeNode feMorphology feOffset fePointLight feSpecularLighting ",
         "feSpotLight feTile feTurbulence",
     );
-    TAGS.split_ascii_whitespace().any(|t| Some(t) == tag)
+    TAGS.split_ascii_whitespace().find(|t| Some(*t) == tag)
+}
+
+pub(super) fn svg(tag: Option<&str>) -> bool {
+    svg_tag(tag).is_some()
 }

@@ -281,7 +281,15 @@ rule's `unanalyzable` policy (`advise` by default, or `report` / `ignore` via
   dynamic target (such as `unset "$name"`), `eval`, and name-reference
   declarations (`declare -n`, `typeset -n`, `local -n`) clear nonempty
   guarantees on tracked arrays and widen them to `unanalyzable` until the array
-  is refilled or guarded. When the `unset` operand is a variable reached only
+  is refilled or guarded. For `names=(target 'items[0]')`, the rule resolves
+  `unset "${names[@]}"` to those two operands and preserves unrelated arrays.
+  Each element must be a known identifier or an indexed name with a decimal
+  index, `@`, or `*`. Keep the quoted `[@]` expansion intact. A conditional
+  replacement, a case-changing declaration (`declare -l` or `-u`), or an
+  unknown element makes the target list uncertain. Bash expands the list
+  when a function runs. To make its writes provable, assign the literal list
+  inside the function before using it.
+  When the `unset` operand is a variable reached only
   through literal-only `case` arms matching that variable (or a direct copy or
   Bash case transform such as `normalized="${name,,}"` with
   `case "$normalized" in alpha|beta|gamma_dir)`), the rule resolves the `unset`

@@ -86,8 +86,9 @@ pub mod codebase {
             GITHUB_ACTIONS_RUN_COMMAND_POLICY, GITHUB_ACTIONS_SECRET_ALLOWLIST,
             GITHUB_ACTIONS_WORKFLOW_SCRIPT_PATHS, INTEGRATION_TEST_NO_MOCKS, LINT_RULE_ENFORCEMENT,
             MARKDOWN_LINK_DISPLAY_TEXT, NO_CROSS_PACKAGE_RELATIVE_IMPORTS,
-            NO_SINGLE_ENQUEUE_IN_LOOP, PACKAGE_JSON_EXPORT_TARGET_PREFIX,
-            PACKAGE_JSON_NO_EXACT_VERSIONS, PACKAGE_JSON_REQUIRED_FIELDS, PNPM_RELEASE_AGE_POLICY,
+            NO_FRESH_IDEMPOTENCY_KEY_IN_RETRY, NO_SINGLE_ENQUEUE_IN_LOOP,
+            PACKAGE_JSON_EXPORT_TARGET_PREFIX, PACKAGE_JSON_NO_EXACT_VERSIONS,
+            PACKAGE_JSON_REQUIRED_FIELDS, PNPM_RELEASE_AGE_POLICY,
             POSTGRES_COLUMN_CHECK_CONSTRAINTS, POSTGRES_GROUPING_NOT_AGGREGATION,
             POSTGRES_INDEXED_PREDICATES, POSTGRES_LOCK_ORDERING, POSTGRES_LOCK_REASON,
             POSTGRES_MATERIALIZED_VIEW_SHAPE, POSTGRES_NO_ADD_COLUMN,
@@ -104,7 +105,7 @@ pub mod codebase {
     }
 }
 
-pub use no_mistakes_register_postgres::postgres_idempotent_insert;
+pub use no_mistakes_register_postgres::{postgres_idempotent_insert, postgres_required_predicates};
 pub use no_mistakes_test_plan::audit::{
     audit_test_selection, TestAuditExecutionEvidence, TestAuditObservation,
     TestAuditObservationsArtifact, TestAuditPlanArtifact, TestAuditProvenance, TestAuditReport,

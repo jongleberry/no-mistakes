@@ -37,10 +37,9 @@ pub(super) fn ts_extract_plan(
     ts_plan.call_sites = plan.requires_call_sites(path) || executor_warning;
     ts_plan.module_bindings |= executor_warning;
     ts_plan.call_arguments |= plan.requires_arguments(path);
-    let low_sql = identifier_plan::selected(root, path, plan);
-    ts_plan.module_bindings |= low_sql;
-    ts_plan.imports |= identifier_plan::member_evidence(plan);
-    ts_plan.imports |= plan.production_import_paths.contains(path);
+    ts_plan.module_bindings |= identifier_plan::selected(root, path, plan);
+    ts_plan.imports |=
+        identifier_plan::member_evidence(plan) || plan.production_import_paths.contains(path);
     if playwright.is_some_and(|plan| plan.file(path).is_some()) {
         ts_plan.include(TsFactPlan::imports());
     }

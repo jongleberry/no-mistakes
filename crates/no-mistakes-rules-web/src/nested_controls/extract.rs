@@ -1,10 +1,15 @@
 mod bindings;
+mod children;
 mod content;
 mod definition;
 mod escapes;
 mod facts;
+mod formatters;
+mod interactive;
+mod labels;
 mod lines;
 mod loads;
+mod messages;
 mod module;
 mod native;
 mod parameters;
@@ -15,14 +20,15 @@ mod values;
 mod visit;
 
 use bindings::OwnChildren;
-use oxc_ast::ast::{Expression, JSXAttribute, JSXAttributeValue, JSXChild, JSXExpression, Program};
+use oxc_ast::ast::{Expression, Program};
 use oxc_ast_visit::Visit;
 use oxc_semantic::{Scoping, Semantic, SemanticBuilder};
 
 use no_mistakes_core::fx::{FxHashMap, FxHashSet};
 
 pub(crate) use facts::{Component, DynamicLoad, Export, FileControls, Item, Loaded, Target};
-pub(crate) use props::{Ancestor, Kind, Location, UnanalyzableReason};
+pub(crate) use interactive::{Interactive, UncertainInteractive};
+pub(crate) use props::{Ancestor, Kind, Location, ReportMode, UnanalyzableReason};
 pub(crate) use render::{Render, Supply};
 
 struct Owner<'p, 'a> {
@@ -31,13 +37,17 @@ struct Owner<'p, 'a> {
 }
 
 struct Collector<'s, 'p, 'a> {
+    labels: labels::Labels,
+    source: &'s str,
     scoping: &'s Scoping,
+    nodes: &'s oxc_semantic::AstNodes<'a>,
+    child_inputs: FxHashSet<oxc_semantic::SymbolId>,
     primitives: FxHashSet<oxc_semantic::SymbolId>,
     arrays: FxHashSet<oxc_semantic::SymbolId>,
     fields: FxHashMap<oxc_semantic::SymbolId, FxHashSet<String>>,
     held: FxHashMap<oxc_semantic::SymbolId, Render>,
     ancestor: Option<Ancestor>,
-    matches: Vec<(u32, Kind)>,
+    matches: Vec<(u32, Kind, ReportMode)>,
     facts: FileControls,
     owner: Option<Owner<'p, 'a>>,
     /// Where a reference is part of a form that is followed.
@@ -56,9 +66,12 @@ pub(super) fn collect(
     program: &Program<'_>,
     semantic: Option<&Semantic<'_>>,
 ) -> FileControls {
-    // Without JSX a file places no `children` and can only hand on what it
-    // loads, so one that loads nothing needs no scope analysis or walk.
-    if !program.source_type.is_jsx() && !source.contains("import") && !source.contains("require") {
+    // A plain script can still export a formatter or hand on a load.
+    if !program.source_type.is_jsx()
+        && !source.contains("import")
+        && !source.contains("require")
+        && !source.contains("function")
+    {
         let mut facts = FileControls::default();
         let mut followed = FxHashSet::default();
         for statement in &program.body {
@@ -66,14 +79,21 @@ pub(super) fn collect(
         }
         return facts;
     }
-    let built = semantic
-        .is_none()
-        .then(|| SemanticBuilder::new().build(program).semantic);
+    let built = semantic.is_none().then(|| {
+        SemanticBuilder::new()
+            .with_build_nodes(true)
+            .build(program)
+            .semantic
+    });
     let Some(semantic) = semantic.or(built.as_ref()) else {
         return FileControls::default();
     };
     let mut collector = Collector {
+        source,
+        labels: labels::Labels::default(),
         scoping: semantic.scoping(),
+        nodes: semantic.nodes(),
+        child_inputs: FxHashSet::default(),
         primitives: FxHashSet::default(),
         arrays: FxHashSet::default(),
         fields: FxHashMap::default(),
@@ -104,6 +124,7 @@ pub(super) fn collect(
                 name: found.name,
             });
         collector.visit_statement(statement);
+        collector.record_formatter(statement);
         if let (Some(owner), Some(body)) = (&collector.owner, body) {
             if collector
                 .scoping
@@ -132,65 +153,10 @@ pub(super) fn collect(
     collector.finish(source)
 }
 
-impl<'a> Collector<'_, '_, 'a> {
+impl Collector<'_, '_, '_> {
     fn carries(&self, expression: &Expression<'_>) -> bool {
         self.owner
             .as_ref()
             .is_some_and(|owner| owner.own.carries_children(expression, self.scoping))
-    }
-
-    fn children_attribute(&mut self, attr: &JSXAttribute<'a>, ancestor: Option<Ancestor>) {
-        match &attr.value {
-            None | Some(JSXAttributeValue::StringLiteral(_)) => {}
-            Some(JSXAttributeValue::Element(el)) => {
-                self.ancestor = ancestor;
-                self.visit_jsx_element(el);
-            }
-            Some(JSXAttributeValue::Fragment(frag)) => {
-                self.ancestor = ancestor;
-                self.visit_jsx_fragment(frag);
-            }
-            Some(JSXAttributeValue::ExpressionContainer(c)) => {
-                self.child_expression(&c.expression, c.span.start, ancestor);
-            }
-        }
-    }
-
-    fn child_expression(
-        &mut self,
-        expression: &JSXExpression<'a>,
-        span_start: u32,
-        ancestor: Option<Ancestor>,
-    ) {
-        if let Some(expression) = expression.as_expression() {
-            self.value(expression, span_start, ancestor);
-        }
-    }
-
-    fn children(&mut self, children: &[JSXChild<'a>], ancestor: Option<Ancestor>) {
-        for child in children {
-            match child {
-                JSXChild::Element(el) => {
-                    self.ancestor = ancestor;
-                    self.visit_jsx_element(el);
-                }
-                JSXChild::Fragment(frag) => {
-                    self.ancestor = ancestor;
-                    self.visit_jsx_fragment(frag);
-                }
-                JSXChild::Text(_) => {}
-                JSXChild::ExpressionContainer(c) => {
-                    self.child_expression(&c.expression, c.span.start, ancestor);
-                }
-                JSXChild::Spread(spread) => {
-                    if let Some(outer) = ancestor {
-                        let item = Item::Unanalyzable(UnanalyzableReason::ChildSpread);
-                        self.record(spread.span.start, item, outer);
-                    }
-                    self.ancestor = None;
-                    self.visit_jsx_spread_child(spread);
-                }
-            }
-        }
     }
 }

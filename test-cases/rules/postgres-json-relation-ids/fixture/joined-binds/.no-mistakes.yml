@@ -1,0 +1,17 @@
+version: 2
+postgresCatalog:
+  sqlInclude: ["schema.sql"]
+rules:
+  - rule: postgres-json-relation-ids
+    scope: repository
+    options:
+      include: ["*.mts"]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      idKeyPattern: "Id$"
+  - rule: postgres-explain-write-rollback
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      unanalyzable: advise

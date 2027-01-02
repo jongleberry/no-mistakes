@@ -1,0 +1,42 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "guards": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "list.ts",
+          "line": 12,
+          "message": "list.ts:12: queries against topics must include `deleted_at IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "const statement = sql`SELECT t.id FROM stories s LEFT JOIN topics t ON t.id = s.topic_id`",
+          "target": "topics"
+        },
+        {
+          "file": "list.ts",
+          "line": 12,
+          "message": "list.ts:12: queries against topics must include `merged_into_topic_id IS NULL`",
+          "rule": "postgres-required-predicates",
+          "sourceLine": "const statement = sql`SELECT t.id FROM stories s LEFT JOIN topics t ON t.id = s.topic_id`",
+          "target": "topics"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

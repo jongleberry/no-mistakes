@@ -1168,36 +1168,42 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "lib/items.ts",
           "line": 22,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "input.queryOptions.client",
           "sourceLine": "await input.queryOptions.client.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         },
         {
           "file": "src/copied.ts",
           "line": 18,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "input.queryOptions",
           "sourceLine": "await input.queryOptions.query(\"SELECT id FROM items WHERE name = 'inner' FOR UPDATE\");"
         },
         {
           "file": "src/gaps.ts",
           "line": 50,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "quiet",
           "sourceLine": "await quiet.query(\"SELECT id FROM items FOR UPDATE\");"
         },
         {
           "file": "src/gaps.ts",
           "line": 56,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "options",
           "sourceLine": "await options.query(\"SELECT id FROM items FOR UPDATE\");"
         },
         {
           "file": "src/library-opened.ts",
           "line": 112,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "inner",
           "sourceLine": "await inner.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         },
         {
           "file": "src/library-opened.ts",
           "line": 17,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "inner",
           "sourceLine": "await inner.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         }
@@ -2372,36 +2378,42 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "lib/items.ts",
           "line": 22,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "input.queryOptions.client",
           "sourceLine": "await input.queryOptions.client.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         },
         {
           "file": "src/copied.ts",
           "line": 18,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "input.queryOptions",
           "sourceLine": "await input.queryOptions.query(\"SELECT id FROM items WHERE name = 'inner' FOR UPDATE\");"
         },
         {
           "file": "src/gaps.ts",
           "line": 50,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "quiet",
           "sourceLine": "await quiet.query(\"SELECT id FROM items FOR UPDATE\");"
         },
         {
           "file": "src/gaps.ts",
           "line": 56,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "options",
           "sourceLine": "await options.query(\"SELECT id FROM items FOR UPDATE\");"
         },
         {
           "file": "src/library-opened.ts",
           "line": 112,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "inner",
           "sourceLine": "await inner.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         },
         {
           "file": "src/library-opened.ts",
           "line": 17,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "inner",
           "sourceLine": "await inner.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         }
@@ -3216,36 +3228,42 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "lib/items.ts",
           "line": 22,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "input.queryOptions.client",
           "sourceLine": "await input.queryOptions.client.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         },
         {
           "file": "src/copied.ts",
           "line": 18,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "input.queryOptions",
           "sourceLine": "await input.queryOptions.query(\"SELECT id FROM items WHERE name = 'inner' FOR UPDATE\");"
         },
         {
           "file": "src/gaps.ts",
           "line": 50,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "quiet",
           "sourceLine": "await quiet.query(\"SELECT id FROM items FOR UPDATE\");"
         },
         {
           "file": "src/gaps.ts",
           "line": 56,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "options",
           "sourceLine": "await options.query(\"SELECT id FROM items FOR UPDATE\");"
         },
         {
           "file": "src/library-opened.ts",
           "line": 112,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "inner",
           "sourceLine": "await inner.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         },
         {
           "file": "src/library-opened.ts",
           "line": 17,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "inner",
           "sourceLine": "await inner.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         }
@@ -3266,7 +3284,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "written/items.ts",
           "line": 22,
-          "message": "written/items.ts:22: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "message": "written/items.ts:22: row-lock-unwritten-relation: locked row in items is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
           "target": "row-lock-unwritten-relation"
@@ -3274,7 +3292,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "written/items.ts",
           "line": 33,
-          "message": "written/items.ts:33: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "message": "written/items.ts:33: row-lock-unwritten-relation: locked row in items is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id], {",
           "target": "row-lock-unwritten-relation"
@@ -3282,7 +3300,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "written/items.ts",
           "line": 41,
-          "message": "written/items.ts:41: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "message": "written/items.ts:41: row-lock-unwritten-relation: locked row in items is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
           "target": "row-lock-unwritten-relation"
@@ -3290,7 +3308,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "written/items.ts",
           "line": 59,
-          "message": "written/items.ts:59: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "message": "written/items.ts:59: row-lock-unwritten-relation: locked row in items is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
           "target": "row-lock-unwritten-relation"
@@ -3298,7 +3316,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "written/items.ts",
           "line": 67,
-          "message": "written/items.ts:67: row-lock-unwritten-relation: locked row in items is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "message": "written/items.ts:67: row-lock-unwritten-relation: locked row in items is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);",
           "target": "row-lock-unwritten-relation"

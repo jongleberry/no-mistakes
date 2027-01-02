@@ -14,7 +14,16 @@ pub(super) fn may_register_worker(program: &Program<'_>, roles: &QueueFactoryRol
             };
             let source = no_mistakes_ts_facts::ast::js_literal(&import.source);
             is_queue_package(&source) || source == crate::class_worker::PROCESSOR_PACKAGE
+                || import.specifiers.iter().flatten().any(|spec| matches!(spec,
+                    ImportDeclarationSpecifier::ImportSpecifier(spec) if worker_candidate(&export_name(&spec.imported))
+                ))
         })
+}
+
+// A barrel can expose a worker. Resolution verifies its identity before
+// any candidate contributes edges.
+fn worker_candidate(name: &str) -> bool {
+    matches!(name, "Worker" | "BroadcastWorker")
 }
 
 impl Collector<'_, '_> {
@@ -25,10 +34,16 @@ impl Collector<'_, '_> {
         for spec in import.specifiers.iter().flatten() {
             if let ImportDeclarationSpecifier::ImportSpecifier(spec) = spec {
                 let imported = export_name(&spec.imported);
-                let binding = if package && matches!(imported.as_str(), "Worker" | "TestWorker") {
+                let binding = if package
+                    && crate::extract_helpers::is_worker_class(
+                        no_mistakes_ts_facts::ast::js_literal(&import.source).as_ref(),
+                        &imported,
+                    ) {
                     Binding::Constructor
                 } else if let Some(role) = self.roles.worker.iter().find(|r| r.callee == imported) {
                     Binding::Factory(role.processor)
+                } else if worker_candidate(&imported) {
+                    Binding::Constructor
                 } else {
                     Binding::Other
                 };

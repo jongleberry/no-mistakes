@@ -1,0 +1,14 @@
+rules:
+  - rule: production-exports-only-used-by-tests
+    scope: repository
+    options:
+      productionRoots: [src]
+      testGlobs: ["tests/**"]
+      unanalyzable: advise
+  - rule: no-empty-or-comments-only-files
+    scope: repository
+    include: ["tests/fixtures/**"]
+  - rule: no-empty-or-comments-only-files
+    enabled: false
+    scope: repository
+    include: ["tests/hidden/fixtures/**"]

@@ -10,6 +10,7 @@ pub(super) struct Target {
     pub(super) edition: Option<String>,
     pub(super) name: Option<String>,
     pub(super) path: Option<PathBuf>,
+    pub(super) test: Option<bool>,
 }
 
 impl Target {

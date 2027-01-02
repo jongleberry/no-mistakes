@@ -1271,7 +1271,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/recall-opaque-tail.ts",
           "line": 3,
-          "message": "src/recall-opaque-tail.ts:3: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/recall-opaque-tail.ts:3: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Spell out the target table, written columns and JSON keys, including any ON CONFLICT assignments. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "export const opaqueTail = (suffix: string) => query(",
           "target": "unanalyzable"

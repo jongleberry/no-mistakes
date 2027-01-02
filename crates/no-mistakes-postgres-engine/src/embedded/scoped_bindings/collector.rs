@@ -40,6 +40,7 @@ pub(super) struct ScopeCollector {
     classes: Vec<Span>,
     class_methods: HashSet<u32>,
     pending_annotations: Vec<type_shadows::PendingAnnotation>,
+    pending_properties: Vec<object_params::PendingProperty>,
     pub(super) found: ScopedExecutors,
     pub(super) spans: Vec<PendingRelativeSpan>,
 }
@@ -50,6 +51,7 @@ impl ScopeCollector {
         options: &crate::EmbeddedSqlOptions,
     ) {
         self.type_shadows.retain(|(_, span)| *span != program.span);
+        self.finish_properties(program);
         self.found.parameters.shadows = std::mem::take(&mut self.type_shadows);
         self.found.parameters.finish(program, options);
     }

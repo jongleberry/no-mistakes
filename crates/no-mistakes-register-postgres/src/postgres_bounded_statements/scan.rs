@@ -53,16 +53,21 @@ pub(super) fn scan(
     }
     for file in embedded {
         let rel = relative_slash_path(root, &file.path);
-        for call in &file.calls {
+        for (index, call) in file.calls.iter().enumerate() {
             if opts.fail_unanalyzable && call.is_unanalyzable() {
                 let unrecoverable = no_mistakes_postgres_engine::rule_options::unrecoverable_sql(
                     "executed SQL is not statically recoverable for bounded statements",
                 );
-                findings.push(finding(
-                    &rel,
-                    call.line.max(1) as usize,
-                    call.identifier_failure.as_deref().unwrap_or(&unrecoverable),
-                    "unanalyzable",
+                findings.push(crate::query_gap::unread(
+                    prepared,
+                    file,
+                    index,
+                    finding(
+                        &rel,
+                        call.line.max(1) as usize,
+                        call.identifier_failure.as_deref().unwrap_or(&unrecoverable),
+                        "unanalyzable",
+                    ),
                 ));
             }
         }

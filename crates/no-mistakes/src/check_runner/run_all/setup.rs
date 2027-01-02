@@ -79,6 +79,7 @@ pub fn build(
         integration: integration_enabled,
         unique_exports: unique_exports_enabled,
         embedded_sql: enabled.embedded_sql,
+        retry_idempotency: enabled.retry_idempotency,
     });
     prepared.test_body_selection.configure_plan(&mut plan);
     no_mistakes::codebase::rules::nextjs_no_caching::configure_effort_plan(config, &mut plan)?;

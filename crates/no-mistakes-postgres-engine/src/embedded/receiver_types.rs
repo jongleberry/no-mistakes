@@ -11,7 +11,12 @@ use callable::Step;
 pub use text::NamedQueryText;
 mod declared;
 mod infer;
+mod overloads;
+pub(crate) use overloads::MethodCall;
+use overloads::Signature;
 mod prove;
+mod qualified;
+mod shadow;
 mod syntax;
 mod types;
 mod values;
@@ -23,6 +28,7 @@ enum Type {
     Executor(String, String),
     Name(String),
     Applied(String),
+    Qualified(String, String),
     Readonly(Box<Type>),
     Import(String, String),
     Object(BTreeMap<String, Type>, bool, Vec<Type>, bool),
@@ -31,17 +37,19 @@ enum Type {
     Intersection(Vec<Type>),
     Promise(Box<Type>),
     /// The declared return types of one method, one per overload.
-    Method(Vec<Type>),
+    Method(Vec<Signature>),
     Function(Vec<Type>, Box<Type>),
     Project(Box<Type>, Step),
     /// The result of calling `base.method()`, awaited or not.
-    Call(Box<Type>, String, bool),
+    Call(Box<Type>, MethodCall, bool),
     Generic(&'static str),
     Gap(&'static str),
 }
 
 #[derive(Default, Clone, Debug, PartialEq, Eq)]
 pub struct Module {
+    defaults: BTreeMap<String, String>,
+    default_members: BTreeMap<String, Type>,
     values: BTreeMap<String, Type>,
     value_exports: BTreeMap<String, String>,
     value_stars: Vec<String>,
@@ -156,10 +164,14 @@ impl Request {
     }
 }
 
+pub(crate) type ReadKey = (u32, Option<u32>);
+
 /// Owners within a group are alternatives. Every callable arm needs a proof.
 #[derive(Default, Clone, Debug, PartialEq, Eq)]
 pub struct Choice {
-    pub(crate) reads: BTreeMap<u32, Requirement>,
+    // A write to a parent object can supply several distinct property reads.
+    // Keep the original read and every reaching replacement in request order.
+    pub(crate) reads: BTreeMap<ReadKey, Requirement>,
     pub(crate) evidence: bool,
     pub(crate) gap: Option<&'static str>,
     pub(crate) groups: BTreeMap<Vec<u32>, &'static str>,

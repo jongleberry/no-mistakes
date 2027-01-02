@@ -63,6 +63,7 @@ pub struct HeadCallSpans {
 pub use super::HeadProof;
 #[derive(Clone, Debug, Default)]
 pub struct AnnotationHeads {
+    pub arguments: BTreeMap<Span, String>,
     pub calls: BTreeMap<Span, HeadProof>,
     pub exported_helpers: BTreeMap<String, HeadProof>,
     pub exported_values: BTreeMap<String, HeadProof>,

@@ -1,0 +1,21 @@
+tests:
+  dotnet:
+    projects:
+      app:
+        project: App/App.csproj
+      core-tests:
+        project: Core.Tests/Core.Tests.csproj
+        test: true
+      app-tests:
+        project: App.Tests/App.Tests.csproj
+        test: true
+      unrelated-tests:
+        project: Unrelated.Tests/Unrelated.Tests.csproj
+        test: true
+testPlan:
+  dotnet:
+    environments:
+      ci:
+        groups:
+          - type: direct
+          - type: dependencies

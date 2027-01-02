@@ -1,8 +1,9 @@
 use super::{
-    forbidden_calls, forbidden_dependencies, no_single_enqueue_in_loop, query_reached_per_item,
-    queue_rate_limit_error_delay, required_entrypoint_reachability, rule_enabled,
-    unconstructed_error_class, DepGraph, Path, Result, RuleFinding, FORBIDDEN_CALLS,
-    FORBIDDEN_DEPENDENCIES, REQUIRED_ENTRYPOINT_REACHABILITY, UNCONSTRUCTED_ERROR_CLASS,
+    forbidden_calls, forbidden_dependencies, no_fresh_idempotency_key_in_retry,
+    no_single_enqueue_in_loop, query_reached_per_item, queue_rate_limit_error_delay,
+    required_entrypoint_reachability, rule_enabled, unconstructed_error_class, DepGraph, Path,
+    Result, RuleFinding, FORBIDDEN_CALLS, FORBIDDEN_DEPENDENCIES, REQUIRED_ENTRYPOINT_REACHABILITY,
+    UNCONSTRUCTED_ERROR_CLASS,
 };
 use crate::codebase::rules::entrypoint_effect_barrier;
 use crate::codebase::rules::rule_set::{
@@ -22,6 +23,7 @@ mod queue_transaction;
 mod rate_limit_delay;
 mod relative_imports;
 mod request;
+mod retry_idempotency;
 
 use std::sync::OnceLock;
 
@@ -144,6 +146,7 @@ fn collect_application(
         &mut output.suppressed,
     )?;
     rate_limit_delay::collect(request, session, findings, advisories)?;
+    retry_idempotency::collect(request, session, findings, advisories)?;
     (rule_set::postgres().run_graph)(
         PostgresGraphRequest {
             request,

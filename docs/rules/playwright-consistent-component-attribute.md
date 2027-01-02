@@ -10,7 +10,20 @@ same DOM hooks.
 
 The check follows a test-ID key from the caller's spread through the
 component's props. The finding points to the component opening tag and
-names the intrinsic element that receives the attribute.
+names the intrinsic element that receives the attribute. When an explicit
+attribute travels through another component's spread, the finding identifies
+the explicit attribute at its source.
+
+The receiving component can rule out a key even when the caller spreads
+unknown props. For example, `function Stamp({ ink }) { return <i title={ink} />; }`
+only reads `ink`. Extra keys in `<Stamp {...settings} />` cannot reach the
+element through that parameter. Collecting `...rest` and spreading it on the
+element leaves the test ID uncertain.
+
+A nested spread such as `<i {...props.info} />` can forward a test ID from
+inside `info`. If the caller passes an unknown spread, the check advises
+because it cannot establish which keys reach the element. Reading
+`title={props.title}` alone cannot forward those keys.
 
 A direct call such as `<Button {...styles({ "data-testid": "save" })} />`
 can carry the same key. The rule follows a local function declaration that
@@ -22,6 +35,12 @@ property value cannot change the key. A runtime spread can.
 For a conditional spread, both branches must agree about the test ID.
 For example, `flag && { title }` cannot add a legacy key, while
 `flag && { "data-testid": id }` remains uncertain.
+
+A local constant can be tested before it is spread. For example,
+`const attrs = show ? { title: "Draft" } : null` cannot add a test ID
+in `attrs ? <Badge {...attrs} /> : null`. A null or boolean branch contributes
+no keys. A branch with a legacy key still disagrees with an empty branch.
+Passing the object to a writer also leaves its keys unproven.
 
 The rule can also follow a helper result stored in a local constant.
 Reading a property such as `labels.title` does not change the keys spread

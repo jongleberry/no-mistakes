@@ -148,8 +148,10 @@ impl ClassImports {
         let Expression::StaticMemberExpression(member) = heritage.get_inner_expression() else {
             return false;
         };
-        matches!(member.property.name.as_str(), "Worker" | "TestWorker")
-            && matches!(member.object.get_inner_expression(), Expression::Identifier(ns)
+        matches!(
+            member.property.name.as_str(),
+            "Worker" | "TestWorker" | "BroadcastWorker"
+        ) && matches!(member.object.get_inner_expression(), Expression::Identifier(ns)
                 if self.queue_namespaces.contains(ns.name.as_str()))
     }
 

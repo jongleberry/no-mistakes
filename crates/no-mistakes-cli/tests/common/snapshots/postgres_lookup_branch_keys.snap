@@ -1,0 +1,44 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "filters": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "sqlVerdicts": [
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "evidence": "exhaustive-union",
+          "file": "ledger.ts",
+          "knownPrefix": "SELECT l.id FROM ledger l WHERE TRUE",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "./db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "span": [
+            418,
+            429
+          ],
+          "status": "proven-clear",
+          "subcheck": "duplicate-keyed-lookups"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

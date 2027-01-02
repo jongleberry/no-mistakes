@@ -1,0 +1,1 @@
+{"scripts":{"test":"cd checks && CI=1 playwright test -c .","lint":"commitlint","nested":"commitlint --cwd checks -- --config unused.js"},"commitlint":{}}

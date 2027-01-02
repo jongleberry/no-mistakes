@@ -18,6 +18,8 @@ struct RunnerDetails {
     name_unresolved: bool,
     concurrent: bool,
     mapper: Vec<ModuleNameMapping>,
+    runtime_aliases: no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases,
+    unread_vitest_aliases: Vec<no_mistakes_testing_engine::vitest_project_merge::UnreadVitestAlias>,
     run_config: Option<no_mistakes_testing_engine::vitest_project_merge::RunConfig>,
 }
 
@@ -69,6 +71,8 @@ pub(super) fn apply_explicit_policy_projects(
                         name_unresolved: candidate.playwright_name_unresolved,
                         concurrent: candidate.vitest_concurrent,
                         mapper: candidate.module_name_mapper.clone(),
+                        runtime_aliases: candidate.runtime_aliases.clone(),
+                        unread_vitest_aliases: candidate.unread_vitest_aliases.clone(),
                         run_config: candidate.run_config.clone(),
                     },
                 )
@@ -147,7 +151,8 @@ fn configured_project(
         playwright_name_unresolved: runtime.name_unresolved,
         module_name_mapper: runtime.mapper,
         vitest_conditions: Default::default(),
-        runtime_aliases: Default::default(),
+        runtime_aliases: runtime.runtime_aliases,
+        unread_vitest_aliases: runtime.unread_vitest_aliases,
         additional_suites: runtime.additional_suites,
         vitest_concurrent: runtime.concurrent,
         declared_deadlines: runtime.deadlines,

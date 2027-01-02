@@ -81,6 +81,7 @@ fn dotnet_edges_emit_project_relationships_when_no_csharp_files_exist() {
     let prepared_edges = collect_dotnet_edges_with_diagnostics(
         &root,
         &all_files,
+        Some(&all_files),
         Some(&options),
         Some(&facts),
         Some(&sources),
@@ -92,6 +93,7 @@ fn dotnet_edges_emit_project_relationships_when_no_csharp_files_exist() {
     let owned_edges = collect_dotnet_edges_with_diagnostics(
         &root,
         &all_files,
+        Some(&all_files),
         Some(&options),
         None,
         Some(&sources),

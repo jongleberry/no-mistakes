@@ -1,4 +1,4 @@
-//! Bind loaders to lexical symbols. Only module bindings can forward exports.
+//! Bind loaders to lexical symbols. Only module bindings and default exports can forward exports.
 use crate::codebase::ts_symbols::NamedImport;
 use crate::react_traits::analyze::import_table::{ImportEntry, ImportTable};
 use oxc_ast::{

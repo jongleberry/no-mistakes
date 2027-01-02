@@ -50,6 +50,8 @@ pub struct RustTestFacts {
     test_helpers: PathSet,
     files_with_tests: PathSet,
     test_only_files: PathSet,
+    bench_only_files: PathSet,
+    non_bench_inputs: PathSet,
     /// Used file to the users linked only through a glob or conditional import.
     added_links: FxHashMap<PathBuf, PathSet>,
     inline: FxHashMap<PathBuf, Vec<InlineTest>>,
@@ -102,6 +104,7 @@ pub(super) fn collect(
             raw: &prep.raw,
             graph: &workspace_deps,
             links,
+            failed_manifests_empty: facts.failed_manifests.is_empty(),
         },
         &mut facts.target_owners,
         sources,
@@ -182,6 +185,7 @@ pub(super) fn collect(
         links: shared_links,
     };
     facts.workspace_deps = workspace_deps;
+    facts.doctests = doctests::libraries(&prep, &modules, sources);
     test_modules::populate(
         &mut facts,
         &prep.crates,
@@ -191,7 +195,6 @@ pub(super) fn collect(
         interner,
         defer_fixtures,
     );
-    facts.doctests = doctests::libraries(&prep, &modules, sources);
     facts.crates = prep.crates;
     (facts, edges)
 }

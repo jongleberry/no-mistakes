@@ -8,50 +8,70 @@ pub(super) fn string(expr: &Expression<'_>) -> Option<String> {
     }
 }
 
-pub(super) fn parse_flat(expr: &Expression<'_>, flat: &mut Flat) -> bool {
+pub(super) fn parse_flat(expr: &Expression<'_>, flat: &mut Flat) {
     let Expression::ObjectExpression(obj) = expr else {
-        return true;
+        flat.root_unknown = true;
+        flat.ignored_unknown = true;
+        return;
     };
-    let mut incomplete = false;
     for prop in &obj.properties {
         let ObjectPropertyKind::ObjectProperty(p) = prop else {
-            incomplete = true;
+            flat.root_unknown = true;
+            flat.ignored_unknown = true;
             continue;
         };
         let Some(name) = p.key.static_name() else {
-            incomplete = true;
+            flat.root_unknown = true;
+            flat.ignored_unknown = true;
             continue;
         };
         match name.as_str() {
             Some("rootDirectory") => match string(&p.value) {
-                Some(s) => flat.root = Some(s),
-                None => incomplete = true,
+                Some(s) => {
+                    flat.root = Some(s);
+                    flat.root_unknown = false;
+                }
+                None => {
+                    flat.root = None;
+                    flat.root_unknown = true;
+                }
             },
             Some("ignoredRouteFiles") => match string_array(&p.value) {
-                Some(list) => flat.ignored = list,
-                None => incomplete = true,
+                Some(list) => {
+                    flat.ignored = list;
+                    flat.ignored_unknown = false;
+                }
+                None => {
+                    flat.ignored.clear();
+                    flat.ignored_unknown = true;
+                }
             },
             _ => {}
         }
     }
-    incomplete
 }
 
 pub(super) fn parse_config(expr: &Expression<'_>, flat: &mut Flat, config: &mut Config) {
     let Expression::ObjectExpression(obj) = expr else {
         config.directory = Directory::Unknown;
         config.incomplete = true;
+        flat.root_unknown = true;
+        flat.ignored_unknown = true;
         return;
     };
     for prop in &obj.properties {
         let ObjectPropertyKind::ObjectProperty(p) = prop else {
             config.incomplete = true;
             config.directory = Directory::Unknown;
+            flat.root_unknown = true;
+            flat.ignored_unknown = true;
             continue;
         };
         let Some(name) = p.key.static_name() else {
             config.incomplete = true;
             config.directory = Directory::Unknown;
+            flat.root_unknown = true;
+            flat.ignored_unknown = true;
             continue;
         };
         match name.as_str() {
@@ -63,12 +83,26 @@ pub(super) fn parse_config(expr: &Expression<'_>, flat: &mut Flat, config: &mut 
                 }
             },
             Some("rootDirectory") => match string(&p.value) {
-                Some(s) => flat.root = Some(s),
-                None => config.incomplete = true,
+                Some(s) => {
+                    flat.root = Some(s);
+                    flat.root_unknown = false;
+                }
+                None => {
+                    flat.root = None;
+                    flat.root_unknown = true;
+                    config.incomplete = true;
+                }
             },
             Some("ignoredRouteFiles") => match string_array(&p.value) {
-                Some(list) => flat.ignored = list,
-                None => config.incomplete = true,
+                Some(list) => {
+                    flat.ignored = list;
+                    flat.ignored_unknown = false;
+                }
+                None => {
+                    flat.ignored.clear();
+                    flat.ignored_unknown = true;
+                    config.incomplete = true;
+                }
             },
             Some("routes") => config.incomplete = true,
             Some("presets") => {
@@ -77,35 +111,43 @@ pub(super) fn parse_config(expr: &Expression<'_>, flat: &mut Flat, config: &mut 
                     Expression::ArrayExpression(a) if a.elements.is_empty()
                 ) {
                     config.incomplete = true;
+                    flat.root_unknown = true;
+                    flat.ignored_unknown = true;
                     if config.directory == Directory::Default {
                         config.directory = Directory::Unknown;
                     }
                 }
             }
-            Some("future") => parse_future(&p.value, config),
+            Some("future") => parse_future(&p.value, flat, config),
             _ => {}
         }
     }
 }
 
-fn parse_future(expr: &Expression<'_>, config: &mut Config) {
+fn parse_future(expr: &Expression<'_>, flat: &mut Flat, config: &mut Config) {
     let Expression::ObjectExpression(obj) = expr.get_inner_expression() else {
         config.incomplete = true;
+        flat.root_unknown = true;
         return;
     };
     for prop in &obj.properties {
         let ObjectPropertyKind::ObjectProperty(p) = prop else {
             config.incomplete = true;
+            flat.root_unknown = true;
             continue;
         };
         let Some(name) = p.key.static_name() else {
             config.incomplete = true;
+            flat.root_unknown = true;
             continue;
         };
         if name.as_str() == Some("v3_routeConfig") {
             match p.value.get_inner_expression() {
                 Expression::BooleanLiteral(b) => config.route_config = b.value,
-                _ => config.incomplete = true,
+                _ => {
+                    config.incomplete = true;
+                    flat.root_unknown = true;
+                }
             }
         }
     }

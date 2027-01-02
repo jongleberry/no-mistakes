@@ -38,15 +38,19 @@ impl<'a> QueueVisitor<'a> {
         let source = js_literal(&import.source).into_owned();
         let queue_pkg = is_queue_package(&source);
         self.facts.has_queue_package_import |= queue_pkg;
+        let type_only = import.import_kind.is_type();
+        let mut runtime = import.specifiers.as_ref().is_none_or(|s| s.is_empty());
         self.note_rate_limit_import(import, queue_pkg);
         for specifier in import.specifiers.iter().flatten() {
+            let erased = self.facts.class_fields.record_import(specifier, type_only);
+            runtime |= !erased;
             self.sender_imports
                 .note(specifier, self.facts.imports.len());
             match specifier {
                 ImportDeclarationSpecifier::ImportSpecifier(spec) => {
                     let imported = export_name(&spec.imported);
                     let local = spec.local.name.to_string();
-                    if !import.import_kind.is_type() && !spec.import_kind.is_type() {
+                    if !erased {
                         self.note_wait_import(&spec.local, &imported, import.span.end);
                     } else if self.scoping.is_none() {
                         self.sender_imports
@@ -58,7 +62,9 @@ impl<'a> QueueVisitor<'a> {
                             name if crate::extract_helpers::is_queue_class(&source, name) => {
                                 Some(&mut self.queue_classes)
                             }
-                            "Worker" | "TestWorker" => Some(&mut self.worker_classes),
+                            name if crate::extract_helpers::is_worker_class(&source, name) => {
+                                Some(&mut self.worker_classes)
+                            }
                             "FlowProducer" => Some(&mut self.flow_classes),
                             _ => None,
                         } {
@@ -75,6 +81,11 @@ impl<'a> QueueVisitor<'a> {
                     });
                 }
                 ImportDeclarationSpecifier::ImportDefaultSpecifier(spec) => {
+                    let local = spec.local.name.as_str();
+                    if let Some(role) = self.roles.worker.iter().find(|r| r.callee == local) {
+                        self.worker_factories
+                            .insert(local.to_owned(), (role.name, role.processor));
+                    }
                     self.facts.imports.push(ImportBinding {
                         local: spec.local.name.as_str().to_string(),
                         imported: "default".to_string(),
@@ -90,6 +101,9 @@ impl<'a> QueueVisitor<'a> {
                 }
             }
         }
+        if queue_pkg && runtime && !type_only {
+            self.facts.class_fields.members.runtime_queue_package = true;
+        }
     }
 
     pub(super) fn namespace_queue_source(&self, expr: &Expression<'_>) -> Option<&str> {
@@ -103,18 +117,6 @@ impl<'a> QueueVisitor<'a> {
         (is_queue_package(source)
             && crate::extract_helpers::is_queue_class(source, member.property.name.as_str()))
         .then_some(source)
-    }
-
-    pub fn is_queue_constructor(&self, expr: &Expression<'_>) -> bool {
-        self.requires.resolve(expr).is_some_and(|(source, name)| {
-            is_queue_package(&source) && crate::extract_helpers::is_queue_class(&source, &name)
-        }) || self.namespace_queue_source(expr).is_some()
-            || matches!(expr, Expression::Identifier(id) if self.queue_classes.contains(id.name.as_str()))
-    }
-
-    pub fn is_worker_constructor(&self, expr: &Expression<'_>) -> bool {
-        self.required_constructor(expr, "Worker")
-            || super::super::extract_worker_rate_limit::is_worker_constructor_callee(self, expr)
     }
 
     pub fn is_flow_constructor(&self, expr: &Expression<'_>) -> bool {

@@ -29,8 +29,7 @@ fn assert_shared_reference(src: &str, primary: &str, dst: &str, owner: &str, nam
     let mut full = Vec::new();
     collect_swift_reference_edges(&facts, &mut full, &interner);
     assert!(full.contains(&edge), "full builder");
-    let mut seeded = Vec::new();
-    collect_swift_seeded_edges(
+    let seeded = collect_swift_seeded_edges(
         &root,
         &facts,
         &files,
@@ -39,7 +38,7 @@ fn assert_shared_reference(src: &str, primary: &str, dst: &str, owner: &str, nam
             inputs: vec![to.clone()],
             expansion: Vec::new(),
         },
-        &mut seeded,
+        None,
         &interner,
     );
     assert!(seeded.contains(&edge), "seeded builder");

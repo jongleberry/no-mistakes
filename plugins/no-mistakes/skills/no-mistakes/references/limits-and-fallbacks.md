@@ -462,6 +462,8 @@ scope. Known limits:
 
 `check` can run the opt-in `react-no-shared-pending-id` rule for React lists that guard concurrent row mutations with one shared scalar `useState` value, following local custom hooks and parent-to-child prop wiring. Unresolved package hooks and escaping setters are routed through `options.unanalyzable`.
 
+`check` can run the opt-in `no-fresh-idempotency-key-in-retry` rule for fresh idempotency keys generated inside configured retry callbacks, following bindings, local aliases, barrel re-exports, and helper calls up to depth 4. Opaque callbacks, mixed helper returns, dynamic keys, conditional fallbacks, spreads carrying fresh values, escaping producer references and expressions beyond six steps route through `options.unanalyzable`. Header methods need a known receiver. Lazy initialization only protects storage retained across attempts.
+
 `check` can run the opt-in `swift-no-unguarded-darwin-import` rule on configured
 portable Swift test paths. It flags unconditional `Darwin` imports. Only
 `#if` and `#elseif` conditions the rule can verify count as guards. The rule

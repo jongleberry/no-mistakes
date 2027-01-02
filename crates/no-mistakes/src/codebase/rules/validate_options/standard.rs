@@ -55,6 +55,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::NO_MISTAKES_CONFIG, |rule, _| {
         rules::no_mistakes_config::validate_rule(rule)
     }),
+    (rules::REACT_NO_NESTED_BUTTONS_AND_LINKS, |rule, _| {
+        (rules::rule_set::web().nested_controls_validate_options)(rule)
+    }),
     (
         rules::package_json_export_target_prefix::RULE_ID,
         |rule, _| {

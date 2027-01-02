@@ -50,6 +50,7 @@ pub(in crate::codebase::check_facts::file) fn scoped_rule_requires_parse(
     path: &Path,
 ) -> bool {
     plan.lint_suppression_paths.contains(path)
+        || plan.retry_idempotency
         || plan.nested_control_paths.contains(path)
         || plan.shared_pending_id_paths.contains(path)
         || plan.vitest_default_exclude_paths.contains(path)

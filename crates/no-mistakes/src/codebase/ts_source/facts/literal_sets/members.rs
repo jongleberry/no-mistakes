@@ -4,6 +4,7 @@ use oxc_ast::ast::{
     ArrayExpressionElement, Expression, ObjectPropertyKind, PropertyKey, TemplateLiteral,
 };
 use oxc_span::{GetSpan, Span};
+mod nested;
 
 /// What one place in a declaration adds to a set of strings.
 pub(super) enum Member {
@@ -22,6 +23,9 @@ pub(super) fn from_initializer(
     set: &mut LiteralSet,
 ) {
     match (target, init.map(|value| helpers.unwrap(value))) {
+        (Target::NestedArray { property, .. }, value) => {
+            nested::read(source, property, value, helpers, set);
+        }
         (Target::Array(_), Some(Expression::ArrayExpression(array))) => {
             for element in &array.elements {
                 let member = array_member(element, |value| match helpers.unwrap(value) {

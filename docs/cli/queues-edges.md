@@ -3,8 +3,20 @@
 A glide-mq `Producer` publishes to the same worker as a `Queue` of the
 same name. The graph follows `add`, literal `addBulk` items, `Queue.addAndWait`,
 and named templates in `upsertJobScheduler`. Literal names, local constants
-and imported string constants link to the same job. Scheduler templates can
-be local objects or spreads. When the template name cannot be read, the
+and imported string constants link to the same job. The graph uses the binding
+visible at each queue, stream, job or subject reference. A closure can read a
+constant declared later. A parameter, loop variable or catch binding that
+hides a constant keeps the name unresolved, preventing a false edge or an
+unmatched finding based on the hidden value.
+
+A queue on a static field, a constructed instance or an object literal can
+connect a producer to a worker across module boundaries. The graph follows
+the class or object through imports and re-exports. A property name alone
+cannot establish that a receiver is a queue. A send through a proven
+imported field keeps its enqueue edge even when there is no matching
+worker. The missing worker still fails the queue check.
+
+Scheduler templates can be local objects or spreads. When the template name cannot be read, the
 graph reports an unresolved producer so checks can account for it, including
 when a spread argument can supply the template. The `opts.priority` of a local
 or conditional template counts toward `mixed-priority` like an inline one, even
@@ -12,6 +24,35 @@ when a conditional arm's job name is only possible: the job link stays possible
 while the queue stays certain. Names and priorities in a local template resolve
 where the template is declared, not at the call. An unreadable template keeps the
 queue unproven.
+
+A glide-mq `Broadcast.publish` uses its subject as the job identity.
+An inline constructor identifies the same stream as a stored instance.
+A namespace constructor identifies the stream in an instance or static field,
+including a field with a declared type. A local or imported function returning
+a Broadcast identifies a possible publisher. A missing relative module or
+unresolved re-export can hide such a return, so the publisher remains
+unresolved. An unknown package client alone provides no such evidence. When
+only a parameter, variable or field type identifies a glide-mq `Broadcast`,
+the publisher is unresolved because the type does not identify the stream.
+A `BroadcastWorker` on the same stream is linked when it has no `subjects`
+filter, has an empty one, or one readable filter matches: `*` matches exactly
+one dot-separated segment, and a final `>` matches one or more trailing
+segments. Local and imported string constants resolve like job names. Direct
+subscribers, subclasses of `BroadcastWorker`, and configured factories whose
+implementations construct one are followed; a fixed implementation filter or
+a forwarded call-site options object supplies the filter. The implementation
+is followed through named, renamed, and star re-exports. A missing or
+ambiguous implementation, or a spread at or before that options argument,
+makes the filter unreadable. Subscriptions do not become nodes; the subscriber file is the worker endpoint. `Queue` and
+`Broadcast` with one name share the glide-mq stream, so `add` can reach a
+`BroadcastWorker` and `publish` can reach a plain `Worker`. An unreadable
+subject or filter is reported as unresolved and adds no certain edge. When a
+configured factory implementation cannot be read, that uncertainty does not
+erase the factory's ordinary queue-worker edge for `Queue.add`; it only keeps
+the broadcast subscription uncertain. When `add` and `publish` use the same job
+name on that stream, they share one job node, so both routes reach the
+ordinary worker edge even if the subscription filter is unreadable. Test plans
+retain the possible route.
 
 Each literal child in a
 `FlowProducer.add` tree goes to its own `queueName`, even when its parent runs

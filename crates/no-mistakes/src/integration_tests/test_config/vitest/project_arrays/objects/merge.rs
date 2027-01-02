@@ -1,5 +1,4 @@
 use crate::integration_tests::test_config::vitest::Options;
-use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 
 pub(super) fn merge_options(base: &mut Options, mut next: Options) {
     merge_setup_fields(base, &mut next);
@@ -9,13 +8,15 @@ pub(super) fn merge_options(base: &mut Options, mut next: Options) {
         base.storybook = next.storybook;
     }
     base.conditions = std::mem::take(&mut base.conditions).merged(next.conditions);
-    if next.nested_test_scope || !matches!(next.test_aliases, RuntimeAliases::Absent) {
+    if next.nested_test_scope || !next.test_aliases.is_absent() {
         base.test_aliases = next.test_aliases;
         base.test_alias_sources = next.test_alias_sources;
+        base.test_alias_site = next.test_alias_site;
     }
-    if !matches!(next.aliases, RuntimeAliases::Absent) {
+    if !next.aliases.is_absent() {
         base.aliases = next.aliases;
         base.alias_sources = next.alias_sources;
+        base.alias_site = next.alias_site;
     }
     if next.nested_test_scope || (!base.nested_test_scope && next.concurrent.is_some()) {
         base.concurrent = next.concurrent;
@@ -146,6 +147,7 @@ impl Options {
         self.clear_test_root();
         self.test_aliases = Default::default();
         self.test_alias_sources.clear();
+        self.test_alias_site = None;
         self.suites = Default::default();
         self.name = None;
         self.discovery_dir = None;

@@ -9,6 +9,7 @@ impl Collector<'_, '_> {
         let body = function.body.as_ref();
         self.component(
             &function.params,
+            body.is_some(),
             body.and_then(|body| final_return(body)),
             body.is_some_and(|body| return_expression(body).is_some()),
         )
@@ -21,12 +22,13 @@ impl Collector<'_, '_> {
             }
             _ => (function.get_expression(), true),
         };
-        self.component(&function.params, body, direct)
+        self.component(&function.params, true, body, direct)
     }
 
     fn component(
         &mut self,
         params: &FormalParameters<'_>,
+        implemented: bool,
         body: Option<&Expression<'_>>,
         direct: bool,
     ) -> Component {
@@ -50,6 +52,9 @@ impl Collector<'_, '_> {
             complete = complete && self.spread_only_binding(parameter.binding, true);
         }
         Component {
+            selected_keys: implemented
+                .then(|| self.selected_keys(params, parameter.as_ref(), &sites))
+                .flatten(),
             parameter,
             sites,
             complete: direct && complete && simple,

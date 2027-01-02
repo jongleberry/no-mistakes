@@ -1,5 +1,13 @@
 # Node/N-API Guide
 
+`postgresTableInventory(sources)` is an asynchronous CommonJS and ESM export.
+It returns one `PostgresTableInventory` per input, retaining file names,
+diagnostics and `PostgresTableDeclaration` spans, column types, defaults and
+generated expressions. Reviewers can see a table that a later migration
+drops. The inventory selects top-level declarations from the same SQL
+source facts as `parsePostgresSql` and excludes query-derived tables and
+dynamic SQL. It needs no database or repository lock.
+
 `check()` accepts `generatedModules` in `ProductionExportsOnlyUsedByTestsOptions`.
 An unresolved declared specifier gets generation advice under the same
 uncertainty policy as the CLI.
@@ -125,6 +133,11 @@ A possible caller can add a test to
 Suggestions carry no `possible` flag. They identify tests worth running,
 even when the call binding is uncertain. See the [C# example](cli/symbols.md#c-extension-callers).
 
+For TypeScript, `callSites()` and batched `callSites` reports mark calls
+through a parameter's `Pick<typeof import("./ink"), "dye">` with
+`possible: true`. The call has arguments, but its implementation can vary.
+Call locations count literal U+2028 and U+2029 line breaks.
+
 Async [`symbols()`](cli/symbols.md) in signature-impact mode and
 [`callSites()`](cli/call-sites.md) accept Rust member names such as
 `Parser::parse`. When a bare name is ambiguous, both return `ambiguous: true`
@@ -214,7 +227,7 @@ Async `check()` and `analyzeProject()` apply configured `forbidden-calls` callba
 
 Configured `lint-rule-enforcement` and `forbidden-lint-suppressions` share Biome, legacy ESLint and TypeScript findings across asynchronous `check()` and `analyzeProject()` check reports. The latter rule also checks Python and Go suppression comments in selected files.
 
-`complexity()` returns per-function McCabe scores for JavaScript, TypeScript, Rust, C#, Swift, PHP, Ruby, Java, Kotlin, Go and Python. Generated headers are skipped by default. The `includeGenerated` boolean enables them for direct scores and independently for the complexity and CRAP rules. The CLI and async `check()` and `analyzeProject()` check reports use the same scores for `complexity` and coverage-based `crap` findings. Both `CrapRuleOptions` and `CoveragePatchRuleOptions` accept `lcovProviders?: LcovProviders`, a mapping from report globs to `LcovProvider` (Bun or Vitest V8).
+`complexity()` returns per-function McCabe scores for JavaScript, TypeScript, Rust, C#, Swift, PHP, Ruby, Java, Kotlin, Go and Python. Generated headers are skipped by default. The `includeGenerated` boolean enables them for direct scores and independently for the complexity and CRAP rules. The CLI and async `check()` and `analyzeProject()` check reports use the same scores for `complexity` and coverage-based `crap` findings. Both `CrapRuleOptions` and `CoveragePatchRuleOptions` accept `lcovProviders?: LcovProviders`, a mapping from report globs to `LcovProvider` (Bun or Vitest V8). `CoveragePatchRuleOptions` also accepts `lcovProviderMode?: LcovProviderMode` (`"preserve-hits"` by default, or `"executable-lines"` to exclude Bun specifier re-export lines).
 
 `postgresLockInventory()` returns the same report as `postgres lock-inventory`.
 With reason tracking enabled, optional `reasonCounts` summarizes declared
@@ -358,6 +371,9 @@ file and name. Existing exports without a qualifying literal are ignored.
 Rows point to the source of the SQL even when
 another file executes it. A declaration alone gives no evidence of execution.
 
+Configured identifier helpers can preserve a member path through an import
+alias. The resulting access still carries its unresolved SQL diagnostic.
+
 Both `sqlRelations()` and the batched report expose `dynamicRelations` when
 a trusted append chain identifies a runtime relation position. Each
 `SqlDynamicRelation` gives the source file, line, member path and access.
@@ -409,9 +425,20 @@ Each extracted statement says whether it reads or writes, so a consumer does not
 need its own SQL classifier, including for statements it cannot parse.
 
 With `sqlOutputs`, the same request also identifies returned, exported,
-pushed and executed SQL values and the configured imports that contributed to
+pushed, appended and executed SQL values and the configured imports that contributed to
 them. [SQL output facts](node-api/postgres-extraction.md#sql-output-facts)
 distinguish a discarded call from a fragment that reaches an output.
+
+The asynchronous `postgresRequireMatches` API applies
+[`requireMatches`](rules/postgres-required-predicates.md) to caller-selected SQL
+variants in input order. Each source keeps its identity, and each parsed
+statement is judged individually. A valid read has a proven match, while
+non-reading statements (such as `SET` and non-executing `EXPLAIN`) report no
+protected reads. `no-statement` applies only when no statement is parsed.
+Unprojected statements that can read a protected table (`COPY <table> TO`,
+`EXECUTE`, `CALL`, `DO`, or unknown `EXPLAIN` options) keep the result
+incomplete even alongside other statements. Missing matches and incomplete
+proofs stay visible even in the same input.
 
 The asynchronous `postgresIdempotentInsert` API runs `postgres-idempotent-insert`
 over ordered `{ fileName, sql }` inputs and a catalog typed as

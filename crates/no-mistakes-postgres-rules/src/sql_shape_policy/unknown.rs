@@ -11,18 +11,23 @@ pub fn failed(fragment: &PreparedSqlFragment) -> bool {
 
 pub fn record<A>(
     rel: &str,
-    mut push: impl FnMut(RuleFinding),
+    mut push: impl FnMut(Option<usize>, RuleFinding),
     file: &EmbeddedSqlFileFacts,
     opts: &Policy<A>,
 ) {
-    for call in &file.calls {
+    for (index, call) in file.calls.iter().enumerate() {
         if opts.fail_unanalyzable && call.is_unanalyzable() {
-            push(finding(
-                rel,
-                call.line.max(1) as usize,
-                &unrecoverable_sql("executed SQL is not statically recoverable for shape policy"),
-                opts.shapes.unanalyzable_target(),
-            ));
+            push(
+                Some(index),
+                finding(
+                    rel,
+                    call.line.max(1) as usize,
+                    &unrecoverable_sql(
+                        "executed SQL is not statically recoverable for shape policy",
+                    ),
+                    opts.shapes.unanalyzable_target(),
+                ),
+            );
         }
     }
     for (index, fragment) in file.fragments.iter().enumerate() {
@@ -30,12 +35,17 @@ pub fn record<A>(
             && file.fragment_variants.get(index).is_none_or(Vec::is_empty)
             && opts.fail_standalone_unanalyzable
         {
-            push(builder(
-                rel,
-                fragment.line,
-                &unrecoverable_sql("builder SQL is not statically recoverable for shape policy"),
-                opts,
-            ));
+            push(
+                None,
+                builder(
+                    rel,
+                    fragment.line,
+                    &unrecoverable_sql(
+                        "builder SQL is not statically recoverable for shape policy",
+                    ),
+                    opts,
+                ),
+            );
         }
     }
 }

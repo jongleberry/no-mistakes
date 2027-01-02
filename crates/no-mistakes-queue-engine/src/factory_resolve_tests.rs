@@ -14,6 +14,13 @@ fn worker(queue_name: Option<&str>) -> WorkerSite {
         line: 1,
         queue_name: queue_name.map(str::to_string),
         queue_name_import: None,
+        broadcast: false,
+        broadcast_uncertain: false,
+        worker_factory: None,
+        broadcast_options_parameter: None,
+        subjects: Vec::new(),
+        subject_imports: Vec::new(),
+        subjects_unreadable: false,
         jobs: Vec::new(),
         job_imports: Vec::new(),
         dynamic_dispatch: false,
@@ -44,6 +51,7 @@ fn producer(job: Option<&str>) -> ProducerSite {
         dedup_case: None,
         self_dedup: false,
         glide_only: false,
+        broadcast_publish: false,
         priority: crate::extract_model::EnqueuePriority::Unprioritized,
     }
 }

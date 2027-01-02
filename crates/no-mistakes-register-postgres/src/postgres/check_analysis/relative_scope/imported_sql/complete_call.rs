@@ -67,7 +67,21 @@ fn fill_holes(
             None
         };
         let site = contextual.as_ref().unwrap_or(site);
-        let filled = shared.fill_given(profile, options, path, site, &pending.sites)?;
+        let bound = || {
+            pending.template.sql_text.as_ref() == Some(&sentinel::encode(*index))
+                && pending.template.variants.is_empty()
+                && pending.sites.len() == 1
+        };
+        let filled = if site.kind == SiteKind::BoundReturn {
+            shared.bound_return(options, path, site)?
+        } else {
+            shared
+                .fill_given(profile, options, path, site, &pending.sites)
+                .or_else(|| {
+                    (site.kind == SiteKind::Sql && bound()).then_some(())?;
+                    shared.bound_return(options, path, site)
+                })?
+        };
         if filled.contributes_sql {
             lines.push(site.line);
         }
@@ -76,10 +90,17 @@ fn fill_holes(
         }
         holes.insert(*index, filled.texts);
     }
-    let budget = if pending
-        .sites
-        .iter()
-        .all(|(_, site)| site.member.is_some() && site.constant.is_none())
+    // A wide frozen string lookup is one choice, never a license to
+    // multiply several independent helper results past the usual cap.
+    let wide_lookup = holes.len() == 1
+        && holes
+            .values()
+            .any(|texts| texts.len() > MAX_EMBEDDED_SQL_VARIANTS);
+    let budget = if wide_lookup
+        || pending
+            .sites
+            .iter()
+            .all(|(_, site)| site.member.is_some() && site.constant.is_none())
     {
         MAX_FROZEN_OBJECT_SQL_VARIANTS
     } else {

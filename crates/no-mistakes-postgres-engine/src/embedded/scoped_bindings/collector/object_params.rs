@@ -1,6 +1,8 @@
 use super::{owners, NameHit, PendingRelativeSpan, ScopeCollector};
 use oxc_ast::ast::{BindingPattern, ObjectPattern, TSSignature, TSType, TSTypeName};
 use oxc_span::{GetSpan, Span};
+mod union;
+pub(super) use union::PendingProperty;
 
 impl ScopeCollector {
     /// Every binding is counted, so a name bound twice never derives a type.
@@ -119,8 +121,8 @@ impl ScopeCollector {
         scope: Span,
     ) {
         let mut members = Vec::new();
-        // An uninspected constituent can redeclare any inline property.
-        let complete = literal_members(annotated, &mut members);
+        let mut siblings = Vec::new();
+        literal_members(annotated, &mut members, &mut siblings);
         for property in &object.properties {
             let (Some(key), BindingPattern::BindingIdentifier(local)) = (
                 no_mistakes_ts_facts::ast::property_key_name(&property.key),
@@ -128,7 +130,7 @@ impl ScopeCollector {
             ) else {
                 continue;
             };
-            let mut uncertain = !complete || self.shadowed_readonly(annotated);
+            let mut uncertain = self.shadowed_readonly(annotated);
             let mut types = Vec::new();
             for member in &members {
                 let TSSignature::TSPropertySignature(signature) = member else {
@@ -157,25 +159,30 @@ impl ScopeCollector {
             let hit = owners::members_hit(&self.types, &self.provisional_types, types);
             if uncertain {
                 self.record_opaque(local.span.start, hit);
-            } else if hit.confirmed || !hit.owners.is_empty() {
+            } else if siblings.is_empty() {
                 self.record(local.name.as_str(), scope, hit);
+            } else if hit.confirmed && self.typed {
+                self.check_siblings(&members, &siblings, &key, local, scope);
+            } else {
+                self.record_opaque(local.span.start, hit);
             }
         }
     }
 }
 
-fn literal_members<'t, 'a>(ty: &'t TSType<'a>, members: &mut Vec<&'t TSSignature<'a>>) -> bool {
+fn literal_members<'t, 'a>(
+    ty: &'t TSType<'a>,
+    members: &mut Vec<&'t TSSignature<'a>>,
+    siblings: &mut Vec<&'t TSType<'a>>,
+) {
     if let Some(parts) = crate::executor_types::parts(ty) {
-        let mut complete = true;
         for part in parts {
             // Keep collecting candidates after a gap so their calls are reported.
-            complete &= literal_members(part, members);
+            literal_members(part, members, siblings);
         }
-        return complete;
+    } else if let TSType::TSTypeLiteral(literal) = ty {
+        members.extend(literal.members.iter());
+    } else {
+        siblings.push(ty);
     }
-    let TSType::TSTypeLiteral(literal) = ty else {
-        return false;
-    };
-    members.extend(literal.members.iter());
-    true
 }

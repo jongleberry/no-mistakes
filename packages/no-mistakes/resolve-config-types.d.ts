@@ -48,7 +48,8 @@ export interface HttpClientHelper {
   module: string;
   /** Use `default` for a default import. */
   export: string;
-  /** Exact client member name; uppercased to obtain the HTTP method. */
+  /** Exact member name unless `function` is true. Uppercased as the HTTP verb
+   * unless `methodArgument` selects the verb from the call instead. */
   method: string;
   /** Match a directly imported function instead of a member. */
   function?: boolean;

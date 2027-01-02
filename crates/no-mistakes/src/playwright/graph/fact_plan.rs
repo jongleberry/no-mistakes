@@ -39,6 +39,7 @@ pub(crate) fn fact_plan(
             crate::playwright::analysis::types::UniqueSelectorPolicy::default(),
             visible_paths,
             &config,
+            scope.planned_specs,
         )?;
     }
     Ok(merged)

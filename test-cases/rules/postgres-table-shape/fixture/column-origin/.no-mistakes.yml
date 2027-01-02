@@ -1,0 +1,39 @@
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      mode: source
+      sqlInclude: ['migrations/*.sql']
+      shapes:
+        - name: concrete-links
+          tablePattern: '.'
+          matchColumns: [link_kind]
+          storedColumnsOnly: true
+          forbiddenColumns: [link_key]
+        - name: pauses
+          tablePattern: '.'
+          matchColumnPattern: '^paused(_|$)'
+          requiredColumns: [{ names: [resumed_on, cancelled_on] }]
+        - name: clock
+          tablePattern: '.'
+          matchPrimaryKeyColumn: token
+          matchPrimaryKeyDefaultFunction: next_token
+          matchColumnPattern: '^issued_on$'
+          requiredColumns:
+            - name: issued_on
+              generatedFrom: { function: token_time, column: token }
+        - name: cents
+          tablePattern: '.'
+          matchColumnPattern: '_cents$'
+          allowedTypes: [bigint, integer]
+        - name: exact-cost
+          tablePattern: '^stored_'
+          matchColumnPattern: '^charge$'
+          forbiddenTypes: [numeric]
+        - name: timestamp
+          tablePattern: '^(dated|exact)$'
+          requiredColumns: [{namePattern: '_on$', type: timestamp}]
+        - name: unit
+          tablePattern: '.'
+          matchColumnPattern: '^(.*)_cents$'
+          requiredColumns: [{names: [unit, '${1}_unit']}]

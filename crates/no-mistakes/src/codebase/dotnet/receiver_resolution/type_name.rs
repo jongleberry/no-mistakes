@@ -124,13 +124,9 @@ fn project_visible(
     path: &Path,
     scope: &BTreeSet<std::path::PathBuf>,
 ) -> bool {
-    let Some(target) = facts.files.get(path) else {
-        return false;
-    };
-    let Some(project) = &target.project else {
-        return false;
-    };
-    scope.contains(project)
+    scope
+        .iter()
+        .any(|project| super::super::project_compiles_file(facts, project, path))
 }
 
 fn name_visible(

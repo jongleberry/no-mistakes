@@ -30,6 +30,7 @@ mod project;
 mod project_index;
 mod project_items;
 mod project_static;
+mod project_visibility;
 pub(crate) mod receiver_resolution;
 mod route_scan;
 mod type_model;
@@ -50,6 +51,7 @@ pub use dependency_diff::{
     dependency_only_central_packages_change, dependency_only_lockfile_change,
     dependency_only_project_change, DotnetDependencyDiagnostic,
 };
+pub(crate) use project_visibility::project_compiles_file;
 #[doc(hidden)]
 pub fn resolve_msbuild_path(base: &Path, raw: &str) -> PathBuf {
     let slash = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(raw));

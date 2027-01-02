@@ -49,6 +49,14 @@ array literals and single-use local arrays of primitives. Conditional children
 pass when each possible value passes. A proven control in one branch remains
 a finding even if a different branch is unknown.
 
+A label such as `rows.map(row => <button>{row.caption}</button>)` can be
+checked when a stable array parameter declares the field as text. A length
+comparison before the map leaves that contract intact. The field can come
+from a directly imported record. A missing declaration or a field whose
+type permits JSX leaves the label unproven. A literal list of strings also
+proves the callback parameter is text. These proofs apply to the label
+inside the callback, independently of what the map call itself returns.
+
 The `unanalyzable` policy (`advise` by default, or `report` / `ignore`) applies
 when the check cannot establish what renders. This includes the following cases.
 

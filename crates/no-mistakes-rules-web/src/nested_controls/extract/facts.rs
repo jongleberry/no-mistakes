@@ -6,6 +6,7 @@ use no_mistakes_core::fx::{FxHashMap, FxHashSet};
 
 #[derive(Default)]
 pub(crate) struct FileControls {
+    pub(crate) label_fields: FxHashMap<String, FxHashSet<String>>,
     /// Render trees under a control, expanded later against the module graph.
     pub(crate) rendered: Vec<(usize, Item, super::props::Ancestor)>,
     /// Nesting that the file proves or cannot prove on its own.

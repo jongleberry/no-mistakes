@@ -108,6 +108,7 @@ impl<'a> Visit<'a> for Collector<'_, '_, 'a> {
 
     fn visit_formal_parameter(&mut self, param: &oxc_ast::ast::FormalParameter<'a>) {
         self.parameter(param);
+        self.label_parameter(param);
         walk::walk_formal_parameter(self, param);
     }
 
@@ -175,7 +176,6 @@ impl<'a> Visit<'a> for Collector<'_, '_, 'a> {
         }
     }
 
-    // `export { A }` is followed through the module's exports.
     fn visit_export_named_declaration(&mut self, _: &ExportNamedDeclaration<'a>) {}
 
     fn visit_import_expression(&mut self, import: &ImportExpression<'a>) {
@@ -184,6 +184,7 @@ impl<'a> Visit<'a> for Collector<'_, '_, 'a> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        self.map_label(call);
         self.record_dynamic_then(call);
         if matches!(
             &call.callee,

@@ -8,6 +8,21 @@ use no_mistakes_core::fx::FxHashSet;
 use std::path::{Path, PathBuf};
 
 impl Link<'_> {
+    pub(super) fn scalar_field(&self, path: &Path, local: &str, field: &str) -> Option<bool> {
+        let (specifier, name) = self.file(path)?.imports.get(local)?;
+        let ImportTarget::File(target) =
+            self.graph?
+                .import_target_for_kind(path, specifier, ImportKind::Type)?
+        else {
+            return None;
+        };
+        let ts = &self.facts.ts.get(target)?.ts;
+        if ts.parse_error.is_some() || ts.operational_error.is_some() {
+            return None;
+        }
+        Some(self.file(target)?.label_fields.get(name)?.contains(field))
+    }
+
     fn source(&self, file: &Path, specifier: &str, render: bool) -> Option<PathBuf> {
         if !render {
             return self.resolve(file, specifier);

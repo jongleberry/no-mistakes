@@ -74,7 +74,9 @@ impl Collector<'_, '_> {
                     let read = match nodes.parent_kind(parent) {
                         AstKind::CallExpression(call) => call.callee.span() != member.span,
                         AstKind::UnaryExpression(expr) => expr.operator != UnaryOperator::Delete,
-                        AstKind::JSXExpressionContainer(_)
+                        AstKind::JSXSpreadAttribute(_)
+                        | AstKind::ArrayExpression(_)
+                        | AstKind::JSXExpressionContainer(_)
                         | AstKind::VariableDeclarator(_)
                         | AstKind::ObjectProperty(_)
                         | AstKind::StaticMemberExpression(_)

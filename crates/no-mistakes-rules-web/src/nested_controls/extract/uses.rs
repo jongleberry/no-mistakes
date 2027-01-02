@@ -90,7 +90,9 @@ impl Collector<'_, '_, '_> {
             return;
         }
         if !reported_opening {
-            let item = Item::Unanalyzable(UnanalyzableReason::ChildSpread);
+            let item = Item::Unanalyzable(UnanalyzableReason::ChildSpread(
+                spread.span.source_text(self.source).to_owned(),
+            ));
             self.record(offset, item, outer);
         }
     }

@@ -205,6 +205,13 @@ elements. Use the surrounding layout for row styling. When an unanalyzable shape
 is reported, rewrite it to a static literal `href` and supported wrappers,
 suppress the line with a reason, or configure `options.unanalyzable`.
 
+For an unproven child expression, pass a separate string label, or move
+the named expression beside the button or link. For a mapped label, use
+a direct field of a typed array item and an inline arrow. A record type
+can be local or a direct type import. An alias that escapes, a write,
+an optional map call or a missing module can prevent this proof. Keep
+`children` separate because a caller can pass markup there.
+
 ## Suppression
 
 Use `no-mistakes-disable-line` on the line of the inner opening tag or

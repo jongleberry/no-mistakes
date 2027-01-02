@@ -47,7 +47,7 @@ impl Link<'_> {
         // normal JSX use walk and must not be treated as empty.
         let marker = Evidence {
             unknown: deferred
-                || matches!(reason, UnanalyzableReason::ChildExpression)
+                || matches!(reason, UnanalyzableReason::ChildValue(_))
                 || !matches!(tree, Render::Call(..)),
             ..Default::default()
         };
@@ -90,6 +90,9 @@ impl Link<'_> {
             Render::Text | Render::Absent => {}
             Render::Control(tag, _) => result.controls.push(tag),
             Render::Unknown => result.unknown = true,
+            Render::Field(local, field) => {
+                result.unknown = !self.scalar_field(path, local, field).unwrap_or(false);
+            }
             Render::Children => return children.clone(),
             Render::Many(nodes) => {
                 for node in nodes {

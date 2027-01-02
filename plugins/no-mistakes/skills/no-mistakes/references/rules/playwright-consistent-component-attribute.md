@@ -102,6 +102,12 @@ Reading the legacy key under a different name still counts as reading it.
 Computed keys, whole-object aliases, method calls on the props object,
 `arguments` and direct `eval` can prevent this proof.
 
+The advisory names the component and the spread value. Replace that
+spread with named props or destructure the legacy key out. A local
+`const` with fixed keys can be tested in a conditional before spreading
+it. Keep both branches free of the legacy key and avoid passing the
+object to another function.
+
 ## Options, limits and defaults
 
 The rule is opt-in. Common scope and path options select JSX and TSX use

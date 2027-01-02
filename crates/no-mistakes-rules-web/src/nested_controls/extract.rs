@@ -1,8 +1,10 @@
 mod bindings;
+mod child_walk;
 mod content;
 mod definition;
 mod escapes;
 mod facts;
+mod labels;
 mod lines;
 mod loads;
 mod module;
@@ -15,7 +17,7 @@ mod values;
 mod visit;
 
 use bindings::OwnChildren;
-use oxc_ast::ast::{Expression, JSXAttribute, JSXAttributeValue, JSXChild, JSXExpression, Program};
+use oxc_ast::ast::{Expression, Program};
 use oxc_ast_visit::Visit;
 use oxc_semantic::{Scoping, Semantic, SemanticBuilder};
 
@@ -31,6 +33,9 @@ struct Owner<'p, 'a> {
 }
 
 struct Collector<'s, 'p, 'a> {
+    nodes: &'s oxc_semantic::AstNodes<'a>,
+    labels: labels::Labels,
+    source: &'s str,
     scoping: &'s Scoping,
     primitives: FxHashSet<oxc_semantic::SymbolId>,
     arrays: FxHashSet<oxc_semantic::SymbolId>,
@@ -51,10 +56,10 @@ struct Collector<'s, 'p, 'a> {
 }
 
 /// `semantic` is the shared pass's scope analysis, when it built one.
-pub(super) fn collect(
+pub(super) fn collect<'a>(
     source: &str,
-    program: &Program<'_>,
-    semantic: Option<&Semantic<'_>>,
+    program: &Program<'a>,
+    semantic: Option<&Semantic<'a>>,
 ) -> FileControls {
     // Without JSX a file places no `children` and can only hand on what it
     // loads, so one that loads nothing needs no scope analysis or walk.
@@ -66,13 +71,19 @@ pub(super) fn collect(
         }
         return facts;
     }
-    let built = semantic
-        .is_none()
-        .then(|| SemanticBuilder::new().build(program).semantic);
+    let built = semantic.is_none().then(|| {
+        SemanticBuilder::new()
+            .with_build_nodes(true)
+            .build(program)
+            .semantic
+    });
     let Some(semantic) = semantic.or(built.as_ref()) else {
         return FileControls::default();
     };
     let mut collector = Collector {
+        source,
+        nodes: semantic.nodes(),
+        labels: labels::Labels::default(),
         scoping: semantic.scoping(),
         primitives: FxHashSet::default(),
         arrays: FxHashSet::default(),
@@ -137,60 +148,5 @@ impl<'a> Collector<'_, '_, 'a> {
         self.owner
             .as_ref()
             .is_some_and(|owner| owner.own.carries_children(expression, self.scoping))
-    }
-
-    fn children_attribute(&mut self, attr: &JSXAttribute<'a>, ancestor: Option<Ancestor>) {
-        match &attr.value {
-            None | Some(JSXAttributeValue::StringLiteral(_)) => {}
-            Some(JSXAttributeValue::Element(el)) => {
-                self.ancestor = ancestor;
-                self.visit_jsx_element(el);
-            }
-            Some(JSXAttributeValue::Fragment(frag)) => {
-                self.ancestor = ancestor;
-                self.visit_jsx_fragment(frag);
-            }
-            Some(JSXAttributeValue::ExpressionContainer(c)) => {
-                self.child_expression(&c.expression, c.span.start, ancestor);
-            }
-        }
-    }
-
-    fn child_expression(
-        &mut self,
-        expression: &JSXExpression<'a>,
-        span_start: u32,
-        ancestor: Option<Ancestor>,
-    ) {
-        if let Some(expression) = expression.as_expression() {
-            self.value(expression, span_start, ancestor);
-        }
-    }
-
-    fn children(&mut self, children: &[JSXChild<'a>], ancestor: Option<Ancestor>) {
-        for child in children {
-            match child {
-                JSXChild::Element(el) => {
-                    self.ancestor = ancestor;
-                    self.visit_jsx_element(el);
-                }
-                JSXChild::Fragment(frag) => {
-                    self.ancestor = ancestor;
-                    self.visit_jsx_fragment(frag);
-                }
-                JSXChild::Text(_) => {}
-                JSXChild::ExpressionContainer(c) => {
-                    self.child_expression(&c.expression, c.span.start, ancestor);
-                }
-                JSXChild::Spread(spread) => {
-                    if let Some(outer) = ancestor {
-                        let item = Item::Unanalyzable(UnanalyzableReason::ChildSpread);
-                        self.record(spread.span.start, item, outer);
-                    }
-                    self.ancestor = None;
-                    self.visit_jsx_spread_child(spread);
-                }
-            }
-        }
     }
 }

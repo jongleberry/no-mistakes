@@ -8,6 +8,11 @@ impl Collector<'_, '_> {
     pub(super) fn site(&self, opening: &JSXOpeningElement<'_>) -> Site {
         Site {
             tag: self.tag(&opening.name),
+            name: opening
+                .name
+                .span()
+                .source_text(self.semantic.source_text())
+                .to_owned(),
             line: self.line(opening),
             attrs: opening
                 .attributes
@@ -21,6 +26,11 @@ impl Collector<'_, '_> {
                     },
                     JSXAttributeItem::SpreadAttribute(spread) => Some(Attribute::Spread {
                         offset: spread.span.start,
+                        value: spread
+                            .argument
+                            .span()
+                            .source_text(self.semantic.source_text())
+                            .to_owned(),
                         shape: self.jsx_spread(&spread.argument),
                     }),
                 })
@@ -87,6 +97,7 @@ impl Collector<'_, '_> {
                     }
                     ObjectPropertyKind::SpreadProperty(spread) => Attribute::Spread {
                         offset: spread.span.start,
+                        value: String::new(),
                         shape: self.jsx_spread(&spread.argument),
                     },
                 })
@@ -142,6 +153,11 @@ impl Collector<'_, '_> {
                                     | AstKind::StaticMemberExpression(_)
                                     | AstKind::ComputedMemberExpression(_)
                             );
+                        }
+                        // Testing the binding for truthiness cannot expose it
+                        // to a writer. Returning it from either arm can.
+                        AstKind::ConditionalExpression(choice) if allow_reads => {
+                            return choice.test.span() == nodes.kind(node).span();
                         }
                         AstKind::JSXSpreadAttribute(spread) => {
                             return !require_render_site

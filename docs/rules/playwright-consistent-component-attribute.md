@@ -31,6 +31,12 @@ For a conditional spread, both branches must agree about the test ID.
 For example, `flag && { title }` cannot add a legacy key, while
 `flag && { "data-testid": id }` remains uncertain.
 
+A local constant can be tested before it is spread. For example,
+`const attrs = show ? { title: "Draft" } : null` cannot add a test ID
+in `attrs ? <Badge {...attrs} /> : null`. A null or boolean branch contributes
+no keys. A branch with a legacy key still disagrees with an empty branch.
+Passing the object to a writer also leaves its keys unproven.
+
 The rule can also follow a helper result stored in a local constant.
 Reading a property such as `labels.title` does not change the keys spread
 from `labels`. Passing the whole object to another function can.

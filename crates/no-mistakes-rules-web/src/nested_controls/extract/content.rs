@@ -5,6 +5,7 @@ use super::props::{Ancestor, Kind, UnanalyzableReason};
 use super::{Collector, Render};
 use oxc_ast::ast::{Expression, LogicalOperator};
 use oxc_ast_visit::Visit;
+use oxc_span::GetSpan;
 
 impl<'a> Collector<'_, '_, 'a> {
     /// File a finding where `outer` says the content ends up.
@@ -79,6 +80,18 @@ impl<'a> Collector<'_, '_, 'a> {
         offset: u32,
         ancestor: Option<Ancestor>,
     ) {
+        self.branch(expression, offset, ancestor, expression.span());
+    }
+
+    // Keep the whole expression as evidence so alternatives at one JSX
+    // offset still share one advisory, even when both sides are opaque.
+    fn branch(
+        &mut self,
+        expression: &Expression<'a>,
+        offset: u32,
+        ancestor: Option<Ancestor>,
+        span: oxc_span::Span,
+    ) {
         let inner = expression.get_inner_expression();
         if !self.checking_default && self.is_own_children(inner) {
             self.place_own_children(offset, ancestor);
@@ -104,23 +117,24 @@ impl<'a> Collector<'_, '_, 'a> {
             }
             Expression::ConditionalExpression(choice) => {
                 self.condition(&choice.test);
-                self.value(&choice.consequent, offset, ancestor);
-                self.value(&choice.alternate, offset, ancestor);
+                self.branch(&choice.consequent, offset, ancestor, span);
+                self.branch(&choice.alternate, offset, ancestor, span);
             }
             // A falsy left side renders nothing or text, never a control.
             Expression::LogicalExpression(logical) if logical.operator == LogicalOperator::And => {
                 self.condition(&logical.left);
-                self.value(&logical.right, offset, ancestor);
+                self.branch(&logical.right, offset, ancestor, span);
             }
             // `a || b` and `a ?? b` render either side.
             Expression::LogicalExpression(logical) => {
-                self.value(&logical.left, offset, ancestor);
-                self.value(&logical.right, offset, ancestor);
+                self.branch(&logical.left, offset, ancestor, span);
+                self.branch(&logical.right, offset, ancestor, span);
             }
             _ if self.primitive(inner, None) => self.read_only(inner),
             _ => {
                 if let Some(outer) = ancestor {
-                    let reason = UnanalyzableReason::ChildExpression;
+                    let reason =
+                        UnanalyzableReason::ChildValue(span.source_text(self.source).to_owned());
                     let item = match self.render(inner, None) {
                         Render::Unknown => Item::Unanalyzable(reason),
                         tree => Item::Rendered(tree, reason),

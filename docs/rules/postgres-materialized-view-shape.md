@@ -104,10 +104,13 @@ When refresh analysis reaches an ordinary view with an unresolved routine,
 the finding names both the view and the call, even when a wildcard also
 prevents replay from proving the definition.
 
-Range proofs require the leading column of a valid, ready, live, nonpartial
-B-tree index (primary and unique constraints also establish their backing
-index). The bound belongs in the SELECT that reads the base table; predicates
-on an outer CTE or referenced view are not pushed into its definition. Flatten
+Range proofs require the leading column of a valid, ready, live B-tree index
+(primary and unique constraints also establish their backing index). A partial
+index counts only when every term of its predicate is also an unconditional
+conjunct of the query. The bound belongs in the SELECT that reads the base
+table; predicates on an outer CTE are not pushed into its definition. For a
+referenced view, only equality on a complete primary or nonpartial unique key
+of a plain-`SELECT` view is pushed in. Flatten
 parenthesized joins into explicit joins with base-table WHERE bounds when a
 definition needs review.
 

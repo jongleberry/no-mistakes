@@ -31,7 +31,17 @@ pub(super) fn extract_ops(statement: &Statement) -> Vec<SearchPathOpKind> {
             options.as_deref(),
         ) {
             crate::source::PostgresSqlExecution::ExecutesForAnalysis => extract_ops(inner),
-            _ => Vec::new(),
+            crate::source::PostgresSqlExecution::NonExecuting => Vec::new(),
+            crate::source::PostgresSqlExecution::Unknown => extract_ops(inner)
+                .into_iter()
+                .map(|op| match op {
+                    SearchPathOpKind::Assign { local, .. } => SearchPathOpKind::Assign {
+                        schema: SqlCreationNamespace::Unresolved,
+                        local,
+                    },
+                    other => other,
+                })
+                .collect(),
         };
     }
     if let Statement::Query(query) = statement {

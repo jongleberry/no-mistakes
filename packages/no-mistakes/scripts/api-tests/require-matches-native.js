@@ -53,7 +53,7 @@ test(
     const statements = await cjs.postgresRequireMatches(statementsRequest);
     assert.deepEqual(await esm.postgresRequireMatches(statementsRequest), statements);
     const byName = new Map(statements.map((r) => [r.fileName, r]));
-    assert.equal(statements.length, 41);
+    assert.equal(statements.length, 43);
     assert.deepEqual(
       statements.map((r) => [
         r.fileName,
@@ -104,6 +104,8 @@ test(
         ["explain-analyze-off-plan-only", "noProtectedReads", 0, 0, []],
         ["explain-analyze-zero-plan-only", "noProtectedReads", 0, 0, []],
         ["explain-analyse-valid", "valid", 1, 1, []],
+        ["explain-analyze-unlisted-option", "incomplete", 0, 0, ["incomplete-query"]],
+        ["explain-analyse-unlisted-option", "incomplete", 0, 0, ["incomplete-query"]],
       ],
     );
     assert.deepEqual(byName.get("explain-analyse-mixed-case-multiline-violation").violations, [

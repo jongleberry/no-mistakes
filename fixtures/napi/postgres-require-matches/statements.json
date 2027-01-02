@@ -114,5 +114,13 @@
   {
     "fileName": "explain-analyse-valid",
     "sql": "EXPLAIN ANALYSE SELECT p.id FROM posts p JOIN eligibility e ON p.id = e.post_id"
+  },
+  {
+    "fileName": "explain-analyze-unlisted-option",
+    "sql": "EXPLAIN (ANALYZE, RANGE_TABLE) SELECT p.id FROM posts p"
+  },
+  {
+    "fileName": "explain-analyse-unlisted-option",
+    "sql": "EXPLAIN (ANALYSE, RANGE_TABLE) SELECT p.id FROM posts p"
   }
 ]

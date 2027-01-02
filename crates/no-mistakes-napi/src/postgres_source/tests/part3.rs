@@ -184,7 +184,7 @@ fn supplied_match_variants_keep_partial_diagnostics_and_counts() {
             .find(|r| r["fileName"] == name)
             .unwrap_or_else(|| panic!("missing {name}"))
     };
-    assert_eq!(stmt_reports.len(), 41);
+    assert_eq!(stmt_reports.len(), 43);
     assert_eq!(by_name("set-local")["status"], "noProtectedReads");
     assert_eq!(by_name("set-constraints")["status"], "noProtectedReads");
     assert_eq!(by_name("copy-from")["status"], "noProtectedReads");
@@ -231,6 +231,8 @@ fn supplied_match_variants_keep_partial_diagnostics_and_counts() {
         "execute-alone",
         "call-alone",
         "explain-unknown-option",
+        "explain-analyze-unlisted-option",
+        "explain-analyse-unlisted-option",
         "explain-analyze-execute",
         "do-empty",
         "valid-before-copy",

@@ -43,36 +43,37 @@ CREATE TABLE after_rollback (id int);";
         facts.search_path_before((8, 1)),
         Some(&SqlCreationNamespace::Single("audit".to_string()))
     );
+    let last_ns = |sql: &str| {
+        extract_migration_facts(sql)
+            .table_events
+            .into_iter()
+            .filter_map(|e| match e {
+                SqlTableSchemaEvent::Create {
+                    creation_namespace, ..
+                } => Some(creation_namespace),
+                _ => None,
+            })
+            .next_back()
+    };
     for sql in [
         "SET search_path TO audit;\nEXPLAIN ANALYZE SELECT set_config('search_path', 'public', false);\nCREATE TABLE after_analyze (id int);",
         "SET search_path TO audit;\nEXPLAIN ANALYSE SELECT set_config('search_path', 'public', false);\nCREATE TABLE after_analyze (id int);",
         "SET search_path TO audit;\nEXPLAIN (ANALYZE) SELECT set_config('search_path', 'public', false);\nCREATE TABLE after_analyze (id int);",
         "SET search_path TO audit;\nEXPLAIN (ANALYSE) SELECT set_config('search_path', 'public', false);\nCREATE TABLE after_analyze (id int);",
     ] {
-        let analyze = extract_migration_facts(sql);
-        assert!(
-            matches!(
-                analyze.table_events.last(),
-                Some(SqlTableSchemaEvent::Create {
-                    creation_namespace: SqlCreationNamespace::Single(schema),
-                    ..
-                }) if schema == "public"
-            ),
-            "{sql}: {analyze:?}"
-        );
+        assert_eq!(last_ns(sql), Some(SqlCreationNamespace::Single("public".into())), "{sql}");
     }
-    let disabled = extract_migration_facts(
-        "SET search_path TO audit;\nEXPLAIN (ANALYSE false) SELECT set_config('search_path', 'public', false);\nCREATE TABLE after_disabled (id int);",
+    assert_eq!(
+        last_ns("SET search_path TO audit;\nEXPLAIN (ANALYSE false) SELECT set_config('search_path', 'public', false);\nCREATE TABLE after_disabled (id int);"),
+        Some(SqlCreationNamespace::Single("audit".into()))
     );
-    assert!(
-        matches!(
-            disabled.table_events.last(),
-            Some(SqlTableSchemaEvent::Create {
-                creation_namespace: SqlCreationNamespace::Single(schema),
-                ..
-            }) if schema == "audit"
-        ),
-        "{disabled:?}"
+    assert_eq!(
+        last_ns("SET search_path TO audit;\nEXPLAIN (ANALYZE, RANGE_TABLE) SELECT set_config('search_path', 'public', false);\nCREATE TABLE after_unknown (id int);"),
+        Some(SqlCreationNamespace::Unresolved)
+    );
+    assert_eq!(
+        last_ns("SET search_path TO audit;\nEXPLAIN (ANALYZE, RANGE_TABLE) SELECT 1;\nCREATE TABLE after_benign_unknown (id int);"),
+        Some(SqlCreationNamespace::Single("audit".into()))
     );
 }
 

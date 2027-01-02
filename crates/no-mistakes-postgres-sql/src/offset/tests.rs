@@ -10,7 +10,7 @@ use super::{sql_has_offset_clause, sql_offset_uses, OffsetUse};
 
 fn offset_facts(sql: &str, statements: &[sqlparser::ast::Statement]) -> Vec<super::SqlOffsetFact> {
     let prepared = super::super::parse::PreparedSql::new(sql);
-    super::offset_facts_prepared(&prepared, statements)
+    super::offset_facts_prepared(&prepared, statements).0
 }
 
 #[test]

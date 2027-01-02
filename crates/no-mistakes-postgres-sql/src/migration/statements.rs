@@ -34,8 +34,16 @@ fn record_with_context(
             false,
             true,
         );
-    } else {
-        crate::function_calls::collect_policy(statement, &mut facts.function_calls);
+    } else if crate::function_calls::collect_policy(statement, &mut facts.function_calls)
+        == crate::statements::ExecutedWalk::Unknown
+    {
+        facts
+            .unanalyzable_statements
+            .push(crate::statements::unknown_explain_failure(
+                statement,
+                Some(Location::new(line as u64, 1)),
+                procedural_body,
+            ));
     }
     let Some((kind, _parts)) = kind_and_parts(statement, procedural_body) else {
         return;
@@ -147,10 +155,8 @@ fn policy_facts_inner(
     record_new(sql, body, &mut facts, None);
     let body_sources = super::dynamic::schema_bodies(sql)
         .into_iter()
-        .map(|dynamic| (dynamic, true));
-    let dynamic_sources = super::dynamic::extract(sql)
-        .into_iter()
-        .map(|dynamic| (dynamic, false));
+        .map(|d| (d, true));
+    let dynamic_sources = super::dynamic::extract(sql).into_iter().map(|d| (d, false));
     for (dynamic, is_body) in body_sources.chain(dynamic_sources) {
         let raw = if is_body {
             crate::parse::parse_postgres_body_with_function_sources(&dynamic.sql)
@@ -160,12 +166,7 @@ fn policy_facts_inner(
         let (located, functions) = crate::parse::partition_function_sources(raw);
         let sources: Vec<_> = located
             .iter()
-            .map(|located| {
-                located
-                    .source
-                    .clone()
-                    .or_else(|| located.chunk_tokens.clone())
-            })
+            .map(|l| l.source.clone().or_else(|| l.chunk_tokens.clone()))
             .collect();
         let tokens: Vec<_> = sources
             .iter()
@@ -175,10 +176,7 @@ fn policy_facts_inner(
             .iter()
             .map(crate::parse::LocatedStatement::policy_start)
             .collect();
-        let parsed: Vec<_> = located
-            .into_iter()
-            .map(|located| located.statement)
-            .collect();
+        let parsed: Vec<_> = located.into_iter().map(|l| l.statement).collect();
         let mut nested = policy_facts_inner(
             &dynamic.sql,
             &parsed,

@@ -19,15 +19,14 @@ pub(super) fn extract_from_parsed_and_sources(
     let mut resolved =
         crate::source::ResolvedQueries::new(sql, sources.policy.collect_resolved_queries);
     let masked = fallback::mask_quoted_sql(sql);
-    let (mut writes, mut json_writes, mut groups) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut writes, mut json_writes, mut groups) = Default::default();
     let mut keyed_lookups = KeyedLookupFacts::default();
     let parameters = sources.policy.grouping_parameters(positions);
     let mut locations = (sources.locations != SqlLocationDemand::None)
         .then(|| locations::Locations::new(positions.unwrap_or_default(), sources.locations));
-    let (mut inserts, mut returning_stars, mut bounds) = (Vec::new(), Vec::new(), Vec::new());
-    let (mut selects, mut updates) = (Vec::new(), Vec::new());
-    let (mut deletes, mut triggers) = (Vec::new(), Vec::new());
-    let (mut mutation_column_uses, mut transformed_column_uses) = (Vec::new(), Vec::new());
+    let (mut inserts, mut selects, mut updates, mut deletes, mut triggers) = Default::default();
+    let (mut returning_stars, mut bounds, mut mutation_column_uses, mut transformed_column_uses) =
+        Default::default();
     let mut insert_n = 0usize;
     let tokens = Tokens::with_prepared(sql, prepared_sql.tokens());
     let has_table_token = tokens.all().iter().any(table_keyword);
@@ -48,12 +47,15 @@ pub(super) fn extract_from_parsed_and_sources(
         returning_stars: &mut returning_stars,
         mutation_column_uses: &mut mutation_column_uses,
     };
-    let mut temporary_relations = bounds::TemporaryRelations::default();
-    let mut prepared = PreparedStatements::default();
-    let mut lifecycle = LifecycleBuilder::default();
+    let (mut temporary_relations, mut prepared, mut lifecycle) = (
+        bounds::TemporaryRelations::default(),
+        PreparedStatements::default(),
+        LifecycleBuilder::default(),
+    );
     let mut lock_inventory = sources.policy.lock_inventory(prepared_sql, statements);
     let inventory_tokens = recovery_tokens(sources.tokens, sources.policy.tokens);
     let starts = sources.policy.statement_locations.unwrap_or_default();
+    let mut unknown_explain = Vec::new();
     for (index, source_statement) in statements.iter().enumerate() {
         let recovered_source = sources.recovered_tokens(index);
         let source_has_table =
@@ -74,7 +76,8 @@ pub(super) fn extract_from_parsed_and_sources(
             .flatten();
         let first_select = out.selects.len();
         let mut executed = Vec::new();
-        wrappers::walk_executed(source_statement, &mut executed);
+        let start = starts.get(index).copied();
+        wrappers::collect_executed(source_statement, start, &mut executed, &mut unknown_explain);
         for statement in executed {
             if let Some(inventory) = &mut lock_inventory {
                 inventory.collect(statement, inventory_tokens(index), |span| {
@@ -142,16 +145,18 @@ pub(super) fn extract_from_parsed_and_sources(
     }
     dedupe::exists_set_operations(&mut selects);
     let mut index_probes = Default::default();
+    let probes = sources
+        .policy
+        .collect_index_probes
+        .then_some(&mut index_probes);
     let (limit_uses, sweeps, range_sweeps) = sweeps::collect(
         &tokens,
         statements,
         positions.unwrap_or_default(),
         positions.is_some(),
-        sources
-            .policy
-            .collect_index_probes
-            .then_some(&mut index_probes),
+        probes,
     );
+    let parse_failed = parse_failed || !unknown_explain.is_empty();
     let mut facts = SqlStatementFileFacts {
         lock_writes: sources.locks(statements, positions, prepared_sql, lock_inventory.as_ref()),
         lookup_step: sources.lookup(statements, positions, parse_failed),
@@ -171,7 +176,7 @@ pub(super) fn extract_from_parsed_and_sources(
         returning_stars,
         mutation_column_uses,
         transformed_column_uses,
-        offset_uses: super::super::super::offset::offset_facts_prepared(prepared_sql, statements),
+        offset_uses: super::super::super::offset::offset_facts_prepared(prepared_sql, statements).0,
         bounds,
         lifecycle: lifecycle.finish(),
         limit_uses,
@@ -179,21 +184,16 @@ pub(super) fn extract_from_parsed_and_sources(
         range_sweeps,
         query_shapes: query_shapes::collect(statements, &sources, tokens.all(), positions),
         parse_failed,
-        parse_failures: sources.parse_failures.to_vec(),
+        parse_failures: wrappers::merge_parse_failures(sources.parse_failures, unknown_explain),
         insert_keyword_count: fallback::replayable_inserts(&masked, statements, tokens.all()),
         has_top_level_not_exists: not_exists::has_top_level_conjunctive_not_exists(&masked),
         ..Default::default()
     };
     policy::apply(sql, prepared_sql, statements, sources.policy, &mut facts);
     Collector::finish_projection(lock_inventory, &mut facts, statements);
+    let args = (sql, statements, positions, sources.recovery);
     super::finish_locations(
-        locations,
-        &mut facts,
-        &tokens,
-        sql,
-        statements,
-        positions,
-        sources.recovery,
+        locations, &mut facts, &tokens, args.0, args.1, args.2, args.3,
     );
     facts
 }

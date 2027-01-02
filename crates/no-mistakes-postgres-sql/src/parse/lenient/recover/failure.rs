@@ -1,6 +1,9 @@
 use super::{super::LocatedStatement, queries};
-use crate::erased_visit_fn::visit_statements;
-use crate::parse::fingerprint_text;
+use crate::{
+    erased_visit_fn::visit_statements,
+    parse::fingerprint_text,
+    statements::{walk_executed, ExecutedWalk},
+};
 mod ddl_foreign;
 pub(crate) use ddl_foreign::{
     schema_change as foreign_server_schema_change, table_move as foreign_table_schema_move,
@@ -18,11 +21,12 @@ pub(in crate::parse::lenient) use unsupported::quiet as quiet_utility;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod utility_tests;
 use crate::types::SqlUnanalyzableStatement;
-use sqlparser::ast::{DiscardObject, Statement};
-use sqlparser::keywords::Keyword;
-use sqlparser::tokenizer::{Token, TokenWithSpan};
-use std::ops::ControlFlow;
-use std::sync::Arc;
+use sqlparser::{
+    ast::{DiscardObject, Statement},
+    keywords::Keyword,
+    tokenizer::{Token, TokenWithSpan},
+};
+use std::{ops::ControlFlow, sync::Arc};
 /// Replace rejected compatibility ASTs with the same leaf marker as parse errors.
 pub(super) fn reject_incompatible(
     produced: &mut Vec<LocatedStatement>,
@@ -89,6 +93,9 @@ pub(super) fn unrecoverable_chunk(
         || unsupported::valid(tokens)
         || ddl_metadata::valid(tokens)
         || ddl_foreign::valid(tokens);
+    let text = fingerprint_text::canonical(tokens, true)
+        .collect::<Vec<_>>()
+        .join("\0");
     Some(SqlUnanalyzableStatement {
         head,
         valid_unsupported,
@@ -104,15 +111,7 @@ pub(super) fn unrecoverable_chunk(
         preserves_table_presence: valid_unsupported
             && ddl_metadata::preserves_table_presence(tokens),
         column_scope: ddl_metadata::column_scope(tokens),
-        ..source_failure(
-            &sql,
-            line,
-            column,
-            ordinal,
-            fingerprint_text::canonical(tokens, true)
-                .collect::<Vec<_>>()
-                .join("\0"),
-        )
+        ..source_failure(&sql, line, column, ordinal, text)
     })
 }
 
@@ -165,14 +164,15 @@ pub(super) fn partial_chunk(tokens: Option<&[TokenWithSpan]>, produced: &mut [Lo
     failure.schema_unanalyzable = false;
     for item in produced.iter().filter(|item| !item.function_projection) {
         let mut executed = Vec::new();
-        crate::statements::walk_executed(&item.statement, &mut executed);
-        for statement in executed {
-            if matches!(statement, Statement::Insert(_) | Statement::Query(_)) {
-                let _: ControlFlow<()> = visit_statements(statement, |statement| {
-                    failure.recovered_insert_count +=
-                        usize::from(matches!(statement, Statement::Insert(_)));
-                    ControlFlow::Continue(())
-                });
+        if walk_executed(&item.statement, &mut executed) == ExecutedWalk::Executed {
+            for statement in executed {
+                if matches!(statement, Statement::Insert(_) | Statement::Query(_)) {
+                    let _: ControlFlow<()> = visit_statements(statement, |statement| {
+                        failure.recovered_insert_count +=
+                            usize::from(matches!(statement, Statement::Insert(_)));
+                        ControlFlow::Continue(())
+                    });
+                }
             }
         }
     }

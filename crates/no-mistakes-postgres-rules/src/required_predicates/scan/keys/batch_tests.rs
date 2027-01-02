@@ -90,6 +90,8 @@ fn judges_each_statement_and_keeps_unprojected_reads_incomplete() {
         "execute-alone",
         "call-alone",
         "explain-unknown-option",
+        "explain-analyze-unlisted-option",
+        "explain-analyse-unlisted-option",
         "explain-analyze-execute",
         "do-empty",
         "valid-before-copy",

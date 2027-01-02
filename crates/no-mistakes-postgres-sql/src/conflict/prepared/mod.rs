@@ -16,7 +16,11 @@ pub(crate) fn analyze_parsed(
     let mut inserts = Vec::new();
     for statement in statements {
         let mut executed = Vec::new();
-        crate::statements::walk_executed(statement, &mut executed);
+        if crate::statements::walk_executed(statement, &mut executed)
+            == crate::statements::ExecutedWalk::Unknown
+        {
+            anyhow::bail!("EXPLAIN options could not be statically evaluated");
+        }
         for statement in executed {
             collect_statement(statement, &mut raw, binds, &mut inserts)?;
         }
@@ -159,7 +163,12 @@ fn recover_chunk(
             break;
         }
         let mut executed = Vec::new();
-        crate::statements::walk_executed(statement, &mut executed);
+        if crate::statements::walk_executed(statement, &mut executed)
+            == crate::statements::ExecutedWalk::Unknown
+        {
+            failed = true;
+            break;
+        }
         for statement in executed {
             if collect_statement(statement, &mut raw, binds, &mut local).is_err() {
                 failed = true;

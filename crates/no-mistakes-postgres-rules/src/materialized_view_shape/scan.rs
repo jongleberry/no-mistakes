@@ -48,7 +48,7 @@ pub fn evaluate_audited(
                 base_usage: audit.map(|(_, base)| base),
                 incomplete: &incomplete,
             }
-            .expand(&view.name, &mut Vec::new(), &mut messages);
+            .expand(&view.name, &BTreeSet::new(), &mut Vec::new(), &mut messages);
             let target = CatalogObjectRef::MaterializedView(view.name.clone());
             if let Some((usage, _)) = audit {
                 let mut matches = compiled.allow.matching_objects([&target]);

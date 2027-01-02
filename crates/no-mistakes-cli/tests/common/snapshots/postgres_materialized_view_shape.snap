@@ -1252,6 +1252,46 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
+          "message": "schema.json: materialized-view:bad_correlated_exists_nonunique: unbounded base table users; in the SELECT that reads users in bad_correlated_exists_nonunique, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_correlated_exists_nonunique"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_correlated_exists_shadowed: unbounded base table handles; in the SELECT that reads handles in bad_correlated_exists_shadowed, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_correlated_exists_shadowed"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_correlated_exists_shadowed: unbounded base table users; in the SELECT that reads users in bad_correlated_exists_shadowed, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_correlated_exists_shadowed"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_correlated_exists_unbounded_outer: unbounded base table posts; in the SELECT that reads posts in bad_correlated_exists_unbounded_outer, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_correlated_exists_unbounded_outer"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_correlated_exists_unbounded_outer: unbounded base table users; in the SELECT that reads users in bad_correlated_exists_unbounded_outer, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_correlated_exists_unbounded_outer"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
           "message": "schema.json: materialized-view:bad_cte_driver: unbounded base table posts; in the SELECT that reads posts in bad_cte_driver, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
@@ -1348,6 +1388,126 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
+          "message": "schema.json: materialized-view:bad_grouped_cte_unbounded: unbounded base table posts; in the SELECT that reads posts in bad_grouped_cte_unbounded, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_grouped_cte_unbounded"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_grouped_cte_unbounded: unbounded base table users; in the SELECT that reads users in bad_grouped_cte_unbounded, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_grouped_cte_unbounded"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_in_subquery_bare_lhs: unbounded base table users; in the SELECT that reads users in bad_in_subquery_bare_lhs, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_in_subquery_bare_lhs"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_in_subquery_distinct_on: unbounded base table users; in the SELECT that reads users in bad_in_subquery_distinct_on, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_in_subquery_distinct_on"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_in_subquery_fetch: unbounded base table users; in the SELECT that reads users in bad_in_subquery_fetch, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_in_subquery_fetch"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_in_subquery_having: unbounded base table users; in the SELECT that reads users in bad_in_subquery_having, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_in_subquery_having"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_in_subquery_limit: unbounded base table users; in the SELECT that reads users in bad_in_subquery_limit, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_in_subquery_limit"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_in_subquery_negated: unbounded base table users; in the SELECT that reads users in bad_in_subquery_negated, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_in_subquery_negated"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_in_subquery_nonunique: unbounded base table users; in the SELECT that reads users in bad_in_subquery_nonunique, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_in_subquery_nonunique"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_in_subquery_or: unbounded base table users; in the SELECT that reads users in bad_in_subquery_or, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_in_subquery_or"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_in_subquery_outer_qualifier: unbounded base table users; in the SELECT that reads users in bad_in_subquery_outer_qualifier, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_in_subquery_outer_qualifier"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_in_subquery_projection: unbounded base table users; in the SELECT that reads users in bad_in_subquery_projection, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_in_subquery_projection"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_in_subquery_unbounded_lhs: unbounded base table posts; in the SELECT that reads posts in bad_in_subquery_unbounded_lhs, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_in_subquery_unbounded_lhs"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_in_subquery_unbounded_lhs: unbounded base table users; in the SELECT that reads users in bad_in_subquery_unbounded_lhs, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_in_subquery_unbounded_lhs"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_left_join_multiple_values: unbounded base table posts; in the SELECT that reads posts in bad_left_join_multiple_values, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_left_join_multiple_values"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
           "message": "schema.json: materialized-view:bad_limit: unbounded base table posts; in the SELECT that reads posts in bad_limit, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
@@ -1420,6 +1580,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
+          "message": "schema.json: materialized-view:bad_mixed_values_equality: unbounded base table posts; in the SELECT that reads posts in bad_mixed_values_equality, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_mixed_values_equality"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
           "message": "schema.json: materialized-view:bad_multiple_values: unbounded base table posts; in the SELECT that reads posts in bad_multiple_values, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
@@ -1452,6 +1620,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
+          "message": "schema.json: materialized-view:bad_not_in_subquery_pk: unbounded base table users; in the SELECT that reads users in bad_not_in_subquery_pk, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_not_in_subquery_pk"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
           "message": "schema.json: materialized-view:bad_nullable_lookup: unbounded base table nullable_users; in the SELECT that reads nullable_users in bad_nullable_lookup, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
@@ -1480,6 +1656,38 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_partial_implied"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_partial_range_cast: unbounded base table partial_users; in the SELECT that reads partial_users in bad_partial_range_cast, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_partial_range_cast"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_partial_range_or: unbounded base table partial_users; in the SELECT that reads partial_users in bad_partial_range_or, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_partial_range_or"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_partial_range_reversed: unbounded base table partial_users; in the SELECT that reads partial_users in bad_partial_range_reversed, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_partial_range_reversed"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_partial_range_reversed_cast: unbounded base table partial_users; in the SELECT that reads partial_users in bad_partial_range_reversed_cast, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_partial_range_reversed_cast"
         },
         {
           "file": "schema.json",
@@ -1568,6 +1776,102 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unfolded_lookup"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_values_nonunique_join: unbounded base table posts; in the SELECT that reads posts in bad_values_nonunique_join, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_values_nonunique_join"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_values_partial_index_eq: unbounded base table partial_events; in the SELECT that reads partial_events in bad_values_partial_index_eq, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_values_partial_index_eq"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_values_partial_index_range: unbounded base table partial_users; in the SELECT that reads partial_users in bad_values_partial_index_range, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_values_partial_index_range"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_view_pushdown_cte_reuse_bare: unbounded base table posts via view post_lookup_view; in the SELECT that reads posts in post_lookup_view, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_view_pushdown_cte_reuse_bare"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_view_pushdown_cte_reuse_bare: unbounded base table users via view post_lookup_view; in the SELECT that reads users in post_lookup_view, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_view_pushdown_cte_reuse_bare"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_view_pushdown_distinct: unbounded base table posts via view post_lookup_distinct_view; in the SELECT that reads posts in post_lookup_distinct_view, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_view_pushdown_distinct"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_view_pushdown_mixed: unbounded base table posts via view post_lookup_view; in the SELECT that reads posts in post_lookup_view, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_view_pushdown_mixed"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_view_pushdown_mixed: unbounded base table users via view post_lookup_view; in the SELECT that reads users in post_lookup_view, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_view_pushdown_mixed"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_view_pushdown_srf: unbounded base table posts via view srf_view; in the SELECT that reads posts in srf_view, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_view_pushdown_srf"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_view_pushdown_subquery_same_table: unbounded base table posts via view posts_not_in_view; in the SELECT that reads posts in posts_not_in_view, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_view_pushdown_subquery_same_table"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_view_pushdown_volatile: unbounded base table posts via view volatile_view; in the SELECT that reads posts in volatile_view, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_view_pushdown_volatile"
+        },
+        {
+          "file": "schema.json",
+          "line": 1,
+          "message": "schema.json: materialized-view:bad_view_pushdown_window: unbounded base table posts via view ranked_view; in the SELECT that reads posts in ranked_view, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
+          "rule": "postgres-materialized-view-shape",
+          "sourceLine": "{",
+          "target": "materialized-view:bad_view_pushdown_window"
         },
         {
           "file": "schema.json",
@@ -2565,14 +2869,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:nested_chain"
-        },
-        {
-          "file": "schema.json",
-          "line": 1,
-          "message": "schema.json: materialized-view:nested_read: unbounded base table records via view some_view; in the SELECT that reads records in some_view, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
-          "rule": "postgres-materialized-view-shape",
-          "sourceLine": "{",
-          "target": "materialized-view:nested_read"
         }
       ],
       "codebase": [],

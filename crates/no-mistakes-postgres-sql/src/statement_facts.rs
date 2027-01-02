@@ -51,7 +51,8 @@ pub use select::{
 };
 use std::path::PathBuf;
 pub use transformed::{
-    SqlTransformedColumnClause, SqlTransformedColumnProbeFact, SqlTransformedColumnUseFact,
+    SqlCorrelation, SqlTransformedColumnClause, SqlTransformedColumnProbeFact,
+    SqlTransformedColumnUseFact,
 };
 pub use triggers::{SqlTriggerEvent, SqlTriggerFact, SqlTriggerPeriod};
 pub use writes::{SqlWriteColumns, SqlWriteFact};

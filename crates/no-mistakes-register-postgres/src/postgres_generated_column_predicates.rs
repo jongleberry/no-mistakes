@@ -1,6 +1,5 @@
 use super::path_filter::GlobMatcher;
 use anyhow::Result;
-use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_core::codebase::ts_source::{relative_slash_path, TS_JS_EXTENSIONS};
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -95,7 +94,7 @@ fn check_applications(
                 .into_iter()
                 .filter(|path| query_set.contains(path) || schema_set.contains(path))
                 .collect();
-            let view = facts.for_sql_application(index, rule.name.as_deref());
+            let view = facts.for_sql_application_gaps(index, rule.name.as_deref());
             let anchor =
                 super::config_diagnostic::ConfigAnchor::resolve(root, config, Some(sources), rule);
             scan::scan(
@@ -104,8 +103,7 @@ fn check_applications(
                 &files,
                 &query_files,
                 sources,
-                view.as_ref()
-                    .map_or(facts as &dyn SqlFactContext, |view| view),
+                &view,
                 &anchor,
             )
         })

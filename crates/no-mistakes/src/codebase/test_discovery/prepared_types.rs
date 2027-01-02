@@ -6,6 +6,8 @@ pub struct PreparedTestProjects {
     pub plain_vitest_json: bool,
     pub unresolved_playwright_projects:
         Vec<crate::codebase::playwright_hooks::UnresolvedPlaywrightProject>,
+    pub playwright_config_projects:
+        Vec<crate::integration_tests::runner_config::PlaywrightConfigProjects>,
     pub jest_gaps: BTreeMap<(PathBuf, crate::integration_tests::types::JestGap), u32>,
     pub vitest_plan_gaps: crate::integration_tests::runner_config::VitestPlanGaps,
     root: PathBuf,

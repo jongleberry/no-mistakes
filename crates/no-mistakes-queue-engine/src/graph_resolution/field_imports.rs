@@ -75,8 +75,10 @@ fn restore_held(file: &mut FileFacts, dropped: Option<&HashSet<u32>>) {
 
 fn drop_fields(file: &mut FileFacts, fields: &HashSet<u32>) {
     let dropped = |binding: &ProducerBinding| matches!(binding, ProducerBinding::Local(at) if fields.contains(at));
+    // A publish still goes through the publisher evidence check. A missing
+    // field import can conceal a Broadcast even without a known queue.
     file.producers
-        .retain(|producer| !dropped(&producer.binding));
+        .retain(|producer| producer.broadcast_publish || !dropped(&producer.binding));
     file.job_option_sites
         .retain(|site| !site.binding.as_ref().is_some_and(dropped));
     file.job_state_sites.retain(|site| !dropped(&site.binding));

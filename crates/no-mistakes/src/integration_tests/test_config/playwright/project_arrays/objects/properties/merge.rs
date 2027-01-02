@@ -4,6 +4,7 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays::object
     base: &mut Options,
     next: Options,
 ) {
+    base.declaration_unproven |= next.declaration_unproven;
     if next.dependencies.is_some() {
         base.dependencies = next.dependencies;
     }

@@ -1,0 +1,12 @@
+queues:
+  factories:
+    worker:
+      - callee: createWorker
+        name: 0
+        processor: 1
+      - callee: listed
+        name: 0
+        processor: 1
+      - callee: filtered
+        name: 0
+        processor: 1

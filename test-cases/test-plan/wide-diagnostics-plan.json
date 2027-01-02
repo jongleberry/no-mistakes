@@ -4,12 +4,12 @@
   "warnings": [
     {
       "type": "dynamic-import",
-      "message": "Dynamic import might not be fully resolved.",
+      "message": "Cannot prove every import() target and call path in this file. Use a literal module path for each import(), check that each file exists, and run tests for branches called only at runtime.",
       "file": "first.test.ts"
     },
     {
       "type": "dynamic-import",
-      "message": "Dynamic import might not be fully resolved.",
+      "message": "Cannot prove every import() target and call path in this file. Use a literal module path for each import(), check that each file exists, and run tests for branches called only at runtime.",
       "file": "second.test.ts"
     },
     {

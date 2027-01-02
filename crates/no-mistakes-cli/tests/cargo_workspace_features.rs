@@ -10,6 +10,33 @@ fn fixture(name: &str) -> PathBuf {
 }
 
 #[test]
+fn dispatch_keeps_features_for_the_whole_test_target() {
+    let root = cargo_workspace_fixture().with_file_name("dispatch-features");
+    let file = "app/tests/suite/render.rs";
+    let plan = plan_cargo_in(&root, &["--changed-file", file]);
+    let selected = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|test| test["test_file"] == file)
+        .unwrap();
+    assert_eq!(
+        selected["targets"][0]["runner_args"],
+        serde_json::json!([
+            "--manifest-path",
+            "app/Cargo.toml",
+            "-p",
+            "app",
+            "--features",
+            "extra",
+            "--test",
+            "suite"
+        ]),
+        "{plan:#}"
+    );
+}
+
+#[test]
 fn workspace_features_follow_the_resolver() {
     for (workspace, file, expected) in [
         (

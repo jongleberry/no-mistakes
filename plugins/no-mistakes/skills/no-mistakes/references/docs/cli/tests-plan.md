@@ -31,6 +31,19 @@ requested and configured runners. Configure the missing `tests.<runner>`
 section (`tests.rust` for Cargo) or rerun with a configured runner. Paths and commands output print the
 warning to stderr because those formats have no warning field.
 
+For `playwright-project-missing` in `warnings`, a selected command targets an
+explicit `tests.playwright.projects.<name>` mapping that is provably absent
+from the target's own statically read Playwright runner config — or from every
+statically read Playwright runner config when the target names none (including
+a fully read config with no `projects` key). The command is kept unchanged.
+Declare the project in the runner config, or remove or rename the mapping.
+Partial or dynamic project lists (spreads, function calls, environment
+conditions, or opaque names) and unread configs among the checked config(s)
+emit no warning. The warning is advisory (printed on `stderr` for `--format
+commands` and `--format paths`), never triggers full-suite fallback, never
+marks coverage incomplete, never fails `--unresolved-config error`, and never
+changes the exit code.
+
 Run `git sparse-checkout disable` to restore the full tree. For paths marked
 manually, inspect `git ls-files -t` for `S` entries. For each absent path,
 run `git update-index --no-skip-worktree -- <path>` and `git restore -- <path>`.
@@ -1183,6 +1196,31 @@ declare the same entry, all enabled targets are returned deterministically.
 Configured package scopes still apply to the declaring packages; external
 entries do not make neighboring helpers or other packages eligible.
 
+### Vitest aliases
+
+For `resolve.alias` and `test.alias`, use a plain object or an array of
+`{ find, replacement }` entries. Local constants, imported maps and arrays,
+and their spreads work. String keys match whole segments, including prefixes
+like `@lib/`. Arrays also accept supported regex literals without flags.
+The planner follows those regexes, but runtime checks treat them as unknown.
+For a static map, the identity conversion
+`Object.entries(map).map(([find, replacement]) => ({ find, replacement }))`
+also works.
+
+Use string replacements, config-relative `path.resolve(__dirname, ...)`,
+or `fileURLToPath(new URL(..., import.meta.url))` with a literal path.
+Avoid percent-encoded paths. Use `process.cwd()` in `resolve` only when
+the command runs from the repository root. Rewrite flagged regexes,
+`customResolver`, environment reads, arbitrary calls, transformed mappings
+and mutated maps as explicit static entries.
+
+Each affected config or imported file gets one `test-config-fallback`
+warning per field with the first unreadable line, count and rewrite advice.
+`--unresolved-config error` exits 2. Otherwise an unreached non-test change
+selects the owning project's tests, or all discovered Vitest tests if the
+owner is unknown, within the remaining global limit. Changes already traced
+through readable entries keep their narrow selection.
+
 ### Vitest barrel tracing
 
 Vitest dependency selection traces named imports through pure re-export
@@ -1483,6 +1521,7 @@ tests:
 - **Conditional modules:** a path through a module with several files, such as `engine::clock` with a default file and a `cfg_attr` path, links to each of them, also from other packages. A plan is as narrow as before when the default file changes, the one read when no `cfg_attr` applies. A change to another of the files, such as one that only `cfg(test)` takes, or to any file of a module declared twice, selects the same users and also widens to its package. When one of two same-name modules is written inline, the separate file is the default one, and a change to the file that holds the inline module selects the users of both. A module can also be declared again in a file that the first one takes in with `include!`, directly or through another `include!`. The declaration outside the included file is then the default one, and a change to the other source selects the same users and widens to its package. Imports of the same name, also several under different `cfg`s, are followed as well. When `mod paths;` and `pub use self::posix as paths;` stand under different `cfg`s, the module is the default source, and a change to `posix.rs` selects the same users and widens to its package. A change to the file with the import selects them too. A glob import, such as `pub use self::unix::*;`, that brings in another `paths` is followed when a build can lack the declared module: its `mod` is under a `cfg`, its file starts with `#![cfg(…)]`, or an `include!`d file declares it. A module that every build has hides the glob's one, so nothing is added. Both kinds of import are also followed when they stand in an `include!`d file, also through a glob import of the including module and by their bare name in the including file. One form is not followed, and a change to what it imports can miss the tests of other packages: a glob import beside a conditional type or import of the same name, such as `#[cfg(windows)] pub use self::windows::paths;`. To have it followed, name the import in the file that declares the other one: `#[cfg(unix)] pub use self::unix::paths;`.
 - **Re-exports:** a path through `use` or `pub use` (renamed, grouped, glob, conditional or from another workspace package) links the test to each file holding one of them, so changing the re-exporting file selects it. These added links only add tests. A file reached only through them still widens to its package, and a test reached only through them stands in for no other: when a binary of its package uses the file, the other integration tests of that package are selected too.
 - **Unchanged uncertain files:** after any change, an unchanged file with an unresolved fixture read, an include Cargo cannot resolve, a macro call it cannot judge, or (for a test module or helper) a parse failure still selects the tests of its package and dependents. `fallback_reason` names the file, the condition and the line; a shadowed macro or a missing include may have no line. To stop the widening, rewrite that place statically: read saved files through a literal `fixtures/` or `test-cases/` path, and replace the opaque macro or include with ordinary code.
+- **Benchmark-only files:** files reached only from `[[bench]]` targets without `test = true` or Cargo-discovered `benches/` entries never run under `cargo test` or `cargo nextest` and stop forcing fallback, both when changed and when unchanged with macros or file reads that cannot be judged. The plan still lists the changed file in `changed_files` and emits `cargo-bench-skipped` (on stderr for `--format paths` and `--format commands`). A file compiled or read by a test, library, binary, example or build script keeps normal selection and fallback, even when a reference survives deletion. A `[[bench]]` target with `test = true` in `Cargo.toml`, a configuration that runs all targets (`all: true` or a matching `fullSuiteTriggers` entry), and a workspace with an unreadable `Cargo.toml` keep their existing behavior. With `unaccountedChangedFilesFallback: true`, benchmark-only files count as accounted and do not trigger the full suite.
 - **Unlisted packages:** If no test traces a changed file under `test-cases/` or `fixtures/` (any extension) or a deleted `.rs` file, the planner selects the whole configured suite. A changed `.rs` file also selects the suite if the package or any transitive dependent has a binary (`[[bin]]`, `src/main.rs` or an automatic `src/bin` file), or if a dependency override (`[patch]`, `[replace]` or `.cargo/config` paths or patches) can hide dependents. The only exception is positive test-only evidence: a test target or `#[cfg(test)]` module reaches the file, and no product target or build script statically reads or embeds it. Absence from the product module tree is not evidence, so a `.rs` file nobody declares still widens.
 - **Uncertain files in unlisted packages:** Even when the file did not change, a dependency override or an untraced fixture selects the suite, except for a file with that positive test-only evidence outside `test-cases/` and `fixtures/`. When none of these conditions applies, only listed transitive dependents are selected. `fallback_reason` identifies the owning crate for uncertain inputs. To plan the package’s own tests, add it to `tests.rust.packages`.
 - **Shared files:** a `.rs` file several packages compile, for example through `#[path]`, counts for each of them.

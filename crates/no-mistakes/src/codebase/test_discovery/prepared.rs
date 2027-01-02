@@ -88,7 +88,7 @@ fn prepare_projects(
     };
     let mut reserved_playwright = None;
     let (
-        (projects, unresolved_playwright_projects, vitest_plan_gaps, jest_gaps, linked_roots, plain_vitest_json),
+        (projects, (unresolved_playwright_projects, playwright_config_projects), vitest_plan_gaps, jest_gaps, linked_roots, plain_vitest_json),
         helper_facts,
     ) = runner_configs.with_request_cache(collect_graph_facts.then_some(runner_fact_plan), || {
         let projects = preparation_plan
@@ -151,14 +151,9 @@ fn prepare_projects(
             .get(&TestRunner::Vitest)
             .and_then(|projects| projects.as_ref().ok())
             .is_some_and(|projects| runner_configs.plain_vitest_json(projects));
-        (
-            projects,
-            crate::integration_tests::runner_config::take_unresolved_projects(),
-            crate::integration_tests::runner_config::take_vitest_plan_gaps(),
-            crate::integration_tests::runner_config::take_jest_gaps(),
-            crate::integration_tests::runner_config::take_linked_roots(),
-            plain_json,
-        )
+        use crate::integration_tests::runner_config as rc;
+        (projects, (rc::take_unresolved_projects(), rc::take_playwright_config_projects()),
+         rc::take_vitest_plan_gaps(), rc::take_jest_gaps(), rc::take_linked_roots(), plain_json)
     });
     let linked_discovery_tests = linked_discovery::collect_all_linked_tests(
         root,
@@ -169,7 +164,7 @@ fn prepare_projects(
     );
     PreparedTestProjects {
         plain_vitest_json,
-        unresolved_playwright_projects,
+        unresolved_playwright_projects, playwright_config_projects,
         vitest_plan_gaps,
         jest_gaps,
         reserved_playwright,

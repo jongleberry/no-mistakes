@@ -1,0 +1,6 @@
+version: 2
+rules:
+  - rule: playwright-consistent-component-attribute
+    scope: repository
+  - rule: react-no-nested-buttons-and-links
+    scope: repository

@@ -1,0 +1,11 @@
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      mode: source
+      sqlInclude: [typed.sql]
+      unanalyzable: error
+      shapes:
+        - name: typed-cost
+          tablePattern: '.'
+          requiredColumns: [{name: fee_cents, type: bigint}]

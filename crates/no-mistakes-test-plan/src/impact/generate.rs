@@ -4,8 +4,7 @@ use super::{
     symbol_aware_start_nodes, Confidence, HashMap, HashSet, ImpactArgs, ImpactReason,
     NoMistakesConfig, NodeId, Path, PathBuf, Result, SelectedTest, TestPlan, WarningKey,
 };
-use crate::storage_dependents;
-use crate::{setup_candidates::Trace, storage_candidates};
+use crate::{setup_candidates::Trace, storage_candidates, storage_dependents};
 
 /// Project an impact plan from a caller-owned prepared graph.
 pub(crate) fn generate_impact_plan_with_prepared(
@@ -138,6 +137,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
                     node_chain.push(slash_node_name(parent, root));
                     reverse_details.push(resource_edge_detail(graph, &curr, parent, *kind, root));
                     no_mistakes_core::tests::push_edge_warning(
+                        graph,
                         root,
                         &curr,
                         parent,

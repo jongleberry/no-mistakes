@@ -277,29 +277,11 @@ fn parsed_runner_configs_filter_analyses_and_return_matching_projects() {
     let omitted_analysis = root.join("helpers/omitted.ts");
     let project = ConfigProject {
         config: Some("vitest.config.ts".to_string()),
-        run_config: None,
-        workspace: false,
         policy_name: Some("unit".to_string()),
         runner_project_arg: Some("unit".to_string()),
         scope: Some("tests".to_string()),
         include: vec!["tests/**/*.test.ts".to_string()],
-        exclude: Vec::new(),
-        jest: None,
-        directory_fallback: None,
-        declared_deadlines: Default::default(),
-        unproven_include: Vec::new(),
-        any_folder: Default::default(),
-        matcher_warnings: Vec::new(),
-        vitest_conditions: Default::default(),
-        runtime_aliases: Default::default(),
-        additional_suites: Vec::new(),
-        vitest_concurrent: false,
-        playwright_storage_state: None,
-        playwright_patterns: None,
-        playwright_dependencies: Vec::new(),
-        playwright_name_unresolved: false,
-        vitest_setup: Vec::new(),
-        module_name_mapper: Vec::new(),
+        ..ConfigProject::default()
     };
     let parsed = ParsedRunnerConfigs::with_files(BTreeMap::from([(
         config_path.clone(),

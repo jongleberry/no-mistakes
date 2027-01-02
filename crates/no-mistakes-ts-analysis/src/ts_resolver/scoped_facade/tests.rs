@@ -81,11 +81,9 @@ fn facade_mapped_prefix_paths_delegates_grouped_entries_and_clean_twin_is_empty(
         &clean_scoped as &dyn ImportResolverFacade,
         &clean_fallback as &dyn ImportResolverFacade,
     ] {
-        assert!(
-            facade
-                .mapped_prefix_paths("@widgets/", &clean_entry)
-                .is_empty()
-        );
+        assert!(facade
+            .mapped_prefix_paths("@widgets/", &clean_entry)
+            .is_empty());
     }
 
     struct DefaultPrefixFacade<'a>(&'a ImportResolver<'a>);
@@ -120,11 +118,9 @@ fn facade_mapped_prefix_paths_delegates_grouped_entries_and_clean_twin_is_empty(
     }
     let default_inner = DefaultPrefixFacade(&aliased_legacy);
     let default_wrapped = WorkspaceFallbackResolver::new(&default_inner, &workspace, &visible);
-    assert!(
-        default_wrapped
-            .mapped_prefix_paths("@widgets/", &aliased_entry)
-            .is_empty()
-    );
+    assert!(default_wrapped
+        .mapped_prefix_paths("@widgets/", &aliased_entry)
+        .is_empty());
 }
 
 #[test]
@@ -228,4 +224,72 @@ fn facade_matches_only_catchall_paths_alias_across_implementations() {
     let default_wrapped = WorkspaceFallbackResolver::new(&default_inner, &workspace, &visible);
     assert!(!default_inner.matches_only_catchall_paths_alias("/plugins/x", &catchall_entry));
     assert!(!default_wrapped.matches_only_catchall_paths_alias("/plugins/x", &catchall_entry));
+}
+
+#[test]
+fn visit_unresolved_candidates_applies_nodenext_require_across_facades() {
+    let root = crate::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/gitignore/generated-sources-node16-cjs"),
+    );
+    let cfg_path = root.join("tsconfig.json");
+    let cfg = crate::ts_resolver::load_tsconfig(&cfg_path).unwrap();
+    let catalog = crate::ts_resolver::TsConfigCatalog::forced(&root, cfg.clone(), Some(cfg_path));
+    let cjs_file = root.join("src/cjs-reader.ts");
+    let esm_file = root.join("src/esm-reader.mts");
+    let visible: crate::fx::PathSet = [cjs_file.clone(), esm_file.clone()].into_iter().collect();
+    let dual_dir = root.join("packages/dual");
+    let dual_manifest: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(dual_dir.join("package.json")).unwrap())
+            .unwrap();
+    let workspace =
+        IndexedWorkspaceMap::from_packages(vec![crate::workspace_resolution::WorkspacePackage {
+            name: "@fixture/dual".to_owned(),
+            dir: dual_dir,
+            entry: None,
+            exports: dual_manifest.get("exports").cloned(),
+            imports: None,
+        }]);
+
+    let legacy = ImportResolver::new_with_mode(&cfg, Some("nodenext")).with_visible(&visible);
+    let scoped = ScopedImportResolver::from_visible(&catalog, &visible);
+    let proj_scoped = crate::ts_resolver::ProjectImportResolver::Scoped(Box::new(
+        ScopedImportResolver::from_visible(&catalog, &visible),
+    ));
+    let proj_legacy = crate::ts_resolver::ProjectImportResolver::Legacy(
+        ImportResolver::new_with_mode(&cfg, Some("nodenext")).with_visible(&visible),
+    );
+    let expected_cjs =
+        crate::ts_resolver::normalize_path(&root.join("packages/dual/src/gql/cjs.cjs"));
+    let expected_esm =
+        crate::ts_resolver::normalize_path(&root.join("packages/dual/src/gql/esm.mjs"));
+
+    for facade in [
+        &legacy as &dyn ImportResolverFacade,
+        &scoped as &dyn ImportResolverFacade,
+        &proj_scoped as &dyn ImportResolverFacade,
+        &proj_legacy as &dyn ImportResolverFacade,
+    ] {
+        let mut cjs_hits = Vec::new();
+        facade.visit_unresolved_candidates(
+            &cjs_file,
+            &[("@fixture/dual", ImportKind::Static)],
+            &workspace,
+            &visible,
+            &mut |path| cjs_hits.push(crate::ts_resolver::normalize_path(path)),
+        );
+        assert!(cjs_hits.contains(&expected_cjs), "{cjs_hits:?}");
+        assert!(!cjs_hits.contains(&expected_esm), "{cjs_hits:?}");
+
+        let mut esm_hits = Vec::new();
+        facade.visit_unresolved_candidates(
+            &esm_file,
+            &[("@fixture/dual", ImportKind::Static)],
+            &workspace,
+            &visible,
+            &mut |path| esm_hits.push(crate::ts_resolver::normalize_path(path)),
+        );
+        assert!(esm_hits.contains(&expected_esm), "{esm_hits:?}");
+        assert!(!esm_hits.contains(&expected_cjs), "{esm_hits:?}");
+    }
 }

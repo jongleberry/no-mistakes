@@ -18,7 +18,8 @@ fn collect_swift_seeded_edges<'a>(
     if seeds.inputs.is_empty() && seeds.expansion.is_empty() {
         return edges;
     }
-    let index = SwiftReverseIndex::build(root, facts, all_files, config_options, resource_candidates);
+    let index =
+        SwiftReverseIndex::build(root, facts, all_files, config_options, resource_candidates);
     // Every seed — input or expansion — keeps its own traversal with its own
     // state. The plan reports one reason per input, so every input needs its
     // own complete reverse tree, and a shared traversal would drop the paths

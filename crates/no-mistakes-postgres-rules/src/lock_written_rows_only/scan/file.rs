@@ -56,7 +56,12 @@ pub fn evaluate<'a>(
             });
         let Some(versions) = versions.filter(|_| !recovery_gap) else {
             if !call.helper_definition {
-                output.unresolved_sql_recovery(&site, recovery_gap);
+                let span = embedded
+                    .call_spans
+                    .get(index)
+                    .copied()
+                    .unwrap_or(call.execution_range);
+                output.unresolved_sql_recovery(&site, span, recovery_gap);
             }
             continue;
         };
@@ -78,12 +83,13 @@ pub fn evaluate<'a>(
                 if exemptions.contains(&(index, lock)) {
                     continue;
                 }
+                let target = lock_target(relation.as_deref());
                 output.emit(
                     &site,
                     CHECKS[1],
                     relation.as_deref(),
                     None,
-                    "LOCK TABLE widens contention; lock only the row being written",
+                    &format!("LOCK TABLE widens contention{target}. Check whether DDL requires this lock or a specific lock order before narrowing it to the rows being written"),
                 );
             }
             for keys in &access.advisory_keys {
@@ -151,7 +157,12 @@ fn scan_locks(
                 (written_by_trigger, lock_catalog),
             );
         } else if self_contained.is_none() {
-            output.emit(site, CHECKS[3], lock.relation.as_deref(), None, "row lock in autocommit is released immediately; move the lock and write into the same transaction");
+            let target = lock_target(lock.relation.as_deref());
+            output.emit(site, CHECKS[3], lock.relation.as_deref(), None, &format!("the configured executor indicates autocommit, which releases the row lock{target} at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions"));
         }
     }
+}
+
+fn lock_target(relation: Option<&str>) -> String {
+    relation.map_or_else(String::new, |name| format!(" on `{name}`"))
 }

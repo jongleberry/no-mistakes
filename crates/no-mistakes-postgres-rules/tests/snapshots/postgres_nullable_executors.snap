@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "low": {
@@ -3746,108 +3746,126 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "controls.ts",
           "line": 16,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
         },
         {
           "file": "controls.ts",
           "line": 21,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
         },
         {
           "file": "controls.ts",
           "line": 28,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "pool",
           "sourceLine": "await pool.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
         },
         {
           "file": "controls.ts",
           "line": 34,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
         },
         {
           "file": "controls.ts",
           "line": 39,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "pool",
           "sourceLine": "await pool.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
         },
         {
           "file": "controls.ts",
           "line": 8,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
         },
         {
           "file": "literal-assignments.ts",
           "line": 11,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
         },
         {
           "file": "literal-assignments.ts",
           "line": 16,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
         },
         {
           "file": "literal-assignments.ts",
           "line": 21,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
         },
         {
           "file": "literal-assignments.ts",
           "line": 26,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
         },
         {
           "file": "literal-assignments.ts",
           "line": 31,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
         },
         {
           "file": "literal-assignments.ts",
           "line": 36,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
         },
         {
           "file": "literal-assignments.ts",
           "line": 41,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
         },
         {
           "file": "literal-assignments.ts",
           "line": 46,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
         },
         {
           "file": "literal-assignments.ts",
           "line": 51,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
         },
         {
           "file": "literal-assignments.ts",
           "line": 56,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
         },
         {
           "file": "literal-assignments.ts",
           "line": 6,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
         },
         {
           "file": "literal-assignments.ts",
           "line": 61,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('UPDATE items SET a=1 WHERE id=$1', [id]);"
         }

@@ -62,6 +62,8 @@ test("Cargo warning declarations retain exported structured warning contracts", 
   const declarations = readFileSync(join(packageRoot, "test-plan-result-types.d.ts"), "utf8");
   assert.match(declarations, /export interface TestPlanWarning \{[^}]*dotnet-msbuild-fallback/);
   assert.match(declarations, /export interface TestPlanWarning \{[^}]*unreadable-markdown/);
+  assert.match(declarations, /export interface TestPlanWarning \{[^}]*playwright-project-missing/);
+  assert.match(declarations, /export interface TestPlanWarning \{[^}]*cargo-bench-skipped/);
   assert.match(declarations, /export interface TestTargetWarning \{/);
   assert.match(declarations, /cargo-target-unresolved/);
 });
@@ -176,5 +178,20 @@ test("duplication exposes the generated file override", () => {
   assert.match(
     declarations,
     /export interface DuplicationRuleOptions \{[^}]*includeGenerated\?: boolean;/,
+  );
+});
+
+test("react-no-nested-buttons-and-links exposes opt-in interactive descendant option", () => {
+  const declarations = readFileSync(
+    join(packageRoot, "react-no-nested-buttons-and-links-types.d.ts"),
+    "utf8",
+  );
+  assert.match(
+    declarations,
+    /export interface ReactNoNestedButtonsAndLinksOptions \{[^}]*checkInteractiveDescendants\?: boolean;[^}]*unanalyzable\?: Unanalyzable;/,
+  );
+  assert.match(
+    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
+    /export type \* from "\.\/react-no-nested-buttons-and-links-types";/,
   );
 });

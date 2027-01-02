@@ -1,0 +1,13 @@
+ALTER TABLE parcels RENAME TO shipments;
+ALTER TABLE shipments RENAME COLUMN paused TO active;
+ALTER TABLE retries ADD COLUMN resumed_on timestamp;
+DROP TABLE discarded;
+ALTER TABLE revised ALTER COLUMN token DROP DEFAULT;
+ALTER TABLE shipments ADD COLUMN paused_on timestamp;
+ALTER TABLE shipments ADD COLUMN paused_until timestamp;
+ALTER TABLE shipments DROP COLUMN paused_until;
+ALTER TABLE shipments ADD COLUMN paused_reason text;
+BEGIN;
+CREATE TABLE transient_rows (paused boolean);
+ROLLBACK;
+CREATE TABLE discarded (resumed_on timestamp);

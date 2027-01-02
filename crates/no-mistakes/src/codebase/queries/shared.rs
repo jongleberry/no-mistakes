@@ -12,7 +12,7 @@ mod skipped;
 mod targets;
 pub(crate) use targets::{
     resolve_input_file_checked, resolve_input_files_checked, resolve_target_with_config,
-    resolve_targets, resolve_targets_with_session,
+    resolve_targets, resolve_targets_with_config, resolve_targets_with_session,
 };
 
 /// Shared root, config and normalized target for lightweight queries.

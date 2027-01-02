@@ -1,3 +1,4 @@
+use super::super::Signature;
 use super::{annotation, Type};
 use no_mistakes_ts_facts::ast::property_key_name;
 use oxc_ast::ast::{Class, ClassElement, MethodDefinitionKind, TSSignature};
@@ -29,8 +30,13 @@ pub(in crate::embedded::receiver_types) fn object(members: &[TSSignature<'_>]) -
             }
             TSSignature::TSMethodSignature(method) if !method.key.is_computed() => {
                 if let Some(key) = property_key_name(&method.key) {
+                    let params = &method.params;
                     let returned = returned(method.type_parameters.is_some(), &method.return_type);
-                    method_overload(&mut fields, key.to_string(), returned);
+                    method_overload(
+                        &mut fields,
+                        key.to_string(),
+                        Signature::new(params, returned),
+                    );
                 }
             }
             _ => {}
@@ -57,9 +63,14 @@ pub(in crate::embedded::receiver_types) fn class_object(class: &Class<'_>) -> Ty
                     && !method.key.is_computed() =>
             {
                 if let Some(key) = property_key_name(&method.key) {
+                    let params = &method.value.params;
                     let generic = method.value.type_parameters.is_some();
                     let returned = returned(generic, &method.value.return_type);
-                    method_overload(&mut fields, key.to_string(), returned);
+                    method_overload(
+                        &mut fields,
+                        key.to_string(),
+                        Signature::new(params, returned),
+                    );
                 }
             }
             ClassElement::PropertyDefinition(property)
@@ -81,7 +92,7 @@ pub(in crate::embedded::receiver_types) fn class_object(class: &Class<'_>) -> Ty
 fn method_overload(
     fields: &mut std::collections::BTreeMap<String, Type>,
     key: String,
-    returned: Type,
+    returned: Signature,
 ) {
     match fields
         .entry(key)

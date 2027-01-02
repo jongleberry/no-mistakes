@@ -15,6 +15,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/kept.ts",
           "line": 23,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "quiet",
           "sourceLine": "await quiet.query(\"SELECT id FROM items FOR UPDATE\");"
         }
@@ -36,6 +37,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/kept.ts",
           "line": 23,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "quiet",
           "sourceLine": "await quiet.query(\"SELECT id FROM items FOR UPDATE\");"
         }

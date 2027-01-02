@@ -26,7 +26,7 @@ fn prepare_index(
         index.next_config = Some(path.clone());
         if entries.incomplete {
             let file = crate::codebase::ts_source::relative_slash_path(root, path);
-            index.config_warning = Some(format!("{file}: could not resolve all Next.js redirects or rewrites. Use unconditional literal local paths."));
+            index.config_warning = Some(format!("{file}: could not resolve all Next.js redirects or rewrites. Export a plain config object and return route arrays directly from redirects() and rewrites(). Use literal local source and destination paths. For conditional or external routes, run the affected specs explicitly."));
         }
         index.aliases = entries.clone();
         if !entries.has_rules() && entries.mount.is_empty() {

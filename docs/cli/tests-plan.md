@@ -79,6 +79,11 @@ If the planner cannot resolve a package's typecheck settings, it reports
 fail the plan even for an unrelated change. This applies to inferred and
 explicitly listed package configs.
 
+Vitest aliases connect tests to the files the runner actually loads. When
+part of an alias table is unreadable, the plan warns and widens selection
+for changes it cannot otherwise trace. Readable entries still select their
+own tests, so an unrelated project need not run.
+
 A Vitest project that calls Storybook’s `storybookTest` plugin runs the
 stories listed by its Storybook main file within the configured `test.dir`.
 Literal exclusions still apply when another entry is computed, and the plan
@@ -141,6 +146,20 @@ Bun uses an explicit path for collisions across projects sharing a config.
 Playwright matches absolute paths, so even a filter anchored to `/auth.test.js`
 at the end of a path can match `admin/auth.test.js`. The
 `playwright-suffix-filter` warning names that extra match.
+
+When an explicit `tests.playwright.projects.<name>` policy produces a
+`--project <name>` target, the plan checks the target's own loaded Playwright
+runner config — or every loaded Playwright runner config when the target names
+none. If `<name>` is provably absent from the checked config(s) (including a
+fully read config with no `projects` key), the plan emits one advisory
+`playwright-project-missing` warning per missing project while keeping the
+command unchanged. Partial or dynamic project lists (spreads, function calls,
+environment conditions, or opaque names) and unread configs among the checked
+config(s) emit no warning. The warning names the project, the runner config
+file(s), and the fix (declare the project in the runner config, or remove or
+rename the mapping). It never triggers full-suite fallback, never marks
+dependency coverage incomplete, and never changes the exit code or fails
+`--unresolved-config error`.
 
 A Jest or Vitest configuration change can break tests without changing any
 import, for example when the runner stops providing globals. The plan selects
@@ -838,6 +857,19 @@ a file read is not limited by Cargo dependencies. The plan names that file, the
 condition and, where one place is at fault, the line, so the cause of a wide
 selection can be found. A file that several packages compile counts for each of
 them.
+
+Cargo test and nextest skip benchmarks unless they opt into testing with
+`test = true`. A change confined to such a benchmark, including its private
+modules and `include!` fragments, stays in the plan with a `cargo-bench-skipped`
+warning. Even an opaque macro or file read in that benchmark does not widen
+the test selection.
+
+A test, library, binary, example or build script can also compile or read a
+benchmark file. For example, `include_str!("benches/template.rs")` in `build.rs`
+makes the template a build input. These files keep their usual selection and
+fallback behavior, including when a reference survives deletion. Configurations
+that run all targets and workspaces with an unreadable manifest also keep
+their existing behavior.
 
 A workspace can list only some of its packages in `tests.rust.packages`. A file
 that Cargo cannot judge in an unlisted package, changed or not, counts for the

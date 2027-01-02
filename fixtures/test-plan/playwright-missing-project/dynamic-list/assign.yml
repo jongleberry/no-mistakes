@@ -1,0 +1,6 @@
+tests:
+  playwright:
+    configs: assign.config.ts
+    projects:
+      obsolete:
+        include: ['spec/**/*.spec.ts']

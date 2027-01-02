@@ -2,7 +2,7 @@ use super::super::super::value::PlaceholderPositions;
 use super::super::{pins, query, Scope};
 use crate::erased_visit::VisitErased;
 use crate::statements::SqlBoundItem;
-use sqlparser::ast::{Expr, InTarget, Query, TableFactor, Visit, Visitor};
+use sqlparser::ast::{BinaryOperator, Expr, InTarget, Query, TableFactor, Visit, Visitor};
 use std::{cell::OnceCell, ops::ControlFlow};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -11,6 +11,8 @@ enum Context {
     Probe,
     Scalar,
     Pool(usize),
+    AnyList(usize),
+    List,
 }
 
 pub(super) fn collect<T: Visit>(
@@ -49,16 +51,26 @@ impl Visitor for Expressions<'_> {
             Expr::Exists { .. } => Context::Probe,
             Expr::Subquery(query) => {
                 let identity = std::ptr::from_ref::<Query>(query.as_ref()) as usize;
-                if self.contexts.last() == Some(&Context::Pool(identity)) {
-                    Context::Pool(identity)
-                } else {
-                    Context::Scalar
+                match self.contexts.last() {
+                    Some(Context::AnyList(id)) if *id == identity => Context::List,
+                    Some(Context::Pool(id)) if *id == identity => Context::Pool(identity),
+                    _ => Context::Scalar,
                 }
             }
             Expr::In {
-                target: InTarget::Subquery(subquery),
+                target: InTarget::Subquery(_),
                 ..
-            } => Context::Pool(std::ptr::from_ref::<Query>(subquery.as_ref()) as usize),
+            } => Context::List,
+            Expr::Function(function) if super::super::is_array_subquery(function) => Context::List,
+            // Only the direct RHS of = ANY is an IN list. The left operand
+            // may itself be a scalar subquery.
+            Expr::AnyOp {
+                compare_op: BinaryOperator::Eq,
+                right,
+                ..
+            } if let Expr::Subquery(query) = right.as_ref() => {
+                Context::AnyList(std::ptr::from_ref::<Query>(query.as_ref()) as usize)
+            }
             Expr::AnyOp { right, .. } | Expr::AllOp { right, .. } => {
                 match crate::idents::unwrap_expr(right) {
                     Expr::Subquery(query) => {
@@ -86,18 +98,29 @@ impl Visitor for Expressions<'_> {
                 .get_or_init(|| self.scope.with_scalar_scope(self.items));
             let bound = query::bound_query(subquery, scope, self.positions);
             let context = self.contexts.last().copied().unwrap_or(Context::Other);
-            let reads = (context == Context::Scalar)
-                .then(|| pins::reads_items(subquery, self.items, scope, self.positions));
-            let probe = context == Context::Probe
-                || reads
-                    .as_ref()
-                    .is_some_and(|reads| reads.certain || !reads.qualified.is_empty());
-            if !probe {
-                scope.record_subquery(
-                    &bound,
-                    subquery,
-                    reads.map(|reads| scope.scalar_reads(reads.bare)),
-                );
+            match context {
+                Context::Probe => {}
+                Context::Scalar => {
+                    let reads = pins::reads_items(subquery, self.items, scope, self.positions);
+                    if !reads.certain && reads.qualified.is_empty() {
+                        scope.record_subquery(
+                            &bound,
+                            subquery,
+                            Some(scope.scalar_reads(reads.bare)),
+                        );
+                    }
+                }
+                Context::List
+                    if scope
+                        .bodies
+                        .as_ref()
+                        .is_some_and(|b| b.borrow().materialized) =>
+                {
+                    let resolver = pins::Resolver::new(self.items, scope.names(), self.positions);
+                    let reads = resolver.list_reads(subquery, self.items);
+                    scope.record_subquery_with_reads(&bound, subquery, None, &reads);
+                }
+                _ => scope.record_subquery(&bound, subquery, None),
             }
         }
         self.depth += 1;

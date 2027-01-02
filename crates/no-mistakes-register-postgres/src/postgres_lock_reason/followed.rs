@@ -62,7 +62,7 @@ impl<'a> Followed<'a> {
                 files.push((path, embedded));
             }
         }
-        for (path, file) in facts.prepared().ts.iter() {
+        for (path, file) in &facts.prepared().ts {
             if scanned.contains(path.as_path()) || file.parse_error.is_some() {
                 continue;
             }

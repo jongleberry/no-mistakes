@@ -1,15 +1,16 @@
 //! Keep the arguments captured by a closure as it crosses another call.
 use super::Timing;
-use oxc_ast::ast::{CallExpression, Expression};
+use oxc_ast::ast::{Argument, Expression};
 use oxc_span::{GetSpan, Span};
 
 pub(super) type Arguments = Vec<(Span, Vec<Option<Span>>)>;
+pub(super) const MODULE_OWNER: Span = Span::new(u32::MAX, u32::MAX);
 
 impl Timing<'_> {
     pub(super) fn arguments(
         &self,
         local: Span,
-        call: &CallExpression<'_>,
+        call_args: &[Argument<'_>],
         outer: &Arguments,
         mut values: Vec<Option<Span>>,
         depth: usize,
@@ -18,8 +19,7 @@ impl Timing<'_> {
         args.retain(|(scope, _)| *scope != local);
         values.resize(self.params[&local].len(), None);
         for (i, value) in values.iter_mut().enumerate() {
-            if call
-                .arguments
+            if call_args
                 .get(i)
                 .is_none_or(|arg| arg.as_expression().is_some_and(Expression::is_undefined))
             {
@@ -67,24 +67,25 @@ impl Timing<'_> {
         depth: usize,
     ) -> Option<Span> {
         let value = self.binding(name, site, owner, args)?;
-        // A useRef call is itself a resolved object with a known current member.
-        if self.argument_sources.contains_key(&value) && !self.members.contains_key(&value) {
+        if self.argument_sources.contains_key(&value)
+            && !self.members.contains_key(&value)
+            && !self.initializers.contains_key(&value)
+        {
             return None;
         }
-        // Only preserve a shared fact across writes. Arrays all iterate eagerly,
-        // and direct functions have their own call traversal in trace.
+        // Only preserve a shared fact across array writes (all iterate eagerly).
         if self.ambiguous.contains_key(&value) {
             let mut writes = std::iter::successors(Some(value), |span| {
                 self.ambiguous.get(span)?.first().copied()
             });
-            if !writes.clone().all(|v| self.arrays.contains(&v))
-                && !writes.all(|v| self.params.contains_key(&v))
-            {
+            if !writes.all(|v| self.arrays.contains(&v)) {
                 return None;
             }
         }
         match self.initializers.get(&value) {
-            Some(expr) => self.value(expr, owner, args, depth + 1),
+            Some(&(scope, expr)) => {
+                self.value(expr, scope.unwrap_or(MODULE_OWNER), args, depth + 1)
+            }
             None => Some(value),
         }
     }
@@ -184,7 +185,7 @@ impl Timing<'_> {
                             .and_then(|e| self.value(e, owner, args, depth + 1))
                     })
                     .collect();
-                *args = self.arguments(factory, call, args, values, depth);
+                *args = self.arguments(factory, &call.arguments, args, values, depth);
                 self.value(value, factory, args, depth + 1)
             }
             Expression::ArrowFunctionExpression(_)

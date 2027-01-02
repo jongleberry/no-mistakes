@@ -1,57 +1,43 @@
-use super::bindings::mock_binding;
-use super::{
-    Argument, AstKind, Expression, ObjectExpression, ObjectPropertyKind, Semantic, Statement,
+use super::super::mocks::hoisted::{
+    destructured_key, has_init_property, top_level_const_declarator,
 };
+use super::bindings::mock_binding;
+use super::{Argument, Expression, ObjectExpression, ObjectPropertyKind, Semantic, Statement};
 
 pub(super) fn proven(expression: &Expression<'_>, semantic: &Semantic<'_>) -> bool {
     let Expression::Identifier(identifier) = expression.get_inner_expression() else {
         return false;
     };
-    let Some(symbol) = identifier
-        .reference_id
-        .get()
-        .and_then(|reference| semantic.scoping().get_reference(reference).symbol_id())
+    let Some((symbol, declarator)) = top_level_const_declarator(identifier, semantic) else {
+        return false;
+    };
+    let Some(object) = declarator
+        .init
+        .as_ref()
+        .and_then(|init| hoisted_object(init, semantic))
     else {
         return false;
     };
-    if !semantic.scoping().symbol_flags(symbol).is_const_variable()
-        || semantic
-            .scoping()
-            .get_resolved_references(symbol)
-            .any(|reference| reference.is_write())
-    {
-        return false;
+    match &declarator.id {
+        oxc_ast::ast::BindingPattern::BindingIdentifier(_) => true,
+        oxc_ast::ast::BindingPattern::ObjectPattern(pattern) if pattern.rest.is_none() => {
+            destructured_key(pattern.as_ref(), symbol)
+                .is_some_and(|key| has_init_property(object, key))
+        }
+        _ => false,
     }
-    let declaration = semantic.scoping().symbol_declaration(symbol);
-    let AstKind::VariableDeclarator(declarator) = semantic.nodes().kind(declaration) else {
-        return false;
-    };
-    let top_level = matches!(
-        semantic.nodes().parent_kind(declaration),
-        AstKind::VariableDeclaration(_)
-    ) && matches!(
-        semantic
-            .nodes()
-            .parent_kind(semantic.nodes().parent_id(declaration)),
-        AstKind::Program(_)
-    );
-    top_level
-        && declarator.id.get_binding_identifier().is_some()
-        && declarator
-            .init
-            .as_ref()
-            .is_some_and(|init| initializer(init, semantic))
 }
 
-fn initializer(init: &Expression<'_>, semantic: &Semantic<'_>) -> bool {
+fn hoisted_object<'a>(
+    init: &'a Expression<'a>,
+    semantic: &Semantic<'a>,
+) -> Option<&'a ObjectExpression<'a>> {
     let Expression::CallExpression(call) = init.get_inner_expression() else {
-        return false;
+        return None;
     };
-    let Some(member) = call.callee.get_inner_expression().as_member_expression() else {
-        return false;
-    };
+    let member = call.callee.get_inner_expression().as_member_expression()?;
     let Expression::Identifier(object) = member.object().get_inner_expression() else {
-        return false;
+        return None;
     };
     if call.optional
         || member.optional()
@@ -59,10 +45,10 @@ fn initializer(init: &Expression<'_>, semantic: &Semantic<'_>) -> bool {
         || !mock_binding(object, semantic)
         || call.arguments.len() != 1
     {
-        return false;
+        return None;
     }
     let Some(Argument::ArrowFunctionExpression(function)) = call.arguments.first() else {
-        return false;
+        return None;
     };
     let body = function.body.as_expression().or_else(|| {
         match function.body.as_function_body()?.statements.as_slice() {
@@ -70,13 +56,14 @@ fn initializer(init: &Expression<'_>, semantic: &Semantic<'_>) -> bool {
             _ => None,
         }
     });
-    function.params.items.is_empty()
-        && function.params.rest.is_none()
-        && !function.r#async
-        && matches!(
-            body.map(Expression::get_inner_expression),
-            Some(Expression::ObjectExpression(object)) if inert_object(object, semantic)
-        )
+    if !function.params.items.is_empty() || function.params.rest.is_some() || function.r#async {
+        return None;
+    }
+    let Some(Expression::ObjectExpression(object)) = body.map(Expression::get_inner_expression)
+    else {
+        return None;
+    };
+    inert_object(object, semantic).then_some(object)
 }
 
 fn inert_object(object: &ObjectExpression<'_>, semantic: &Semantic<'_>) -> bool {

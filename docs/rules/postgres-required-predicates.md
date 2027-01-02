@@ -83,6 +83,20 @@ Without the CHECK, a map could return a withdrawn book. A CHECK marked
 `NOT VALID` leaves old rows unchecked. Matching a different key, or making
 the null test optional inside the EXISTS, also leaves the read unguarded.
 
+Separate tests can protect the same book. With a primary key on `books.id`,
+both lookups below identify the joined row, so together they exclude withdrawn
+and replaced books.
+
+```sql
+SELECT b.id FROM loans l LEFT JOIN books b ON b.id = l.book
+WHERE EXISTS (SELECT 1 FROM books x WHERE x.id = b.id AND x.withdrawn IS NULL)
+  AND EXISTS (SELECT 1 FROM books x WHERE x.id = b.id AND x.replaced_by IS NULL);
+```
+
+The tests can also appear in the join's `ON` clause or include a direct
+`b.replaced_by IS NULL`. Each required column needs its own proof. Repeating
+the withdrawal test or checking a different book leaves replacement unchecked.
+
 If the rule has no catalog, it cannot verify the key and CHECK. It reports
 the read as unproven when one arm checks the joined row and the other arms
 use distinct values of the same discriminator and look up other tables

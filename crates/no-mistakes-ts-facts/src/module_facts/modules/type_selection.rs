@@ -104,7 +104,8 @@ fn importer_argument(
 }
 
 /// The first-parameter symbol of the nearest enclosing function that is the
-/// factory of `vi.mock("<specifier>", factory)`.
+/// factory of `vi.mock("<specifier>", factory)` or
+/// `vi.mock(import("<specifier>"), factory)`.
 fn factory(node: NodeId, specifier: &str, semantic: &Semantic<'_>) -> Option<Option<SymbolId>> {
     let nodes = semantic.nodes();
     nodes.ancestors(node).find_map(|ancestor| {
@@ -116,11 +117,11 @@ fn factory(node: NodeId, specifier: &str, semantic: &Semantic<'_>) -> Option<Opt
         let AstKind::CallExpression(call) = nodes.parent_kind(ancestor.id()) else {
             return None;
         };
-        let [Argument::StringLiteral(path), factory] = call.arguments.as_slice() else {
+        let [module, factory] = call.arguments.as_slice() else {
             return None;
         };
         if !mocks::vitest_mock_call(call, semantic)
-            || path.value != specifier
+            || mock_target(module).as_deref() != Some(specifier)
             || factory.span() != span
         {
             return None;
@@ -130,4 +131,17 @@ fn factory(node: NodeId, specifier: &str, semantic: &Semantic<'_>) -> Option<Opt
             _ => None,
         })
     })
+}
+
+fn mock_target<'a>(argument: &'a Argument<'_>) -> Option<std::borrow::Cow<'a, str>> {
+    match argument.as_expression()?.get_inner_expression() {
+        Expression::StringLiteral(value) => Some(crate::ast::js_literal(value)),
+        Expression::ImportExpression(import) if import.options.is_none() => {
+            match import.source.get_inner_expression() {
+                Expression::StringLiteral(value) => Some(crate::ast::js_literal(value)),
+                _ => None,
+            }
+        }
+        _ => None,
+    }
 }

@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: [vitest.spread-array.config.ts]

@@ -177,7 +177,7 @@ fn interactive_spread_suppresses_child_spread_only_when_option_is_on() {
     assert!(
         off.advisories.iter().any(|a| a.line == 116
             && a.message
-                .contains("Cannot prove what children `{...props}`")),
+                .contains("JSX spread `{...props}` may supply children")),
         "{:?}",
         off.advisories
     );
@@ -191,7 +191,7 @@ fn interactive_spread_suppresses_child_spread_only_when_option_is_on() {
     assert!(
         !on.advisories.iter().any(|a| a.line == 116
             && a.message
-                .contains("Cannot prove what children `{...props}`")),
+                .contains("JSX spread `{...props}` may supply children")),
         "{:?}",
         on.advisories
     );

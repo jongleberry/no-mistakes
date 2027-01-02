@@ -79,7 +79,10 @@ fn uncertain(
         RUNTIME_RESOLVED_IMPORT_ADVICE
     } else if reason.starts_with("unresolved module selector") {
         ". Check the import path and module resolution. If the module is generated, generate it before running check or declare its specifier in generatedModules for a targeted diagnostic"
-    } else if reason.starts_with("declared generated module") {
+    } else if reason.starts_with("declared generated module")
+        || reason.starts_with("computed dynamic import ")
+        || reason.starts_with("computed require ")
+    {
         ""
     } else if reason.starts_with("symbol consumers of ")
         || reason.starts_with("production export consumers for ")

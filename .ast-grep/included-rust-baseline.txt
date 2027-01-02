@@ -39,7 +39,6 @@ crates/no-mistakes-dynamodb-engine/src/ts/local_clients/resolve_object_data.rs
 crates/no-mistakes-dynamodb-engine/src/ts/local_clients/resolve_private_writes.rs
 crates/no-mistakes-dynamodb-engine/src/ts/local_clients/resolve_propagate.rs
 crates/no-mistakes-dynamodb-engine/src/ts/local_clients/types_hint_extra.rs
-crates/no-mistakes-napi/src/analyze_project/context/check_prepare.rs
 crates/no-mistakes-napi/src/analyze_project/context/check_prepare_graph.rs
 crates/no-mistakes-napi/src/analyze_project/context/check_run.rs
 crates/no-mistakes-napi/src/analyze_project/context/check_types.rs

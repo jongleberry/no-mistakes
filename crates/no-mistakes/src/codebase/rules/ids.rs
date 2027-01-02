@@ -59,6 +59,7 @@ pub use super::nextjs_no_interrupt_below_loading::RULE_ID as NEXTJS_NO_INTERRUPT
 pub use super::nextjs_redirect_destinations::RULE_ID as NEXTJS_REDIRECT_DESTINATIONS;
 pub use super::no_cross_package_relative_imports::RULE_ID as NO_CROSS_PACKAGE_RELATIVE_IMPORTS;
 pub use super::no_empty_or_comments_only_files::RULE_ID as NO_EMPTY_OR_COMMENTS_ONLY_FILES;
+pub use super::no_fresh_idempotency_key_in_retry::RULE_ID as NO_FRESH_IDEMPOTENCY_KEY_IN_RETRY;
 pub use super::no_git_identity_mutation::RULE_ID as NO_GIT_IDENTITY_MUTATION;
 pub use super::no_mistakes_config::RULE_ID as NO_MISTAKES_CONFIG;
 pub use super::no_raw_ephemeral_port::RULE_ID as NO_RAW_EPHEMERAL_PORT;

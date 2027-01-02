@@ -10,9 +10,18 @@ use crate::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
 pub struct QueryApplication {
     pub(crate) label: String,
     routing: Option<(bool, String)>,
+    index: Option<usize>,
+    pub(crate) prefix: Option<String>,
 }
 
 impl QueryApplication {
+    pub fn scanned(facts: &dyn super::SqlFactContext) -> Self {
+        Self {
+            index: facts.application_index(),
+            ..Self::default()
+        }
+    }
+
     pub fn direct(
         config: &NoMistakesConfig,
         rule: &RuleDef,
@@ -28,13 +37,15 @@ impl QueryApplication {
         Self {
             label: Self::label(index, rule.name.as_deref(), multiple),
             routing,
+            ..Self::default()
         }
     }
 
-    pub(crate) fn verdict(label: String) -> Self {
+    pub(crate) fn verdict(label: String, prefix: Option<String>) -> Self {
         Self {
             label,
-            routing: None,
+            prefix,
+            ..Self::default()
         }
     }
 
@@ -86,7 +97,33 @@ impl CheckFactMap {
         });
     }
 
-    pub(crate) fn take_query_gaps(&self) -> Vec<QueryGap> {
-        std::mem::take(&mut *self.query_gaps.lock().unwrap())
+    pub(crate) fn take_query_gaps(&self, config: &NoMistakesConfig) -> Vec<QueryGap> {
+        let mut gaps = std::mem::take(&mut *self.query_gaps.lock().unwrap());
+        let mut applications = std::collections::BTreeMap::new();
+        for gap in &mut gaps {
+            let Some(index) = gap.application.index else {
+                continue;
+            };
+            let id = &gap.finding.rule;
+            let rules = applications
+                .entry(id.clone())
+                .or_insert_with(|| config.rule_applications(id));
+            let Some(rule) = rules.get(index) else {
+                continue;
+            };
+            gap.application.label =
+                QueryApplication::label(index, rule.name.as_deref(), rules.len() > 1);
+            if rules.len() > 1 {
+                let prefix = rule.with_message(String::new());
+                // Self-prefixed findings remain separate. Other rules share one
+                // file-level message, so render only the originating prefix.
+                if crate::codebase::rules::entry_messages::applies_entry_message_itself(id) {
+                    gap.application.routing = Some((!config.rule_is_advisory(id), prefix));
+                } else {
+                    gap.application.prefix = Some(prefix);
+                }
+            }
+        }
+        gaps
     }
 }

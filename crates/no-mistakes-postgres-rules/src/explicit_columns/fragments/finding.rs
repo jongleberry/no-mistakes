@@ -7,6 +7,7 @@ use super::super::{
 use super::advisory::{advisory, is_placeholder_relation, resolved_relations};
 use super::{FileScanner, JoinedPieces};
 
+mod local;
 #[path = "finding/row_wildcard.rs"]
 mod row_wildcard;
 
@@ -83,28 +84,20 @@ impl FileScanner<'_> {
                     ) {
                         continue;
                     }
-                    self.emit_for_relation(origin, line, star.returning, &relation, kind, verb);
+                    if is_placeholder_relation(&relation) {
+                        let alias = star
+                            .qualifier
+                            .as_deref()
+                            .map(|q| format!(" (`{q}.*`)"))
+                            .unwrap_or_default();
+                        self.emit_advisory(origin, line, &format!("placeholder:{kind}"), star.returning,
+                            format!("unresolved interpolated relation for {kind}{alias} in SQL fragment"));
+                    } else {
+                        self.emit_for_relation(origin, line, star.returning, &relation, kind, verb);
+                    }
                 }
             }
         }
-    }
-
-    pub(super) fn is_local_relation_alias(
-        &self,
-        star: &FragmentStar,
-        ctx: &FragmentContext,
-        pieces: &JoinedPieces,
-        index: usize,
-        relation: &str,
-        is_physical_target: bool,
-    ) -> bool {
-        !is_physical_target
-            && no_mistakes_postgres_sql::idents::relation_suffix_key(relation) == relation
-            && (ctx.ctes.iter().any(|cte| cte == relation)
-                || pieces.declares_cte(index, star.line, relation)
-                || star.relation.is_none()
-                    && (pieces.declares_named(star, relation)
-                        || ctx.derived_aliases.iter().any(|a| a == relation)))
     }
 
     pub(super) fn emit_for_relation(
@@ -165,7 +158,7 @@ impl FileScanner<'_> {
                 line,
                 &format!("assumed-narrowing:{relation}"),
                 returning,
-                format!("{kind} on `{relation}` may be narrowed by SQL the analyzer cannot see in this builder"),
+                format!("{kind} on `{relation}` may be narrowed by SQL the analyzer cannot see in this builder. List the required columns from `{relation}` in the inner projection."),
             );
         }
     }

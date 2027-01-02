@@ -1,27 +1,9 @@
-use super::{symbol, AstKind, BindingPattern, Collector, Expression, TSType, TSTypeName};
+use super::{symbol, AstKind, BindingPattern, Collector, Expression};
 use oxc_ast::ast::CallExpression;
 use oxc_semantic::SymbolId;
 use oxc_span::GetSpan;
 
 impl<'a> Collector<'_, '_, 'a> {
-    pub(super) fn array_element_type<'b>(&self, ty: &'b TSType<'a>) -> Option<&'b TSType<'a>> {
-        match ty {
-            TSType::TSArrayType(array) => Some(&array.element_type),
-            TSType::TSTypeReference(r) => {
-                let TSTypeName::IdentifierReference(id) = &r.type_name else {
-                    return None;
-                };
-                let [element] = r.type_arguments.as_ref()?.params.as_slice() else {
-                    return None;
-                };
-                (matches!(id.name.as_str(), "Array" | "ReadonlyArray")
-                    && symbol(self.scoping, id).is_none())
-                .then_some(element)
-            }
-            _ => None,
-        }
-    }
-
     // The array may be tested for emptiness. A second call, write or escape
     // could change either the elements or the meaning of map.
     fn single_map(&self, sym: SymbolId, receiver: &Expression<'_>) -> bool {

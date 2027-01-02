@@ -1,0 +1,1 @@
+# Vitest resolve.alias fixture

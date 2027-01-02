@@ -1,6 +1,9 @@
+//! Walk effective JSX content with its enclosing control.
+
 use super::{Ancestor, Collector, Item, UnanalyzableReason};
 use oxc_ast::ast::{JSXAttribute, JSXAttributeValue, JSXChild, JSXExpression};
 use oxc_ast_visit::Visit;
+
 impl<'a> Collector<'_, '_, 'a> {
     pub(super) fn children_attribute(
         &mut self,

@@ -1,22 +1,23 @@
-fn lookup_dotnet_helper<'a>(
+fn lookup_dotnet_helpers<'a>(
     visibility: &DotnetEdgeVisibility<'_>,
     caller_scope: usize,
     resolved: &'a [DotnetHelperEntry<'_>],
     by_name: &FxHashMap<String, Vec<usize>>,
     caller: &Path,
     call: &crate::codebase::dotnet::csharp_file_reads::HelperDelegate,
-) -> Option<&'a crate::codebase::dotnet::csharp_file_reads::CSharpPathHelper> {
+) -> Vec<&'a crate::codebase::dotnet::csharp_file_reads::CSharpPathHelper> {
     select_dotnet_helpers(
         visibility,
         caller_scope,
         resolved,
-        by_name.get(&call.name)?,
+        by_name.get(&call.name).map_or(&[], Vec::as_slice),
         caller,
         call.receiver.as_deref(),
     )
     .into_iter()
     .map(|idx| &resolved[idx].2)
-    .find(|h| h.template.is_some())
+    .filter(|h| h.template.is_some())
+    .collect()
 }
 
 fn select_dotnet_helpers(

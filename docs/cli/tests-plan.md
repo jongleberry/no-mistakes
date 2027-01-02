@@ -79,6 +79,11 @@ If the planner cannot resolve a package's typecheck settings, it reports
 fail the plan even for an unrelated change. This applies to inferred and
 explicitly listed package configs.
 
+Vitest aliases connect tests to the files the runner actually loads. When
+part of an alias table is unreadable, the plan warns and widens selection
+for changes it cannot otherwise trace. Readable entries still select their
+own tests, so an unrelated project need not run.
+
 A Vitest project that calls Storybook’s `storybookTest` plugin runs the
 stories listed by its Storybook main file within the configured `test.dir`.
 Literal exclusions still apply when another entry is computed, and the plan

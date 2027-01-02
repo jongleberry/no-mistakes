@@ -21,7 +21,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "rows.tsx",
           "line": 101,
-          "message": "Cannot prove what `props.children` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "message": "The field `props.children` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const label = (props: { children: unknown }) => <button>{props.children}</button>;",
           "target": "unanalyzable"
@@ -29,7 +29,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "rows.tsx",
           "line": 17,
-          "message": "Cannot prove what `row.extra` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "message": "The field `row.extra` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{row.caption} {row.extra} {row.children}</button>;",
           "target": "unanalyzable"
@@ -37,7 +37,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "rows.tsx",
           "line": 20,
-          "message": "Cannot prove what `row.caption` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "message": "The field `row.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{row.caption}</button>;",
           "target": "unanalyzable"
@@ -45,7 +45,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "rows.tsx",
           "line": 24,
-          "message": "Cannot prove what `row.caption` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "message": "The field `row.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{row.caption}</button>;",
           "target": "unanalyzable"
@@ -53,7 +53,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "rows.tsx",
           "line": 28,
-          "message": "Cannot prove what `row.caption` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "message": "The field `row.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{row.caption}</button>;",
           "target": "unanalyzable"
@@ -61,7 +61,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "rows.tsx",
           "line": 33,
-          "message": "Cannot prove what `alias.caption` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "message": "The field `alias.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{row.caption} {alias.caption}</button>;",
           "target": "unanalyzable"
@@ -69,7 +69,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "rows.tsx",
           "line": 33,
-          "message": "Cannot prove what `row.caption` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "message": "The field `row.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{row.caption} {alias.caption}</button>;",
           "target": "unanalyzable"
@@ -77,7 +77,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "rows.tsx",
           "line": 37,
-          "message": "Cannot prove what `row.caption` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "message": "The field `row.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return (row: Row) => <button>{row.caption}</button>;",
           "target": "unanalyzable"
@@ -85,7 +85,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "rows.tsx",
           "line": 40,
-          "message": "Cannot prove what `row?.caption` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "message": "The field `row?.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{row?.caption}</button>;",
           "target": "unanalyzable"
@@ -93,7 +93,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "rows.tsx",
           "line": 43,
-          "message": "Cannot prove what `flag ? row.caption : unknown` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "message": "A branch of `flag ? row.caption : unknown` may render a control inside this button or link. Return text in every branch or render the conditional content beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{flag ? row.caption : unknown} {flag ? row.caption : <a href=\"/\">Go</a>}</button>;",
           "target": "unanalyzable"
@@ -101,7 +101,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "rows.tsx",
           "line": 46,
-          "message": "Cannot prove what `a.caption` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "message": "The field `a.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{a.caption} {b.caption} {c.caption}</button>;",
           "target": "unanalyzable"
@@ -109,7 +109,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "rows.tsx",
           "line": 46,
-          "message": "Cannot prove what `b.caption` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "message": "The field `b.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{a.caption} {b.caption} {c.caption}</button>;",
           "target": "unanalyzable"
@@ -117,7 +117,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "rows.tsx",
           "line": 46,
-          "message": "Cannot prove what `c.caption` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "message": "The field `c.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{a.caption} {b.caption} {c.caption}</button>;",
           "target": "unanalyzable"
@@ -125,7 +125,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "rows.tsx",
           "line": 57,
-          "message": "Cannot prove what `item.caption` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "message": "The field `item.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return data.map(item => <button>{item.caption}</button>);",
           "target": "unanalyzable"
@@ -133,7 +133,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "rows.tsx",
           "line": 62,
-          "message": "Cannot prove what `item.caption` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "message": "The field `item.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{item.caption}</button>;",
           "target": "unanalyzable"
@@ -141,7 +141,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "rows.tsx",
           "line": 66,
-          "message": "Cannot prove what `item.caption` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "message": "The field `item.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return data.map(item => <button>{item.caption}</button>);",
           "target": "unanalyzable"
@@ -189,7 +189,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "rows.tsx",
           "line": 75,
-          "message": "Cannot prove what `flag ? value : unknown` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "message": "A branch of `flag ? value : unknown` may render a control inside this button or link. Return text in every branch or render the conditional content beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{[\"one\"].map(value => <button>{flag ? value : unknown}</button>)}",
           "target": "unanalyzable"
@@ -197,7 +197,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "rows.tsx",
           "line": 83,
-          "message": "Cannot prove what `record.caption` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "message": "The field `record.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{record.caption}</button>;",
           "target": "unanalyzable"
@@ -205,7 +205,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "rows.tsx",
           "line": 87,
-          "message": "Cannot prove what `value.caption` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "message": "The field `value.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return alias.map(value => <button>{value.caption}</button>);",
           "target": "unanalyzable"
@@ -213,7 +213,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "rows.tsx",
           "line": 90,
-          "message": "Cannot prove what `value.caption` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "message": "The field `value.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return items?.map(value => <button>{value.caption}</button>);",
           "target": "unanalyzable"
@@ -221,7 +221,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "rows.tsx",
           "line": 95,
-          "message": "Cannot prove what `value.caption` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "message": "The field `value.caption` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{value.caption}</button>;",
           "target": "unanalyzable"
@@ -229,7 +229,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "rows.tsx",
           "line": 99,
-          "message": "Cannot prove what `flag ? item.extra : item.extra` renders inside this button or link. Pass a string or number label and move other content beside the control.",
+          "message": "A branch of `flag ? item.extra : item.extra` may render a control inside this button or link. Return text in every branch or render the conditional content beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{flag ? item.extra : item.extra}</button>;",
           "target": "unanalyzable"

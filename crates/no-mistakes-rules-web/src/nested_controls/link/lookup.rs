@@ -37,7 +37,7 @@ impl Link<'_> {
         }
     }
 
-    /// The component behind a top-level binding of `file`.
+    /// Resolve a top-level binding to a component or, for render proofs, a formatter.
     pub(super) fn local(
         &self,
         file: &Path,
@@ -49,7 +49,7 @@ impl Link<'_> {
         if render && (facts.opaque.contains(name) || seen.len() > 48) {
             return None;
         }
-        if facts.components.contains_key(name) {
+        if facts.components.contains_key(name) || (render && facts.formatters.contains(name)) {
             return Some((file.to_path_buf(), name.to_owned()));
         }
         if let Some((specifier, imported)) = facts.imports.get(name) {

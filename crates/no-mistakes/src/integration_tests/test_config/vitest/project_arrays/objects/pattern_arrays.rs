@@ -14,7 +14,10 @@ mod static_objects;
 use element::resolve_element_expr;
 pub(super) use element::resolve_element_string;
 use imports::resolve_imported_pattern;
-use static_objects::{default_patterns, static_local_member};
+use static_objects::default_patterns;
+pub(super) use static_objects::{
+    static_local_member, static_pattern_object, static_property_expression,
+};
 
 /// The patterns of one list, and whether a spread list or a computed entry was not read.
 #[derive(Default)]

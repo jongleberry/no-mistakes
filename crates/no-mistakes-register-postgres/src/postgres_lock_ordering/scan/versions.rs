@@ -11,7 +11,7 @@ pub(super) fn findings_for_file(
     catalog: Option<&SchemaCatalog>,
     statements: &[crate::postgres::SqlStatementFileFacts],
     dedup: &mut no_mistakes_core::codebase::rules::VariantFindingDedup,
-    facts: &no_mistakes_core::codebase::check_facts::CheckFactMap,
+    facts: &dyn no_mistakes_core::codebase::check_facts::SqlFactContext,
 ) -> anyhow::Result<no_mistakes_core::codebase::rules::PostgresFindings> {
     let mut output = no_mistakes_core::codebase::rules::PostgresFindings::default();
     let statements = no_mistakes_core::codebase::rules::index_sql_variants(statements);
@@ -58,7 +58,7 @@ pub(super) fn findings_for_file(
                 );
             }
         }
-        if facts.baseline_sql_gaps.is_some() {
+        if facts.prepared().baseline_sql_gaps.is_some() {
             let removed = output
                 .0
                 .extract_if(first_finding.., |item| {
@@ -66,7 +66,7 @@ pub(super) fn findings_for_file(
                 })
                 .count();
             if unparseable || removed > 0 {
-                facts.record_baseline_sql_gap(
+                facts.prepared().record_baseline_sql_gap(
                     &embedded.path,
                     embedded.call_spans[call_index],
                     original.line,

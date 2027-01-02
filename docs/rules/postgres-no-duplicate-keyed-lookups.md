@@ -13,6 +13,20 @@ Enable this rule on query-heavy services and reporting SQL where queries evolve
 over time by tacking on extra `LEFT JOIN` clauses or inline scalar subqueries
 for additional columns from an already-fetched relation.
 
+## Conditional SQL
+
+Five independent filters already give 32 SQL texts. If every branch reads
+one table and adds only predicates, none can add a second lookup. At the
+exploration limit the check compares possible read targets in omitted
+alternatives. Different tables and simple joins on different key columns
+cannot repeat the same lookup. An unknown fragment or a pair that could
+match keeps the uncertainty visible. Other checks retain their own limits.
+
+The proof removes the exploration-limit advisory only under `unanalyzable: advise`.
+With the default `unanalyzable: report`, the check still fails if the exploration
+limit truncates a dynamic query's alternatives, even when the duplicate-lookup
+verdict is `proven-clear`.
+
 ## What it catches
 
 Within a single `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `MERGE`, or `WITH` /

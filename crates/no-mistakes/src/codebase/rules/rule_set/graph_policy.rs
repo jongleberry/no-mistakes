@@ -68,6 +68,12 @@ pub type RequiredEntrypointReachabilityCheck = fn(
     Option<&SourceStore>,
 ) -> Result<Vec<RuleFinding>>;
 
+pub type RetryIdempotencyCollectProgram = for<'a> fn(
+    &str,
+    &oxc_ast::ast::Program<'a>,
+    Option<&oxc_semantic::Semantic<'a>>,
+) -> Box<dyn std::any::Any + Send + Sync>;
+
 pub struct GraphPolicyRules {
     pub query_reached_per_item_validate: fn(&RuleDef, &NoMistakesConfig) -> Result<()>,
     pub query_reached_per_item_check: QueryReachedPerItemCheck,
@@ -77,6 +83,12 @@ pub struct GraphPolicyRules {
     pub no_single_enqueue_demands_analysis: fn(&NoMistakesConfig) -> bool,
     pub no_single_enqueue_graph_plan: fn(&NoMistakesConfig) -> Option<GraphBuildPlan>,
     pub no_single_enqueue_check: NoSingleEnqueueCheck,
+    pub retry_idempotency_validate: fn(&RuleDef) -> Result<()>,
+    pub retry_idempotency_collect_program: RetryIdempotencyCollectProgram,
+    pub retry_idempotency_check: fn(
+        &super::super::host::GraphRuleRequest<'_>,
+        Option<&AnalysisSession>,
+    ) -> Result<AnalysisDiagnostics>,
     pub unconstructed_error_class_validate: fn(&RuleDef) -> Result<()>,
     pub unconstructed_error_class_check: UnconstructedErrorClassCheck,
     pub required_entrypoint_reachability_validate: fn(&RuleDef) -> Result<()>,

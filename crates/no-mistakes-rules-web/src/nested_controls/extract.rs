@@ -1,9 +1,10 @@
 mod bindings;
-mod child_walk;
+mod children;
 mod content;
 mod definition;
 mod escapes;
 mod facts;
+mod formatters;
 mod interactive;
 mod labels;
 mod lines;
@@ -36,10 +37,11 @@ struct Owner<'p, 'a> {
 }
 
 struct Collector<'s, 'p, 'a> {
-    nodes: &'s oxc_semantic::AstNodes<'a>,
     labels: labels::Labels,
     source: &'s str,
     scoping: &'s Scoping,
+    nodes: &'s oxc_semantic::AstNodes<'a>,
+    child_inputs: FxHashSet<oxc_semantic::SymbolId>,
     primitives: FxHashSet<oxc_semantic::SymbolId>,
     arrays: FxHashSet<oxc_semantic::SymbolId>,
     fields: FxHashMap<oxc_semantic::SymbolId, FxHashSet<String>>,
@@ -59,14 +61,17 @@ struct Collector<'s, 'p, 'a> {
 }
 
 /// `semantic` is the shared pass's scope analysis, when it built one.
-pub(super) fn collect<'a>(
+pub(super) fn collect(
     source: &str,
-    program: &Program<'a>,
-    semantic: Option<&Semantic<'a>>,
+    program: &Program<'_>,
+    semantic: Option<&Semantic<'_>>,
 ) -> FileControls {
-    // Without JSX a file places no `children` and can only hand on what it
-    // loads, so one that loads nothing needs no scope analysis or walk.
-    if !program.source_type.is_jsx() && !source.contains("import") && !source.contains("require") {
+    // A plain script can still export a formatter or hand on a load.
+    if !program.source_type.is_jsx()
+        && !source.contains("import")
+        && !source.contains("require")
+        && !source.contains("function")
+    {
         let mut facts = FileControls::default();
         let mut followed = FxHashSet::default();
         for statement in &program.body {
@@ -85,9 +90,10 @@ pub(super) fn collect<'a>(
     };
     let mut collector = Collector {
         source,
-        nodes: semantic.nodes(),
         labels: labels::Labels::default(),
         scoping: semantic.scoping(),
+        nodes: semantic.nodes(),
+        child_inputs: FxHashSet::default(),
         primitives: FxHashSet::default(),
         arrays: FxHashSet::default(),
         fields: FxHashMap::default(),
@@ -118,6 +124,7 @@ pub(super) fn collect<'a>(
                 name: found.name,
             });
         collector.visit_statement(statement);
+        collector.record_formatter(statement);
         if let (Some(owner), Some(body)) = (&collector.owner, body) {
             if collector
                 .scoping

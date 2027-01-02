@@ -113,7 +113,7 @@ impl<'a> Collector<'_, '_, 'a> {
     }
 
     fn bind_label(&mut self, sym: SymbolId, ty: &TSType<'a>) {
-        if let Some(element) = self.array_element_type(ty) {
+        if let Some(element) = self.array_element(ty) {
             if let Some(record) = self.record_type(element) {
                 self.labels.arrays.insert(sym, record);
             }

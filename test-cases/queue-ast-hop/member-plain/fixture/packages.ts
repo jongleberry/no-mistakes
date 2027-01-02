@@ -1,0 +1,11 @@
+import { useStore } from "zustand";
+import * as d3 from "d3";
+import createStore from "synthetic-store";
+import { getTags } from "./cycle";
+const store = useStore();
+store.tags.add(id);
+d3.select(node).classList.add("active");
+const other = createStore();
+other.tags.add(id);
+const { tags } = getTags();
+tags.add(id);

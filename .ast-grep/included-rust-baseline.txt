@@ -112,7 +112,6 @@ crates/no-mistakes-napi/src/tests_impact_fallback/config_fragments.rs
 crates/no-mistakes-napi/src/tests_impact_fallback/config_provenance.rs
 crates/no-mistakes-napi/src/tests_loop_setup.rs
 crates/no-mistakes-napi/src/tests_planning.rs
-crates/no-mistakes-napi/src/tests_planning/cargo_workspace.rs
 crates/no-mistakes-napi/src/tests_planning/direct_import_limit.rs
 crates/no-mistakes-napi/src/tests_planning/direct_test_owner.rs
 crates/no-mistakes-napi/src/tests_planning/jest_projects.rs

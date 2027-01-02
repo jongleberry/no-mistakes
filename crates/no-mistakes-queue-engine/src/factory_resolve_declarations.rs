@@ -45,7 +45,10 @@ fn declared_queue_names(file: &FileFacts, fields: bool) -> impl Iterator<Item = 
     file.queue_declarations
         .iter()
         .filter_map(move |(declaration, queue)| match queue {
-            LocalQueue::Known(name) if (declaration & FIELD_ID != 0) == fields => {
+            LocalQueue::Known(name)
+                if (declaration & FIELD_ID != 0) == fields
+                    && !file.class_fields.members.reads.contains_key(declaration) =>
+            {
                 Some(name.as_str())
             }
             _ => None,

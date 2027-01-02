@@ -75,6 +75,7 @@ fn resolve<R: ImportResolverFacade>(
     resolve_imported_queue_names(facts, resolver, remapper);
     let queue_defs = queue_definitions(facts);
     let definitions = definition_files(facts, root, test_scope);
+    crate::graph_resolution::members::resolve(facts, resolver, remapper);
     drop_unresolved_field_imports(facts, &queue_defs, &definitions, resolver, remapper);
     let producers = resolve_producers(facts, &queue_defs, &definitions, resolver, remapper);
     resolve_job_option_sites(facts, &queue_defs, &definitions, resolver, remapper);

@@ -28,7 +28,7 @@ pub(super) fn check_key_writes(
         }
         let lazy = match (&write.kind, write.member, write.lazy) {
             (KeyWriteKind::Field(name), Some((sym, end)), true) => {
-                env.lazy_kind(sym, Some(name), end - 1)
+                env.lazy_field(sym, name, end - 1)
             }
             _ => WriteKind::Unconditional,
         };

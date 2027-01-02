@@ -73,8 +73,8 @@ pub(super) fn populate_env(
             }
             Update::Write(symbol, expr, kind) => (symbol, expr, kind),
         };
-        let kind = if let WriteKind::Lazy(sym) = kind {
-            env.lazy_kind(sym, None, offset)
+        let kind = if let WriteKind::Lazy(test) = kind {
+            env.lazy_scalar(symbol, offset, test)
         } else {
             kind
         };

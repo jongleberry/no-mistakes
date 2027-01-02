@@ -29,7 +29,8 @@ pub(super) fn lower_all(
     reassigned: &ReassignedNames<'_>,
     builder_types: &std::collections::HashSet<String>,
 ) -> (Programs, Silent) {
-    let rebound = |name: &str| shadows.contains(name);
+    let rebound =
+        |name: &str| shadows.contains(name) || (name == "Date" && reassigned.date_rebound());
     let throwing = throwing_names(
         raw.iter()
             .map(|(name, resolvable)| (*name, resolvable.params, resolvable.body)),

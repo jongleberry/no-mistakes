@@ -103,6 +103,13 @@ pub(super) fn binary_expression(
             return Expr::HasKey(object.name.to_string(), key.into_owned());
         }
     }
+    if let (BinaryOperator::Instanceof, Expression::Identifier(id)) =
+        (binary.operator, &binary.left)
+    {
+        if !scope.is_rebound("Date") && binary.right.is_specific_id("Date") {
+            return Expr::DateInstance(id.name.to_string());
+        }
+    }
     let (strict, negate) = match binary.operator {
         BinaryOperator::StrictEquality => (true, false),
         BinaryOperator::StrictInequality => (true, true),
@@ -127,6 +134,34 @@ pub(super) fn binary_expression(
         strict,
         negate,
     )
+}
+
+/// Only a literal regexp on one bare binding can guard a continuation.
+/// Calls on a user-provided matcher could execute arbitrary code.
+pub(super) fn regex_guard(test: &Expression<'_>) -> Option<String> {
+    let Expression::UnaryExpression(negated) = unwrap_ts_wrappers(test) else {
+        return None;
+    };
+    if negated.operator != oxc_ast::ast::UnaryOperator::LogicalNot {
+        return None;
+    }
+    let Expression::CallExpression(call) = unwrap_ts_wrappers(&negated.argument) else {
+        return None;
+    };
+    let Expression::StaticMemberExpression(member) = &call.callee else {
+        return None;
+    };
+    if call.optional
+        || member.optional
+        || member.property.name != "test"
+        || !matches!(member.object, Expression::RegExpLiteral(_))
+    {
+        return None;
+    }
+    let [oxc_ast::ast::Argument::Identifier(id)] = call.arguments.as_slice() else {
+        return None;
+    };
+    Some(id.name.to_string())
 }
 
 pub(super) fn object_literal(

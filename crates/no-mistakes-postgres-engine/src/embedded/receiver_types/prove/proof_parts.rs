@@ -38,13 +38,18 @@ pub(super) fn object(
             _ => None,
         }) {
             callable::project(env, query, &Step::Callable(false), file, module)
-                .map_err(|_| "object is not a configured executor")?;
+                .map_err(|_| "object is not a configured executor; annotate the receiver or its query property with a configured executor type")?;
             return Ok(());
         }
     }
     let (key, rest) = path
         .split_first()
-        .ok_or("object is not a configured executor")?;
+        .ok_or_else(|| match fields.get("query") {
+            Some(Type::Method(signatures)) if signatures.len() > 1 => {
+                "overloaded query does not identify an executor; configure the receiver type"
+            }
+            _ => "object is not a configured executor",
+        })?;
     if !fields.contains_key(key)
         && bases
             .iter()

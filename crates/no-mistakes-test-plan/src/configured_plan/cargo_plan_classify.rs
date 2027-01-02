@@ -1,4 +1,4 @@
-use super::cargo_plan::deleted::{classify_deleted_include, deleted_rs_self_only};
+use super::cargo_plan::deleted::{classify_include_readers, deleted_rs_self_only};
 use super::cargo_plan_targets::CargoPlanView;
 use no_mistakes_core::codebase::dependencies::graph::rust_test_facts::RustTestFacts;
 use no_mistakes_core::codebase::dependencies::graph::DepGraph;
@@ -54,8 +54,9 @@ pub fn classify_cargo_trigger(
     }
 
     let is_rs = path.extension().is_some_and(|ext| ext == "rs");
-    if deleted {
-        classify_deleted_include(ctx, path, &rel, full_suite_reasons, pkg_triggers);
+    classify_include_readers(ctx, path, &rel, deleted, full_suite_reasons, pkg_triggers);
+    if facts.is_bench_only(path) {
+        return false;
     }
     let reason = if requires_crate_rebuild(facts, owner.as_deref(), path) {
         if !deleted && ctx.changed_unlisted_source(path, owner.as_deref()) {

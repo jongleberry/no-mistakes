@@ -10891,6 +10891,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "packages/db/src/query.mts",
           "line": 19,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "other",
           "sourceLine": "other.query(q);"
         }
@@ -10937,6 +10938,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "packages/db/src/query.mts",
           "line": 19,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "other",
           "sourceLine": "other.query(q);"
         }

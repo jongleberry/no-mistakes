@@ -80,6 +80,16 @@ fn follow(
         {
             follow(env, inner, step, file, module, value_name)
         }
+        Type::Intersection(parts) if matches!(step, Step::Callable(true)) => {
+            // Extra data properties cannot replace a configured call signature.
+            let mut candidates = parts.iter().filter(
+                |part| !matches!(part, Type::Object(_, false, bases, false) if bases.is_empty()),
+            );
+            match (candidates.next(), candidates.next()) {
+                (Some(only), None) => follow(env, only, step, file, module, false),
+                _ => Err("declare one callable executor with explicit data properties".into()),
+            }
+        }
         Type::Object(_, _, _, true) if matches!(step, Step::Callable(true)) => {
             Ok((base.clone(), file.to_path_buf(), module.clone()))
         }

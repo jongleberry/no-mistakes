@@ -10,12 +10,17 @@ fn fixture(name: &str) -> PathBuf {
 
 #[test]
 fn queue_class_fields_check_json_snapshot() {
-    crate::check_json_snapshot::assert_saved_fixture_report(
+    let result = crate::check_json_snapshot::assert_saved_fixture_report(
         "queue_class_fields",
         &[("forms", fixture("class-fields"), PathBuf::new())],
         &[],
         &[],
     );
+    assert!(result["forms"]["report"]["queues"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|row| row["job"] == "static-job" && row["kind"] == "unbounded-job-retention"));
 }
 
 #[test]
@@ -33,7 +38,17 @@ fn queue_class_fields_clean_twin_has_no_findings() {
 
 #[test]
 fn queue_class_fields_queues_check_diagnostics_snapshot() {
-    insta::assert_snapshot!(queues_check("class-fields"));
+    let report = queues_check("class-fields");
+    let parsed: serde_json::Value = serde_json::from_str(&report).unwrap();
+    assert!(
+        !parsed["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|note| { note["file"] == "src/unread-workers.ts" && note["line"] == 15 }),
+        "StaticHolder.queue supplies the worker's job"
+    );
+    insta::assert_snapshot!(report);
 }
 
 /// `queues check --include-diagnostics`, which also shows what was not judged.

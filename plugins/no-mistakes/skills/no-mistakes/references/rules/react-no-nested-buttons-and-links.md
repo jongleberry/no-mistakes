@@ -61,6 +61,9 @@ that can override one of those attributes (such as `<input type={mode} />`,
 routed through `unanalyzable`. Non-interactive values such as
 `<input type="hidden" />`, `<audio controls={false} />`, `<span role="img">`,
 `<div tabIndex={null} />`, and `<div contentEditable="false" />` pass.
+A spread on an element that writes none of those attributes, such as
+`<span {...props}>text</span>`, is not checked. Write the attribute after the
+spread to have it checked.
 
 The check follows simple function components through stable bindings,
 imports and explicit re-exports. It looks at the returned markup, including

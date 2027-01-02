@@ -37,6 +37,10 @@ Dynamic or spread-overwritten values for those attributes follow the
 `unanalyzable` policy. Non-interactive values such as `<input type="hidden" />`,
 `<audio controls={false} />`, and `<span role="img">` pass.
 
+A spread on an element that writes none of those attributes, such as
+`<span {...props}>text</span>`, is not checked, although `props` could supply
+one. Reporting every ordinary wrapper would hide the useful advisories.
+
 The check follows simple function components through stable bindings,
 imports and explicit re-exports. It looks at the returned markup, including
 braced early returns, both sides of an `if`/`else` and forwarded children.

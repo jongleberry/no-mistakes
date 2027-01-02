@@ -393,3 +393,50 @@ fn builder_result_check_json_snapshot() {
         &["--include-sql-verdicts"],
     );
 }
+
+#[test]
+fn postgres_fragment_inputs_check_json_snapshot() {
+    use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+
+    let cases = ["fragment-inputs", "fragment-inputs-controls"].map(|label| {
+        let root = rules_path("postgres-sql-verdicts", "fixture", label);
+        let config = root.join(".no-mistakes.yml");
+        (label, root, config)
+    });
+    let reports = assert_saved_fixture_report(
+        "postgres_fragment_inputs",
+        &cases,
+        &[],
+        &["--timeout", "0", "--lock-timeout", "0"],
+    );
+    let positive = &reports["fragment-inputs"]["report"];
+    let controls = &reports["fragment-inputs-controls"]["report"];
+    assert_eq!(positive["rules"][0]["rule"], "postgres-no-offset");
+    assert_eq!(positive["rules"][0]["line"], 5);
+    assert_eq!(positive["advisories"].as_array().unwrap().len(), 2);
+    assert!(controls["rules"].as_array().unwrap().is_empty());
+    let gaps = controls["advisories"].as_array().unwrap();
+    for (line, input) in [
+        (43, "unavailable"),
+        (44, "makeFilter"),
+        (49, "makeFilter"),
+        (69, "makeFilter"),
+    ] {
+        for rule in [
+            "postgres-lock-reason",
+            "postgres-no-duplicate-keyed-lookups",
+        ] {
+            assert!(
+                gaps.iter().any(|row| {
+                    row["rule"] == rule
+                        && row["line"] == line
+                        && row["message"]
+                            .as_str()
+                            .unwrap()
+                            .contains(&format!("`{input}`. Replace it with a literal"))
+                }),
+                "{rule} missed {input} on line {line}"
+            );
+        }
+    }
+}

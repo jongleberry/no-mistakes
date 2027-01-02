@@ -1,10 +1,13 @@
 use super::super::super::placeholders::{count_placeholders, renumber_placeholders};
-use super::super::super::EmbeddedSqlKind;
+use super::super::super::{EmbeddedSqlCall, EmbeddedSqlKind};
 use super::compose::static_fragment;
 use super::functions::provenance::RecoveredSql;
 use super::ScopeVisitor;
+use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
+use std::cell::RefCell;
+use std::num::NonZeroU32;
 
 pub(in crate::embedded) mod positions;
 
@@ -33,6 +36,16 @@ pub(crate) fn apply_append_to(
         return;
     }
     let Some(arg) = first_static_arg(call, visitor) else {
+        if let Some(id) = visitor.binding(name).and_then(|b| b.builder_identity) {
+            if let Some(input) = call
+                .arguments
+                .first()
+                .and_then(|a| a.as_expression())
+                .and_then(|arg| EmbeddedSqlCall::input_name(arg, visitor.source))
+            {
+                visitor.unread_appends.builders.entry(id).or_insert(input);
+            }
+        }
         visitor.mark_dynamic_keep_known_statement(name);
         return;
     };
@@ -124,4 +137,47 @@ pub(in crate::embedded::walk) fn first_static_arg(
         }
     }
     static_fragment(expression, visitor)
+}
+
+/// Names for diagnostics only. Neither map participates in SQL recovery.
+#[derive(Default)]
+pub(in crate::embedded::walk) struct UnreadAppends {
+    builders: FxHashMap<NonZeroU32, Box<str>>,
+    chains: RefCell<FxHashMap<(u32, u32), Box<str>>>,
+}
+
+impl ScopeVisitor<'_> {
+    pub(in crate::embedded::walk) fn unread_link(
+        &self,
+        chain: &CallExpression<'_>,
+        arg: &Expression<'_>,
+    ) {
+        if let Some(name) = EmbeddedSqlCall::input_name(arg, self.source) {
+            self.unread_appends
+                .chains
+                .borrow_mut()
+                .entry((chain.span.start, chain.span.end))
+                .or_insert(name);
+        }
+    }
+
+    pub(super) fn describe_input(&self, result: &mut EmbeddedSqlCall, arg: &Expression<'_>) {
+        let input = match unwrap_ts_wrappers(arg) {
+            Expression::Identifier(id) => self
+                .binding(id.name.as_str())
+                .and_then(|b| b.builder_identity)
+                .and_then(|id| self.unread_appends.builders.get(&id).cloned()),
+            Expression::CallExpression(call) => self
+                .unread_appends
+                .chains
+                .borrow()
+                .get(&(call.span.start, call.span.end))
+                .cloned(),
+            _ => None,
+        };
+        if input.is_some() {
+            result.unresolved_input = input;
+        }
+        result.note_input(arg, self.source);
+    }
 }

@@ -44,6 +44,13 @@ names remaining uncertainty. `knownPrefix` and
 union. Overflow beyond the bounded alternative cap also abstains. Standalone
 SQL-builder fragments are distinct from configured executor calls.
 
+A named import of an exported `const` from a literal
+`sql-template-strings` tag can contribute SQL through `.append()`. The
+reader checks all consumers because the binding is constant but the object
+can change. A fluent chain or consecutive appends to a fresh local builder
+can copy the text. An alias that escapes, an unknown receiver, or a missing
+module leaves the fragment unproven.
+
 An opaque tail leaves the unfinished statement uncertain. The verdict records
 the opaque tail and retains any findings that the known SQL proves. A
 malformed statement terminated before the opaque tail still produces

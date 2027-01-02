@@ -1,4 +1,5 @@
 mod baseline;
+mod inputs;
 mod message;
 pub(crate) use message::rule_text::unparsed_sql;
 
@@ -47,25 +48,35 @@ pub fn merge_sql(
             .push(verdict);
     }
     let added = !groups.is_empty();
+    let mut inputs = inputs::Index::default();
     let mut rule_counts = BTreeMap::new();
     // Equal display messages retain the group order used by the baseline digest queue.
     for rows in groups.into_values() {
         let multiple = *rule_counts
             .entry(rows[0].rule.as_str())
             .or_insert_with(|| config.rule_applications(&rows[0].rule).len() > 1);
-        let (finding, legacy_message) = finding(root, sources, facts, &rows, multiple);
+        let (mut finding, legacy_message) = finding(root, sources, facts, &rows, multiple);
+        let reason = query_reason(&finding, &rows);
+        let mut context = String::new();
+        if reason == Some(SqlResidualReason::OpaqueSqlTail) {
+            context = inputs.advice(root, facts, rows[0]);
+            finding.message.push_str(&context);
+        }
         if let Some(baselines) = baselines.as_deref_mut() {
             baseline::record(root, facts, &rows, &finding, &legacy_message, baselines);
         }
-        if let Some(reason) = query_reason(&finding, &rows) {
-            facts.record_query_gap(
+        if let Some(reason) = reason {
+            facts.record_query_context(
                 &finding,
                 rows[0].span,
                 reason,
                 &crate::codebase::check_facts::QueryApplication::verdict(
                     message::application_prefix(rows[0], multiple),
                 ),
-                message::format_known_prefix(&rows, true) + &message::format_helpers(&rows),
+                [
+                    context,
+                    message::format_known_prefix(&rows, true) + &message::format_helpers(&rows),
+                ],
             );
         }
         advisories.push(finding);

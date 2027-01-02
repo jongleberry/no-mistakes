@@ -24,7 +24,7 @@ pub(super) struct FileCalls {
     pub(super) silent: Spans,
     /// Calls that keep an advisory but are not among the file's executor calls.
     /// Only the first helper call of a transaction is recorded there.
-    pub(super) unlisted: BTreeMap<(u32, u32), u32>,
+    pub(super) unlisted: BTreeMap<(u32, u32), (u32, String)>,
 }
 
 #[derive(Default)]
@@ -111,7 +111,11 @@ impl<'a> Followed<'a> {
                     .collect(),
                 unlisted: kept
                     .difference(&listed)
-                    .map(|span| (*span, helpers.call_lines.get(span).copied().unwrap_or(1)))
+                    .map(|span| {
+                        let line = helpers.call_lines.get(span).copied().unwrap_or(1);
+                        let name = helpers.call_names.get(span).cloned().unwrap_or_default();
+                        (*span, (line, name))
+                    })
                     .collect(),
             };
             followed.0.insert(path, calls);

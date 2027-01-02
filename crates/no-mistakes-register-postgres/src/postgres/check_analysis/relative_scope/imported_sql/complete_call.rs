@@ -23,16 +23,18 @@ pub(super) fn complete_call(
     profile: usize,
     options: &EmbeddedSqlOptions,
     pending: &PendingImportedSql,
+    failed: &mut Option<Box<str>>,
 ) -> Option<(EmbeddedSqlCall, Vec<u32>)> {
     shared.strict = true;
-    let proven = fill_holes(shared, path, profile, options, pending)
+    let proven = fill_holes(shared, path, profile, options, pending, failed)
         .filter(|(call, _)| !assumes_a_value(call));
     if proven.is_some() {
         return proven;
     }
     let failures = std::mem::take(&mut shared.failures);
     shared.strict = false;
-    let call = fill_holes(shared, path, profile, options, pending);
+    *failed = None;
+    let call = fill_holes(shared, path, profile, options, pending, failed);
     if call.is_none() {
         shared.failures.extend(failures);
     }
@@ -45,6 +47,7 @@ fn fill_holes(
     profile: usize,
     options: &EmbeddedSqlOptions,
     pending: &PendingImportedSql,
+    failed: &mut Option<Box<str>>,
 ) -> Option<(EmbeddedSqlCall, Vec<u32>)> {
     let mut holes = FxHashMap::default();
     let mut replaced = FxHashMap::default();
@@ -67,7 +70,15 @@ fn fill_holes(
             None
         };
         let site = contextual.as_ref().unwrap_or(site);
-        let filled = shared.fill_given(profile, options, path, site, &pending.sites)?;
+        let Some(filled) = shared.fill_given(profile, options, path, site, &pending.sites) else {
+            if !site.local.is_empty() {
+                *failed = Some(site.member.as_ref().map_or_else(
+                    || site.local.as_str().into(),
+                    |member| format!("{}.{member}", site.local).into(),
+                ));
+            }
+            return None;
+        };
         if filled.contributes_sql {
             lines.push(site.line);
         }
@@ -113,6 +124,45 @@ fn note_relation_sites(sql: &str, out: &mut FxHashSet<usize>) {
     for (range, site) in sentinel::find_all(sql) {
         if !sentinel::value_position(&sql[..range.start]) {
             out.insert(site);
+        }
+    }
+}
+
+/// Keep proof failures separate from completed SQL. Only the final attempt
+/// can identify an unresolved import, since the first may be too strict.
+type BySpan = FxHashMap<(u32, u32), (bool, Option<Box<str>>)>;
+#[derive(Default)]
+pub(super) struct Gaps(FxHashMap<(PathBuf, usize), BySpan>);
+
+impl Gaps {
+    pub(super) fn record(
+        &mut self,
+        path: &Path,
+        profile: usize,
+        span: (u32, u32),
+        limited: bool,
+        name: Option<Box<str>>,
+    ) {
+        if limited || name.is_some() {
+            self.0
+                .entry((path.to_owned(), profile))
+                .or_default()
+                .insert(span, (limited, name));
+        }
+    }
+
+    pub(super) fn apply(self, files: &mut super::FileIdMap<super::CheckFileFacts>) {
+        use crate::CheckFileFactsPostgresExt as _;
+        for ((path, profile), gaps) in self.0 {
+            let embedded = files.get_mut(&path).unwrap().embedded_mut(profile);
+            for (call, span) in embedded.calls.iter_mut().zip(&embedded.call_spans) {
+                if let Some((limited, name)) = gaps.get(span) {
+                    call.forms_limit_exceeded |= *limited;
+                    if name.is_some() {
+                        call.unresolved_input.clone_from(name);
+                    }
+                }
+            }
         }
     }
 }

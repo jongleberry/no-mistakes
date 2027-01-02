@@ -179,6 +179,7 @@ pub(crate) fn collect_calls<'a>(
         function_return_fragments: Default::default(),
         exported_const_records: Default::default(),
         imported_record_escapes: Default::default(),
+        unread_appends: Default::default(),
         fragment_uses: Default::default(),
         plain: Default::default(),
         call_fragment_state: Default::default(),

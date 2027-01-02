@@ -102,9 +102,11 @@ fn typescript(
         unlisted: calls
             .unlisted
             .iter()
-            .map(|(&span, &line)| EmbeddedSqlCall {
+            .map(|(&span, (line, name))| EmbeddedSqlCall {
                 execution_range: span,
-                line,
+                line: *line,
+                callee: name.clone(),
+                lock_helper_origin: true,
                 kind: EmbeddedSqlKind::Dynamic,
                 ..Default::default()
             })

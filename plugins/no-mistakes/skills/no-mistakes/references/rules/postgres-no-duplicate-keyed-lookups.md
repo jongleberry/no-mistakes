@@ -5,6 +5,11 @@ target relation more than once on the same normalized key expression within a
 single query — whether through repeated joins, repeated correlated scalar
 subqueries, or a mix of both.
 
+When an advisory names an unresolved input, replace the named fragment with
+literal SQL or branch between complete queries and bind data separately.
+Use an imported tagged `const` only as a direct append to a fresh builder.
+An alias or a mutation in another file can leave all uses unproven.
+
 For TypeScript and JavaScript, `importSpecifier` follows named executor
 re-exports by default, including renames and chains. Use the original export
 name in `executorNames`. If `export *` leaves the configured origin ambiguous,

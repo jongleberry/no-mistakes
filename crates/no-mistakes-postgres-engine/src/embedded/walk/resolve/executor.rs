@@ -115,6 +115,11 @@ pub(crate) fn argument_call(
             .map(|argument| variants::argument(visitor, argument, recovered.kind))
             .unwrap_or_default();
     }
+    if recovered.is_unanalyzable() {
+        if let Some(argument) = argument {
+            visitor.describe_input(&mut recovered, argument);
+        }
+    }
     recovered
 }
 pub(in crate::embedded::walk) fn executor_call_from_binding(

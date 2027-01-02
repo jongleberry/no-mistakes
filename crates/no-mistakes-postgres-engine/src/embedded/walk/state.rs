@@ -171,6 +171,8 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(crate) exported_const_records:
         FxHashMap<String, super::super::helpers::ExportedConstRecord>,
     pub(super) imported_record_escapes: FxHashSet<super::super::helpers::ImportedRecordEscape>,
+    /// Advisory evidence only, keyed by builder identity across aliases.
+    pub(super) unread_appends: resolve::append::UnreadAppends,
     pub(super) fragment_uses: super::imported::static_append::FragmentUses,
     pub(super) plain: super::plain_returns::PlainState,
     pub(super) call_fragment_state: super::call_fragments::CallFragmentState,

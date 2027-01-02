@@ -76,7 +76,7 @@ pub(super) fn list(
 }
 
 /// The call `array.method(…)` whose receiver is the reference `node`.
-fn method_call<'s>(
+pub(super) fn method_call<'s>(
     semantic: &'s Semantic<'_>,
     node: NodeId,
 ) -> Option<(NodeId, String, &'s CallExpression<'s>)> {
@@ -91,7 +91,7 @@ fn method_call<'s>(
     plain.then_some((above, method?, call))
 }
 
-fn literal_separator(call: &CallExpression<'_>) -> Option<String> {
+pub(super) fn literal_separator(call: &CallExpression<'_>) -> Option<String> {
     let [argument] = call.arguments.as_slice() else {
         return None;
     };

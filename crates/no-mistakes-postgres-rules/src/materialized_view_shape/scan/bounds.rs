@@ -121,8 +121,8 @@ impl ViewBounds<'_> {
                     &mut messages.uncertain
                 };
                 messages.insert(format!(
-                "unbounded base table {table}{via}; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work"
-            ));
+                    "unbounded base table {table}{via}; in the SELECT that reads {table} in {name}, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason"
+                ));
             }
             for child in &problem.views {
                 if self.catalog.view_relation(child).is_some() {

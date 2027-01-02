@@ -43,7 +43,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/queries.sql",
           "line": 2,
-          "message": "migrations/queries.sql: materialized-view:totals: unbounded base table public.parcels; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "migrations/queries.sql: materialized-view:totals: unbounded base table public.parcels; in the SELECT that reads public.parcels in totals, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW public.totals AS",
           "target": "materialized-view:totals"

@@ -104,56 +104,80 @@ pub(super) fn check_tag_conditional(
     scoping: &Scoping,
 ) -> Option<InteractiveStatus> {
     match tag {
-        "input" => match find_prop(opening, &["type"], false) {
-            PropLookup::Absent => Some(InteractiveStatus::Definite(Interactive::Tag("input"))),
-            PropLookup::Spread => uncertain("input", "type"),
-            PropLookup::Attr(attr) if is_absent_like(attr, scoping) => {
-                Some(InteractiveStatus::Definite(Interactive::Tag("input")))
-            }
-            PropLookup::Attr(attr) => match static_string(attr) {
-                Some(Some(val)) if val.eq_ignore_ascii_case("hidden") => None,
-                Some(Some(_)) => Some(InteractiveStatus::Definite(Interactive::Tag("input"))),
-                _ => uncertain("input", "type"),
-            },
-        },
-        "audio" | "video" => match find_prop(opening, &["controls"], false) {
-            PropLookup::Absent => None,
-            PropLookup::Spread => uncertain(tag, "controls"),
-            PropLookup::Attr(attr) => match bool_literal(attr, scoping) {
-                Some(true) => Some(InteractiveStatus::Definite(Interactive::TagAttr(
-                    tag, "controls",
-                ))),
-                Some(false) => None,
-                None => uncertain(tag, "controls"),
-            },
-        },
-        "area" => match find_prop(opening, &["href"], false) {
-            PropLookup::Absent => None,
-            PropLookup::Spread => uncertain("area", "href"),
-            PropLookup::Attr(attr) if is_absent_like(attr, scoping) => None,
-            PropLookup::Attr(attr) => match static_string(attr) {
-                Some(Some(_)) => Some(InteractiveStatus::Definite(Interactive::TagAttr(
-                    "area", "href",
-                ))),
-                _ => uncertain("area", "href"),
-            },
-        },
-        "img" | "object" => match find_prop(opening, &["useMap", "usemap"], false) {
-            PropLookup::Absent => None,
-            PropLookup::Spread => uncertain(tag, "useMap"),
-            PropLookup::Attr(attr)
-                if is_absent_like(attr, scoping) || bool_literal(attr, scoping) == Some(false) =>
-            {
-                None
-            }
-            PropLookup::Attr(attr) => match static_string(attr) {
-                Some(Some("")) => None,
-                Some(Some(_)) => Some(InteractiveStatus::Definite(Interactive::TagAttr(
-                    tag, "useMap",
-                ))),
-                _ => uncertain(tag, "useMap"),
-            },
-        },
+        "input" => check_input(opening, scoping),
+        "audio" | "video" => check_media(tag, opening, scoping),
+        "area" => check_area(opening, scoping),
+        "img" | "object" => check_use_map(tag, opening, scoping),
         _ => None,
+    }
+}
+
+fn check_input(opening: &JSXOpeningElement<'_>, scoping: &Scoping) -> Option<InteractiveStatus> {
+    match find_prop(opening, &["type"], false) {
+        PropLookup::Absent => Some(InteractiveStatus::Definite(Interactive::Tag("input"))),
+        PropLookup::Spread => uncertain("input", "type"),
+        PropLookup::Attr(attr) if is_absent_like(attr, scoping) => {
+            Some(InteractiveStatus::Definite(Interactive::Tag("input")))
+        }
+        PropLookup::Attr(attr) => match static_string(attr) {
+            Some(Some(val)) if val.eq_ignore_ascii_case("hidden") => None,
+            Some(Some(_)) => Some(InteractiveStatus::Definite(Interactive::Tag("input"))),
+            _ => uncertain("input", "type"),
+        },
+    }
+}
+
+fn check_media(
+    tag: &'static str,
+    opening: &JSXOpeningElement<'_>,
+    scoping: &Scoping,
+) -> Option<InteractiveStatus> {
+    match find_prop(opening, &["controls"], false) {
+        PropLookup::Absent => None,
+        PropLookup::Spread => uncertain(tag, "controls"),
+        PropLookup::Attr(attr) => match bool_literal(attr, scoping) {
+            Some(true) => Some(InteractiveStatus::Definite(Interactive::TagAttr(
+                tag, "controls",
+            ))),
+            Some(false) => None,
+            None => uncertain(tag, "controls"),
+        },
+    }
+}
+
+fn check_area(opening: &JSXOpeningElement<'_>, scoping: &Scoping) -> Option<InteractiveStatus> {
+    match find_prop(opening, &["href"], false) {
+        PropLookup::Absent => None,
+        PropLookup::Spread => uncertain("area", "href"),
+        PropLookup::Attr(attr) if is_absent_like(attr, scoping) => None,
+        PropLookup::Attr(attr) => match static_string(attr) {
+            Some(Some(_)) => Some(InteractiveStatus::Definite(Interactive::TagAttr(
+                "area", "href",
+            ))),
+            _ => uncertain("area", "href"),
+        },
+    }
+}
+
+fn check_use_map(
+    tag: &'static str,
+    opening: &JSXOpeningElement<'_>,
+    scoping: &Scoping,
+) -> Option<InteractiveStatus> {
+    match find_prop(opening, &["useMap", "usemap"], false) {
+        PropLookup::Absent => None,
+        PropLookup::Spread => uncertain(tag, "useMap"),
+        PropLookup::Attr(attr)
+            if is_absent_like(attr, scoping) || bool_literal(attr, scoping) == Some(false) =>
+        {
+            None
+        }
+        PropLookup::Attr(attr) => match static_string(attr) {
+            Some(Some("")) => None,
+            Some(Some(_)) => Some(InteractiveStatus::Definite(Interactive::TagAttr(
+                tag, "useMap",
+            ))),
+            _ => uncertain(tag, "useMap"),
+        },
     }
 }

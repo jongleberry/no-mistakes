@@ -28,6 +28,7 @@ fn page(value: &Runtime<'_>) -> Option<u32> {
 
 pub(in crate::test_flow::evaluate) fn carries_fixture(value: &Runtime<'_>) -> bool {
     page(value).is_some()
+        || matches!(value, Runtime::Closure(closure) if closure.captures_fixture)
         || matches!(value, Runtime::Record(record) if record.any(carries_fixture))
         || matches!(value, Runtime::Sequence(items) if items.iter().any(carries_fixture))
         || matches!(
@@ -113,6 +114,7 @@ pub(super) fn is_tracked(value: &Runtime<'_>) -> bool {
             | Runtime::Absent
             | Runtime::Registrar
             | Runtime::Callback(_)
+            | Runtime::Closure(_)
             | Runtime::PendingCallback
             | Runtime::OpaqueFixture
     )
@@ -126,6 +128,12 @@ pub(in crate::test_flow::evaluate) fn unknown<'a>(
     }
     if args.iter().any(|arg| matches!(arg, Runtime::UnknownEvent)) {
         return Err("could not resolve the Playwright event name");
+    }
+    if args
+        .iter()
+        .any(|arg| matches!(arg, Runtime::Closure(closure) if closure.unproven))
+    {
+        return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
     }
     args.iter()
         .all(|arg| !carries_fixture(arg))

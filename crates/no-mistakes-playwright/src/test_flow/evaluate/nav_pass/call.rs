@@ -1,9 +1,10 @@
+mod closure;
 mod page;
 use super::{
     args::is_tracked,
     expr::{
-        bind_callback_kind, carries_fixture, check_unknown_args, expect_value,
-        has_awaited_callback, is_awaited_callback_call, is_fixture_container, is_pending_call,
+        bind_callback_kind, carries_fixture, check_unknown_args, expect_value, has_callback_effect,
+        has_unproven_closure, is_awaited_callback_call, is_fixture_container, is_pending_call,
         is_pending_or_awaited_callback, nav_locator_chain, nav_user_action, page_listener_callback,
         pending_call_result,
     },
@@ -29,9 +30,15 @@ impl<'a> NavPass<'a, '_, '_> {
             let (callee_val, c_nav) = self.eval_value(frame, callee, line)?;
             let (expanded, a_nav) = self.expand_args(frame, values, awaited, line)?;
             let (result, call_nav) = match callee_val {
+                NavValue::Closure(closure) => {
+                    self.eval_closure_call(frame, closure, expanded, awaited, line)?
+                }
                 NavValue::Expect => {
                     if expanded.opaque_spread {
                         return Err(OPAQUE_SPREAD);
+                    }
+                    if expanded.evaluated.iter().any(has_unproven_closure) {
+                        return Err(INLINE_CALLBACK);
                     }
                     (
                         expect_value(expanded.evaluated.first(), false),
@@ -64,7 +71,7 @@ impl<'a> NavPass<'a, '_, '_> {
         };
         let (receiver, r_nav) = self.eval_value(frame, owner, line)?;
         let (mut expanded, a_nav) = self.expand_args(frame, values, false, line)?;
-        expanded.member(&receiver, method, awaited, has_awaited_callback)?;
+        expanded.member(&receiver, method, awaited, has_callback_effect)?;
         if expanded.opaque_spread && is_tracked(&receiver) {
             return Err(OPAQUE_SPREAD);
         }
@@ -125,10 +132,13 @@ impl<'a> NavPass<'a, '_, '_> {
                 Ok((NavValue::Locator(next), NavCount::Exact(0)))
             }
             NavValue::Page(page) => self.eval_page_call(frame, (page, method), args, awaited, line),
-            NavValue::Expect if matches!(method, "soft" | "poll") => Ok((
-                expect_value(args.first(), method == "poll"),
-                NavCount::Exact(0),
-            )),
+            NavValue::Expect if method == "soft" => {
+                Ok((expect_value(args.first(), false), NavCount::Exact(0)))
+            }
+            NavValue::Expect if method == "poll" => {
+                check_unknown_args(args).inspect_err(|_| self.note_call(Some(&method.into())))?;
+                Ok((expect_value(args.first(), true), NavCount::Exact(0)))
+            }
             NavValue::Registrar if method == "step" => {
                 Err("could not analyze Playwright operations inside test.step")
             }
@@ -154,6 +164,13 @@ impl<'a> NavPass<'a, '_, '_> {
                 check_unknown_args(args).inspect_err(|_| self.note_call(Some(&method.into())))?;
                 Ok((
                     NavValue::Callback(bind_callback_kind(kind, args)),
+                    NavCount::Exact(0),
+                ))
+            }
+            NavValue::Closure(closure) if method == "bind" => {
+                check_unknown_args(args).inspect_err(|_| self.note_call(Some(&method.into())))?;
+                Ok((
+                    NavValue::Callback(bind_callback_kind(closure.kind, args)),
                     NavCount::Exact(0),
                 ))
             }

@@ -4,6 +4,7 @@ use crate::test_flow::CallbackKind;
 pub(in crate::test_flow::evaluate) fn callback_kind(value: &Runtime<'_>) -> CallbackKind {
     match value {
         Runtime::Callback(kind) => kind.without_event(),
+        Runtime::Closure(closure) => closure.kind.without_event(),
         Runtime::PendingCallback | Runtime::PendingAssertion => CallbackKind::PendingOp,
         Runtime::Options { callback, .. } => *callback,
         Runtime::Sequence(items) => items
@@ -23,6 +24,37 @@ pub(in crate::test_flow::evaluate) fn has_awaited_callback(value: &Runtime<'_>) 
         }
         Runtime::Sequence(items) => items.iter().any(has_awaited_callback),
         Runtime::Record(record) => record.any(has_awaited_callback),
+        _ => false,
+    }
+}
+
+pub(in crate::test_flow::evaluate) fn has_callback_effect(value: &Runtime<'_>) -> bool {
+    match value {
+        Runtime::Closure(closure) => closure.kind != CallbackKind::Safe,
+        Runtime::Sequence(items) => items.iter().any(has_callback_effect),
+        Runtime::Record(record) => record.any(has_callback_effect),
+        _ => has_awaited_callback(value),
+    }
+}
+
+pub(in crate::test_flow::evaluate) fn has_unproven_closure(value: &Runtime<'_>) -> bool {
+    match value {
+        Runtime::Closure(closure) => closure.unproven,
+        Runtime::Sequence(items) => items.iter().any(has_unproven_closure),
+        Runtime::Record(record) => record.any(has_unproven_closure),
+        _ => false,
+    }
+}
+
+fn closure_or_nested_effect(value: &Runtime<'_>) -> bool {
+    matches!(value, Runtime::Closure(closure) if closure.kind != CallbackKind::Safe)
+        || has_nested_callback_effect(value)
+}
+
+pub(in crate::test_flow::evaluate) fn has_nested_callback_effect(value: &Runtime<'_>) -> bool {
+    match value {
+        Runtime::Sequence(items) => items.iter().any(closure_or_nested_effect),
+        Runtime::Record(record) => record.any(closure_or_nested_effect),
         _ => false,
     }
 }
@@ -91,6 +123,8 @@ pub(super) fn page_listener_callback(
         Some(Runtime::Text(text)) => Some(text.as_ref()),
         _ => None,
     };
-    matches!(args.get(1), Some(Runtime::Callback(_)))
-        && is_page_listener(receiver.handle(), method, event)
+    matches!(
+        args.get(1),
+        Some(Runtime::Callback(_) | Runtime::Closure(_))
+    ) && is_page_listener(receiver.handle(), method, event)
 }

@@ -181,6 +181,55 @@ fn value_callbacks_matrix_matches_under_default_and_nav_configs() {
 }
 
 #[test]
+fn callback_helpers_matrix_matches_under_default_and_nav_configs() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check-runner/playwright-test-flow/callback-helpers")
+        .canonicalize()
+        .unwrap();
+    for config_name in [".no-mistakes.yml", ".no-mistakes-nav.yml"] {
+        let config =
+            no_mistakes_core::config::v2::load_v2_config(&root, Some(&root.join(config_name)))
+                .unwrap();
+        let (findings, incomplete) = run_flow_fixture(&root, &config);
+        let callbacks = parse_incomplete_lines(&incomplete, "inline-callbacks.spec.mts");
+        assert_eq!(
+            callbacks,
+            vec![94, 102, 110, 118, 126, 134, 142, 150, 158, 166, 174],
+            "{config_name}: expected only unproven callback helpers incomplete, got: {incomplete:?}"
+        );
+        let lets = parse_incomplete_lines(&incomplete, "immutable-lets.spec.mts");
+        assert_eq!(
+            lets,
+            vec![27, 35, 43, 51, 59, 67, 78, 86],
+            "{config_name}: expected only written/using declarations incomplete, got: {incomplete:?}"
+        );
+        if config_name == ".no-mistakes.yml" {
+            assert!(
+                findings.is_empty(),
+                "{config_name}: unexpected findings: {findings:?}"
+            );
+        } else {
+            assert_eq!(findings.len(), 2, "{config_name}: {findings:?}");
+            assert!(
+                findings[0].file.ends_with("immutable-lets.spec.mts")
+                    && findings[0].line == 94
+                    && findings[0].message.contains("3 programmatic navigations"),
+                "{config_name}: unexpected finding: {:?}",
+                findings[0]
+            );
+            assert!(
+                findings[1].file.ends_with("inline-callbacks.spec.mts")
+                    && findings[1].line == 84
+                    && findings[1].message.contains("3 programmatic navigations")
+                    && findings[1].message.contains("runOnce"),
+                "{config_name}: unexpected finding: {:?}",
+                findings[1]
+            );
+        }
+    }
+}
+
+#[test]
 fn discarded_callbacks_under_default_and_nav_configs() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/check-runner/playwright-test-flow/discarded-callbacks")

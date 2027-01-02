@@ -143,7 +143,7 @@ test("clean top-level const target", async ({ page }) => {
   await page.getByRole("button").click();
 });
 
-test("top-level let target is incomplete", async ({ page }) => {
+test("never-written top-level let target is proven", async ({ page }) => {
   await page.goto(MUTABLE_TARGET);
   await expect(page.locator("h1")).toBeVisible();
   await page.getByRole("button").click();

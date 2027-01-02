@@ -46,7 +46,7 @@ fn record_const_declaration<'ast>(
     semantic: &Semantic<'ast>,
     values: &mut FxHashMap<SymbolId, StaticValue>,
 ) {
-    if !decl.kind.is_const() {
+    if !(decl.kind.is_const() || decl.kind == oxc_ast::ast::VariableDeclarationKind::Let) {
         return;
     }
     let scope = semantic.scoping();

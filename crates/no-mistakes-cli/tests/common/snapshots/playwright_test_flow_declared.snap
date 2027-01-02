@@ -26,7 +26,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "cases/callback.spec.ts",
-          "message": "test on line 4: could not analyze Playwright operations inside an inline callback at the statement on line 5"
+          "message": "test on line 4: could not exclude Playwright operations in navigation helper arguments at the statement on line 5, in the call to `visit`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -317,7 +317,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "cases/callback.spec.ts",
-          "message": "test on line 4: could not analyze Playwright operations inside an inline callback at the statement on line 5"
+          "message": "test on line 4: could not analyze Playwright operations inside an inline callback at the statement on line 5, in the call to `visit`"
         },
         {
           "consumer": "playwright-test-flow",

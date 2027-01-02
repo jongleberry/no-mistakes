@@ -81,7 +81,9 @@ impl Syntax<'_, '_> {
                 }
                 Statement::VariableDeclaration(declaration) => {
                     let line = self.line(declaration.span.start);
-                    if !declaration.kind.is_const() {
+                    if !(declaration.kind.is_const()
+                        || declaration.kind == oxc_ast::ast::VariableDeclarationKind::Let)
+                    {
                         return Err(LowerError {
                             line,
                             reason: "could not lower a mutable variable declaration",
@@ -163,6 +165,7 @@ impl Syntax<'_, '_> {
                 Value::Callback(
                     super::containers::collect(self, expression, Trial::Absent).references,
                     callback::param_use(expression, self.semantic),
+                    super::functions::lower_callback(self, expression),
                 )
             }
             Expression::ObjectExpression(object) => {

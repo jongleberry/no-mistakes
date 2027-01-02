@@ -38,10 +38,12 @@ Two opt-in options tighten programmatic navigation discipline per test:
   count.
 - `disallowedNavigationTargetPatterns` rejects `page.goto()` targets matching
   any configured regular expression. Patterns match against string literals,
-  same-file `const`-bound static strings (including top-level `const` bindings),
-  and template literal text (with known `const` substitutions resolved). A `let`
-  binding, a non-static `const`, an imported constant, or any other unreadable
-  target reports `incomplete` through the rule's existing incomplete policy
+  same-file static strings bound to `const` or a never-written `let` (including
+  top-level bindings), and template literal text (with known substitutions
+  resolved). A `let`
+  binding that is written after its declaration, a non-static `const`, an
+  imported constant, or any other unreadable target reports `incomplete`
+  through the rule's existing incomplete policy
   when this option is set, still counts as one navigation, and does not stop
   checking the rest of the test. `page.reload()` has no target URL and is not checked
   against target patterns.
@@ -99,6 +101,11 @@ promises and locators, and treats awaited reloads as navigation. A popup
 obtained through `await page.waitForEvent("popup")` has its own page identity.
 Assertions on another page and generic boolean assertions leave the
 navigation unchecked.
+
+A `let` binding that is never written after its declaration is treated like a
+`const`. Assignment, compound and destructuring assignment, `++` or `--`, a
+loop-head write, and a write inside a nested function all count as writes.
+`using` and `await using` stay `incomplete` because disposal can run any code.
 
 Common test-callback statements are lowered directly: `Promise.all([...])`,
 inline callbacks that do not capture a tracked or custom test fixture (and do
@@ -368,6 +375,15 @@ the same name cannot stand in for that import. A supplied override, computed
 specifier, unreadable module or missing export leaves the flow incomplete.
 The check also follows a function declaration inside a suite when it can
 evaluate the body without capturing suite-local state.
+
+A readable helper can receive an inline callback when it invokes that callback
+exactly once on every path and awaits or returns its result. Forwarding the
+callback through another helper that meets the same rule is followed within
+the helper depth limit. For example, `await runOnce(() => page.reload())` is
+followed when `runOnce` is `async function runOnce(fn) { await fn(); }`. An
+external callee, or one that stores the callback, calls it in a loop, retries
+or races it, catches its error, calls it conditionally or more than once, or
+does not await or return its result stays `incomplete`.
 
 Calling a followed helper also checks a test from `@playwright/test` the way a
 shared-fixture test is checked, even if the helper never navigates, because the

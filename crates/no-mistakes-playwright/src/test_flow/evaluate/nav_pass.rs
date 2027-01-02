@@ -40,6 +40,7 @@ enum NavValue<'a> {
     Expect,
     Registrar,
     Callback(crate::test_flow::CallbackKind),
+    Closure(Rc<super::closure::CallbackClosure<'a, NavValue<'a>>>),
     PendingCallback,
     PendingAssertion,
     CallbackContainer(crate::test_flow::CallbackKind),

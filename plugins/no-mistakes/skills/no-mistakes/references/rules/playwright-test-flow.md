@@ -83,11 +83,12 @@ Link clicks count as user actions, not programmatic navigations, and
 
 `disallowedNavigationTargetPatterns` defaults to `[]`. Each entry is a
 non-empty Rust regular expression tested against `page.goto()` literal or
-template text (including same-file top-level and test-local `const` static
-strings and template substitutions). When non-empty, an unreadable
-`page.goto()` target (such as a `let` binding, a non-static `const`, an
-imported constant, or a function call) is reported as `incomplete`, still counts
-as one navigation, and does not stop checking the rest of the test.
+template text (including same-file top-level and test-local static strings
+bound to `const` or a never-written `let`, and template substitutions). When
+non-empty, an unreadable `page.goto()` target (such as a written `let`
+binding, a non-static `const`, an imported constant, or a function call) is
+reported as `incomplete`, still counts as one navigation, and does not stop
+checking the rest of the test.
 `page.reload()` has no target URL and does not trigger target-pattern checks.
 
 ## What it requires
@@ -106,6 +107,11 @@ promises and locators, and treats awaited reloads as navigation. A popup
 obtained through `await page.waitForEvent("popup")` has its own page identity.
 Assertions on another page and generic boolean assertions leave the
 navigation unchecked.
+
+A `let` binding that is never written after its declaration is treated like a
+`const`. Assignment, compound and destructuring assignment, `++` or `--`, a
+loop-head write, and a write inside a nested function all count as writes.
+`using` and `await using` stay `incomplete` because disposal can run any code.
 
 A locator field initialized in a page-object constructor can use either
 `{ name: "Panel" }` or `` { name: `Panel` } ``. Both let the check follow the
@@ -331,9 +337,9 @@ event or route.
 
 A call that hands a page, context, locator, or page object to a plain
 identifier or import is followed. It can be a function declaration, a `const`
-arrow or function expression, or a default export, at the top level of the
-same file or imported through re-exports and `tsconfig` aliases. Helpers can
-call helpers, 16 deep.
+or never-written `let` arrow or function expression, or a default export, at
+the top level of the same file or imported through re-exports and `tsconfig`
+aliases. Helpers can call helpers, 16 deep.
 
 An awaited literal import can supply the helper through a destructured
 binding or an omitted override. For example, these calls have the same
@@ -356,6 +362,14 @@ specifier, unreadable module or missing export leaves the flow incomplete.
 The check also follows a function declaration inside a suite when it can
 evaluate the body without capturing suite-local state.
 
+- A readable helper can receive an inline callback when it invokes that
+  callback exactly once on every path and awaits or returns its result.
+  Forwarding through another helper that meets the same rule is followed
+  within the helper depth limit. Write the helper as
+  `async function runOnce(fn) { await fn(); }` or return the callback result.
+  An external callee, or one that stores the callback, calls it in a loop,
+  retries or races it, catches its error, calls it conditionally or more than
+  once, or does not await or return its result stays `incomplete`.
 - A parameter takes the value the call passes, or its literal or `{}` default.
   A non-literal default is accepted when the caller supplies a provably defined
   argument; omitting it or passing an unknown value stays `incomplete`. An
@@ -393,7 +407,7 @@ These stay `incomplete`: a namespace or object member (`nav.open(page)`), a
 wrapped function (`retry(async (page) => {})`), a nested function that captures
 suite-local state or is reassigned, a generator, a destructured rest parameter or an
 unresolved spread argument, a reassigned parameter, a
-parameter default that is not a literal or `{}` when omitted or unknown, a body with `let`, destructuring with
+parameter default that is not a literal or `{}` when omitted or unknown, a body with a written `let` or a `using`/`await using` declaration, destructuring with
 rest or nesting, or a
 function declaration inside a followed helper, a `for` loop over anything holding a fixture, a
 method call on an options object that holds a page, a route to a page or locator that
@@ -401,8 +415,9 @@ the check does not track (`opener()`, `frames()`, `context.pages()`,
 `context.browser()`, `page.$()`, `locator.all()`, a `page.on()` listener,
 `dialog.page()`), a `Promise.all([...])` that both navigates and confirms a destination (in
 either order), `test.step(...)`, an inline callback capturing a tracked or
-custom test fixture, and a navigating helper that is not awaited.
-`locator.page()` is the locator's own page, in helpers and test bodies. Write the helper as a top-level function with `const` bindings,
+custom test fixture when the receiving helper cannot prove exactly-once
+awaited or returned invocation, and a navigating helper that is not awaited.
+`locator.page()` is the locator's own page, in helpers and test bodies. Write the helper as a top-level function with `const` or never-written `let` bindings,
 and `await` it.
 
 Locators combined with `and()` or `or()` must belong to the same page and

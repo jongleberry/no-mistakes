@@ -26,7 +26,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "cases/response.spec.ts",
-          "message": "test on line 36: could not analyze Playwright operations inside an inline callback at the statement on line 37"
+          "message": "test on line 36: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 37, in the call to `perform`"
         },
         {
           "consumer": "playwright-test-flow",

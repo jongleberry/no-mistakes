@@ -3,8 +3,14 @@ use crate::test_flow::evaluate::calls::{is_keyboard_action, is_mouse_action};
 use crate::test_flow::evaluate::locator::{chain, impl_locator_value};
 use crate::test_flow::{Value, ACTIONS};
 
+mod callback_effects;
 mod compound;
+mod listeners;
 mod refs;
+pub(super) use callback_effects::{
+    has_callback_effect, has_nested_callback_effect, has_unproven_closure,
+};
+pub(super) use listeners::page_listener_callback;
 pub(super) use refs::{
     bind_callback_kind, callback_kind, carries_fixture, has_awaited_callback,
     is_awaited_callback_call, is_fixture_container, is_immediate_call, is_pending_call,
@@ -77,8 +83,8 @@ impl<'a> NavPass<'a, '_, '_> {
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
         match value {
             Value::Container(container) => self.eval_container(frame, container, line),
-            Value::Callback(references, param_use) => {
-                self.eval_callback(frame, references, *param_use)
+            Value::Callback(references, param_use, definition) => {
+                self.eval_callback(frame, references, *param_use, definition.as_ref())
             }
             Value::OpaqueFixture => Ok((NavValue::OpaqueFixture, NavCount::Exact(0))),
             Value::PromiseAll(elements, _) => self.eval_promise_all(frame, elements, line),
@@ -156,6 +162,12 @@ pub(super) fn check_unknown_args(args: &[NavValue<'_>]) -> Result<(), &'static s
     if args.iter().any(|arg| matches!(arg, NavValue::UnknownEvent)) {
         return Err("could not resolve the Playwright event name");
     }
+    if args
+        .iter()
+        .any(|arg| matches!(arg, NavValue::Closure(closure) if closure.unproven))
+    {
+        return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
+    }
     args.iter()
         .all(|arg| !carries_fixture(arg))
         .then_some(())
@@ -179,19 +191,4 @@ pub(super) fn nav_locator_chain<'a>(
     args: &[NavValue<'a>],
 ) -> Option<NavValue<'a>> {
     chain(receiver, method, args)
-}
-
-pub(super) fn page_listener_callback(
-    receiver: &NavValue<'_>,
-    method: &str,
-    args: &[NavValue<'_>],
-) -> bool {
-    use crate::test_flow::evaluate::handles::is_page_listener;
-    use crate::test_flow::evaluate::helpers::HelperValue;
-    let event = match args.first() {
-        Some(NavValue::Text(text)) => Some(text.as_ref()),
-        _ => None,
-    };
-    matches!(args.get(1), Some(NavValue::Callback(_)))
-        && is_page_listener(receiver.handle(), method, event)
 }

@@ -1,6 +1,6 @@
 use super::{
-    carries_fixture, expect_value, fallback_result, has_awaited_callback, is_tracked, unknown,
-    Effects, Frame, Modules, Runtime, Value, OPAQUE_SPREAD,
+    carries_fixture, expect_value, fallback_result, has_callback_effect, has_unproven_closure,
+    is_tracked, unknown, Effects, Frame, Modules, Runtime, Value, OPAQUE_SPREAD,
 };
 
 impl<'a> Frame<'a> {
@@ -19,9 +19,31 @@ impl<'a> Frame<'a> {
             let expanded = self.expand_args(args, awaited, line, modules, effects)?;
             let args = &expanded.evaluated;
             return match target {
+                Runtime::Closure(closure) => {
+                    if self.depth == 0 {
+                        if args.iter().any(carries_fixture) {
+                            return self.call_closure(closure, expanded, line, modules, effects);
+                        }
+                        unknown(args)?;
+                        return fallback_result(
+                            &Runtime::Callback(closure.kind),
+                            args,
+                            (awaited, line),
+                            &self.helper,
+                            effects,
+                        );
+                    }
+                    if !awaited {
+                        return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
+                    }
+                    self.call_closure(closure, expanded, line, modules, effects)
+                }
                 Runtime::Expect => {
                     if expanded.opaque_spread {
                         return Err(OPAQUE_SPREAD);
+                    }
+                    if args.iter().any(has_unproven_closure) {
+                        return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
                     }
                     Ok(expect_value(args.first()))
                 }
@@ -49,7 +71,7 @@ impl<'a> Frame<'a> {
         };
         let receiver = self.value(owner, line, modules, effects)?;
         let mut expanded = self.expand_args(args, false, line, modules, effects)?;
-        expanded.member(&receiver, method, awaited, has_awaited_callback)?;
+        expanded.member(&receiver, method, awaited, has_callback_effect)?;
         if expanded.opaque_spread && is_tracked(&receiver) {
             return Err(OPAQUE_SPREAD);
         }

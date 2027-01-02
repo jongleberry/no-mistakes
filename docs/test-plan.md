@@ -259,10 +259,17 @@ Static source and data file reads in C# (`File.ReadAllText`, `File.ReadAllLines`
 `XDocument.Load`, `XElement.Load`, `XmlDocument.Load`, `new StreamReader(...)`)
 and Swift (`String(contentsOf:)`, `String(contentsOfFile:)`, `Data(contentsOf:)`,
 `NSString(contentsOf:)`, `NSData(contentsOf:)`, `FileManager.default.contents(atPath:)`)
-emit `resource` edges — including through static path/reader helpers and test
-data rows such as `[InlineData]` — so tests that read a changed source or markup
-file stay in `selected_tests` even without a project reference. Bare filenames,
-temporary paths, and dynamic paths do not create speculative edges.
+emit `resource` edges so tests that read a changed source or markup file stay
+in `selected_tests` even without a project reference. The graph follows static
+path and reader helpers across visible files.
+
+For example, `[InlineData(1, "Views/Page.xaml")]` binds the path to the second
+parameter. C# keeps argument positions through nested helper calls and recognizes
+`Load` on local `XmlDocument` instances. A different object's `Load` method or
+a test case's display name is not evidence of a read. Swift follows the inner
+read in `String(data: try Data(contentsOf: url), encoding: .utf8)`. An unrelated
+constructor or a helper in an inaccessible sibling target does not establish a
+read. Temporary paths and dynamic paths do not create speculative edges.
 
 ## Breaking Change: Implicit Git Removed
 

@@ -35,7 +35,7 @@ fn collect_swift_file_read_pairs<'a>(
                 if !(helper.is_reader || call.inside_sink) {
                     continue;
                 }
-                if let Some(segs) = helper.template.as_ref().and_then(|t| t.substitute(&call.args)) {
+                if let Some(segs) = helper.apply(call).and_then(|t| t.segments()) {
                     push_swift_read_pairs(&index, &file.path, owner_root, &segs, &mut pairs);
                 }
             }
@@ -75,21 +75,19 @@ fn resolve_cross_file_swift_helpers(
             if helper.template.is_some() {
                 continue;
             }
-            let Some((ref target_name, ref args)) = helper.delegate else {
+            let Some(call) = &helper.delegate else {
                 continue;
             };
-            let Some(candidates) = by_name.get(target_name.as_str()) else {
+            let Some(candidates) = by_name.get(call.name.as_str()) else {
                 continue;
             };
-            let pick = candidates.iter().copied().find(|&idx| {
-                let (cand_path, cand) = &snapshot[idx];
-                cand.template.is_some()
-                    && (*cand_path == *caller_path || scope.allows(caller_path, cand_path))
-            });
-            let Some(pick) = pick else { continue };
-            if let Some(template) = snapshot[pick].1.template.as_ref().and_then(|t| t.compose(args)) {
+            let visible = select_swift_helpers(scope, &snapshot, candidates, caller_path);
+            if let Some((template, reader)) = visible.into_iter().find_map(|idx| {
+                let target = &snapshot[idx].1;
+                Some((target.apply(call)?, target.is_reader))
+            }) {
                 helper.template = Some(template);
-                helper.is_reader |= snapshot[pick].1.is_reader;
+                helper.is_reader |= reader;
                 changed = true;
             }
         }
@@ -97,6 +95,10 @@ fn resolve_cross_file_swift_helpers(
             break;
         }
     }
+}
+
+fn swift_helper_visible(scope: &SwiftScope<'_>, caller: &Path, candidate: &Path) -> bool {
+    scope.allows(caller, candidate) && scope.target_visible(caller, candidate)
 }
 
 fn select_swift_helpers(
@@ -116,7 +118,7 @@ fn select_swift_helpers(
     candidates
         .iter()
         .copied()
-        .filter(|&idx| resolved[idx].0 != caller && scope.allows(caller, resolved[idx].0))
+        .filter(|&idx| resolved[idx].0 != caller && swift_helper_visible(scope, caller, resolved[idx].0))
         .collect()
 }
 

@@ -1,16 +1,20 @@
-fn is_sink_call(node: Node<'_>, source: &str) -> bool {
-    if node.kind() != "call_expression" {
-        return false;
-    }
-    let Some(callee) = node.child(0) else { return false };
-    let text = source[callee.byte_range()].trim();
-    matches!(text, "String" | "Data" | "NSString" | "NSData") || text.ends_with(".contents")
-}
-
 fn sink_path_arg<'a>(node: Node<'a>, source: &str) -> Option<Node<'a>> {
+    if node.kind() != "call_expression" {
+        return None;
+    }
+    let text = source[node.child(0)?.byte_range()].trim();
+    let constructor = matches!(
+        text,
+        "String" | "Swift.String" | "Data" | "NSString" | "NSData"
+            | "Foundation.Data" | "Foundation.NSString" | "Foundation.NSData"
+    );
+    if !constructor && !text.ends_with(".contents") {
+        return None;
+    }
     call_args(node, source).into_iter().find_map(|(label, expr)| {
-        matches!(label.as_deref(), Some("contentsOf" | "contentsOfFile" | "atPath"))
-            .then_some(expr)
+        matches!((constructor, label.as_deref()),
+            (true, Some("contentsOf" | "contentsOfFile")) | (false, Some("atPath"))
+        ).then_some(expr)
     })
 }
 
@@ -53,13 +57,10 @@ fn build_helper_call(
     inside_sink: bool,
 ) -> Option<SwiftPathHelperCall> {
     let name = call_name(node, source)?;
-    let args: Vec<_> = call_args(node, source)
+    let args = call_args(node, source)
         .into_iter()
-        .map(|(_, expr)| eval_template(expr, source, bindings).and_then(|t| t.as_literals()))
+        .map(|(label, expr)| (label, eval_template(expr, source, bindings)))
         .collect();
-    if !inside_sink && args.iter().all(Option::is_none) {
-        return None;
-    }
     Some(SwiftPathHelperCall { name, args, inside_sink })
 }
 
@@ -78,20 +79,16 @@ fn parse_delegate(
     node: Node<'_>,
     source: &str,
     bindings: &BTreeMap<String, SwiftPathTemplate>,
-) -> Option<(String, Vec<Option<SwiftPathTemplate>>)> {
-    let inner = unwrap_swift_expr(node)?;
-    let name = call_name(inner, source)?;
-    let args = call_args(inner, source)
-        .into_iter()
-        .map(|(_, expr)| eval_template(expr, source, bindings))
-        .collect();
-    Some((name, args))
+) -> Option<SwiftPathHelperCall> {
+    build_helper_call(unwrap_swift_expr(node)?, source, bindings, false)
 }
 
 fn return_expr(func: Node<'_>) -> Option<Node<'_>> {
     let mut stack = vec![func];
     while let Some(node) = stack.pop() {
-        if node.kind() == "control_transfer_statement" {
+        if node.kind() == "control_transfer_statement"
+            && node.child(0).is_some_and(|keyword| keyword.kind() == "return")
+        {
             let mut c = node.walk();
             return node.named_children(&mut c).next();
         }
@@ -114,15 +111,15 @@ fn collect_calls<'a>(node: Node<'a>, out: &mut Vec<Node<'a>>) {
 }
 
 fn record_sink_read(
-    call: Node<'_>,
+    arg: Node<'_>,
     source: &str,
     bindings: &BTreeMap<String, SwiftPathTemplate>,
     local_calls: &BTreeMap<String, SwiftPathHelperCall>,
     facts: &mut SwiftFileReadFacts,
 ) {
-    let Some(arg) = sink_path_arg(call, source).filter(|e| !is_temp_expr(*e, source)) else {
+    if is_temp_expr(arg, source) {
         return;
-    };
+    }
     if let Some(segs) = eval_template(arg, source, bindings).and_then(|t| t.as_literals()) {
         facts.direct_paths.push(split_slashes(segs));
         return;
@@ -149,18 +146,14 @@ fn resolve_local_helpers(helpers: &mut [SwiftPathHelper]) {
             if helper.template.is_some() {
                 continue;
             }
-            let Some((ref target_name, ref args)) = helper.delegate else {
+            let Some(call) = &helper.delegate else {
                 continue;
             };
-            if let Some(target) = snapshot
-                .iter()
-                .find(|h| h.name == *target_name && h.template.is_some())
-            {
-                if let Some(resolved) = target.template.as_ref().and_then(|t| t.compose(args)) {
-                    helper.template = Some(resolved);
-                    helper.is_reader |= target.is_reader;
-                    changed = true;
-                }
+            if let Some((resolved, reader)) = snapshot.iter().filter(|h| h.name == call.name)
+                .find_map(|h| Some((h.apply(call)?, h.is_reader))) {
+                helper.template = Some(resolved);
+                helper.is_reader |= reader;
+                changed = true;
             }
         }
         if !changed {

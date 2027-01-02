@@ -1,6 +1,13 @@
-use super::extract_csharp_file_reads;
+use super::{extract_csharp_file_reads, DelegateArg, HelperDelegate};
 use crate::codebase::dotnet::csharp_declarations::parse_csharp_tree;
 use std::path::PathBuf;
+
+fn single_literal(call: &HelperDelegate) -> Option<Vec<String>> {
+    let [(None, Some(DelegateArg::Template(template)))] = &call.args[..] else {
+        return None;
+    };
+    template.as_literals()
+}
 
 fn fixture_source(rel: &str) -> String {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -24,7 +31,8 @@ fn extracts_inline_data_helper_chain_and_ignores_temp_reads() {
     );
     assert!(
         facts.helper_calls.iter().any(|c| {
-            c.name == "ReadPage" && c.args == vec![Some(vec!["BannerPage.xaml".to_string()])]
+            c.call.name == "ReadPage"
+                && single_literal(&c.call) == Some(vec!["BannerPage.xaml".to_string()])
         }),
         "{facts:#?}"
     );
@@ -115,9 +123,9 @@ class Tests {
     let lc_facts = extract_csharp_file_reads(&parse_csharp_tree(local_call), local_call);
     assert!(
         lc_facts.helper_calls.iter().any(|c| {
-            c.name == "Locate"
+            c.call.name == "Locate"
                 && c.inside_sink
-                && c.args == vec![Some(vec!["BannerPage.xaml".to_string()])]
+                && single_literal(&c.call) == Some(vec!["BannerPage.xaml".to_string()])
         }),
         "{lc_facts:#?}"
     );

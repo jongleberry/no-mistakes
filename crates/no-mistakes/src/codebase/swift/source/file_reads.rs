@@ -30,24 +30,8 @@ impl SwiftPathTemplate {
         (!joined.is_empty()).then(|| vec![joined])
     }
 
-    pub(crate) fn substitute(&self, args: &[Option<Vec<String>>]) -> Option<Vec<String>> {
-        let mut joined = String::new();
-        for part in &self.parts {
-            match part {
-                SwiftPathPart::Literal(value) => joined.push_str(value),
-                SwiftPathPart::Param(idx) => {
-                    for lit in args.get(*idx)?.as_ref()? {
-                        joined.push_str(lit);
-                    }
-                }
-            }
-        }
-        let segs: Vec<String> = joined
-            .split('/')
-            .filter(|s| !s.is_empty())
-            .map(str::to_string)
-            .collect();
-        (!segs.is_empty()).then_some(segs)
+    pub(crate) fn segments(&self) -> Option<Vec<String>> {
+        self.as_literals().map(split_slashes)
     }
 
     pub(crate) fn compose(&self, args: &[Option<SwiftPathTemplate>]) -> Option<SwiftPathTemplate> {
@@ -69,13 +53,14 @@ pub(crate) struct SwiftPathHelper {
     pub(crate) name: String,
     pub(crate) is_reader: bool,
     pub(crate) template: Option<SwiftPathTemplate>,
-    pub(crate) delegate: Option<(String, Vec<Option<SwiftPathTemplate>>)>,
+    params: Vec<SwiftPathParameter>,
+    pub(crate) delegate: Option<SwiftPathHelperCall>,
 }
 
 #[derive(Debug, Clone)]
 pub(crate) struct SwiftPathHelperCall {
     pub(crate) name: String,
-    pub(crate) args: Vec<Option<Vec<String>>>,
+    args: Vec<(Option<String>, Option<SwiftPathTemplate>)>,
     pub(crate) inside_sink: bool,
 }
 
@@ -128,13 +113,11 @@ fn summarize_function(func: Node<'_>, source: &str) -> Option<SwiftPathHelper> {
     let local_delegates = collect_local_delegates(func, source, &bindings);
     let mut calls = Vec::new();
     collect_calls(func, &mut calls);
-    let mut is_reader = false;
-    let target_expr = if let Some(sink) = calls.iter().copied().find(|n| is_sink_call(*n, source)) {
-        is_reader = true;
-        sink_path_arg(sink, source)
-    } else {
-        return_expr(func)
-    };
+    let path = calls
+        .into_iter()
+        .find_map(|call| sink_path_arg(call, source));
+    let is_reader = path.is_some();
+    let target_expr = path.or_else(|| return_expr(func));
     let (mut template, mut delegate) = (None, None);
     if let Some(arg) = target_expr.filter(|e| !is_temp_expr(*e, source)) {
         template = eval_template(arg, source, &bindings);
@@ -155,6 +138,7 @@ fn summarize_function(func: Node<'_>, source: &str) -> Option<SwiftPathHelper> {
         return None;
     }
     Some(SwiftPathHelper {
+        params: path_parameters(func, source),
         name,
         is_reader,
         template,
@@ -168,8 +152,8 @@ fn collect_function_reads(func: Node<'_>, source: &str, facts: &mut SwiftFileRea
     let mut calls = Vec::new();
     collect_calls(func, &mut calls);
     for call in calls {
-        if is_sink_call(call, source) {
-            record_sink_read(call, source, &bindings, &local_calls, facts);
+        if let Some(arg) = sink_path_arg(call, source) {
+            record_sink_read(arg, source, &bindings, &local_calls, facts);
         } else if let Some(hc) = build_helper_call(call, source, &bindings, false) {
             facts.helper_calls.push(hc);
         }
@@ -177,6 +161,7 @@ fn collect_function_reads(func: Node<'_>, source: &str, facts: &mut SwiftFileRea
 }
 
 include!("file_reads_ast.rs");
+include!("file_reads_parameters.rs");
 include!("file_reads_eval.rs");
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

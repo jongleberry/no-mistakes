@@ -3,7 +3,11 @@ mod bindings;
 mod delegates;
 mod eval;
 mod helpers;
+mod parameters;
+mod sinks;
 mod syntax;
+
+pub(crate) use delegates::resolve_delegate;
 
 use tree_sitter::{Node, Tree};
 
@@ -11,7 +15,6 @@ use tree_sitter::{Node, Tree};
 pub(crate) enum PathPart {
     Literal(String),
     Param(usize),
-    RestParams(usize),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -37,25 +40,6 @@ impl PathTemplate {
         (!out.is_empty()).then_some(out)
     }
 
-    pub(crate) fn substitute(&self, args: &[Option<Vec<String>>]) -> Option<Vec<String>> {
-        let mut out = Vec::new();
-        for part in &self.parts {
-            match part {
-                PathPart::Literal(value) => out.push(value.clone()),
-                PathPart::Param(index) => out.extend(args.get(*index)?.as_ref()?.iter().cloned()),
-                PathPart::RestParams(start) => {
-                    if *start >= args.len() {
-                        return None;
-                    }
-                    for arg in &args[*start..] {
-                        out.extend(arg.as_ref()?.iter().cloned());
-                    }
-                }
-            }
-        }
-        (!out.is_empty()).then_some(out)
-    }
-
     pub(crate) fn compose(&self, args: &[Option<PathTemplate>]) -> Option<PathTemplate> {
         let mut parts = Vec::new();
         for part in &self.parts {
@@ -63,14 +47,6 @@ impl PathTemplate {
                 PathPart::Literal(value) => parts.push(PathPart::Literal(value.clone())),
                 PathPart::Param(index) => {
                     parts.extend(args.get(*index)?.as_ref()?.parts.iter().cloned());
-                }
-                PathPart::RestParams(start) => {
-                    if *start >= args.len() {
-                        return None;
-                    }
-                    for arg in &args[*start..] {
-                        parts.extend(arg.as_ref()?.parts.iter().cloned());
-                    }
                 }
             }
         }
@@ -88,11 +64,12 @@ pub(crate) enum DelegateArg {
 pub(crate) struct HelperDelegate {
     pub(crate) receiver: Option<String>,
     pub(crate) name: String,
-    pub(crate) args: Vec<Option<DelegateArg>>,
+    args: Vec<(Option<String>, Option<DelegateArg>)>,
 }
 
 #[derive(Debug, Clone)]
 pub(crate) struct CSharpPathHelper {
+    params: Vec<parameters::Parameter>,
     pub(crate) owner: Option<String>,
     pub(crate) name: String,
     pub(crate) is_reader: bool,
@@ -102,9 +79,7 @@ pub(crate) struct CSharpPathHelper {
 
 #[derive(Debug, Clone)]
 pub(crate) struct CSharpPathHelperCall {
-    pub(crate) receiver: Option<String>,
-    pub(crate) name: String,
-    pub(crate) args: Vec<Option<Vec<String>>>,
+    pub(crate) call: HelperDelegate,
     pub(crate) inside_sink: bool,
 }
 
@@ -130,8 +105,8 @@ pub(super) fn extract_csharp_file_reads(tree: &Tree, source: &str) -> CSharpFile
     }
     delegates::resolve_local_delegates(&mut raw_helpers);
     facts.helpers = raw_helpers;
-    for (owner, method) in &methods {
-        helpers::collect_method_reads(owner.as_deref(), *method, source, &mut facts);
+    for (_, method) in &methods {
+        helpers::collect_method_reads(*method, source, &mut facts);
     }
     facts.direct_paths.sort();
     facts.direct_paths.dedup();

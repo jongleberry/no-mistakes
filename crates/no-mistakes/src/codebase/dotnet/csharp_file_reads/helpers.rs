@@ -1,10 +1,9 @@
 use super::anchors::is_temp_path;
-use super::bindings::{collect_local_bindings, declarator_name_and_expr, node_params, param_names};
-use super::eval::{eval_arg_literals, eval_path_template};
-use super::syntax::{
-    call_arg_nodes, collect_method_calls, inline_data_rows, is_sink_call, parse_delegate,
-    return_expression, split_call_target,
-};
+use super::bindings::{collect_local_bindings, declarator_name_and_expr};
+use super::eval::eval_path_template;
+use super::parameters::{bindings, parameters};
+use super::sinks::{is_sink_call, sink_arg};
+use super::syntax::{collect_method_calls, inline_data_rows, parse_delegate, return_expression};
 use super::{
     clean_ident, CSharpFileReadFacts, CSharpPathHelper, CSharpPathHelperCall, HelperDelegate,
     PathTemplate,
@@ -18,19 +17,16 @@ pub(super) fn summarize_method(
     source: &str,
 ) -> Option<CSharpPathHelper> {
     let name = clean_ident(method.child_by_field_name("name")?, source);
-    let bindings = collect_local_bindings(method, source, node_params(method, source));
+    let params = parameters(method, source);
+    let bindings = collect_local_bindings(method, source, bindings(&params, None));
     let local_delegates = collect_local_delegates(method, source, &bindings);
-    let mut is_reader = false;
     let mut template = None;
     let mut delegate = None;
     let mut calls = Vec::new();
     collect_method_calls(method, &mut calls);
-    let target_expr = if let Some(sink) = calls.iter().copied().find(|n| is_sink_call(*n, source)) {
-        is_reader = true;
-        call_arg_nodes(sink).first().copied()
-    } else {
-        return_expression(method)
-    };
+    let path = calls.into_iter().find_map(|n| sink_arg(n, source));
+    let is_reader = path.is_some();
+    let target_expr = path.or_else(|| return_expression(method));
     if let Some(expr) = target_expr.filter(|e| !is_temp_path(*e, source)) {
         template = eval_path_template(expr, source, &bindings);
         if template.is_none() {
@@ -45,6 +41,7 @@ pub(super) fn summarize_method(
         return None;
     }
     Some(CSharpPathHelper {
+        params,
         owner: owner.map(str::to_owned),
         name,
         is_reader,
@@ -54,45 +51,24 @@ pub(super) fn summarize_method(
 }
 
 pub(super) fn collect_method_reads(
-    _owner: Option<&str>,
     method: Node<'_>,
     source: &str,
     facts: &mut CSharpFileReadFacts,
 ) {
     let rows = inline_data_rows(method, source);
-    let binding_sets: Vec<BTreeMap<String, PathTemplate>> = if rows.is_empty() {
-        vec![collect_local_bindings(
-            method,
-            source,
-            node_params(method, source),
-        )]
-    } else {
-        let params = param_names(method, source);
-        rows.into_iter()
-            .map(|row| {
-                // Bind each data row's concrete parameter values before
-                // collecting locals so derived paths evaluate against the row.
-                let mut seed = node_params(method, source);
-                for (name, value) in params.iter().zip(row) {
-                    seed.insert(name.clone(), PathTemplate::from_literals(vec![value]));
-                }
-                collect_local_bindings(method, source, seed)
-            })
-            .collect()
-    };
+    let params = parameters(method, source);
     let mut nodes = Vec::new();
     collect_method_calls(method, &mut nodes);
-    for bindings in &binding_sets {
+    let fallback = rows.is_empty().then_some(None);
+    for row in rows.into_iter().map(Some).chain(fallback) {
+        let seed = bindings(&params, row);
+        let bindings = &collect_local_bindings(method, source, seed);
         let local_calls = collect_locals(method, source, bindings, |expr| {
-            (expr.kind() == "invocation_expression")
-                .then(|| build_helper_call(expr, source, bindings, true))
-                .flatten()
+            build_helper_call(expr, source, bindings, true)
         });
         for &node in &nodes {
-            if is_sink_call(node, source) {
-                if let Some(arg) = call_arg_nodes(node).first().copied() {
-                    record_sink_arg(arg, source, bindings, &local_calls, facts);
-                }
+            if let Some(arg) = sink_arg(node, source) {
+                record_sink_arg(arg, source, bindings, &local_calls, facts);
             } else if node.kind() == "invocation_expression" {
                 if let Some(call) = build_helper_call(node, source, bindings, false) {
                     facts.helper_calls.push(call);
@@ -175,18 +151,8 @@ fn build_helper_call(
     bindings: &BTreeMap<String, PathTemplate>,
     inside_sink: bool,
 ) -> Option<CSharpPathHelperCall> {
-    let (receiver, name) = split_call_target(node.child_by_field_name("function")?, source)?;
-    let args: Vec<_> = call_arg_nodes(node)
-        .into_iter()
-        .map(|arg| eval_arg_literals(arg, source, bindings))
-        .collect();
-    if !inside_sink && args.iter().all(Option::is_none) {
-        return None;
-    }
     Some(CSharpPathHelperCall {
-        receiver,
-        name,
-        args,
+        call: parse_delegate(node, source, bindings)?,
         inside_sink,
     })
 }

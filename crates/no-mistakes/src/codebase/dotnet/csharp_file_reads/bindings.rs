@@ -1,7 +1,7 @@
 use super::eval::{eval_children_list, eval_path_template};
 use super::syntax::call_arg_nodes;
 use super::syntax::split_call_target;
-use super::{clean_ident, PathPart, PathTemplate};
+use super::{clean_ident, PathTemplate};
 use std::collections::BTreeMap;
 use tree_sitter::Node;
 
@@ -133,61 +133,4 @@ fn record_list_adds(
             stack.push(child);
         }
     }
-}
-
-pub(super) fn node_params(method: Node<'_>, source: &str) -> BTreeMap<String, PathTemplate> {
-    let mut params = BTreeMap::new();
-    let Some(list) = method.child_by_field_name("parameters") else {
-        return params;
-    };
-    let mut cursor = list.walk();
-    let mut idx = 0usize;
-    let mut pending_array = false;
-    for child in list.named_children(&mut cursor) {
-        if child.kind() == "parameter" {
-            pending_array = false;
-            if let Some(name) = child.child_by_field_name("name") {
-                let is_array = child
-                    .child_by_field_name("type")
-                    .is_some_and(|t| t.kind() == "array_type")
-                    || source[child.byte_range()].contains("params ");
-                let part = if is_array {
-                    PathPart::RestParams(idx)
-                } else {
-                    PathPart::Param(idx)
-                };
-                params.insert(
-                    clean_ident(name, source),
-                    PathTemplate { parts: vec![part] },
-                );
-            }
-            idx += 1;
-        } else if child.kind() == "array_type" {
-            pending_array = true;
-        } else if child.kind() == "identifier" && pending_array {
-            pending_array = false;
-            params.insert(
-                clean_ident(child, source),
-                PathTemplate {
-                    parts: vec![PathPart::RestParams(idx)],
-                },
-            );
-            idx += 1;
-        }
-    }
-    params
-}
-
-pub(super) fn param_names(method: Node<'_>, source: &str) -> Vec<String> {
-    let Some(list) = method.child_by_field_name("parameters") else {
-        return Vec::new();
-    };
-    let mut c = list.walk();
-    list.named_children(&mut c)
-        .filter(|n| n.kind() == "parameter")
-        .filter_map(|n| {
-            n.child_by_field_name("name")
-                .map(|id| clean_ident(id, source))
-        })
-        .collect()
 }

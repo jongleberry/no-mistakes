@@ -199,3 +199,86 @@ fn swift_local_url_reader_selects_only_reading_test() {
     );
     assert_has_resource_reason(&plan, "packages/ui/Tests/UITests/LocalUrlReaderTests.swift");
 }
+
+#[test]
+fn reader_arguments_mixed_rows_keep_the_original_slots() {
+    let root = fixture_root("dotnet-reader-arguments");
+    let plan = plan_json("dotnet", &root, "Views/Row.xaml");
+    assert_eq!(
+        selected_files(&plan),
+        ["Reader.Tests/RowTests.cs"],
+        "{plan}"
+    );
+    assert_has_resource_reason(&plan, "Reader.Tests/RowTests.cs");
+}
+
+#[test]
+fn reader_arguments_swift_nested_data_keeps_the_path() {
+    let root = fixture_root("swift-reader-arguments");
+    let plan = plan_json("swift", &root, "Inputs/Wrapped.swift");
+    let reader = "Readers/Tests/ReaderTests/ReadingTests.swift";
+    assert_eq!(selected_files(&plan), [reader], "{plan}");
+    assert_has_resource_reason(&plan, reader);
+}
+
+#[test]
+fn reader_arguments_dotnet_bind_helpers_arrays_defaults_and_xml() {
+    let root = fixture_root("dotnet-reader-arguments");
+    for (page, reader) in [
+        ("Nested", "Reader.Tests/HelperTests.cs"),
+        ("Direct", "Reader.Tests/HelperTests.cs"),
+        ("Omitted", "Reader.Tests/HelperTests.cs"),
+        ("Array", "Reader.Tests/HelperTests.cs"),
+        ("Named", "Reader.Tests/HelperTests.cs"),
+        ("Params", "Reader.Tests/CaseTests.cs"),
+        ("Default", "Reader.Tests/OptionalTests.cs"),
+        ("Qualified", "Reader.Tests/DocumentTests.cs"),
+        ("Implicit", "Reader.Tests/DocumentTests.cs"),
+        ("Instance", "Reader.Tests/DocumentTests.cs"),
+        ("Xml", "Reader.Tests/DocumentTests.cs"),
+    ] {
+        let plan = plan_json("dotnet", &root, &format!("Views/{page}.xaml"));
+        assert_eq!(selected_files(&plan), [reader], "{plan}");
+        assert_has_resource_reason(&plan, reader);
+    }
+}
+
+#[test]
+fn reader_arguments_dotnet_skip_labels_unrelated_load_and_coalescing() {
+    let root = fixture_root("dotnet-reader-arguments");
+    let plan = plan_json("dotnet", &root, "Views/Other.xaml");
+    assert!(selected_files(&plan).is_empty(), "{plan}");
+}
+
+#[test]
+fn reader_arguments_swift_foundation_and_throw() {
+    let root = fixture_root("swift-reader-arguments");
+    let reader = "Readers/Tests/ReaderTests/ReadingTests.swift";
+    for changed in ["Inputs/Legacy.swift", "Inputs/Throw.swift"] {
+        let plan = plan_json("swift", &root, changed);
+        assert_eq!(selected_files(&plan), [reader], "{plan}");
+        assert_has_resource_reason(&plan, reader);
+    }
+}
+
+#[test]
+fn reader_arguments_swift_skip_invisible_target_for_calls_and_delegates() {
+    let root = fixture_root("swift-reader-arguments");
+    let plan = plan_json("swift", &root, "Inputs/Other.swift");
+    assert!(selected_files(&plan).is_empty(), "{plan}");
+}
+
+#[test]
+fn reader_arguments_swift_omitted_defaults_and_labels() {
+    let root = fixture_root("swift-reader-arguments");
+    let reader = "Readers/Tests/ReaderTests/ReadingTests.swift";
+    for changed in [
+        "Inputs/Default.swift",
+        "Inputs/Label.swift",
+        "Inputs/Delegate.swift",
+    ] {
+        let plan = plan_json("swift", &root, changed);
+        assert_eq!(selected_files(&plan), [reader], "{plan}");
+        assert_has_resource_reason(&plan, reader);
+    }
+}

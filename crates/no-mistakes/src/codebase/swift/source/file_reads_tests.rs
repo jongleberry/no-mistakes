@@ -1,6 +1,13 @@
-use super::extract_swift_file_reads;
+use super::{extract_swift_file_reads, SwiftPathHelperCall};
 use crate::codebase::swift::source::parse_tree;
 use std::path::PathBuf;
+
+fn single_literal(call: &SwiftPathHelperCall) -> Option<Vec<String>> {
+    let [(None, Some(template))] = &call.args[..] else {
+        return None;
+    };
+    template.as_literals()
+}
 
 fn fixture_source(rel: &str) -> String {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -30,10 +37,12 @@ fn extracts_swift_reader_helpers_and_ignores_plain_mentions() {
         .expect("localSource helper");
     assert!(local_source.is_reader, "{local_source:#?}");
     assert_eq!(
-        local_source
-            .template
-            .as_ref()
-            .and_then(|t| t.substitute(&[Some(vec!["Banner.swift".to_string()])])),
+        facts
+            .helper_calls
+            .iter()
+            .find(|call| call.name == "localSource")
+            .and_then(|call| local_source.apply(call))
+            .and_then(|t| t.segments()),
         Some(
             ["packages", "ui", "Sources", "UI", "Banner.swift"]
                 .into_iter()
@@ -45,13 +54,13 @@ fn extracts_swift_reader_helpers_and_ignores_plain_mentions() {
     assert!(
         facts.helper_calls.iter().any(|c| {
             c.name == "repoSource"
-                && c.args == vec![Some(vec!["apps/shell/Routing.swift".to_string()])]
+                && single_literal(c) == Some(vec!["apps/shell/Routing.swift".to_string()])
         }),
         "{facts:#?}"
     );
     assert!(
         facts.helper_calls.iter().any(|c| {
-            c.name == "localSource" && c.args == vec![Some(vec!["Banner.swift".to_string()])]
+            c.name == "localSource" && single_literal(c) == Some(vec!["Banner.swift".to_string()])
         }),
         "{facts:#?}"
     );
@@ -114,7 +123,7 @@ func check() throws {
         lu_facts.helper_calls.iter().any(|c| {
             c.name == "repoURL"
                 && c.inside_sink
-                && c.args == vec![Some(vec!["apps/shell/Routing.swift".to_string()])]
+                && single_literal(c) == Some(vec!["apps/shell/Routing.swift".to_string()])
         }),
         "{lu_facts:#?}"
     );

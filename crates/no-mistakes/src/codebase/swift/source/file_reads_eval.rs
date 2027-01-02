@@ -58,7 +58,7 @@ fn collect_locals<T: Clone>(
                     out.remove(&ident);
                 } else if !is_temp_expr(value, source) {
                     if let Some(inner) = unwrap_swift_expr(value) {
-                        if !is_sink_call(inner, source) {
+                        if sink_path_arg(inner, source).is_none() {
                             if let Some(val) = parse(inner) {
                                 out.insert(ident, val);
                             } else if inner.kind() == "simple_identifier" {
@@ -93,7 +93,7 @@ fn collect_local_delegates(
     func: Node<'_>,
     source: &str,
     bindings: &BTreeMap<String, SwiftPathTemplate>,
-) -> BTreeMap<String, (String, Vec<Option<SwiftPathTemplate>>)> {
+) -> BTreeMap<String, SwiftPathHelperCall> {
     collect_locals(func, source, bindings, |inner| {
         parse_delegate(inner, source, bindings)
     })

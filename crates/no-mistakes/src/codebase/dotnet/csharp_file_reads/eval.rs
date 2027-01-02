@@ -76,6 +76,9 @@ fn eval_concat(
     source: &str,
     bindings: &BTreeMap<String, PathTemplate>,
 ) -> Option<PathTemplate> {
+    if node.child_by_field_name("operator")?.kind() != "+" {
+        return None;
+    }
     let mut l =
         eval_path_template(node.child_by_field_name("left")?, source, bindings)?.as_literals()?;
     let r =
@@ -124,7 +127,10 @@ fn eval_invocation_path(
         (receiver.as_deref(), name.as_str()),
         (Some("Path" | "System.IO.Path"), "Combine" | "Join")
     ) {
-        return eval_combine_args(&call_arg_nodes(node), source, bindings);
+        let mut args = call_arg_nodes(node);
+        // Named path1, path2, ... can appear out of declaration order.
+        args.sort_by_key(|arg| super::syntax::arg_name(*arg, source));
+        return eval_combine_args(&args, source, bindings);
     }
     if func.kind() == "member_access_expression" {
         let target = func.child_by_field_name("expression")?;
@@ -160,12 +166,4 @@ fn eval_combine_args(
         parts.extend(eval_path_template(arg, source, bindings)?.parts);
     }
     (!parts.is_empty()).then_some(PathTemplate { parts })
-}
-
-pub(super) fn eval_arg_literals(
-    node: Node<'_>,
-    source: &str,
-    bindings: &BTreeMap<String, PathTemplate>,
-) -> Option<Vec<String>> {
-    eval_path_template(node, source, bindings)?.as_literals()
 }

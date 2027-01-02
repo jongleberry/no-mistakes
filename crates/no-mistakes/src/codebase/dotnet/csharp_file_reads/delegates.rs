@@ -8,11 +8,18 @@ pub(super) fn resolve_local_delegates(helpers: &mut [CSharpPathHelper]) {
             if helper.template.is_some() {
                 continue;
             }
-            if let Some((resolved, reader)) = helper
-                .delegate
-                .as_ref()
-                .and_then(|d| resolve_delegate(d, &snapshot))
-            {
+            if let Some((resolved, reader)) = helper.delegate.as_ref().and_then(|d| {
+                resolve_delegate(d, &|call| {
+                    snapshot.iter().find(|candidate| {
+                        candidate.name == call.name
+                            && candidate.template.is_some()
+                            && call
+                                .receiver
+                                .as_ref()
+                                .is_none_or(|r| candidate.owner.as_ref() == Some(r))
+                    })
+                })
+            }) {
                 helper.template = Some(resolved);
                 helper.is_reader |= reader;
                 changed = true;
@@ -24,28 +31,33 @@ pub(super) fn resolve_local_delegates(helpers: &mut [CSharpPathHelper]) {
     }
 }
 
-fn resolve_delegate(
+pub(crate) fn resolve_delegate<'a>(
     delegate: &HelperDelegate,
-    helpers: &[CSharpPathHelper],
+    lookup: &impl Fn(&HelperDelegate) -> Option<&'a CSharpPathHelper>,
 ) -> Option<(PathTemplate, bool)> {
-    let target = helpers.iter().find(|candidate| {
-        candidate.name == delegate.name
-            && candidate.template.is_some()
-            && (delegate.receiver.is_none()
-                || candidate.owner.as_deref() == delegate.receiver.as_deref())
-    })?;
-    let mut resolved_args = Vec::with_capacity(delegate.args.len());
-    let mut reader = target.is_reader;
-    for arg in &delegate.args {
-        let value = match arg {
-            Some(DelegateArg::Template(t)) => Some(t.clone()),
-            Some(DelegateArg::Call(call)) => resolve_delegate(call, helpers).map(|(t, r)| {
-                reader |= r;
-                t
-            }),
-            None => None,
-        };
-        resolved_args.push(value);
+    lookup(delegate)?.apply(delegate, lookup)
+}
+
+impl CSharpPathHelper {
+    pub(crate) fn apply<'a>(
+        &self,
+        delegate: &HelperDelegate,
+        lookup: &impl Fn(&HelperDelegate) -> Option<&'a CSharpPathHelper>,
+    ) -> Option<(PathTemplate, bool)> {
+        let template = self.template.as_ref()?;
+        let mut reader = self.is_reader;
+        let args = delegate.args.iter().map(|(label, arg)| {
+            let value = match arg {
+                Some(DelegateArg::Template(t)) => Some(t.clone()),
+                Some(DelegateArg::Call(call)) => resolve_delegate(call, lookup).map(|(t, r)| {
+                    reader |= r;
+                    t
+                }),
+                None => None,
+            };
+            (label.as_deref(), value)
+        });
+        let bound = super::parameters::bind(&self.params, args)?;
+        Some((template.compose(&bound)?, reader))
     }
-    Some((target.template.as_ref()?.compose(&resolved_args)?, reader))
 }

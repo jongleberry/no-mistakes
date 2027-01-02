@@ -1,6 +1,8 @@
 use super::check_json_case::case;
 use super::check_json_snapshot::assert_saved_fixture;
 
+#[path = "cli_rrb_snapshot_playwright/expressions.rs"]
+mod expressions;
 #[path = "cli_rrb_snapshot_playwright/registrars.rs"]
 mod registrars;
 

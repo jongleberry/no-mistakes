@@ -85,14 +85,18 @@ impl<'a> NavPass<'a, '_, '_> {
             )));
         }
         let (result, mut total) = self.eval_value(frame, value, line)?;
-        if let (BindingTarget::Object(_), Value::Container(container)) = (target, value) {
-            if let Some(properties) = &container.record {
-                let record = helpers::eval_record(properties, result, &mut |field| {
-                    let (val, nav) = self.eval_value(frame, field, line)?;
-                    total = total.add(nav);
-                    Ok(val)
-                })?;
-                return Ok((record, total));
+        if let (BindingTarget::Object(_) | BindingTarget::Name(_), Value::Container(container)) =
+            (target, value)
+        {
+            if !super::expr::carries_fixture(&result) {
+                if let Some(properties) = &container.record {
+                    let record = helpers::eval_record(properties, result, &mut |field| {
+                        let (val, nav) = self.eval_value(frame, field, line)?;
+                        total = total.add(nav);
+                        Ok(val)
+                    })?;
+                    return Ok((record, total));
+                }
             }
         }
         Ok((result, total))
@@ -103,6 +107,7 @@ pub(super) fn is_tracked(value: &NavValue<'_>) -> bool {
     !matches!(
         value,
         NavValue::Other
+            | NavValue::Boolean(_)
             | NavValue::Text(_)
             | NavValue::Number(_)
             | NavValue::Absent

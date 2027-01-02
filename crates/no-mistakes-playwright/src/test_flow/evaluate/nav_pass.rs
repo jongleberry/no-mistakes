@@ -8,6 +8,7 @@ use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_semantic::SymbolId;
 use std::{cell::RefCell, path::Path, rc::Rc, sync::Arc};
 
+mod access;
 mod args;
 mod call;
 mod counts;
@@ -16,6 +17,7 @@ mod expr;
 mod follow;
 mod navigation;
 mod object;
+mod ops;
 mod return_value;
 mod template;
 
@@ -43,6 +45,7 @@ enum NavValue<'a> {
     CallbackContainer(crate::test_flow::CallbackKind),
     OpaqueFixture,
     Assertion,
+    Boolean(bool),
     Text(Arc<str>),
     Number(f64),
     Template(Vec<TemplateSegment>),
@@ -134,9 +137,9 @@ pub(super) fn run_nav_pass<'a>(
         call: None,
     };
     let mut bindings: FxHashMap<SymbolId, NavValue<'a>> = module
-        .const_strings
+        .static_values
         .iter()
-        .map(|(&id, text)| (id, NavValue::Text(text.clone())))
+        .map(|(&id, val)| (id, super::helpers::static_to_value(val)))
         .collect();
     if let Some(page) = test.page {
         bindings.insert(page, NavValue::Page(0));

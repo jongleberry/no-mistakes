@@ -9,9 +9,13 @@ mod extract;
 mod functions;
 mod syntax;
 mod tags;
+mod types;
 mod vocab;
 pub use containers::{ContainerFacts, ContainerReferences, Trial};
 pub use extract::collect;
+pub use types::{
+    BinaryOp, CallbackKind, CallbackParamUse, LogicalOp, NavigationCall, ParamDefault, StaticValue,
+};
 pub use vocab::{ACTIONS, LOCATORS, MATCHERS};
 
 pub(crate) fn page_parameter(params: &oxc_ast::ast::FormalParameters<'_>) -> Option<SymbolId> {
@@ -35,6 +39,7 @@ pub struct FileFacts {
     pub tests: Vec<Test>,
     pub classes: FxHashMap<String, Class>,
     pub const_strings: FxHashMap<SymbolId, Arc<str>>,
+    pub static_values: FxHashMap<SymbolId, StaticValue>,
     /// Top-level functions by local name, or `default` for an anonymous export.
     pub functions: FxHashMap<Arc<str>, Result<Function, &'static str>>,
     pub nested: FxHashMap<SymbolId, Result<Function, &'static str>>,
@@ -49,8 +54,8 @@ pub struct Function {
 }
 
 pub enum Param {
-    Name(SymbolId, Option<Value>),
-    Object(Vec<(Arc<str>, SymbolId, Option<Value>)>),
+    Name(SymbolId, ParamDefault),
+    Object(Vec<(Arc<str>, SymbolId, ParamDefault)>),
 }
 
 pub enum BindingTarget {
@@ -132,39 +137,6 @@ pub enum TemplatePart {
     Substitution(Option<SymbolId>),
 }
 
-#[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
-pub enum CallbackKind {
-    #[default]
-    Safe,
-    Awaited,
-    RequestSource,
-    Response,
-    Request,
-    Dialog,
-    Route,
-    PendingOp,
-    ImmediateOp,
-}
-
-impl CallbackKind {
-    // Only a matching registration on a tracked page establishes the event type.
-    pub(super) fn without_event(self) -> Self {
-        match self {
-            Self::RequestSource | Self::Response | Self::Request | Self::Dialog | Self::Route => {
-                Self::ImmediateOp
-            }
-            other => other,
-        }
-    }
-}
-
-#[derive(Clone, Copy, Default)]
-pub struct CallbackParamUse {
-    pub unawaited: bool,
-    pub kind: CallbackKind,
-    pub is_async: bool,
-}
-
 pub enum Value {
     Navigation(Box<NavigationCall>),
     UrlPredicate(SymbolId, ImportRef),
@@ -178,6 +150,27 @@ pub enum Value {
     Boolean(bool),
     Text(Arc<str>),
     Number(f64),
+    PureUnary {
+        negate: bool,
+        argument: Box<Value>,
+    },
+    Binary {
+        op: BinaryOp,
+        left: Box<Value>,
+        right: Box<Value>,
+    },
+    Conditional {
+        test: Box<Value>,
+        consequent: Box<Value>,
+        alternate: Box<Value>,
+    },
+    Logical {
+        op: LogicalOp,
+        left: Box<Value>,
+        right: Box<Value>,
+    },
+    ComputedMember(Box<Value>, Box<Value>),
+    OptionalMember(Box<Value>, String),
     Member(Box<Value>, String),
     ConsoleLog(Arc<str>, Vec<Value>),
     Call(Box<Value>, Vec<Value>, bool),
@@ -190,11 +183,4 @@ pub enum Value {
     Container(Box<containers::ContainerFacts>),
     OpaqueFixture,
     Other,
-}
-pub struct NavigationCall {
-    name: Arc<str>,
-    pub callee: Value,
-    pub args: Vec<Value>,
-    destination: Option<usize>,
-    awaited: bool,
 }

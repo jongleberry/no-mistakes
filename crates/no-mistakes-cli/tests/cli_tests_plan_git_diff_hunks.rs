@@ -452,4 +452,5 @@ fn shallow_clone_missing_the_merge_base_reports_shallow_history_and_is_nonzero()
 
 include!("cli_tests_plan_git_diff_hunks/detached_config.rs");
 include!("cli_tests_plan_git_diff_hunks/checkout.rs");
+include!("cli_tests_plan_git_diff_hunks/partial_clone.rs");
 include!("cli_tests_plan_git_diff_hunks/project_entry.rs");

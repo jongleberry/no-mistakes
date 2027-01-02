@@ -17,9 +17,16 @@ use written::may_write_json;
 
 /// The statements of each `{ text, values }` query.
 pub fn written_statements(embedded: &EmbeddedSqlFileFacts) -> Vec<SqlStatementFileFacts> {
-    let (call_spans, calls): (Vec<_>, Vec<_>) = (embedded.call_spans.iter().enumerate())
-        .filter_map(|(index, &span)| Some((span, embedded.read_object_query(index)?.0)))
-        .unzip();
+    let mut call_indices = Vec::new();
+    let mut call_spans = Vec::new();
+    let mut calls = Vec::new();
+    for (index, &span) in embedded.call_spans.iter().enumerate() {
+        if let Some((call, _)) = embedded.read_object_query(index) {
+            call_indices.push(index);
+            call_spans.push(span);
+            calls.push(call);
+        }
+    }
     if calls.is_empty() {
         return Vec::new();
     }
@@ -45,7 +52,16 @@ pub fn written_statements(embedded: &EmbeddedSqlFileFacts) -> Vec<SqlStatementFi
         collect_json_writes: true,
         ..Default::default()
     };
-    embedded_call_facts_with_policy(&read, false, false, SqlLocationDemand::None, policy)
+    let mut facts =
+        embedded_call_facts_with_policy(&read, false, false, SqlLocationDemand::None, policy);
+    for fact in &mut facts {
+        if let Some(locations) = &mut fact.variant_locations {
+            if let Some(&original_index) = call_indices.get(locations.call_index) {
+                locations.call_index = original_index;
+            }
+        }
+    }
+    facts
 }
 
 /// Whether an appended piece ends the statement and starts one that may write JSON.

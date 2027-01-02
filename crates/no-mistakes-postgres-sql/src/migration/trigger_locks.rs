@@ -39,7 +39,6 @@ pub(crate) fn body_facts_with_ops(
         source: trigger,
         ..Locks::default()
     };
-    let mut unknown_explain = Vec::new();
     if trigger.enabled {
         let mut executed = Vec::new();
         for statement in &located {
@@ -48,23 +47,7 @@ pub(crate) fn body_facts_with_ops(
             {
                 continue;
             }
-            if crate::statements::walk_executed(&statement.statement, &mut executed)
-                == crate::statements::ExecutedWalk::Unknown
-            {
-                let start = statement.policy_start();
-                let line = trigger
-                    .mapped_line
-                    .map_or(start.line.max(1) as usize, |line_at| {
-                        let offset = super::dynamic::location_offset(sql, start.line, start.column)
-                            .unwrap_or_default();
-                        line_at(offset)
-                    });
-                unknown_explain.push(crate::statements::unknown_explain_failure(
-                    &statement.statement,
-                    Some(sqlparser::tokenizer::Location::new(line as u64, 1)),
-                    procedural,
-                ));
-            }
+            let _ = crate::statements::walk_executed(&statement.statement, &mut executed);
         }
         for statement in executed {
             match statement {
@@ -87,7 +70,6 @@ pub(crate) fn body_facts_with_ops(
         trigger,
     );
     facts.trigger_row_lock_lines.extend(locks.lines);
-    facts.unanalyzable_statements.extend(unknown_explain);
     (facts, ops)
 }
 

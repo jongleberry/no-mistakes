@@ -184,4 +184,20 @@ fn unknown_explain_stays_distinct_from_non_executing_across_callers() {
     assert!(!trigger_unanalyzed(
         "EXPLAIN (ANALYSE false) SELECT id FROM jobs FOR UPDATE;"
     ));
+    let multiline_trigger = concat!(
+        "-- header\n",
+        "CREATE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $$\n",
+        "BEGIN\n",
+        "  SELECT 1;\n",
+        "  EXPLAIN (ANALYZE, RANGE_TABLE) SELECT id FROM jobs FOR UPDATE;\n",
+        "END\n",
+        "$$;\n",
+    );
+    let trigger_facts = crate::migration::extract_migration_facts(multiline_trigger);
+    let lines: Vec<_> = trigger_facts
+        .unanalyzable_statements
+        .iter()
+        .map(|entry| entry.line)
+        .collect();
+    assert_eq!(lines, vec![5], "{trigger_facts:#?}");
 }

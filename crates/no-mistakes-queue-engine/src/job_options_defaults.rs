@@ -125,7 +125,7 @@ fn constructed<'a>(
     let queue_name = new_expr.arguments.first().and_then(|arg| {
         // A field is bound after the walk, so its name is read in its own scope.
         if declaration & crate::class_fields::FIELD_ID != 0 {
-            visitor.declared_queue_name(arg, declaration).0
+            visitor.resolve_queue_name_arg(arg).0
         } else {
             visitor.literal_arg(arg)
         }

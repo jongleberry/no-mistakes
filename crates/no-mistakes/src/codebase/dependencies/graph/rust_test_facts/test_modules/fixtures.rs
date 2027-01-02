@@ -65,17 +65,6 @@ pub(super) fn emit_special_rust_edges(
     defer_fixtures: bool,
 ) -> FxHashMap<PathBuf, PathSet> {
     let harness_containers = &facts.harness_containers;
-    for (parent, child) in modules.test_only_attachments() {
-        // It replaces a module of the product. Only the names it uses link it.
-        if facts.stands_in(child) && facts.runs_no_test(child) {
-            continue;
-        }
-        edges.push((
-            NodeId::file_in(interner, child),
-            NodeId::file_in(interner, parent),
-            EdgeKind::RustUse,
-        ));
-    }
     for (includer, included) in modules.includes() {
         if !harness_containers.contains(includer.file) && !harness_containers.contains(*included) {
             edges.push((
@@ -101,7 +90,20 @@ pub(super) fn emit_special_rust_edges(
         .fragments
         .iter()
         .map(|(file, refs)| (file.as_path(), root, refs));
+    // Multi-package sources are outside modules.inventory. Resolve their
+    // manifest-relative reads from each compiling package.
+    let shared = facts
+        .target_owners
+        .shared_includes
+        .iter()
+        .flat_map(|source| {
+            source
+                .owners
+                .iter()
+                .map(move |owner| (source.file.as_path(), owner.as_path(), &source.fixture_refs))
+        });
     let mut readers = ordinary
+        .chain(shared)
         .chain(literals)
         .filter(|(_, _, refs)| !refs.is_empty())
         .peekable();

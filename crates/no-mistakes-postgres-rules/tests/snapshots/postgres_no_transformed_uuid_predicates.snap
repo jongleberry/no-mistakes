@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "aggregate_pass_low": {
@@ -1652,7 +1652,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "multi-argument-sites.sql",
           "line": 19,
-          "message": "multi-argument-sites.sql:19: WHERE applies fn to UUID columns accounts.id, accounts.token; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "message": "multi-argument-sites.sql:19: WHERE applies fn to UUID columns accounts.id, accounts.token; an ordinary UUID index does not index the function result. Preserve the function test and narrow rows with a bare indexed key first when possible",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT 1 FROM accounts WHERE COALESCE(fn(id, token) = $1, false);",
           "target": "accounts.id, accounts.token"
@@ -1849,7 +1849,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "multi-argument-sites.sql",
           "line": 19,
-          "message": "multi-argument-sites.sql:19: WHERE applies fn to UUID columns accounts.id, accounts.token; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "message": "multi-argument-sites.sql:19: WHERE applies fn to UUID columns accounts.id, accounts.token; an ordinary UUID index does not index the function result. Preserve the function test and narrow rows with a bare indexed key first when possible",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT 1 FROM accounts WHERE COALESCE(fn(id, token) = $1, false);",
           "target": "accounts.id, accounts.token"

@@ -43,6 +43,7 @@ pub(super) fn collect_swift_edges(
             tsconfig_catalog: None,
             all_files,
             resource_candidates: all_files,
+            include_resources: true,
             config_options: Some(config_options),
             ts_facts: None,
             prepared_facts: None,

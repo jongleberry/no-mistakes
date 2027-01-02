@@ -2,7 +2,7 @@ use super::{CheckFileFacts, FileIdMap};
 use crate::postgres::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlOptions};
 use crate::CheckFileFactsPostgresExt as _;
 use no_mistakes_core::codebase::dependencies::extract::ImportedBindingKind;
-use std::collections::{HashMap, HashSet};
+use no_mistakes_core::fx::{FxHashMap, FxHashSet};
 use std::path::{Path, PathBuf};
 
 pub(super) fn needed(files: &FileIdMap<CheckFileFacts>) -> bool {
@@ -21,23 +21,31 @@ pub(super) fn project(
     resolve: impl Fn(&str, &Path) -> Option<PathBuf>,
 ) {
     // Only completed traces are reusable. Each traversal owns its cycle guard.
-    let mut traces = std::collections::HashMap::new();
+    let mut traces = FxHashMap::default();
     let mut selected = Vec::new();
     for (path, file) in &*files {
+        let mut origins = FxHashMap::default();
         for (index, (profile, sql)) in file.postgres().embedded_sql.iter().enumerate() {
-            let mut origins = HashMap::new();
+            let module = profile.import_specifier.as_str();
             for (&seq, (_, call)) in &sql.pending_relative.typed.named_calls {
-                let evidence = origins.entry(call.callee.as_str()).or_insert_with(|| {
-                    let (source, name) = imported(file, &call.callee)?;
-                    let target = resolve(source, path)?;
-                    let key = (profile, target, name);
-                    Some(*traces.entry(key).or_insert_with_key(|(_, target, _)| {
-                        trace(files, profile, &resolve, target.clone(), name, None)
-                    }))
-                });
+                let evidence = origins
+                    .entry((module, call.callee.as_str()))
+                    .or_insert_with(|| {
+                        let (source, name) = imported(file, &call.callee)?;
+                        let target = resolve(source, path)?;
+                        let key = (module, target, name);
+                        Some(
+                            traces
+                                .entry(key)
+                                .or_insert_with_key(|(_, target, _)| {
+                                    trace(files, module, &resolve, target.clone(), name, None)
+                                })
+                                .clone(),
+                        )
+                    });
                 let Some(evidence) = evidence else { continue };
-                if evidence.configured {
-                    selected.push((path.to_owned(), index, seq, evidence.other));
+                if let Some(ambiguous) = evidence.ambiguity(profile) {
+                    selected.push((path.to_owned(), index, seq, ambiguous));
                 }
             }
         }
@@ -77,24 +85,43 @@ fn imported<'a>(file: &'a CheckFileFacts, local: &str) -> Option<(&'a str, &'a s
         .map(|i| (i.specifier.as_str(), i.imported.as_str()))
 }
 
-#[derive(Clone, Copy, Default)]
+// The module determines where traversal stops. Profiles targeting it may
+// select different subsets of the names reached there.
+#[derive(Clone, Default)]
 struct Evidence {
-    configured: bool,
+    names: Vec<String>,
     other: bool,
+}
+
+impl Evidence {
+    /// None means no selected provider. An additional unselected or unknown
+    /// provider keeps the call ambiguous even when one provider is selected.
+    fn ambiguity(&self, profile: &EmbeddedSqlOptions) -> Option<bool> {
+        let mut selected = false;
+        let mut other = self.other;
+        for name in &self.names {
+            if profile.selects_executor_name(name) {
+                selected = true;
+            } else {
+                other = true;
+            }
+        }
+        selected.then_some(other)
+    }
 }
 
 // Explicit value exports shadow stars. Visit each module/name once so cycles
 // and diamonds do not introduce additional providers.
 fn trace(
     files: &FileIdMap<CheckFileFacts>,
-    profile: &EmbeddedSqlOptions,
+    module: &str,
     resolve: &impl Fn(&str, &Path) -> Option<PathBuf>,
     target: PathBuf,
     name: &str,
     mut support: Option<&mut no_mistakes_core::codebase::postgres_analysis::LiteralSupport<'_>>,
 ) -> Evidence {
     let mut result = Evidence::default();
-    let mut seen = HashSet::new();
+    let mut seen = FxHashSet::default();
     let mut work = vec![(target, name.to_owned())];
     while let Some((path, name)) = work.pop() {
         if !seen.insert((path.clone(), name.clone())) {
@@ -115,12 +142,8 @@ fn trace(
             continue;
         };
         let mut follow = |source: &str, original: &str| {
-            if source == profile.import_specifier {
-                if profile.selects_executor_name(original) {
-                    result.configured = true;
-                } else {
-                    result.other = true;
-                }
+            if source == module {
+                result.names.push(original.to_owned());
             } else if let Some(next) = resolve(source, &path) {
                 work.push((next, original.to_owned()));
             } else {

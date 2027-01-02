@@ -18,7 +18,7 @@ pub fn resource_edge_detail(
     let (NodeId::File(consumer), NodeId::File(resource)) = (reverse_from, reverse_to) else {
         return None;
     };
-    let call_sites = graph
+    let mut call_sites: Vec<_> = graph
         .resource_edge_details(consumer, resource)?
         .iter()
         .map(|site| ResourceCallSite {
@@ -26,6 +26,8 @@ pub fn resource_edge_detail(
             line: u32::try_from(site.line).unwrap_or(u32::MAX),
         })
         .collect();
+    // The public report still groups equal call kinds on one line.
+    call_sites.dedup();
     Some(ImpactEdgeDetail::Resource {
         consumer_file: relative_path(root, consumer),
         call_sites,

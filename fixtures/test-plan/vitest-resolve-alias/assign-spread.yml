@@ -1,0 +1,3 @@
+tests:
+  vitest:
+    configs: [vitest.assign-spread.config.ts]

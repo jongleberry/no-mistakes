@@ -113,9 +113,12 @@ pub(super) fn apply_vitest_plan_warnings(
         || prepared.graph().ok(),
         plan,
     );
+    let vitest_projects = prepared.setup_projects(super::TestFramework::Vitest);
+    let alias_warnings =
+        crate::configured_plan::vitest_alias_fallback::warnings(&prepared.root, vitest_projects);
+    no_mistakes_core::tests::push_unique_warnings(&mut plan.warnings, alias_warnings);
     warn_filename_matches(prepared, plan);
-    let files = prepared
-        .setup_projects(super::TestFramework::Vitest)
+    let files = vitest_projects
         .unwrap_or_default()
         .iter()
         // Standalone plans keep optional suite diagnostics in impact. Package

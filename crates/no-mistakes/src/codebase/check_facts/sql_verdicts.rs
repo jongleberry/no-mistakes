@@ -101,11 +101,32 @@ impl CheckFactMap {
         index: usize,
         name: Option<&'a str>,
     ) -> SqlApplicationFacts<'a> {
+        self.application_facts(index, name, true)
+    }
+
+    /// Borrow a configured application so query gaps carry identity while
+    /// advisories stay unstamped unless SQL verdicts are enabled.
+    #[doc(hidden)]
+    pub fn for_sql_application_gaps<'a>(
+        &'a self,
+        index: usize,
+        name: Option<&'a str>,
+    ) -> SqlApplicationFacts<'a> {
+        self.application_facts(index, name, self.sql_verdicts.is_some())
+    }
+
+    fn application_facts<'a>(
+        &'a self,
+        index: usize,
+        name: Option<&'a str>,
+        stamp_advisories: bool,
+    ) -> SqlApplicationFacts<'a> {
         SqlApplicationFacts {
             facts: self,
             sink: self.sql_verdicts.as_deref(),
             index,
             name,
+            stamp_advisories,
             low_rule: None,
         }
     }
@@ -129,10 +150,14 @@ pub struct SqlApplicationFacts<'a> {
     sink: Option<&'a Mutex<Vec<SqlObligationVerdict>>>,
     index: usize,
     name: Option<&'a str>,
+    stamp_advisories: bool,
     low_rule: Option<String>,
 }
 
 impl SqlFactContext for SqlApplicationFacts<'_> {
+    fn application_index(&self) -> Option<usize> {
+        Some(self.index)
+    }
     fn low_sql_application(&self) -> Option<(&str, usize)> {
         self.low_rule.as_deref().map(|rule| (rule, self.index))
     }
@@ -153,6 +178,10 @@ impl SqlFactContext for SqlApplicationFacts<'_> {
         sink.lock().unwrap().push(verdict);
     }
     fn record_sql_advisory(&self, mut advisory: SqlObligationVerdict) {
+        if !self.stamp_advisories {
+            self.facts.record_sql_advisory(advisory);
+            return;
+        }
         runtime::explain_low(&mut advisory, self.low_rule.is_some());
         advisory.application = Some(
             crate::codebase::postgres_analysis::verdict::SqlRuleApplication {

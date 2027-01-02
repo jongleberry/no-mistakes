@@ -94,9 +94,16 @@ pub(super) fn scan_with_sources(
                 &call,
             ) {
                 residual_reported = Some(call_index);
-                findings.push(unanalyzable_sql(&rel, call.line, DYNAMIC_INSERT_MESSAGE));
+                findings.push(crate::query_gap::unread(
+                    facts,
+                    file,
+                    call_index,
+                    unanalyzable_sql(&rel, call.line, DYNAMIC_INSERT_MESSAGE),
+                ));
             }
-            let Some(sql) = checkable_sql(&call, opts, &rel, &mut findings) else {
+            let Some(sql) = checkable_sql(&call, opts, &rel, |finding| {
+                findings.push(crate::query_gap::unread(facts, file, call_index, finding));
+            }) else {
                 continue;
             };
             // Conflict-only preparation omits exact statements without a possible
@@ -161,7 +168,7 @@ fn checkable_sql<'a>(
     call: &'a crate::postgres::EmbeddedSqlCall,
     opts: &CompiledOptions,
     rel: &str,
-    findings: &mut no_mistakes_core::codebase::rules::PostgresFindings,
+    mut emit: impl FnMut(RuleFinding),
 ) -> Option<&'a str> {
     let sql = call.sql_text.as_deref();
     if call.kind == EmbeddedSqlKind::Dynamic && call.variants.is_empty() {
@@ -171,12 +178,12 @@ fn checkable_sql<'a>(
             } else {
                 DYNAMIC_INSERT_MESSAGE
             };
-            findings.push(unanalyzable_sql(rel, call.line, message));
+            emit(unanalyzable_sql(rel, call.line, message));
         }
         return None;
     }
     if sql.is_none() && opts.fail_unanalyzable {
-        findings.push(unanalyzable_sql(rel, call.line, OPAQUE_SQL_MESSAGE));
+        emit(unanalyzable_sql(rel, call.line, OPAQUE_SQL_MESSAGE));
     }
     sql
 }

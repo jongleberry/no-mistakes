@@ -80,3 +80,74 @@ fn component_importers_contribute_script_calls_to_signature_impact() {
         );
     }
 }
+
+#[test]
+fn append_contract_cli_and_node_keep_unread_appends() {
+    use clap::Parser;
+    use no_mistakes::codebase::queries::{sql_relations, SqlRelationsArgs};
+    use serde_json::Value;
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/sql-relations/identifier");
+    let mut args = SqlRelationsArgs::try_parse_from([
+        "sql-relations",
+        "--sql-tag",
+        "sql-template-strings#default",
+        "--import-specifier",
+        "db",
+        "--sql-identifier-helper",
+        "./helpers.mts#assertWhitelistedSqlIdentifier:0",
+        "demo.mts",
+    ])
+    .unwrap();
+    args.root = Some(root);
+    let report: Value = serde_json::from_str(&sql_relations::run_json(args).unwrap()).unwrap();
+    assert_eq!(report["dynamicRelations"].as_array().unwrap().len(), 2);
+    assert_eq!(report["unresolved"].as_array().unwrap().len(), 3);
+    assert!(SqlRelationsArgs::try_parse_from([
+        "sql-relations",
+        "--sql-identifier-helper",
+        "bad",
+        "demo.mts"
+    ])
+    .is_err());
+}
+
+#[test]
+fn dead_exports_napi_and_analyze_project_keep_unreadable_remix_and_flat_routes_uncertain() {
+    let root = fixture_root("queries-react-router");
+    for file in [
+        "remix-vite-callback/web/routes/login.tsx",
+        "remix-vite-ident/web/routes/login.tsx",
+        "remix-vite-conditional/web/routes/login.tsx",
+        "remix-vite-wrapped/web/routes/login.tsx",
+        "flat-ignored-dynamic/app/routes/login.tsx",
+        "flat-root-dynamic/app/routes/login.tsx",
+    ] {
+        let direct_json = dead_exports_json_impl(crate::options::test_json_arg(
+            json!({ "file": file, "root": root }).to_string(),
+        ))
+        .unwrap();
+        let direct: serde_json::Value = serde_json::from_str(&direct_json).unwrap();
+        let loader = direct["results"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["name"] == "loader")
+            .unwrap();
+        assert_eq!(loader["reason"], "react-router-unknown", "{file}: {direct}");
+        assert_eq!(loader["uncertain"], true, "{file}: {direct}");
+        assert_eq!(direct["anyDead"], true, "{file}: {direct}");
+
+        let batched_json =
+            crate::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(
+                json!({
+                    "root": root,
+                    "reports": [{ "type": "deadExports", "file": file }]
+                })
+                .to_string(),
+            ))
+            .unwrap();
+        let batched: serde_json::Value = serde_json::from_str(&batched_json).unwrap();
+        assert_eq!(batched["reports"][0]["result"], direct, "{file}");
+    }
+}

@@ -64,6 +64,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::integration_test_no_mocks::RULE_ID, |rule, _| {
         rules::integration_test_no_mocks::compile_options(&rule.strict_rule_options()?).map(drop)
     }),
+    (rules::NO_FRESH_IDEMPOTENCY_KEY_IN_RETRY, |rule, _| {
+        rules::no_fresh_idempotency_key_in_retry::validate_rule(rule)
+    }),
     (rules::query_reached_per_item::RULE_ID, |rule, context| {
         rules::query_reached_per_item::validate_rule(rule, context.config)
     }),

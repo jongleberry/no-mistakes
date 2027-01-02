@@ -1,8 +1,9 @@
 //! A list of strings handed to a same-file function that only joins it, and an
 //! object whose keys or values are joined.
+mod choice;
 use super::super::derived::joined_object;
 use super::super::Domains;
-use super::{unwrap_ts_wrappers, BindingPattern, Expression, FxHashMap, Uses};
+use super::{unwrap_ts_wrappers, BindingPattern, Expression, FxHashMap, FxHashSet, Uses};
 use oxc_ast::ast::{
     Argument, CallExpression, Declaration, FormalParameters, IdentifierReference, Program,
     Statement, VariableDeclaration,
@@ -19,7 +20,10 @@ pub(super) struct Arguments {
     /// `None` for a name that is declared twice.
     functions: FxHashMap<String, Option<Function>>,
     passed: Vec<Passed>,
+    choices: FxHashMap<String, Vec<choice::Choice>>,
     objects: Vec<String>,
+    keys: FxHashSet<String>,
+    key_reads: FxHashSet<u32>,
     /// A binding named `Object` exists, so `Object.keys` could be anything.
     object_bound: bool,
 }
@@ -92,6 +96,11 @@ impl Arguments {
 }
 
 impl Uses {
+    pub(in super::super) fn note_keys(&mut self, name: &str, at: u32) {
+        self.arguments.keys.insert(name.to_owned());
+        self.arguments.key_reads.insert(at);
+    }
+
     /// The object of an `Object.keys` or `Object.values` that is only joined.
     pub(in super::super) fn note_object(&mut self, object: &IdentifierReference<'_>) {
         self.safe.insert(object.span.start);
@@ -131,11 +140,22 @@ impl Uses {
     /// A list the function does more with than join is as open as any other
     /// argument.
     pub(super) fn settle_arguments(&mut self, domains: &Domains) {
+        self.arguments.settle_choices(&mut self.unsafe_names);
         let arguments = std::mem::take(&mut self.arguments);
         if arguments.object_bound {
             self.unsafe_names.extend(arguments.objects);
         }
+        // A method call itself counts as a possible mutation in the general
+        // assignment analysis. Allow only the exact Object.keys reads here.
+        let object_escapes = self
+            .references
+            .get("Object")
+            .is_some_and(|reads| reads.iter().any(|at| !arguments.key_reads.contains(at)));
         for passed in &arguments.passed {
+            if object_escapes && arguments.keys.contains(&passed.list) {
+                self.unsafe_names.insert(passed.list.clone());
+                continue;
+            }
             let stable = domains
                 .reassigned
                 .is_module_binding(&passed.function, passed.call)

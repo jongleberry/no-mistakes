@@ -98,6 +98,23 @@ LEFT JOIN accounts b ON b.id = e.token
 WHERE num_nonnulls(a.id, b.id) = 1;
 ```
 
+In a correlated subquery, a qualified outer UUID column is fixed for each
+inner scan. For example, with a B-tree index on `parcels.depot`, the equality
+in this query can narrow the scan before the function runs.
+
+```sql
+SELECT d.id FROM depots d WHERE EXISTS (
+  SELECT 1 FROM parcels p WHERE p.depot = d.id AND eligible(p.id)
+);
+```
+
+The inner key must resolve to a UUID in the catalog. The outer UUID can come
+from another catalog table or an explicit record declaration such as
+`jsonb_to_recordset($1) AS batch(k uuid)` preceding a `LATERAL` query.
+An optional equality under `OR` or a local alias shadowing the outer table cannot prove
+this bound. A function that checks a UUID property, such as its version, can
+still be necessary after the scan is narrowed.
+
 The anchor must belong to the same relation occurrence in the same query scope;
 a different self-join alias, nested query, or separate statement cannot exempt
 it. Unqualified references require a single known relation for this exemption.

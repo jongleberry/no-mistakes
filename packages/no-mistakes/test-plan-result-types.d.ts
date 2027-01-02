@@ -164,6 +164,9 @@ export interface TestPlanWarning {
    * names no loaded config, from every statically read Playwright runner config
    * (including a fully read config with no `projects` key). The command is kept
    * unchanged, fallback is not triggered, and coverage is not marked incomplete.
+   * `cargo-bench-skipped` names a changed or deleted Rust file that belongs only
+   * to a benchmark target (`[[bench]]` or Cargo-discovered `benches/` without
+   * `test = true`), so no Cargo test or nextest command is selected for it.
    * Includes `cargo-target-unresolved` for ambiguous Rust targets and
    * `json-asset-key-fallback` when a configured JSON asset uses the same
    * whole-file selection as the policy-disabled plan, including ambiguous

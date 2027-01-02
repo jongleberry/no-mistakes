@@ -71,6 +71,7 @@ fn resolve<R: ImportResolverFacade>(
     remapper: &dyn PathRemapper,
     test_scope: &dyn TestScopeMatcher,
 ) -> (Vec<InternalProducer>, Vec<InternalWorker>) {
+    crate::publishers::resolve(facts, resolver, remapper);
     resolve_imported_queue_names(facts, resolver, remapper);
     let queue_defs = queue_definitions(facts);
     let definitions = definition_files(facts, root, test_scope);
@@ -80,6 +81,7 @@ fn resolve<R: ImportResolverFacade>(
     resolve_factory_defaults(facts, resolver, remapper);
     crate::job_options::judge_into_facts(root, facts, test_scope);
     crate::worker_rate_limit::resolve(facts, resolver, remapper);
+    crate::factory_broadcast::resolve(facts, resolver, remapper);
     crate::rate_limit::resolve(facts, resolver, remapper);
     crate::job_state::resolve_sites(facts, &queue_defs, &definitions, resolver, remapper);
     let workers = resolve_workers(root, facts, &definitions, resolver, remapper);

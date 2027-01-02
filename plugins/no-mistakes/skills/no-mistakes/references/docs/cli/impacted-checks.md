@@ -144,6 +144,14 @@ Changed files may also be passed as positional arguments.
   entry. A covered entry omits `supersedes`. An `always: true`
   command runs even when no files changed and must use `fileArgs: none` without
   `include`, `exclude`, or `entrypoints` globs.
+- A changed Cargo file that belongs only to a benchmark target (`[[bench]]` or
+  Cargo-discovered `benches/` without `test = true`) emits `cargo-bench-skipped`
+  in `warnings` and does not force the Cargo test suite, including when it
+  contains macros or file reads that cannot be judged. Matching `checks.commands` (for
+  example `--all-targets` lint or build checks) still run. A test, library, binary, example or build script
+  that reads or compiles the file keeps it in scope, even if the file was
+  deleted. Benchmarks with `test = true` and workspaces with an unreadable
+  manifest keep their existing behavior.
 - Identical command arguments in the same working directory produce one check
   with the union of their files. An omitted `cwd` and `cwd: "."` both mean the repository root.
   The first configured entry that covers another selected check supplies the

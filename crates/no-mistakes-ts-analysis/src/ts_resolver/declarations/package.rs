@@ -43,6 +43,7 @@ pub fn resolve_in_context(
         return paths::declaration(&importer.parent()?.join(specifier), sources).ok()?;
     }
     let (name, subpath, types_name) = package_name(specifier)?;
+    let compiler_root = conditions::compiler_search_root(&importer, &consumer_root);
     let directories: Vec<_> = importer
         .parent()?
         .ancestors()
@@ -53,7 +54,7 @@ pub fn resolve_in_context(
         if !installed(&root).ok()? {
             continue;
         }
-        if let Some(path) = entry(&root, &subpath, &consumer_root, mode, sources).ok()? {
+        if let Some(path) = entry(&root, &subpath, compiler_root, mode, sources).ok()? {
             return Some(path);
         }
         // An installed nearer package shadows outer versions, even without types.
@@ -65,7 +66,7 @@ pub fn resolve_in_context(
     for modules in directories {
         let root = modules.join("@types").join(&types_name);
         if installed(&root).ok()? {
-            return entry(&root, &subpath, &consumer_root, mode, sources).ok()?;
+            return entry(&root, &subpath, compiler_root, mode, sources).ok()?;
         }
     }
     None
@@ -83,7 +84,8 @@ pub fn resolve_in_package_dir(
     let mode = mode::ConditionMode::for_importer(importer);
     let consumer_root = std::fs::canonicalize(consumer_root).ok()?;
     let (_, subpath, _) = package_name(specifier)?;
-    entry(package_dir, &subpath, &consumer_root, mode, sources).ok()?
+    let compiler_root = conditions::canonical_compiler_root(importer, &consumer_root);
+    entry(package_dir, &subpath, &compiler_root, mode, sources).ok()?
 }
 
 fn installed(path: &Path) -> Result<bool, ()> {
@@ -111,10 +113,11 @@ fn entry(
     };
     let object = manifest.as_object().ok_or(())?;
     // Version-dependent type maps need a compiler-version projection we do not own.
-    if !object.contains_key("exports") && object.contains_key("typesVersions") {
+    let exports = object.get("exports").filter(|value| !value.is_null());
+    if exports.is_none() && object.contains_key("typesVersions") {
         return Err(());
     }
-    if let Some(value) = object.get("exports") {
+    if let Some(value) = exports {
         let (typed, targets) = exports::targets(value, subpath, consumer_root, mode, sources)?;
         let mut resolved = None;
         let mut absent = false;

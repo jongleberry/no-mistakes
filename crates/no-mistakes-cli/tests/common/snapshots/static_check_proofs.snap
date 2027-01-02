@@ -99,7 +99,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "panel.tsx",
           "line": 34,
-          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "message": "Cannot tell whether the spread contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Panel {...(flag && { \"data-testid\": \"maybe\" })} />",
           "target": "unanalyzable"
@@ -107,7 +107,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "panel.tsx",
           "line": 35,
-          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "message": "Cannot tell whether the spread contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Panel {...(flag ? { \"data-testid\": \"yes\" } : {})} />",
           "target": "unanalyzable"
@@ -115,7 +115,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "panel.tsx",
           "line": 37,
-          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "message": "Cannot tell whether the spread contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Panel {...stored()} />",
           "target": "unanalyzable"
@@ -123,7 +123,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "panel.tsx",
           "line": 38,
-          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "message": "Cannot tell whether the spread contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Panel {...configurable({ [key]: \"computed\" })} />",
           "target": "unanalyzable"
@@ -131,7 +131,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "panel.tsx",
           "line": 39,
-          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "message": "Cannot tell whether the spread contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Panel {...configurable({ title: \"page\", ...unknown })} />",
           "target": "unanalyzable"
@@ -139,7 +139,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "panel.tsx",
           "line": 40,
-          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "message": "Cannot tell whether the spread contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Panel {...configurable({ get title() { return \"getter\"; } })} />",
           "target": "unanalyzable"
@@ -147,7 +147,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "panel.tsx",
           "line": 53,
-          "message": "Cannot tell whether this component spread forwards a non-canonical test ID. Make the props and forwarding target static, or replace the spread with an explicit 'data-pw' attribute.",
+          "message": "Cannot tell whether the spread contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "export const changed = <Panel {...choose()} />;",
           "target": "unanalyzable"
@@ -161,7 +161,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/build.yml",
           "line": 11,
-          "message": ".github/workflows/build.yml:11: job `compile` has a fixed runner label, but cannot verify that any matrix row survives (`strategy.matrix` is missing or not a static mapping). Provide a static matrix to verify the expected assignment.",
+          "message": ".github/workflows/build.yml:11: job `compile` has fixed runner label `small`, but cannot verify that any matrix row survives for `requiredJobs` (`strategy.matrix` is `${{ fromJSON(vars.TARGETS) }}`, not a static mapping). Replace `strategy.matrix` with a static YAML mapping whose axes are non-empty sequences, or remove the job from `requiredJobs` if a zero-row matrix is intended.",
           "rule": "github-actions-runner-policy",
           "sourceLine": "runs-on: small",
           "target": "compile"
@@ -169,7 +169,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": ".github/workflows/build.yml",
           "line": 17,
-          "message": ".github/workflows/build.yml:17: job `publish` has a fixed runner label, but cannot verify that any matrix row survives (`strategy.matrix` is missing or not a static mapping). Provide a static matrix to verify the expected assignment.",
+          "message": ".github/workflows/build.yml:17: job `publish` has fixed runner label `large`, but cannot verify that any matrix row survives for `exactLabelJobs` (`strategy.matrix` is `${{ fromJSON(vars.TARGETS) }}`, not a static mapping). Replace `strategy.matrix` with a static YAML mapping whose axes are non-empty sequences, or move the job to another allowed runner label and remove it from `exactLabelJobs` if a zero-row matrix is intended.",
           "rule": "github-actions-runner-policy",
           "sourceLine": "runs-on: large",
           "target": "publish"

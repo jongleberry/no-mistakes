@@ -23,7 +23,13 @@ an unknown selection still prevents a verdict.
 A missing module leaves its consumers unknown. Declaring a generated module
 gives the importer a specific generation diagnostic and preserves the
 configured uncertainty policy. A resolved module still undergoes normal
-export checks.
+export checks. A computed dynamic `import()` or `require()` that cannot be
+resolved to static targets keeps its uncertainty and names the dynamic
+specifier expression instead of suggesting `generatedModules`. Isolated
+`vi.mock(import(...), ...)` factories (without import options) that only
+return literals, `vi.fn(...)` calls, or plain bindings destructured from a
+top-level `vi.hoisted(...)` object literal are proven not to load the mocked
+module.
 
 ## What it catches
 
@@ -43,6 +49,11 @@ variants still shadow normally. A `cfg_attr` that only adds a derive, lint or
 serialization attribute leaves the enum and its variants available. For example,
 `#[cfg_attr(feature = "serde", derive(Serialize))]` keeps the glob readable,
 while `#[cfg_attr(feature = "lite", cfg(test))]` can remove its enum.
+
+Selecting this rule alone keeps the import paths through directories that
+other configured rules explicitly include. For example, a test can import a
+fixture that re-exports a production symbol under an alias. Losing that fixture
+would hide the test use. A missing module still leaves the import unresolved.
 
 A consumer counts only when it names the declaration:
 a local, parameter or member that shares an export's name, an argument label, code

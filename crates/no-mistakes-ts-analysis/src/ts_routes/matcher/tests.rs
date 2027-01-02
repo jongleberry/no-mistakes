@@ -305,12 +305,12 @@ fn route_affix_siblings_compare_the_whole_stem() {
         "/docs/:rest*",
         "/docs/*",
     ];
-    prefer_plain_siblings("/docs/v-:param?query", &mut patterns, |p| p);
+    prefer_plain_siblings("/docs/v-:param?query", &mut patterns, |p| p, |_| true);
     assert_eq!(
         patterns,
         ["/docs/:name.md", "/docs/v-:slug", "/docs/:rest*", "/docs/*"]
     );
     let mut page = vec!["/review/:name", "/review/:id.md"];
-    prefer_plain_siblings("/review/*", &mut page, |p| p);
+    prefer_plain_siblings("/review/*", &mut page, |p| p, |_| true);
     assert_eq!(page, ["/review/:name"]);
 }

@@ -467,3 +467,31 @@ fn postgres_exported_array_rollback_check_json_snapshot() {
         }
     }
 }
+
+#[test]
+fn executor_choice_replacements_check_json_snapshot() {
+    let rule = "postgres-no-offset";
+    let reports = assert_saved_fixture_report(
+        "postgres_choice_replacements",
+        &[(
+            "choices",
+            rules_path(rule, "fixture", "choice-replacements"),
+            rules_path(rule, "configs", "executor-property-choices.yml"),
+        )],
+        &[],
+        &["--only", rule, "--effort", "max"],
+    );
+    let report = &reports["choices"]["report"];
+    let lines = |field: &str| {
+        let mut lines: Vec<_> = report[field]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|site| site["line"].as_u64().unwrap())
+            .collect();
+        lines.sort_unstable();
+        lines
+    };
+    assert_eq!(lines("rules"), [22]);
+    assert_eq!(lines("unprovenMemberQuerySites"), [10, 16, 30, 31, 32, 33]);
+}

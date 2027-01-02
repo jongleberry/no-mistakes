@@ -30,7 +30,7 @@ fn reason_from_path(
         reverse_details.push(no_mistakes_core::tests::plan::resource_edge_detail(
             graph, &curr, parent, *kind, root,
         ));
-        no_mistakes_core::tests::push_edge_warning(root, &curr, parent, *kind, warnings, warnings_seen);
+        no_mistakes_core::tests::push_edge_warning(graph, root, &curr, parent, *kind, warnings, warnings_seen);
         curr = parent.clone();
     }
     if let Some(file) = curr.as_file() {

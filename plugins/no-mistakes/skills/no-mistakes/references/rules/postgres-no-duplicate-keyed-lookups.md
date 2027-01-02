@@ -16,6 +16,10 @@ Repeated joins and independently evaluated correlated scalar subqueries can
 probe the same table on the same key. Those probes can duplicate I/O and CPU
 work.
 
+When the first lookup comes from another file, the diagnostic identifies
+that file and line. When both lookups map to the same line of an imported
+fragment, the executor location identifies the query that repeats it.
+
 Enable this rule on query-heavy services and reporting SQL where queries evolve
 over time by tacking on extra `LEFT JOIN` clauses or inline scalar subqueries
 for additional columns from an already-fetched relation.

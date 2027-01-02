@@ -47,9 +47,14 @@ pub(super) fn scan(
                 |_, _, statement| columns.judge(&statement.transformed_column_uses),
             );
         }
-        for call in &file.calls {
+        for (index, call) in file.calls.iter().enumerate() {
             if opts.fail_unanalyzable && call.is_unanalyzable() {
-                findings.push(unknown(&rel, call.line.max(1) as usize));
+                findings.push(crate::query_gap::unread(
+                    context,
+                    file,
+                    index,
+                    unknown(&rel, call.line.max(1) as usize),
+                ));
             }
         }
     }

@@ -15,6 +15,10 @@ pub(super) fn standalone_fact_plan(config: &NoMistakesConfig) -> Result<CheckFac
     let storybook = rule_enabled(config, REQUIRE_STORYBOOK_STORIES);
     let mut plan = CheckFactPlan {
         imports: dynamic_imports,
+        retry_idempotency: rule_enabled(
+            config,
+            crate::codebase::rules::NO_FRESH_IDEMPOTENCY_KEY_IN_RETRY,
+        ),
         symbols: storybook,
         react: storybook,
         dynamic_imports,

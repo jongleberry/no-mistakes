@@ -86,7 +86,6 @@ fn print_contracts_covers_each_format() {
             reason: "unknown-fetch-method".into(),
         }],
     };
-    report.warn_diagnostics();
     for format in [
         Format::Json,
         Format::Yml,

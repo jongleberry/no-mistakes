@@ -270,7 +270,7 @@ fn untrusted_tag_reports_the_executor_line_only_in_fail_mode() {
         &policy.embedded,
     );
     let mut findings = Vec::new();
-    unknown::record(name, |finding| findings.push(finding), &facts, &policy);
+    unknown::record(name, |_, finding| findings.push(finding), &facts, &policy);
     assert_eq!(findings.len(), 1);
     assert_eq!(findings[0].line, 5);
     assert_eq!(findings[0].rule, RULE_ID);
@@ -279,7 +279,7 @@ fn untrusted_tag_reports_the_executor_line_only_in_fail_mode() {
     let ignored = compile_options::<()>(&options).unwrap();
     unknown::record(
         name,
-        |_| panic!("ignored call was reported"),
+        |_, _| panic!("ignored call was reported"),
         &facts,
         &ignored,
     );

@@ -226,6 +226,8 @@ mod cli_sass_assets;
 
 #[path = "cli_graphql_imports.rs"]
 mod cli_graphql_imports;
+#[path = "cli_test_plan_vitest_aliases.rs"]
+mod cli_test_plan_vitest_aliases;
 #[path = "vitest_storybook.rs"]
 mod vitest_storybook;
 

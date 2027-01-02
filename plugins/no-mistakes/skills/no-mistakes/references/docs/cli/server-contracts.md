@@ -30,8 +30,12 @@ destructuring from `req.query`, Hono `c.req.query("foo")`, and direct
 native handler without a method). For SvelteKit and Astro filesystem endpoints,
 path specificity takes precedence over method fallback: static paths beat
 compound segments, single parameters beat optional segments, and optional
-segments beat rest catch-alls (so a concrete `ALL` or `fallback` endpoint beats
-a dynamic `GET` route on that path). `all`, `*`, and SvelteKit/Astro routes
+segments beat rest catch-alls, while routes with segments after a rest or
+optional parameter beat bare ones and exact paths beat trailing rest or
+optional suffixes (for example, `/**/raw` beats `/**`, `[[a]]/[[b]]/about`
+beats `[[a]]/[[b]]`, and `/docs` beats `/docs/**`), so a concrete `ALL` or
+`fallback` endpoint beats a dynamic `GET` route on that path. `all`, `*`, and
+SvelteKit/Astro routes
 whose query parameters were never extracted do not report mismatches for known
 methods. The
 trade-off is that an `all` handler that visibly reads no query parameters is not
@@ -39,7 +43,7 @@ checked for mismatches, so catch-all proxies whose delegated handlers were not
 read do not produce false positives. When a
 `fetch()` call's HTTP method cannot be determined statically, a query parameter
 missing from every route matching that path is still reported in `mismatches`
-unless a matching `all` or `*` route is present, in which case missing
+unless a matching `all`, `*`, or SvelteKit/Astro route is present, in which case missing
 parameters go to `unjudged`; any parameter that only some methods on that path
 accept is also reported in `unjudged` with reason `"unknown-fetch-method"`.
 

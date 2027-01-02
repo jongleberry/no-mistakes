@@ -7,34 +7,71 @@ fn filesystem_endpoint(route: &ServerRoute) -> bool {
     )
 }
 
-fn filesystem_specificity(route: &ServerRoute) -> Vec<u8> {
+const SPEC_STATIC: u8 = 0;
+const SPEC_COMPOUND_PARAM: u8 = 1;
+const SPEC_COMPOUND_REST: u8 = 2;
+const SPEC_PARAM: u8 = 3;
+const SPEC_END: u8 = 4;
+const SPEC_OPTIONAL: u8 = 5;
+const SPEC_REST: u8 = 6;
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+struct FilesystemSpecificity {
+    primary: Vec<u8>,
+    raw: Vec<u8>,
+}
+
+fn segment_rank(part: &str) -> u8 {
+    match part {
+        "**" => SPEC_REST,
+        _ if part.contains("**") => SPEC_COMPOUND_REST,
+        _ if part.starts_with(':') && part.ends_with('?') => SPEC_OPTIONAL,
+        "*" => SPEC_PARAM,
+        _ if part.contains('*') => SPEC_COMPOUND_PARAM,
+        _ => SPEC_STATIC,
+    }
+}
+
+fn is_dynamic_filesystem_route(route: &ServerRoute) -> bool {
     route
         .route
         .trim_matches('/')
         .split('/')
         .filter(|part| !part.is_empty())
-        .map(|part| match part {
-            "**" => 5,
-            _ if part.contains("**") => 4,
-            _ if part.starts_with(':') && part.ends_with('?') => 3,
-            "*" => 2,
-            _ if part.contains('*') => 1,
-            _ => 0,
-        })
-        .collect()
+        .any(|part| segment_rank(part) != SPEC_STATIC)
 }
 
-fn endpoint_sort_key(route: &ServerRoute) -> (bool, Vec<u8>) {
-    if !filesystem_endpoint(route) {
-        return (false, Vec::new());
+fn filesystem_specificity(route: &ServerRoute) -> FilesystemSpecificity {
+    let mut raw: Vec<u8> = route
+        .route
+        .trim_matches('/')
+        .split('/')
+        .filter(|part| !part.is_empty())
+        .map(segment_rank)
+        .collect();
+    // Match SvelteKit's split_route_id: drop non-trailing optional segments so
+    // `[[a]]/[[b]]/about` ranks ahead of `[[a]]/[[b]]` while trailing optionals
+    // still yield to shorter exact paths like `/docs`.
+    let last = raw.len().saturating_sub(1);
+    let mut primary: Vec<u8> = raw
+        .iter()
+        .enumerate()
+        .filter(|&(index, &rank)| rank != SPEC_OPTIONAL || index == last)
+        .map(|(_, &rank)| rank)
+        .collect();
+    // Place END between required segments (static, compound, param) and
+    // omittable ones (optional, rest), so `/**/raw` beats `/**` while
+    // `/docs` beats `/docs/**` and `/docs/:a?/:b?`.
+    primary.push(SPEC_END);
+    raw.push(SPEC_END);
+    FilesystemSpecificity { primary, raw }
+}
+
+fn endpoint_sort_key(route: &ServerRoute) -> (bool, Option<FilesystemSpecificity>) {
+    if !filesystem_endpoint(route) || !is_dynamic_filesystem_route(route) {
+        return (false, None);
     }
-    let spec = filesystem_specificity(route);
-    let is_dynamic = spec.iter().any(|&rank| rank > 0);
-    if is_dynamic {
-        (true, spec)
-    } else {
-        (false, Vec::new())
-    }
+    (true, Some(filesystem_specificity(route)))
 }
 
 fn method_priority(route: &ServerRoute, method: &str) -> Option<u8> {
@@ -59,7 +96,7 @@ fn matching_filesystem_route<'a>(
     route_path: &str,
     method: &str,
 ) -> Option<&'a ServerRoute> {
-    let mut best: Option<(&'a ServerRoute, Vec<u8>, u8)> = None;
+    let mut best: Option<(&'a ServerRoute, FilesystemSpecificity, u8)> = None;
     for (route, pattern) in patterns {
         if !filesystem_endpoint(route) {
             continue;

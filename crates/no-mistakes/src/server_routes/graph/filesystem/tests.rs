@@ -209,3 +209,65 @@ fn star_reexport_and_unreadable_manifest_emit_warnings() {
     assert_eq!((bad_diag.file.as_str(), bad_diag.line), ("package.json", 1));
     assert!(bad_diag.message.contains("package.json"));
 }
+
+#[test]
+fn contracts_rank_suffixed_rest_ahead_of_bare_rest_and_keep_docs_ahead_of_docs_rest() {
+    let root = root_fixture("file-endpoints-cases/rest-precedence");
+    let prepared = prepare_analysis(&root, None).unwrap();
+    let indexed = analyze_project_with_prepared_indexed(&prepared, &[]).unwrap();
+    let contracts = analyze_contracts_with_prepared(&prepared, indexed.report(), &[]).unwrap();
+    let mut matches: Vec<_> = contracts
+        .client_refs
+        .iter()
+        .map(|r| (r.line, r.route.as_str(), r.matched_route.as_deref()))
+        .collect();
+    matches.sort();
+    assert_eq!(
+        matches,
+        [
+            (2, "/x/raw", Some("/**/raw")),
+            (3, "/x/raw", Some("/**/raw")),
+            (4, "/docs", Some("/docs")),
+            (5, "/docs", Some("/docs")),
+            (6, "/docs/guide", Some("/docs/**")),
+            (7, "/docs/guide", Some("/docs/**")),
+            (8, "/other/path", Some("/**")),
+            (9, "/x/raw", Some("/**/raw")),
+        ]
+    );
+    assert!(
+        contracts.mismatches.is_empty(),
+        "{:?}",
+        contracts.mismatches
+    );
+    assert_eq!(contracts.unjudged.len(), 1, "{:?}", contracts.unjudged);
+    let unjudged = &contracts.unjudged[0];
+    assert_eq!(unjudged.line, 9);
+    assert_eq!(unjudged.route, "/x/raw");
+    assert_eq!(unjudged.query_params, vec!["fmt"]);
+    assert_eq!(unjudged.reason, "unknown-fetch-method");
+}
+
+#[test]
+fn contracts_rank_suffixed_optionals_ahead_of_bare_optionals() {
+    let root = root_fixture("file-endpoints-cases/optional-precedence");
+    let prepared = prepare_analysis(&root, None).unwrap();
+    let indexed = analyze_project_with_prepared_indexed(&prepared, &[]).unwrap();
+    let contracts = analyze_contracts_with_prepared(&prepared, indexed.report(), &[]).unwrap();
+    let mut matches: Vec<_> = contracts
+        .client_refs
+        .iter()
+        .map(|r| (r.line, r.route.as_str(), r.matched_route.as_deref()))
+        .collect();
+    matches.sort();
+    assert_eq!(
+        matches,
+        [
+            (2, "/about", Some("/:a?/:b?/about")),
+            (3, "/about", Some("/:a?/:b?/about")),
+            (4, "/x/about", Some("/:a?/:b?/about")),
+            (5, "/x/about", Some("/:a?/:b?/about")),
+            (6, "/x/y", Some("/:a?/:b?")),
+        ]
+    );
+}

@@ -136,8 +136,9 @@ fn matching_route<'a>(
     let filesystem = matching_filesystem_route(patterns, route_path, method);
     match (registration, filesystem) {
         (Some(reg), Some(fs)) => {
-            let fs_dynamic = filesystem_specificity(fs).iter().any(|&rank| rank > 0);
-            if fs_dynamic || method_priority(reg, method) <= method_priority(fs, method) {
+            if is_dynamic_filesystem_route(fs)
+                || method_priority(reg, method) <= method_priority(fs, method)
+            {
                 Some(reg)
             } else {
                 Some(fs)

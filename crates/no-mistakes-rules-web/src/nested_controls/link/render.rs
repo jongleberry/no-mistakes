@@ -138,6 +138,9 @@ impl Link<'_> {
                 result.merge(self.evaluate(path, content, children, walk, check_interactive));
             }
             Render::Unknown => result.unknown = true,
+            Render::Field(local, field) => {
+                result.unknown = !self.scalar_field(path, local, field).unwrap_or(false);
+            }
             Render::Children => return children.clone(),
             Render::Many(nodes) => {
                 for node in nodes {

@@ -80,7 +80,9 @@ pub(super) fn unfollowed(link: &Link<'_>, path: &Path, file: &FileControls) -> V
                     .keys()
                     .any(|export_name| link.export_resolves_to(path, export_name, name));
             let reason = match escaped.get(&(path.to_path_buf(), (*name).clone())) {
-                Some(EscapeCause::Direct) => UnanalyzableReason::UntracedChildren,
+                Some(EscapeCause::Direct) => {
+                    UnanalyzableReason::UntracedChildren("children".into())
+                }
                 Some(EscapeCause::DynamicLoad {
                     file,
                     line,
@@ -96,7 +98,7 @@ pub(super) fn unfollowed(link: &Link<'_>, path: &Path, file: &FileControls) -> V
                         line: *line,
                     }
                 }
-                None if exported => UnanalyzableReason::UntracedChildren,
+                None if exported => UnanalyzableReason::UntracedChildren("children".into()),
                 None => return None,
             };
             Some((component, reason))

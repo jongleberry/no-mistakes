@@ -175,9 +175,9 @@ fn interactive_spread_suppresses_child_spread_only_when_option_is_on() {
     // `<input {...props} />` (line 116) emits ChildSpread when off,
     // and UncertainInteractive (not ChildSpread) when on.
     assert!(
-        off.advisories
-            .iter()
-            .any(|a| a.line == 116 && a.message.contains("JSX spread may supply children")),
+        off.advisories.iter().any(|a| a.line == 116
+            && a.message
+                .contains("JSX spread `{...props}` may supply children")),
         "{:?}",
         off.advisories
     );
@@ -189,9 +189,9 @@ fn interactive_spread_suppresses_child_spread_only_when_option_is_on() {
         on.advisories
     );
     assert!(
-        !on.advisories
-            .iter()
-            .any(|a| a.line == 116 && a.message.contains("JSX spread may supply children")),
+        !on.advisories.iter().any(|a| a.line == 116
+            && a.message
+                .contains("JSX spread `{...props}` may supply children")),
         "{:?}",
         on.advisories
     );

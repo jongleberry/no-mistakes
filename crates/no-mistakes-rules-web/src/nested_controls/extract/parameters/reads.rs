@@ -39,7 +39,7 @@ impl<'a> Collector<'_, '_, 'a> {
             })
     }
 
-    pub(super) fn array_element<'b>(&self, ty: &'b TSType<'a>) -> Option<&'b TSType<'a>> {
+    pub(in super::super) fn array_element<'b>(&self, ty: &'b TSType<'a>) -> Option<&'b TSType<'a>> {
         match ty {
             TSType::TSArrayType(array) => Some(&array.element_type),
             TSType::TSTypeReference(reference) => {

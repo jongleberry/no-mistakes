@@ -165,7 +165,11 @@ fn dynamic_preset_marks_inherited_environment_settings_unreadable() {
         r#"module.exports = { preset: getPreset() };"#,
         &[],
     );
-    assert!(dynamic.vitest_conditions.unknown, "{:?}", dynamic.vitest_conditions);
+    assert!(
+        dynamic.vitest_conditions.unknown,
+        "{:?}",
+        dynamic.vitest_conditions
+    );
     assert!(matches!(
         dynamic.jest_environment.environment,
         JestEnvironmentSetting::Unknown
@@ -180,7 +184,11 @@ fn dynamic_preset_marks_inherited_environment_settings_unreadable() {
         r#"module.exports = { preset: getPreset(), testEnvironment: "jsdom" };"#,
         &[],
     );
-    assert!(env_only.vitest_conditions.unknown, "{:?}", env_only.vitest_conditions);
+    assert!(
+        env_only.vitest_conditions.unknown,
+        "{:?}",
+        env_only.vitest_conditions
+    );
     assert!(matches!(
         env_only.jest_environment.environment,
         JestEnvironmentSetting::Jsdom

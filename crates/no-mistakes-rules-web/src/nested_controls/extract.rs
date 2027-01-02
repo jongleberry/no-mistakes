@@ -154,7 +154,7 @@ pub(super) fn collect(
             component.default = default;
         }
     }
-    collector.import_reads();
+    collector.import_reads(program);
     collector.finish(source)
 }
 

@@ -124,8 +124,14 @@ fn jsx_proof_cases() {
 #[test]
 fn jsx_caller_proofs() {
     let root = rules_path("cross-module", "jsx-proofs", "");
-    let cases = ["simple", "missing", "open-callers", "values"]
-        .map(|case| (case, root.join(case), root.join("rules.yml")));
+    let cases = [
+        "simple",
+        "missing",
+        "open-callers",
+        "values",
+        "type-exports",
+    ]
+    .map(|case| (case, root.join(case), root.join("rules.yml")));
     let reports = super::check_json_snapshot::assert_saved_fixture_report(
         "jsx_caller_proofs",
         &cases,
@@ -143,4 +149,21 @@ fn jsx_caller_proofs() {
             .len(),
         1
     );
+    let type_export_files: std::collections::BTreeSet<_> = reports["type-exports"]["report"]
+        ["advisories"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|item| item["file"].as_str())
+        .collect();
+    for entry in [
+        "entry-export-type.tsx",
+        "entry-rename-type.tsx",
+        "entry-namespace-type.tsx",
+    ] {
+        assert!(
+            type_export_files.contains(entry),
+            "expected advisory for {entry}, got {type_export_files:?}"
+        );
+    }
 }

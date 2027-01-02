@@ -135,9 +135,14 @@ or imported helpers. Keep the object local and use direct property reads.
 Mutations, escaping aliases, optional calls and results from outside the
 project can leave the spread unproven.
 
-Caller evidence requires at least one caller and a local binding used only
-as a JSX tag or a direct call with a literal first argument or literal
-default. Exports, callbacks and unknown inputs keep that proof open.
+Caller evidence for local components requires at least one caller and a
+local binding used only as a JSX tag or a direct call with a literal first
+argument or literal default. For an exported wrapper spreading its props
+into an unresolved component, the rule can also rule out the key when every
+same-file and statically imported JSX caller omits it without spreads,
+re-exports, namespace or dynamic imports, globs, or value escapes, and at
+least one caller is visible. Unused exports, callbacks and unknown inputs
+keep that proof open.
 Later attributes or spreads can overwrite a forwarded key.
 Accessor properties, runtime spread sources, opaque component definitions,
 spreads within JSX attribute values, unresolved imports, and selected files

@@ -1,10 +1,11 @@
 //! Recognize only hoisted, literal Vitest replacement factories. The result
 //! is a value, so ordinary module exports cannot identify these callers.
 use super::{bindings::module_symbol, Collector, FxHashSet};
-use no_mistakes_core::ast::{js_literal, property_key_name};
+use no_mistakes_core::ast::{js_literal, module_export_name, property_key_name};
 use no_mistakes_core::codebase::ts_source::facts::cross_module::jsx::direct_jsx_reads;
 use oxc_ast::ast::{
-    BindingPattern, CallExpression, Expression, ObjectExpression, ObjectPropertyKind, Statement,
+    BindingPattern, CallExpression, Expression, ImportDeclarationSpecifier, ObjectExpression,
+    ObjectPropertyKind, Program, Statement,
 };
 use oxc_ast::AstKind;
 use oxc_semantic::SymbolId;
@@ -83,27 +84,51 @@ impl Collector<'_, '_, '_> {
             && !import.import_kind.is_type()
             && js_literal(&import.source) == "vitest"
             && matches!(api.name.as_str(), "vi" | "vitest")
-            && no_mistakes_core::ast::module_export_name(&spec.imported) == api.name.as_str()
+            && module_export_name(&spec.imported) == api.name.as_str()
     }
 
-    pub(super) fn import_reads(&mut self) {
-        for (local, (source, name)) in &self.facts.imports {
-            let Some(id) = self.scoping.get_root_binding(local.as_str().into()) else {
+    pub(super) fn import_reads(&mut self, program: &Program<'_>) {
+        for statement in &program.body {
+            let Statement::ImportDeclaration(import) = statement else {
                 continue;
             };
-            if self.facts.opaque.contains(local) || !self.scoping.symbol_flags(id).is_import() {
+            if import.import_kind.is_type() {
                 continue;
             }
-            let count = direct_jsx_reads(self.scoping, self.nodes, id, false);
-            if count == Some(0) {
-                continue;
+            let source = js_literal(&import.source);
+            for specifier in import.specifiers.iter().flatten() {
+                let (local, imported) = match specifier {
+                    ImportDeclarationSpecifier::ImportSpecifier(named) => {
+                        if named.import_kind.is_type() {
+                            continue;
+                        }
+                        (&named.local, module_export_name(&named.imported))
+                    }
+                    ImportDeclarationSpecifier::ImportDefaultSpecifier(default) => {
+                        (&default.local, "default".into())
+                    }
+                    ImportDeclarationSpecifier::ImportNamespaceSpecifier(namespace) => {
+                        (&namespace.local, "*".into())
+                    }
+                };
+                let count = local
+                    .symbol_id
+                    .get()
+                    .filter(|id| self.scoping.symbol_flags(*id).is_import())
+                    .and_then(|id| direct_jsx_reads(self.scoping, self.nodes, id, false));
+                if count == Some(0) {
+                    continue;
+                }
+                let reads = self
+                    .facts
+                    .jsx_reads
+                    .entry(super::Target::Import(
+                        source.as_ref().to_owned(),
+                        imported.into_owned(),
+                    ))
+                    .or_insert(Some(0));
+                *reads = reads.zip(count).map(|(a, b)| a + b);
             }
-            let reads = self
-                .facts
-                .jsx_reads
-                .entry(super::Target::Import(source.clone(), name.clone()))
-                .or_insert(Some(0));
-            *reads = reads.zip(count).map(|(a, b)| a + b);
         }
     }
 }

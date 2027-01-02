@@ -156,6 +156,51 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "type-exports": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "entry-export-type.tsx",
+          "line": 5,
+          "message": "Cannot prove what `children` renders inside this mocked button or link. The mock's callers cannot all be traced. Use direct JSX imports and pass a text label.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "Chip: ({ children }) => <button>{children}</button>,",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "entry-namespace-type.tsx",
+          "line": 5,
+          "message": "Cannot prove what `children` renders inside this mocked button or link. The mock's callers cannot all be traced. Use direct JSX imports and pass a text label.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "Chip: ({ children }) => <button>{children}</button>,",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "entry-rename-type.tsx",
+          "line": 5,
+          "message": "Cannot prove what `children` renders inside this mocked button or link. The mock's callers cannot all be traced. Use direct JSX imports and pass a text label.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "Chip: ({ children }) => <button>{children}</button>,",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "values": {
     "exitCode": 1,
     "report": {

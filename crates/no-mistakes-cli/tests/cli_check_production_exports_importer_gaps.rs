@@ -239,3 +239,32 @@ fn advisory_proof_selected_graph() {
         );
     }
 }
+
+#[test]
+fn advisory_proof_project_importers() {
+    let walk = crate::saved_fixture::materialize_path(&root("walk"));
+    let cases = [
+        ("external", root("outside/app")),
+        ("outside_git", walk.path().join("app")),
+    ]
+    .map(|(name, path)| (name, path.clone(), path.join(".no-mistakes.yml")));
+    let run = |name, args: &[&str]| {
+        crate::check_json_snapshot::assert_saved_fixture_report(name, &cases, &[], args)
+    };
+    let full = run("production_exports_projects_full", &["--timeout", "0"]);
+    let selected = run(
+        "production_exports_projects_only",
+        &["--only", RULE, "--timeout", "0"],
+    );
+    for (name, _, _) in cases {
+        let findings = &full[name]["report"]["rules"];
+        assert_eq!(findings.as_array().unwrap().len(), 1);
+        assert_eq!(findings[0]["target"], "paint");
+        for key in ["rules", "advisories"] {
+            assert_eq!(
+                selected[name]["report"][key], full[name]["report"][key],
+                "{name}"
+            );
+        }
+    }
+}

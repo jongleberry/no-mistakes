@@ -1,5 +1,13 @@
 # Node/N-API Guide
 
+`postgresTableInventory(sources)` is an asynchronous CommonJS and ESM export.
+It returns one `PostgresTableInventory` per input, retaining file names,
+diagnostics and `PostgresTableDeclaration` spans, column types, defaults and
+generated expressions. Reviewers can see a table that a later migration
+drops. The inventory selects top-level declarations from the same SQL
+source facts as `parsePostgresSql` and excludes query-derived tables and
+dynamic SQL. It needs no database or repository lock.
+
 `check()` accepts `generatedModules` in `ProductionExportsOnlyUsedByTestsOptions`.
 An unresolved declared specifier gets generation advice under the same
 uncertainty policy as the CLI.

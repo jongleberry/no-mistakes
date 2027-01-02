@@ -83,14 +83,13 @@ pub fn check_prepared_sql_rule_with_hooks(
                sources: &SourceStore,
                facts: &CheckFactMap| {
         let mut findings = check(root, config, all_files, sources, facts)?;
-        if super::postgres_unanalyzable_schema::RULE_IDS.contains(&rule_id) {
-            findings.extend(
-                (hooks.unanalyzable_schema_diagnostics_for_rule)(
-                    root, config, all_files, facts, rule_id,
-                )?
-                .findings,
-            );
-        }
+        // The hook selects eligible rules and distinguishes source from catalog applications.
+        findings.extend(
+            (hooks.unanalyzable_schema_diagnostics_for_rule)(
+                root, config, all_files, facts, rule_id,
+            )?
+            .findings,
+        );
         // JSON relation advice is restricted to recovered literal writes, never opaque SQL.
         if rule_id != super::POSTGRES_JSON_RELATION_IDS {
             findings.extend((hooks.undeclared_executors_check)(

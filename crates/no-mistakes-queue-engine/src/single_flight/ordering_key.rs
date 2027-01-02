@@ -1,7 +1,8 @@
 use crate::extract_helpers::static_string;
 use crate::extract_job_id::referenced_symbol;
-use crate::extract_model::OrderingKey;
+use crate::extract_model::{OrderingKey, QueueLibrary};
 use crate::extract_visitor::QueueVisitor;
+use crate::graph_model::InternalProducer;
 use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_ast::ast::{
     Argument, BindingPattern, CallExpression, Expression, ObjectPropertyKind, VariableDeclarator,
@@ -176,3 +177,11 @@ fn resolve(bindings: &FxHashMap<SymbolId, Binding>, mut current: SymbolId) -> Op
     }
     None
 }
+
+pub(super) fn producer_supports_ordering(producer: &InternalProducer) -> bool {
+    producer.library != Some(QueueLibrary::BullMq)
+}
+
+#[cfg(test)]
+#[path = "ordering_key_tests.rs"]
+mod ordering_key_tests;

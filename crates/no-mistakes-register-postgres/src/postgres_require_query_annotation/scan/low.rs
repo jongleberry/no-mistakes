@@ -39,6 +39,7 @@ pub(super) fn scan(
         for (call, span) in file.calls.iter().zip(&file.call_spans) {
             // A literal head proves nothing about a call whose receiver
             // lost its executor proof, even when the SQL is fully visible.
+            let value = heads.and_then(|heads| heads.arguments.get(span));
             let heads = heads.filter(|_| call.unproven_receiver_evidence.is_none());
             let helper = heads.and_then(|heads| {
                 heads.annotation_helper(*span, &opts.embedded.sql_literal_helpers)
@@ -96,8 +97,9 @@ pub(super) fn scan(
                         .map(str::to_owned),
                     helper_lines: Vec::new(),
                     residual_reasons: if status == SqlVerdictStatus::Abstain {
-                        vec![format!(
-                            "leading annotation is not visible at effort low; {REWRITE}"
+                        vec![value.map_or_else(
+                            || format!("leading annotation is not visible at effort low; {REWRITE}"),
+                            |name| format!("leading annotation is not visible at effort low for `{name}`; {REWRITE}"),
                         )]
                     } else {
                         Vec::new()

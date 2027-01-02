@@ -2,10 +2,11 @@ fn to_project(
     runner_config: &Path,
     config_dir: &Path,
     root: &Path,
-    cwd: &Path,
+    mapped: Option<&Path>,
     mut options: Options,
     resolver: &dyn ImportResolution,
 ) -> ConfigProject {
+    let cwd = mapped.unwrap_or(root);
     use crate::integration_tests::runner_config::record_storybook_project;
     let config_base = options.config_base.take();
     let config_dir = config_base.as_deref().unwrap_or(config_dir);
@@ -127,7 +128,16 @@ fn to_project(
     let source_matches =
         patterns::include_source(&options.suites.in_source, &exclude, discovery, resolver);
     options.conditions.unknown |= options.hidden_fields || options.unresolved_entry;
-    let aliases = options::combined_vitest_aliases(options.test_aliases, options.aliases);
+    let alias_cwd_root = cwd_root_for_aliases(
+        runner_config,
+        config_dir,
+        root,
+        mapped,
+        options.standalone_config,
+    );
+    let (resolved_aliases, runtime_aliases, unread_vitest_aliases) =
+        options::combined_vitest_aliases(options.test_aliases, options.aliases)
+            .materialize(alias_cwd_root.as_deref());
     let suite_include: Vec<String> = include.iter().chain(&source_matches).cloned().collect();
     let additional_suites =
         options
@@ -165,10 +175,11 @@ fn to_project(
         matcher_warnings: Vec::new(),
         module_name_mapper: storybook_aliases
             .into_iter()
-            .chain(mappings::for_entries(&aliases.entries, &project_root))
+            .chain(mappings::for_entries(&resolved_aliases, &project_root))
             .collect(),
         vitest_conditions: options.conditions,
-        runtime_aliases: aliases.runtime,
+        runtime_aliases,
+        unread_vitest_aliases,
         additional_suites,
         vitest_concurrent: options.concurrent.unwrap_or(false),
         playwright_storage_state: None,

@@ -182,8 +182,9 @@ For Go workspace membership and target filtering, see [Go scope](references/docs
 - [postgres-lock-reason.md](references/rules/postgres-lock-reason.md): require
   `lock-reason:` comments (`prevents:` and `writer:`) on production locks.
   For `category: order`, name the upstream lock in `other:`.
-- [postgres-source.md](references/postgres-source.md): checking queries loaded
-  from sibling SQL files, selected requireMatches variants, async source facts and diagnostics.
+- [postgres-source.md](references/postgres-source.md): `postgresTableInventory`
+  for CREATE declarations, `postgresRequireMatches` for selected SQL variants,
+  queries from sibling SQL files, async source facts, diagnostics, and dependency completeness.
 - [impact-recipes.md](references/impact-recipes.md): selector, API shape,
   package-entrypoint, workflow, test-deletion, and queue recipes.
 - [workflow-activity-types.md](references/rules/workflow-activity-types.md): ban explicit trigger activity types with optional event filters.

@@ -1,14 +1,12 @@
 #[path = "queue_value.rs"]
 mod queue_value;
-use queue_value::Bound;
-
 use super::QueueVisitor;
-use crate::extract_helpers::{binding_name, literal_expr, static_string};
+use crate::extract_helpers::{binding_name, static_string};
 use crate::extract_job_id;
-use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
 use oxc_ast::ast::{Argument, Expression, ObjectPropertyKind, VariableDeclarator};
 use oxc_ast_visit::walk;
+use queue_value::Bound;
 
 impl<'a> QueueVisitor<'a> {
     pub(super) fn note_const_declaration(&mut self, decl: &oxc_ast::ast::VariableDeclaration<'a>) {
@@ -26,6 +24,9 @@ impl<'a> QueueVisitor<'a> {
             return;
         };
         let declaration = decl.span.end.saturating_sub(1);
+        if let Some(init) = &decl.init {
+            self.publisher_value(declaration, init);
+        }
         // Keep receiver identity for traversal. A reassigned string is not a constant.
         let stable = self.binding_is_const || !self.object_bindings.is_mutated(declaration);
         if let Some(init) = decl.init.as_ref().filter(|_| stable) {
@@ -123,12 +124,7 @@ impl QueueVisitor<'_> {
     }
 
     pub fn literal_arg(&self, arg: &Argument<'_>) -> Option<String> {
-        match arg {
-            Argument::StringLiteral(value) => Some(js_literal(value).into_owned()),
-            Argument::Identifier(id) => self.const_strings.get(id.name.as_str()).cloned(),
-            _ => arg
-                .as_expression()
-                .and_then(|expr| literal_expr(expr, &self.const_strings)),
-        }
+        arg.as_expression()
+            .and_then(|expr| self.string_name(expr).0)
     }
 }

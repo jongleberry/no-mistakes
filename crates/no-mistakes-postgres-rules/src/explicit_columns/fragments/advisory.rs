@@ -128,6 +128,11 @@ pub(super) fn advisory(
     returning: bool,
     reason: String,
 ) -> SqlObligationVerdict {
+    let reason = if reason.starts_with("unresolved ") && reason.ends_with("in SQL fragment") {
+        format!("{reason}. Replace the wildcard with the required columns or put the projection and its source in one literal SQL fragment.")
+    } else {
+        reason
+    };
     let span = line_span(source.unwrap_or_default(), line);
     SqlObligationVerdict {
         profile: opts.embedded.clone(),

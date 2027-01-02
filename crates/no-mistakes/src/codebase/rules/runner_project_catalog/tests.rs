@@ -23,6 +23,7 @@ fn project(name: &str, concurrent: bool) -> ConfigProject {
         module_name_mapper: Vec::new(),
         vitest_conditions: Default::default(),
         runtime_aliases: Default::default(),
+        unread_vitest_aliases: Vec::new(),
         additional_suites: Vec::new(),
         vitest_concurrent: concurrent,
         declared_deadlines: Default::default(),

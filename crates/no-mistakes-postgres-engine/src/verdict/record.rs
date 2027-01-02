@@ -56,6 +56,13 @@ pub fn record_sql_policy_verdicts(
         let exhaustive = !call.variants_truncated()
             && (call.kind != EmbeddedSqlKind::Dynamic || !call.variants.is_empty());
         for check in checks {
+            let exhaustive = exhaustive
+                || (check == "duplicate-keyed-lookups"
+                    && call.variants_truncated()
+                    && call
+                        .variants
+                        .iter()
+                        .all(|variant| !variant.variants_truncated || variant.lookup_disjoint));
             let mut statuses = Vec::with_capacity(branches.len());
             let mut residual_reasons = Vec::new();
             let mut positive_survives_unknown = false;

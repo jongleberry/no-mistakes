@@ -202,6 +202,8 @@ with `llvm-tools-preview` installed to compare pooled and per-process reports.
 The pre-push hook and CI run [ast-grep and the baseline checks](docs/ast-grep-rules.md#project-layout)
 separately from `no-mistakes check`. Run both baseline scripts when checking
 by hand. The scan excludes the rules they enforce.
+They also check the format of Rust files loaded with `include!`, which
+`cargo fmt` skips: `python3 .ast-grep/check-included-rust.py --base origin/main`.
 
 For mixed Rust/Node changes, run `pnpm run fmt:js:check` after integrating runtime,
 declaration and test edits so the aggregate formatter covers every contributor's files.
@@ -467,7 +469,8 @@ machine:
 The pre-push hook compares the checkout with where it left the destination's
 `main` (the merge base), so a branch behind `main` can be pushed. It runs the
 fast local checks (`ast-grep test`, `ast-grep scan`, the fixture and violation
-count baselines, `cargo fmt --all -- --check`, `oxfmt`, `oxlint`, and CSpell).
+count baselines, `cargo fmt --all -- --check`, `check-included-rust.py` for
+files loaded with `include!`, `oxfmt`, `oxlint`, and CSpell).
 It does not run Clippy; CI's `Rust quality (Clippy)` job runs
 `cargo clippy --locked --workspace --all-targets --all-features -- -D warnings`
 on every pull request that touches Rust inputs and gates the required

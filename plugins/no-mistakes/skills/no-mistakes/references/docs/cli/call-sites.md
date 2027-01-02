@@ -27,9 +27,11 @@ those out.
 Check `possible` before counting proven callers. Given
 `type Box = { tools: Pick<typeof import("./ink"), "dye"> }`, the call
 `box.tools.dye(1)` on a parameter annotated `Box` can invoke a substitute.
-Its row has `possible: true` and the observed argument shapes. The member
-must be selected by a literal key or a union of literal keys. The query
-follows local type aliases and explicitly typed properties.
+Its row has `possible: true` and the observed argument shapes. This also
+applies to `new palette.Paint()` when `Paint` is a factory result. The query
+follows export aliases, re-exports, local type aliases and explicitly typed
+properties. Nested `Pick` and `Omit` types narrow the possible members using
+literal keys or unions of literal keys.
 
 Use TypeScript line numbers for calls and constructions. Literal U+2028
 and U+2029 each advance `line` by one, even inside a string. A Git diff

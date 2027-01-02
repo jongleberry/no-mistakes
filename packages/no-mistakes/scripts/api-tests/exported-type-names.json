@@ -606,6 +606,8 @@
   "PostgresSqlView",
   "PostgresSqlWrapper",
   "PostgresSqlWrapperKind",
+  "PostgresTableDeclaration",
+  "PostgresTableInventory",
   "PostgresTableShape",
   "PostgresTableShapeColumn",
   "PostgresTableShapeGeneratedFrom",

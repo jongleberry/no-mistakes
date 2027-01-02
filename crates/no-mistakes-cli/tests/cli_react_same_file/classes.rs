@@ -224,7 +224,7 @@ fn class_paths_preserve_uncertainty() {
 #[test]
 fn local_dispatch_reports_uncertain_receivers() {
     let rows = report(&["analyze", "Dispatch.tsx", "--json"]);
-    assert_eq!(rows.as_array().unwrap().len(), 5, "{rows}");
+    assert_eq!(rows.as_array().unwrap().len(), 6, "{rows}");
     for row in rows.as_array().unwrap() {
         assert_eq!(
             row["inheritedFromChildren"]["incompleteFiles"][0]["reason"], "missing-facts",
@@ -254,4 +254,73 @@ fn local_dispatch_missing_namespace_target() {
         result["incompleteFiles"][0]["reason"], "missing-facts",
         "{result}"
     );
+}
+
+#[test]
+fn review_dispatch_reassigned_members() {
+    let returned = report(&["analyze", "ReturnedMember.tsx", "--json"]);
+    assert_eq!(
+        returned[0]["inheritedFromChildren"]["incompleteFiles"][0]["reason"], "missing-facts",
+        "{returned}"
+    );
+    let rows = report(&["analyze", "Reassigned.tsx", "--json"]);
+    let rows = rows.as_array().unwrap();
+    assert_eq!(rows.len(), 9);
+    let mut missing = Vec::new();
+    for row in rows {
+        if matches!(
+            row["name"].as_str(),
+            Some("UnrelatedMember" | "DeferredMember")
+        ) {
+            assert!(
+                row["inheritedFromChildren"]["incompleteFiles"].is_null(),
+                "{row}"
+            );
+            assert_eq!(row["fetches"], serde_json::json!([]), "{row}");
+            continue;
+        }
+        if row["name"] == "Iteration" {
+            continue;
+        }
+        if row["inheritedFromChildren"]["incompleteFiles"][0]["reason"] != "missing-facts" {
+            missing.push(&row["name"]);
+        }
+    }
+    assert!(missing.is_empty(), "lost alternatives in {missing:?}");
+}
+
+#[test]
+fn review_dispatch_array_iteration() {
+    let rows = report(&["analyze", "Reassigned.tsx", "--json"]);
+    let row = rows
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["name"] == "Iteration")
+        .unwrap();
+    assert_eq!(row["fetches"][0]["shape"], "GET /rows", "{row}");
+    assert!(
+        row["inheritedFromChildren"]["incompleteFiles"].is_null(),
+        "{row}"
+    );
+}
+
+#[test]
+fn review_dispatch_unknown_members() {
+    let mut missing = Vec::new();
+    for file in [
+        "ImportedBase.tsx",
+        "FactoryBase.tsx",
+        "AssignedRender.tsx",
+        "ComputedRender.tsx",
+        "DynamicMethod.tsx",
+        "ShadowBase.tsx",
+    ] {
+        let rows = report(&["analyze", file, "--json"]);
+        assert_eq!(rows.as_array().unwrap().len(), 1, "{rows}");
+        if rows[0]["inheritedFromChildren"]["incompleteFiles"][0]["reason"] != "missing-facts" {
+            missing.push(file);
+        }
+    }
+    assert!(missing.is_empty(), "lost candidates in {missing:?}");
 }

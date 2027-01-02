@@ -7,6 +7,8 @@ use oxc_span::Span;
 
 #[derive(Default)]
 pub(super) struct Instances<'a> {
+    pub(super) assigned: FxHashMap<Span, Vec<Option<String>>>,
+    pub(super) global_bases: crate::fx::FxHashSet<Span>,
     pub(super) sites: FxHashMap<Span, (Span, &'a Expression<'a>)>,
     pub(super) classes: FxHashMap<Span, &'a Class<'a>>,
     pub(super) fields: FxHashMap<Span, FxHashMap<String, &'a Expression<'a>>>,
@@ -109,31 +111,6 @@ impl<'a> Timing<'a> {
             class = self.base(class, args, level)?;
         }
         None
-    }
-
-    // An unknown key can select any instance method or field, including
-    // inherited members, but cannot invoke a constructor as an ordinary method.
-    fn selectable(&self, mut class: Span, name: Option<&str>, args: &mut Arguments) -> bool {
-        for level in 1..32 {
-            let matches = |key: &str| key != "constructor" && name.is_none_or(|n| n == key);
-            if self
-                .methods
-                .iter()
-                .any(|(scope, key, _)| *scope == class && matches(key))
-                || self
-                    .instances
-                    .fields
-                    .get(&class)
-                    .is_some_and(|fields| fields.keys().any(|key| matches(key)))
-            {
-                return true;
-            }
-            let Some(base) = self.base(class, args, level) else {
-                break;
-            };
-            class = base;
-        }
-        false
     }
 
     // Called only for an unresolved invocation in a reachable body. Opaque

@@ -43,6 +43,20 @@ impl Timing<'_> {
         self.value(expr, owner, args, 0)
     }
 
+    // Keep an unread argument's source until a helper actually consumes it.
+    pub(super) fn argument_value(
+        &self,
+        expr: &Expression<'_>,
+        owner: Span,
+        args: &mut Arguments,
+    ) -> Option<Span> {
+        self.resolve(expr, owner, args).or_else(|| {
+            self.argument_sources
+                .contains_key(&expr.span())
+                .then_some(expr.span())
+        })
+    }
+
     pub(super) fn lookup(
         &self,
         name: &str,
@@ -52,13 +66,22 @@ impl Timing<'_> {
         depth: usize,
     ) -> Option<Span> {
         let value = self.binding(name, site, owner, args)?;
-        let resolved = self.initial(value, owner, args, depth)?;
-        // A non-instance replacement can still hide an earlier instance.
-        // Direct functions have their own alternative traversal in trace.
-        if self.ambiguous.contains_key(&value) && !self.params.contains_key(&resolved) {
+        if self.argument_sources.contains_key(&value) {
             return None;
         }
-        Some(resolved)
+        // Only preserve a shared fact across writes. Arrays all iterate eagerly,
+        // and direct functions have their own call traversal in trace.
+        if self.ambiguous.contains_key(&value) {
+            let mut writes = std::iter::successors(Some(value), |span| {
+                self.ambiguous.get(span)?.first().copied()
+            });
+            if !writes.clone().all(|v| self.arrays.contains(&v))
+                && !writes.all(|v| self.params.contains_key(&v))
+            {
+                return None;
+            }
+        }
+        self.initial(value, owner, args, depth)
     }
 
     pub(super) fn binding(

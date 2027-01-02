@@ -3,18 +3,20 @@
 use oxc_ast::ast::{
     Argument, ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, CallExpression,
     Class, Expression, Function, JSXOpeningElement, MethodDefinition, NewExpression,
-    ObjectExpression, Program, ReturnStatement, VariableDeclarator,
+    ObjectExpression, ReturnStatement, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::scope::ScopeFlags;
 use std::collections::{HashMap, HashSet};
 
+mod dispatch;
 mod evidence;
 mod fields;
 mod hierarchy;
 mod hooks;
 mod instance;
+mod lost;
 mod reach;
 mod resolve;
 mod trace;
@@ -28,6 +30,7 @@ pub(super) struct Timing<'a> {
     parents: HashMap<Span, Option<Span>>,
     bindings: HashMap<(Option<Span>, &'a str), Span>,
     params: HashMap<Span, Vec<Option<&'a str>>>,
+    argument_sources: HashMap<Span, (Span, &'a Expression<'a>)>,
     calls: HashMap<Span, Vec<&'a CallExpression<'a>>>,
     constructions: HashMap<Span, Vec<&'a Expression<'a>>>,
     constructors: HashMap<Span, Vec<Span>>,
@@ -52,14 +55,6 @@ pub(super) struct Timing<'a> {
     unknown: HashMap<Span, Vec<&'a Expression<'a>>>,
     executors: HashMap<Span, Vec<&'a Expression<'a>>>,
     ambiguous: HashMap<Span, Vec<Span>>,
-}
-
-impl<'a> Timing<'a> {
-    pub(super) fn collect(program: &'a Program<'a>) -> Self {
-        let mut index = Self::default();
-        index.visit_program(program);
-        index
-    }
 }
 
 impl<'a> Visit<'a> for Timing<'a> {
@@ -162,6 +157,8 @@ impl<'a> Visit<'a> for Timing<'a> {
         let assignment = self.alloc(assignment);
         if let AssignmentTarget::AssignmentTargetIdentifier(id) = &assignment.left {
             self.bind(id.name.as_str(), &assignment.right);
+        } else if let Some(member) = assignment.left.as_member_expression() {
+            self.assigned_member(member);
         }
         walk::walk_assignment_expression(self, assignment);
     }
@@ -188,6 +185,11 @@ impl<'a> Visit<'a> for Timing<'a> {
             self.hook_dependencies(call);
             self.handled(&call.callee);
             for arg in call.arguments.iter().filter_map(Argument::as_expression) {
+                if matches!(arg.get_inner_expression(), Expression::Identifier(_))
+                    || arg.get_inner_expression().as_member_expression().is_some()
+                {
+                    self.argument_sources.insert(arg.span(), (owner, arg));
+                }
                 self.handled(arg);
             }
             self.calls.entry(owner).or_default().push(call);

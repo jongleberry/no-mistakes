@@ -31,3 +31,9 @@ export function Block(active, flag) {
   }
   return null;
 }
+
+export function FunctionReplacement(flag) {
+  let k = new A();
+  if (flag) k = () => null;
+  return k.render();
+}

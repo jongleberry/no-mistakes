@@ -3,7 +3,7 @@
 use super::{resolve::Arguments, Timing, When};
 use crate::react_traits::analyze::jsx_resolve::element_root_and_suffix;
 use oxc_ast::ast::{Expression, JSXOpeningElement};
-use oxc_span::{GetSpan, Span};
+use oxc_span::Span;
 
 pub(super) type Pending = Vec<(Span, Arguments, When)>;
 
@@ -50,80 +50,6 @@ impl Timing<'_> {
             pending.push((target, captured, when));
         } else if when != When::Deferred {
             self.lost(expr, owner, args, pending);
-        }
-    }
-
-    pub(super) fn lost(
-        &self,
-        expr: &Expression<'_>,
-        owner: Span,
-        args: &Arguments,
-        pending: &mut Pending,
-    ) {
-        let mut captured = args.clone();
-        // A stored result has the same possible origins as an immediate call.
-        let mut expr = expr.get_inner_expression();
-        let mut seen = crate::fx::fx_set();
-        loop {
-            if self.ambiguous.contains_key(&expr.span()) {
-                self.alternatives(expr, owner, args, pending);
-                return;
-            }
-            let Expression::Identifier(id) = expr else {
-                break;
-            };
-            let Some(span) = self.binding(id.name.as_str(), id.span, owner, args) else {
-                return;
-            };
-            if !seen.insert(span) {
-                return;
-            }
-            let Some(init) = self.initializers.get(&span) else {
-                return;
-            };
-            expr = init.get_inner_expression();
-        }
-        match expr {
-            Expression::ConditionalExpression(_) | Expression::LogicalExpression(_) => {
-                self.alternatives(expr, owner, args, pending);
-            }
-            Expression::CallExpression(call) => {
-                let init = self.initializer(call);
-                if let Some(factory) =
-                    self.resolve(init.unwrap_or(&call.callee), owner, &mut captured)
-                {
-                    if let Some(returns) = self.returns.get(&factory) {
-                        let values = call
-                            .arguments
-                            .iter()
-                            .map(|a| {
-                                a.as_expression()
-                                    .and_then(|e| self.resolve(e, owner, &mut captured))
-                            })
-                            .collect();
-                        let mut bound = if init.is_some() {
-                            captured
-                        } else {
-                            self.arguments(factory, call, &captured, values, 0)
-                        };
-                        for result in returns {
-                            if let Some(span) = self.resolve(result, factory, &mut bound) {
-                                pending.push((span, bound.clone(), When::Unknown));
-                            }
-                        }
-                    }
-                }
-            }
-            Expression::StaticMemberExpression(m) => {
-                if let Some(object) = self.resolve(&m.object, owner, &mut captured) {
-                    if self.members.contains_key(&object)
-                        && !self.members[&object].contains_key(m.property.name.as_str())
-                    {
-                        pending.push((object, captured, When::Unknown));
-                    }
-                }
-            }
-            _ => {}
         }
     }
 

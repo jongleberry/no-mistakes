@@ -120,7 +120,7 @@ impl Timing<'_> {
                             if !matches!(self.params[&local].get(i), Some(Some(_))) {
                                 self.enqueue(expr, owner, &args, when.min(Unknown), &mut pending);
                             }
-                            self.resolve(expr, owner, &mut captured)
+                            self.argument_value(expr, owner, &mut captured)
                         })
                         .collect();
                     let bound = self.arguments(local, call, &captured, values, 0);

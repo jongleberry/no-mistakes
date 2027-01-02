@@ -5,7 +5,8 @@ use crate::SchemaCatalog;
 use no_mistakes_postgres_sql::bound_expr::conjuncts_of;
 use no_mistakes_postgres_sql::idents::{ident_key, unwrap_expr};
 use sqlparser::ast::{
-    Expr, InTarget, JoinConstraint, JoinOperator, Query, Select, SelectItem, SetExpr, TableFactor,
+    Distinct, Expr, GroupByExpr, InTarget, JoinConstraint, JoinOperator, Query, Select, SelectItem,
+    SetExpr, TableFactor,
 };
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
@@ -80,7 +81,18 @@ fn mark_in_subquery_unique_key(
     let SetExpr::Select(select) = &*subquery.body else {
         return;
     };
-    if select.from.len() != 1 || !select.from[0].joins.is_empty() || select.projection.len() != 1 {
+    if matches!(select.distinct, Some(Distinct::On(_)))
+        || select.having.is_some()
+        || select.qualify.is_some()
+        || !select.named_window.is_empty()
+        || !matches!(
+            &select.group_by,
+            GroupByExpr::Expressions(items, modifiers) if items.is_empty() && modifiers.is_empty()
+        )
+        || select.from.len() != 1
+        || !select.from[0].joins.is_empty()
+        || select.projection.len() != 1
+    {
         return;
     }
     let TableFactor::Table {

@@ -1,5 +1,4 @@
 use crate::{CatalogIndexInfo, CatalogTable, SchemaCatalog};
-use no_mistakes_postgres_sql::idents::unwrap_expr;
 use sqlparser::ast::{BinaryOperator, Expr};
 use std::collections::BTreeSet;
 
@@ -36,10 +35,12 @@ pub(super) fn partial_range_column(
             && index.keys.first().and_then(|key| key.column.as_deref()) == Some(column)
             && index.predicate_terms.as_deref().is_some_and(|terms| {
                 !terms.is_empty()
-                    && terms.iter().all(|term| !same_predicate(range_expr, term))
                     && terms
                         .iter()
-                        .all(|term| conjuncts.iter().any(|c| same_predicate(c, term)))
+                        .all(|term| !same_predicate(range_expr, term, true))
+                    && terms
+                        .iter()
+                        .all(|term| conjuncts.iter().any(|c| same_predicate(c, term, false)))
             })
     })
 }
@@ -64,30 +65,77 @@ pub(super) fn unique_key_columns_cover(
             .any(|key| covers(key))
 }
 
-fn same_predicate(a: &Expr, b: &Expr) -> bool {
-    let (a, b) = (unwrap_expr(a), unwrap_expr(b));
-    if a == b {
-        return true;
-    }
-    if let (
-        Expr::BinaryOp {
-            left: al,
-            op: aop,
-            right: ar,
-        },
-        Expr::BinaryOp {
-            left: bl,
-            op: bop,
-            right: br,
-        },
-    ) = (a, b)
-    {
-        if aop == bop && matches!(aop, BinaryOperator::Eq | BinaryOperator::NotEq) {
-            return (unwrap_expr(al) == unwrap_expr(bl) && unwrap_expr(ar) == unwrap_expr(br))
-                || (unwrap_expr(al) == unwrap_expr(br) && unwrap_expr(ar) == unwrap_expr(bl));
+#[derive(PartialEq, Eq)]
+enum ComparisonOp {
+    Eq,
+    NotEq,
+    Lt,
+    LtEq,
+    IsDistinctFrom,
+    IsNotDistinctFrom,
+}
+
+fn unwrap_operand(mut expr: &Expr, strip_casts: bool) -> &Expr {
+    loop {
+        match expr {
+            Expr::Nested(inner) => expr = inner,
+            Expr::Cast { expr: inner, .. } if strip_casts => expr = inner,
+            _ => return expr,
         }
     }
-    false
+}
+
+fn canonical_comparison(expr: &Expr, strip_casts: bool) -> Option<(ComparisonOp, &Expr, &Expr)> {
+    match unwrap_operand(expr, false) {
+        Expr::BinaryOp { left, op, right } => {
+            let (l, r) = (
+                unwrap_operand(left, strip_casts),
+                unwrap_operand(right, strip_casts),
+            );
+            match op {
+                BinaryOperator::Eq => Some((ComparisonOp::Eq, l, r)),
+                BinaryOperator::NotEq => Some((ComparisonOp::NotEq, l, r)),
+                BinaryOperator::Lt => Some((ComparisonOp::Lt, l, r)),
+                BinaryOperator::LtEq => Some((ComparisonOp::LtEq, l, r)),
+                BinaryOperator::Gt => Some((ComparisonOp::Lt, r, l)),
+                BinaryOperator::GtEq => Some((ComparisonOp::LtEq, r, l)),
+                _ => None,
+            }
+        }
+        Expr::IsDistinctFrom(left, right) => Some((
+            ComparisonOp::IsDistinctFrom,
+            unwrap_operand(left, strip_casts),
+            unwrap_operand(right, strip_casts),
+        )),
+        Expr::IsNotDistinctFrom(left, right) => Some((
+            ComparisonOp::IsNotDistinctFrom,
+            unwrap_operand(left, strip_casts),
+            unwrap_operand(right, strip_casts),
+        )),
+        _ => None,
+    }
+}
+
+fn same_predicate(a: &Expr, b: &Expr, strip_casts: bool) -> bool {
+    if unwrap_operand(a, strip_casts) == unwrap_operand(b, strip_casts) {
+        return true;
+    }
+    let (Some((aop, al, ar)), Some((bop, bl, br))) = (
+        canonical_comparison(a, strip_casts),
+        canonical_comparison(b, strip_casts),
+    ) else {
+        return false;
+    };
+    if aop != bop {
+        return false;
+    }
+    match aop {
+        ComparisonOp::Eq
+        | ComparisonOp::NotEq
+        | ComparisonOp::IsDistinctFrom
+        | ComparisonOp::IsNotDistinctFrom => (al == bl && ar == br) || (al == br && ar == bl),
+        ComparisonOp::Lt | ComparisonOp::LtEq => al == bl && ar == br,
+    }
 }
 
 fn constraint_column(table: &CatalogTable, column: &str) -> bool {

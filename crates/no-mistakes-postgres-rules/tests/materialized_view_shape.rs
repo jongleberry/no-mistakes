@@ -199,6 +199,13 @@ fn edges_legacy_indexes_and_view_paths_keep_expected_findings() {
     assert!(!lookup_windows.contains("materialized-view:good_select_from_values_pk_join"));
     assert!(lookup_windows.contains("materialized-view:bad_values_nonunique_join"));
     assert!(!lookup_windows.contains("materialized-view:good_mixed_values_pk_join"));
+    assert!(lookup_windows.contains("materialized-view:bad_in_subquery_distinct_on"));
+    assert!(lookup_windows.contains("materialized-view:bad_in_subquery_having"));
+    assert!(!lookup_windows.contains("materialized-view:good_in_subquery_distinct_pk"));
+    assert!(lookup_windows.contains("materialized-view:bad_partial_range_reversed"));
+    assert!(lookup_windows.contains("materialized-view:bad_partial_range_cast"));
+    assert!(lookup_windows.contains("materialized-view:bad_partial_range_reversed_cast"));
+    assert!(!lookup_windows.contains("materialized-view:good_partial_range_reversed_predicate"));
 }
 
 #[test]

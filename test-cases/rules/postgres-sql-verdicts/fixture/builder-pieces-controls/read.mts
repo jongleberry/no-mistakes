@@ -92,3 +92,11 @@ export function changeKey() {
   const end = page(key)
   query(sql`SELECT id FROM books`.append(end))
 }
+
+function untyped(target: any) {
+  target.append(sql` OFFSET 12`)
+}
+
+const e = sql`SELECT id FROM books`
+untyped(e)
+query(e)

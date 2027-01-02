@@ -19,7 +19,7 @@ pub(crate) use switch::names as throwing_names;
 use super::{Expr, Mark, Param, Program, Stmt};
 use crate::embedded::tags::SqlTagNames;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
-use oxc_ast::ast::{CallExpression, FormalParameters, FunctionBody};
+use oxc_ast::ast::{CallExpression, FormalParameters, FunctionBody, TSType};
 use oxc_span::GetSpan;
 use std::collections::HashSet;
 
@@ -115,7 +115,13 @@ pub(crate) fn lower(
         body.insert(0, Stmt::Opaque);
     }
     if let Some(index) = append_receiver(&lowered, &body) {
-        lowered[index].builder = true;
+        // Keep untyped helpers (including any and unknown) opaque. A named
+        // type alone is insufficient: the call must supply a tracked builder.
+        let receiver = &params.items[index];
+        lowered[index].builder |= !receiver.optional
+            && receiver.type_annotation.as_ref().is_some_and(|annotation| {
+                matches!(annotation.type_annotation, TSType::TSTypeReference(_))
+            });
     }
     Some(Program {
         top_level: true,

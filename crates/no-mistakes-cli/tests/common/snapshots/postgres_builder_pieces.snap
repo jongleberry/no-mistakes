@@ -77,6 +77,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "read.mts",
+          "line": 102,
+          "message": "read.mts:102: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `e`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(e)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "read.mts",
+          "line": 102,
+          "message": "read.mts:102: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM books\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(e)",
+          "target": "offset"
+        },
+        {
+          "file": "read.mts",
           "line": 11,
           "message": "read.mts:11: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `wrap`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-lock-reason",

@@ -139,7 +139,7 @@ fn returned<'a>(function: &'a super::Resolvable<'_>) -> Option<(&'a str, &'a str
 
 fn selection(entries: &[(String, RecoveredSql)], key: &Expr) -> Expr {
     let mut selection = Expr::Opaque;
-    for (label, value) in entries.iter() {
+    for (label, value) in entries {
         let mut literal = value.clone();
         literal.sql = label.clone();
         literal.origins = vec![0; label.len()];

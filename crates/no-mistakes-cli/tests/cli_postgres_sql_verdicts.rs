@@ -489,7 +489,7 @@ fn postgres_builder_pieces_check_json_snapshot() {
     assert_eq!(controls["rules"], serde_json::json!([]));
     let gaps = controls["advisories"].as_array().unwrap();
     for line in [
-        9, 10, 11, 12, 13, 14, 15, 16, 19, 23, 27, 47, 50, 53, 61, 71, 78, 83, 86, 93,
+        9, 10, 11, 12, 13, 14, 15, 16, 19, 23, 27, 47, 50, 53, 61, 71, 78, 83, 86, 93, 102,
     ] {
         assert_eq!(
             gaps.iter().filter(|row| row["line"] == line).count(),

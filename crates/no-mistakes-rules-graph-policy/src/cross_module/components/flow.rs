@@ -30,6 +30,7 @@ impl Field {
 #[derive(Clone, Copy)]
 pub(super) enum Sink<'a> {
     None,
+    Unresolved,
     Unknown,
     Intrinsic(&'a Path, &'a str, u32),
 }
@@ -39,6 +40,7 @@ impl Sink<'_> {
         match (self, other) {
             (Self::Intrinsic(..), _) | (_, Self::None) => self,
             (Self::None, _) | (_, Self::Intrinsic(..)) => other,
+            (_, Self::Unresolved) | (Self::Unresolved, _) => Self::Unresolved,
             _ => Self::Unknown,
         }
     }
@@ -69,7 +71,7 @@ impl<'a, 'n> Flow<'a, 'n> {
 
     pub(super) fn target(&mut self, file: &'a Path, tag: &'a Tag) -> Sink<'a> {
         let Some((path, component)) = super::resolve::component(self.modules, file, tag) else {
-            return Sink::Unknown;
+            return Sink::Unresolved;
         };
         let id = (path, std::ptr::from_ref(component).addr());
         match self.visits.get(&id) {
@@ -86,7 +88,11 @@ impl<'a, 'n> Flow<'a, 'n> {
     }
 
     fn forward(&mut self, path: &'a Path, component: &'a Component) -> Sink<'a> {
-        let initial = if component.complete {
+        let accounted = component
+            .selected_keys
+            .as_ref()
+            .is_some_and(|keys| !keys.iter().any(|key| key == self.name));
+        let initial = if component.complete || accounted {
             Sink::None
         } else {
             Sink::Unknown

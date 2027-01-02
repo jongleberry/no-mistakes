@@ -202,6 +202,8 @@ with `llvm-tools-preview` installed to compare pooled and per-process reports.
 The pre-push hook and CI run [ast-grep and the baseline checks](docs/ast-grep-rules.md#project-layout)
 separately from `no-mistakes check`. Run both baseline scripts when checking
 by hand. The scan excludes the rules they enforce.
+They also check the format of Rust files loaded with `include!`, which
+`cargo fmt` skips: `python3 .ast-grep/check-included-rust.py --base origin/main`.
 
 For mixed Rust/Node changes, run `pnpm run fmt:js:check` after integrating runtime,
 declaration and test edits so the aggregate formatter covers every contributor's files.

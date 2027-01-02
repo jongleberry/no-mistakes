@@ -46,7 +46,7 @@ fn import_source_diagnostics(
     let mut type_graph = None;
     let lazy_walk = matches!(direction, Direction::Deps) && !args.include_symbols
         && relationships_are_import_only(&args.relationships);
-    gaps.extend(asset_gaps(args, shared, allowed, direction, &expanded, existing)?);
+    gaps.extend(asset_gaps(args, shared, allowed, direction, (roots, &expanded), existing)?);
     for file in files {
         let eager = shared.facts.as_ref().and_then(|map| map.get(file));
         let lazy = eager

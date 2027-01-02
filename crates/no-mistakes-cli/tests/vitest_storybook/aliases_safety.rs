@@ -134,3 +134,69 @@ fn alias_coverage_keeps_an_ambiguous_relative_replacement() {
         SHARED_STORIES,
     );
 }
+
+#[test]
+fn alias_coverage_resolves_extensionless_package_target_before_comparing() {
+    assert_stories(
+        "vitest-storybook-alias-extensionless-stub",
+        "mocks/stub.js",
+        SHARED_STORIES,
+    );
+}
+
+#[test]
+fn alias_coverage_resolves_directory_index_target_before_comparing() {
+    assert_stories(
+        "vitest-storybook-alias-index-stub",
+        "mocks/stub/index.js",
+        SHARED_STORIES,
+    );
+}
+
+#[test]
+fn alias_coverage_narrows_when_extensionless_alias_has_importer() {
+    assert_stories(
+        "vitest-storybook-alias-extensionless-covered",
+        "mocks/stub.js",
+        &SHARED_STORIES[..2],
+    );
+}
+
+#[test]
+fn local_shadowing_keeps_resource_edge_instead_of_reading_outer_bindings() {
+    let expected = &["src/Direct.stories.tsx", "src/Other.stories.tsx"];
+    for stub in [
+        "mocks/let-stub.js",
+        "mocks/var-stub.js",
+        "mocks/const-fn-stub.js",
+        "mocks/local-fn-stub.js",
+        "mocks/param-stub.js",
+        "mocks/merge-param-stub.js",
+        "mocks/helper-param-stub.js",
+        "mocks/import-shadow-stub.js",
+    ] {
+        assert_stories("vitest-storybook-alias-local-shadow", stub, expected);
+    }
+    let shadowed_url = report(
+        "vitest-storybook-alias-local-shadow",
+        "mocks/target-shadow-stub.js",
+        false,
+    );
+    assert_eq!(shadowed_url["warnings"], json!([]), "{shadowed_url}");
+    assert_eq!(selected_files(&shadowed_url), Vec::<&str>::new());
+    assert_eq!(
+        shadowed_url["unaccounted_changed_files"],
+        json!(["mocks/target-shadow-stub.js"])
+    );
+}
+
+#[test]
+fn map_callback_parameter_does_not_leak_into_outer_helpers() {
+    for stub in ["mocks/fn-stub.js", "mocks/arrow-stub.js"] {
+        assert_stories(
+            "vitest-storybook-alias-map-helper-leak",
+            stub,
+            &["src/Other.stories.tsx"],
+        );
+    }
+}

@@ -66,7 +66,10 @@ fn resolve_target<'a>(
     expr: &'a Expression<'a>,
     scope: &Scope<'a, '_, '_>,
 ) -> Option<(PathBuf, Option<AliasResourceSite>)> {
-    let value = scope.resolve_expr(expr);
+    let (value, in_local) = scope.resolve_expr_scoped(expr);
+    if in_local && scope.uses_shadowed_name(value) {
+        return None;
+    }
     let target = config_root(value, scope.ctx).ok().flatten()?;
     // Record a site only for inline `new URL(...)` replacements; a `const`
     // binding may be shared with an unread alias or a non-alias consumer.

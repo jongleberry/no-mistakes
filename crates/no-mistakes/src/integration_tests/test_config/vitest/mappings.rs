@@ -114,34 +114,10 @@ fn ends_with_unescaped_dollar(pattern: &str) -> bool {
 }
 
 fn count_capturing_groups(pattern: &str) -> usize {
-    let mut chars = pattern.chars().peekable();
-    let mut escaped = false;
-    let mut in_class = false;
-    let mut groups = 0;
-    while let Some(ch) = chars.next() {
-        if escaped {
-            escaped = false;
-            continue;
-        }
-        match ch {
-            '\\' => escaped = true,
-            '[' if !in_class => in_class = true,
-            ']' if in_class => in_class = false,
-            '(' if !in_class => {
-                if chars.peek() != Some(&'?') {
-                    groups += 1;
-                } else {
-                    let mut look = chars.clone();
-                    look.next();
-                    if look.next() == Some('<') && !matches!(look.next(), Some('=' | '!')) {
-                        groups += 1;
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-    groups
+    regress::Regex::new(&format!("(?:{pattern})|"))
+        .ok()
+        .and_then(|regex| regex.find(""))
+        .map_or(0, |matched| matched.captures.len())
 }
 
 /// Record the exact `new URL(..., import.meta.url)` call site that produced a

@@ -4,7 +4,6 @@ use super::maps::collect_map_call;
 use super::scope::Scope;
 use super::MAX_DEPTH;
 use crate::codebase::ts_source::unwrap_ts_wrappers;
-use crate::integration_tests::test_config::shared_project_arrays::Context as Ctx;
 use crate::integration_tests::types::ModuleNameMapping;
 use oxc_ast::ast::{
     ArrayExpression, ArrayExpressionElement, ArrowFunctionBody, CallExpression, Expression,
@@ -29,8 +28,16 @@ pub(super) fn collect_aliases<'a>(
         Expression::ObjectExpression(object) => collect_object(object, scope, env, out),
         Expression::Identifier(id) => {
             let name = id.name.as_str();
-            if let Some(value) = scope.resolve_ident(name) {
-                collect_aliases(value, scope, depth + 1, env, visited, out);
+            if let Some(value) = scope.resolve_local(name) {
+                collect_aliases(value, scope, depth + 1, &BTreeMap::new(), visited, out);
+                return;
+            }
+            if scope.is_local(name) {
+                return;
+            }
+            if let Some(value) = scope.resolve_top(name) {
+                let top = Scope::top(scope.ctx);
+                collect_aliases(value, &top, depth + 1, &BTreeMap::new(), visited, out);
                 return;
             }
             with_imported_symbol(
@@ -39,15 +46,11 @@ pub(super) fn collect_aliases<'a>(
                 depth,
                 visited,
                 |imported, local, visited| {
-                    if let Some(value) = local.bindings.get(imported) {
-                        collect_aliases(
-                            value,
-                            &Scope::top(local),
-                            depth + 1,
-                            &BTreeMap::new(),
-                            visited,
-                            out,
-                        );
+                    if !local.reassigned.contains(imported) {
+                        if let Some(value) = local.bindings.get(imported) {
+                            let top = Scope::top(local);
+                            collect_aliases(value, &top, depth + 1, &BTreeMap::new(), visited, out);
+                        }
                     }
                 },
             );
@@ -96,12 +99,20 @@ fn collect_call<'a>(
         return;
     };
     let name = callee.name.as_str();
-    if let Some(body) = scope.ctx.functions.get(name) {
-        collect_fn_body_returns(body, scope.ctx, depth + 1, env, visited, out);
+    if let Some(value) = scope.resolve_local(name) {
+        collect_fn_expr_returns(value, scope, depth + 1, visited, out);
         return;
     }
-    if let Some(value) = scope.resolve_ident(name) {
-        collect_fn_expr_returns(value, scope, depth + 1, env, visited, out);
+    if scope.is_local(name) {
+        return;
+    }
+    if let Some((body, params)) = scope.ctx.functions.body_and_params(name) {
+        let inner = Scope::from_body(scope.ctx, body, params, None, None);
+        collect_body_returns(body, &inner, depth + 1, visited, out);
+        return;
+    }
+    if let Some(value) = scope.resolve_top(name) {
+        collect_fn_expr_returns(value, &Scope::top(scope.ctx), depth + 1, visited, out);
         return;
     }
     with_imported_symbol(
@@ -110,35 +121,29 @@ fn collect_call<'a>(
         depth,
         visited,
         |imported, local, visited| {
-            if let Some(body) = local.functions.get(imported) {
-                collect_fn_body_returns(body, local, depth + 1, &BTreeMap::new(), visited, out);
-            } else if let Some(value) = local.bindings.get(imported) {
-                collect_fn_expr_returns(
-                    value,
-                    &Scope::top(local),
-                    depth + 1,
-                    &BTreeMap::new(),
-                    visited,
-                    out,
-                );
+            if let Some((body, params)) = local.functions.body_and_params(imported) {
+                let inner = Scope::from_body(local, body, params, None, None);
+                collect_body_returns(body, &inner, depth + 1, visited, out);
+            } else if !local.reassigned.contains(imported) {
+                if let Some(value) = local.bindings.get(imported) {
+                    collect_fn_expr_returns(value, &Scope::top(local), depth + 1, visited, out);
+                }
             }
         },
     );
 }
 
-fn collect_fn_body_returns<'a>(
+fn collect_body_returns<'a>(
     body: &'a FunctionBody<'a>,
-    ctx: &Ctx<'a, '_>,
+    scope: &Scope<'a, '_, '_>,
     depth: usize,
-    env: &BTreeMap<String, String>,
     visited: &mut BTreeSet<(PathBuf, String)>,
     out: &mut Vec<ModuleNameMapping>,
 ) {
-    let inner = Scope::from_body(ctx, body, None);
     for stmt in &body.statements {
         if let Statement::ReturnStatement(ret) = stmt {
             if let Some(arg) = &ret.argument {
-                collect_aliases(arg, &inner, depth, env, visited, out);
+                collect_aliases(arg, scope, depth, &BTreeMap::new(), visited, out);
             }
         }
     }
@@ -148,24 +153,27 @@ fn collect_fn_expr_returns<'a>(
     value: &'a Expression<'a>,
     scope: &Scope<'a, '_, '_>,
     depth: usize,
-    env: &BTreeMap<String, String>,
     visited: &mut BTreeSet<(PathBuf, String)>,
     out: &mut Vec<ModuleNameMapping>,
 ) {
     match unwrap_ts_wrappers(value) {
         Expression::ArrowFunctionExpression(arrow) => match &arrow.body {
             ArrowFunctionBody::FunctionBody(body) => {
-                collect_fn_body_returns(body, scope.ctx, depth, env, visited, out);
+                let inner = scope.child_from_body(body, &arrow.params, None);
+                collect_body_returns(body, &inner, depth, visited, out);
             }
             body => {
                 if let Some(expr) = body.as_expression() {
-                    collect_aliases(expr, scope, depth, env, visited, out);
+                    let inner = scope.child_from_params(&arrow.params);
+                    collect_aliases(expr, &inner, depth, &BTreeMap::new(), visited, out);
                 }
             }
         },
         Expression::FunctionExpression(func) => {
             if let Some(body) = func.body.as_deref() {
-                collect_fn_body_returns(body, scope.ctx, depth, env, visited, out);
+                let fn_name = func.id.as_ref().map(|id| id.name.as_str());
+                let inner = scope.child_from_body(body, &func.params, fn_name);
+                collect_body_returns(body, &inner, depth, visited, out);
             }
         }
         _ => {}

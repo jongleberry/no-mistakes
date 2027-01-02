@@ -6,6 +6,7 @@ struct SetupMaterialization {
     edges: Vec<CanonicalEdge<NodeId, EdgeKind>>,
     setup_targets: Vec<FxHashSet<PathBuf>>,
     emitted_aliases: Vec<EmittedAliases>,
+    known_files: crate::fx::PathSet,
 }
 
 struct AliasWithdrawalCtx<'a> {
@@ -23,6 +24,7 @@ impl DepGraph {
         &self,
         setup_targets: &[FxHashSet<PathBuf>],
         emitted_aliases: &[EmittedAliases],
+        known_files: &crate::fx::PathSet,
     ) -> Vec<CanonicalEdge<NodeId, EdgeKind>> {
         use crate::codebase::ts_resolver::normalize_path;
         let mut project_sites = Vec::with_capacity(self.vitest_setup_projects.len());
@@ -39,11 +41,16 @@ impl DepGraph {
             let mut sites: AliasSites = fx_map();
             let mut uncovered = FxHashSet::default();
             for (index, alias) in &project.alias_replacements {
-                if alias.package_like || !emitted.contains(&(*index, alias.target.clone())) {
-                    uncovered.insert(&alias.target);
+                let target = crate::integration_tests::test_config::jest::mapper::resolve_path_with_extensions(
+                    &alias.target,
+                    |candidate| known_files.contains(candidate),
+                )
+                .unwrap_or_else(|| alias.target.clone());
+                if alias.package_like || !emitted.contains(&(*index, target.clone())) {
+                    uncovered.insert(target.clone());
                 }
                 if let Some(site) = &alias.site {
-                    let key = (site.source.clone(), alias.target.clone());
+                    let key = (site.source.clone(), target);
                     candidates.insert(key.clone());
                     sites.entry(key).or_default().insert(site.start);
                 }

@@ -23,13 +23,13 @@ impl ArgFact {
 pub(super) fn bind(
     link: &Link<'_>,
     caller: (&Path, &Env),
-    callee: (&Path, &FnFacts),
+    target: (&Path, &FnFacts),
     arguments: (&[ExprFact], Option<usize>),
     depth: usize,
     active: &mut FxHashSet<(PathBuf, FnId)>,
 ) -> Env {
     let (file, env) = caller;
-    let (path, func) = callee;
+    let (path, func) = target;
     let (args, spread) = arguments;
     let mut inner = if file == path {
         env.clone()

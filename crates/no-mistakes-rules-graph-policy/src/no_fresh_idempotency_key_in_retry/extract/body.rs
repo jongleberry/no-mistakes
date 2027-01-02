@@ -2,7 +2,15 @@
 use super::super::facts::{ExprFact, FileFacts, FnId, SymId, Target};
 use super::guards::Place;
 use no_mistakes_core::fx::{FxHashMap, FxHashSet};
-use oxc_ast::{ast::*, AstKind};
+use oxc_ast::{
+    ast::{
+        ArrowFunctionExpression, AssignmentExpression, BindingPattern, CallExpression,
+        ConditionalExpression, ExportDefaultDeclaration, Function, FunctionBody, FunctionType,
+        IfStatement, LogicalExpression, NewExpression, ObjectExpression, ReturnStatement,
+        VariableDeclaration, VariableDeclarationKind,
+    },
+    AstKind,
+};
 use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::Scoping;
 use oxc_syntax::{scope::ScopeFlags, scope::ScopeId};

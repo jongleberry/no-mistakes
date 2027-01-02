@@ -21,17 +21,19 @@ the call is unanalyzable. Re-export the name explicitly to disambiguate.
 
 Locking parents, ancestors, or a shared global key widens contention and the
 possible deadlock surface without protecting rows the transaction changes.
-Prefer locks on the rows being updated or deleted. An insert's foreign-key
-check already acquires the required parent KEY SHARE lock.
+A lock can also protect a decision against a concurrent writer or keep
+transactions in the same lock order. An insert's foreign-key check takes a
+parent KEY SHARE lock for referential integrity. That lock alone does not
+protect a decision based on other columns.
 
 ## What it catches
 
 | Check id | Behavior | Rewrite |
 | --- | --- | --- |
-| `row-lock-unwritten-relation` | `FOR UPDATE`, `FOR NO KEY UPDATE`, `FOR SHARE`, or `FOR KEY SHARE` on a relation or provable key the same transaction never writes. | Lock the written row, or rely on the foreign-key check. |
+| `row-lock-unwritten-relation` | `FOR UPDATE`, `FOR NO KEY UPDATE`, `FOR SHARE`, or `FOR KEY SHARE` on a relation or provable key the same transaction never writes. | Check the competing writes and lock order before narrowing the lock. |
 | `table-lock` | `LOCK TABLE` in any mode without a proven later DDL purpose in the same transaction. | Use a bounded row lock, or make the DDL ordering explicit. |
 | `constant-advisory-lock` | Literal or constant keys (including builtin `hashtext` / `hashtextextended` of constants) to `pg_advisory_lock`, `pg_advisory_xact_lock`, their `try_` forms, and two-key variants. | Use a key derived from the written entity. |
-| `row-lock-outside-transaction` | A row lock on a known non-transaction executor, unless the same SQL statement writes the locked relation. | Move the lock and write into one transaction. |
+| `row-lock-outside-transaction` | A row lock on a known non-transaction executor, unless the same SQL statement writes the locked relation. | Keep the lock and write in one transaction. If the executor takes a client through options, declare that path in `executorOptions`. |
 | `share-lock-then-write` | A known `FOR SHARE` followed by an update or delete, or `FOR KEY SHARE` followed by a delete or catalog-proven key-column update, on the same row in the same transaction. | Choose a lock mode that matches the write, or use the conditional write directly. |
 | `redundant-prelock` | Advisory-only: a discarded `SELECT 1 FOR UPDATE` immediately precedes a conditional write with the same provable key. | Remove the unused pre-lock and let the conditional write decide the race. |
 

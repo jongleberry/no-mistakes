@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "helper_write_sets": {
@@ -46,7 +46,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 46,
-          "message": "src/query.ts:46: row-lock-unwritten-relation: locked row in claims is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock; helper lock locks at line 3",
+          "message": "src/query.ts:46: row-lock-unwritten-relation: locked row in claims is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity; helper lock locks at line 3",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await lock(first.query, key);",
           "target": "row-lock-unwritten-relation"

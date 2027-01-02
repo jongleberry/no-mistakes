@@ -83,7 +83,7 @@ pub fn evaluate<'a>(
                     CHECKS[1],
                     relation.as_deref(),
                     None,
-                    "LOCK TABLE widens contention; lock only the row being written",
+                    "LOCK TABLE widens contention. Check whether DDL requires this lock or a specific lock order before narrowing it to the rows being written",
                 );
             }
             for keys in &access.advisory_keys {
@@ -151,7 +151,7 @@ fn scan_locks(
                 (written_by_trigger, lock_catalog),
             );
         } else if self_contained.is_none() {
-            output.emit(site, CHECKS[3], lock.relation.as_deref(), None, "row lock in autocommit is released immediately; move the lock and write into the same transaction");
+            output.emit(site, CHECKS[3], lock.relation.as_deref(), None, "the configured executor indicates autocommit, which releases the row lock at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions");
         }
     }
 }

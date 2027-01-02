@@ -14,7 +14,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/binding.ts",
           "line": 3,
-          "message": "src/binding.ts:3: row-lock-outside-transaction: row lock in autocommit is released immediately; move the lock and write into the same transaction",
+          "message": "src/binding.ts:3: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(sql`SELECT id FROM users WHERE id = ${id} FOR UPDATE`);",
           "target": "row-lock-outside-transaction"
@@ -43,7 +43,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/binding.ts",
           "line": 3,
-          "message": "src/binding.ts:3: row-lock-outside-transaction: row lock in autocommit is released immediately; move the lock and write into the same transaction",
+          "message": "src/binding.ts:3: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(sql`SELECT id FROM users WHERE id = ${id} FOR UPDATE`);",
           "target": "row-lock-outside-transaction"

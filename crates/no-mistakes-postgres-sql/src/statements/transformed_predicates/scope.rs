@@ -1,6 +1,7 @@
 use super::super::select::uses::scope::{self, BaseRel};
+use super::super::{SqlCorrelation, SqlTransformedColumnProbeFact as Probe};
 use crate::idents::{ident_key, object_name_identity, relation_part_key, relation_suffix_key};
-use sqlparser::ast::{Expr, TableFactor, TableWithJoins};
+use sqlparser::ast::{DataType, Expr, TableFactor, TableWithJoins};
 
 pub(super) fn base_relations(tables: &[&TableWithJoins], ctes: &[String]) -> Vec<BaseRel> {
     let mut out = Vec::new();
@@ -29,6 +30,22 @@ pub(super) fn push_factor(factor: &TableFactor, ctes: &[String], out: &mut Vec<B
             relation.alias = alias
                 .as_ref()
                 .map(|alias| relation_part_key(&crate::idents::ident_key(&alias.name)));
+        }
+    }
+    if let TableFactor::Table {
+        args: Some(_),
+        alias: Some(alias),
+        ..
+    } = factor
+    {
+        let fields: Vec<_> = alias
+            .columns
+            .iter()
+            .filter(|field| matches!(field.data_type, Some(DataType::Uuid)))
+            .map(|field| ident_key(&field.name))
+            .collect();
+        if !fields.is_empty() {
+            out[start].declared_uuids = Some(fields.into());
         }
     }
     let unsafe_columns = match factor {
@@ -97,14 +114,45 @@ pub(super) fn outer_column(
     outer: &[BaseRel],
     positions: super::super::value::PlaceholderPositions<'_>,
 ) -> bool {
-    use super::super::select::uses::columns::bare;
-    if outer.is_empty() || bare(expr, positions).is_none() {
-        return false;
+    matches!(
+        correlation(expr, local, outer, positions),
+        Some(SqlCorrelation::Column(_))
+    )
+}
+
+pub(super) fn correlation(
+    expr: &Expr,
+    local: &[BaseRel],
+    outer: &[BaseRel],
+    positions: super::super::value::PlaceholderPositions<'_>,
+) -> Option<SqlCorrelation> {
+    // An opaque intervening source can shadow a more distant table.
+    if outer.is_empty() || outer.iter().any(|r| r.unknown && r.alias.is_none()) {
+        return None;
     }
-    qualifier(expr).is_some_and(|qualifier| {
-        !local
-            .iter()
-            .any(|rel| (rel.unknown && rel.alias.is_none()) || matches_qualifier(rel, &qualifier))
-            && !owner(outer, Some(&qualifier)).0.is_empty()
-    })
+    let (_, column) = super::super::select::uses::columns::bare(expr, positions)?;
+    let name = qualifier(expr)?;
+    if local
+        .iter()
+        .any(|r| (r.unknown && r.alias.is_none()) || matches_qualifier(r, &name))
+    {
+        return None;
+    }
+    let mut candidates = outer.iter().filter(|r| matches_qualifier(r, &name));
+    let relation = candidates.next()?;
+    if candidates.next().is_some() {
+        return None;
+    }
+    if relation.unknown {
+        return relation
+            .declared_uuids
+            .as_ref()?
+            .contains(&column)
+            .then_some(SqlCorrelation::DeclaredUuid);
+    }
+    Some(SqlCorrelation::Column(Probe {
+        table: relation.table.clone(),
+        column,
+        candidate_tables: None,
+    }))
 }

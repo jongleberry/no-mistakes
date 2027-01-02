@@ -1,0 +1,245 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "advisory-controls": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "read.sql",
+          "line": 35,
+          "message": "read.sql:35: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM parcels p WHERE p.depot = batch.k::uuid AND p.id::text = $2",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "run.ts",
+          "line": 14,
+          "message": "run.ts:14: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks; the configured executor indicates autocommit, which releases the row lock at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "void run(\"UPDATE parcels SET depot = $1 WHERE EXISTS (SELECT 1 FROM depots FOR UPDATE)\");",
+          "target": "guard-exists-lock, row-lock-outside-transaction"
+        },
+        {
+          "file": "run.ts",
+          "line": 4,
+          "message": "run.ts:4: executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "void run(fragment());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "run.ts",
+          "line": 4,
+          "message": "run.ts:4: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "void run(fragment());",
+          "target": "duplicate-keyed-lookups"
+        },
+        {
+          "file": "run.ts",
+          "line": 8,
+          "message": "run.ts:8: executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await run(lookup);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "run.ts",
+          "line": 8,
+          "message": "run.ts:8: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "await run(lookup);",
+          "target": "duplicate-keyed-lookups"
+        },
+        {
+          "file": "run.ts",
+          "line": 9,
+          "message": "run.ts:9: executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await run?.(text);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "run.ts",
+          "line": 9,
+          "message": "run.ts:9: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "await run?.(text);",
+          "target": "duplicate-keyed-lookups"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "read.sql",
+          "line": 11,
+          "message": "read.sql:11: WHERE applies cast to UUID column parcels.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT 1 FROM parcels p WHERE (p.depot = d.id OR $2) AND p.id::text = $1",
+          "target": "parcels.id"
+        },
+        {
+          "file": "read.sql",
+          "line": 15,
+          "message": "read.sql:15: WHERE applies cast to UUID column parcels.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT 1 FROM parcels p WHERE p.depot = d.missing AND p.id::text = $1",
+          "target": "parcels.id"
+        },
+        {
+          "file": "read.sql",
+          "line": 18,
+          "message": "read.sql:18: WHERE applies cast to UUID column parcels.depot; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT 1 FROM parcels p WHERE p.id = d.id AND p.depot::text = $1",
+          "target": "parcels.depot"
+        },
+        {
+          "file": "read.sql",
+          "line": 21,
+          "message": "read.sql:21: WHERE applies cast to UUID column parcels.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT 1 FROM parcels p JOIN parcels q ON true WHERE p.depot = d.id AND q.id::text = $1",
+          "target": "parcels.id"
+        },
+        {
+          "file": "read.sql",
+          "line": 23,
+          "message": "read.sql:23: WHERE applies eligible to UUID columns parcels.depot, parcels.id; an ordinary UUID index does not index the function result. Preserve the function test and narrow rows with a bare indexed key first when possible",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT id FROM parcels WHERE eligible(id, depot);",
+          "target": "parcels.depot, parcels.id"
+        },
+        {
+          "file": "read.sql",
+          "line": 31,
+          "message": "read.sql:31: WHERE applies cast to UUID column parcels.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM parcels p WHERE p.depot = batch.missing AND p.id::text = $2",
+          "target": "parcels.id"
+        },
+        {
+          "file": "read.sql",
+          "line": 35,
+          "message": "read.sql:35: WHERE applies cast to UUID column parcels.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT p.id FROM parcels p WHERE p.depot = batch.k::uuid AND p.id::text = $2",
+          "target": "parcels.id"
+        },
+        {
+          "file": "read.sql",
+          "line": 40,
+          "message": "read.sql:40: WHERE applies cast to UUID column parcels.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT 1 FROM parcels p WHERE p.depot = d.id AND p.id::text = $2",
+          "target": "parcels.id"
+        },
+        {
+          "file": "read.sql",
+          "line": 7,
+          "message": "read.sql:7: WHERE applies cast to UUID column parcels.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT 1 FROM parcels d WHERE d.depot = d.id AND d.id::text = $1",
+          "target": "parcels.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "advisory-evidence": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "read.sql",
+          "line": 2,
+          "message": "read.sql:2: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT 1 FROM parcels p WHERE p.depot = d.id AND eligible(p.id, d.id)",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "run.ts",
+          "line": 10,
+          "message": "run.ts:10: LOCK TABLE widens contention. Check whether DDL requires this lock or a specific lock order before narrowing it to the rows being written",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await tx(\"LOCK TABLE depots IN SHARE MODE\");",
+          "target": "table-lock"
+        },
+        {
+          "file": "run.ts",
+          "line": 11,
+          "message": "run.ts:11: locked row in depots is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await tx(\"SELECT id FROM depots WHERE id = $1 FOR UPDATE\", [1]);",
+          "target": "row-lock-unwritten-relation"
+        },
+        {
+          "file": "run.ts",
+          "line": 13,
+          "message": "run.ts:13: the configured executor indicates autocommit, which releases the row lock at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await query(\"SELECT id FROM parcels FOR UPDATE\", options);",
+          "target": "row-lock-outside-transaction"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "fragment.ts",
+          "line": 2,
+          "message": "fragment.ts:2: duplicate keyed lookup of `depots` on `id = p.depot` (already looked up at line 2 in SQL executed at run.ts:6). Verify that consolidation preserves row multiplicity and unmatched rows.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "return \"(SELECT d.label FROM depots d WHERE d.id = p.depot)\";",
+          "target": "depots"
+        },
+        {
+          "file": "fragment.ts",
+          "line": 2,
+          "message": "fragment.ts:2: duplicate keyed lookup of `depots` on `id = p.depot` (already looked up at run.ts:4). Verify that consolidation preserves row multiplicity and unmatched rows.",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "return \"(SELECT d.label FROM depots d WHERE d.id = p.depot)\";",
+          "target": "depots"
+        },
+        {
+          "file": "read.sql",
+          "line": 4,
+          "message": "read.sql:4: WHERE applies uuid_extract_version to UUID column parcels.id; an ordinary UUID index does not index the function result. Preserve the function test and narrow rows with a bare indexed key first when possible",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT id FROM parcels WHERE uuid_extract_version(id) IS DISTINCT FROM 7;",
+          "target": "parcels.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-written-rows-only",
+            "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

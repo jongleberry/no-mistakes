@@ -442,3 +442,58 @@ fn review_imports_cyclic_barrel() {
         .collect::<Vec<_>>();
     assert_eq!(lines, [2, 3, 4]);
 }
+
+#[test]
+fn final_broadcast_returns() {
+    let report = analyze_project(&fixture("glide-final-returns"), None, &[]).unwrap();
+    let warnings = &report.diagnostics;
+    assert!(!warnings.iter().any(|d| d.file == "src/calendar.js"));
+    let mut lines = report.producers.iter().map(|p| p.line).collect::<Vec<_>>();
+    lines.sort_unstable();
+    assert_eq!(lines, [5, 6, 7, 8]);
+    assert_eq!(
+        report
+            .diagnostics
+            .iter()
+            .filter(|d| d.file == "src/publisher.ts"
+                && d.message == "dynamic or unresolved queue producer")
+            .count(),
+        4
+    );
+    assert!(!report.check.iter().any(|f| f.kind == "unmatched-worker"));
+}
+
+#[test]
+fn final_broadcast_arms() {
+    let report = analyze_project(&fixture("glide-final-arms"), None, &[]).unwrap();
+    for (job, target) in [
+        ("#a", "src/a.ts"),
+        ("#b", "src/b.ts"),
+        ("#other", "src/workers.ts"),
+        ("#extra", "src/workers.ts"),
+    ] {
+        assert!(
+            report
+                .edges
+                .iter()
+                .any(|e| e.from.ends_with(job) && e.to == target),
+            "{:?} {:?}",
+            report.edges,
+            report.workers
+        );
+    }
+}
+
+#[test]
+fn final_broadcast_unknown() {
+    let report = analyze_project(&fixture("glide-final-unknown"), None, &[]).unwrap();
+    assert!(
+        report
+            .edges
+            .iter()
+            .any(|e| e.from.ends_with("#work") && e.to == "src/caller.ts"),
+        "{:?} {:?}",
+        report.edges,
+        report.diagnostics
+    );
+}

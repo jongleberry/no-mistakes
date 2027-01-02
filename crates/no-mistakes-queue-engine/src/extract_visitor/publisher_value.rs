@@ -186,6 +186,8 @@ impl<'a> QueueVisitor<'a> {
             .workers
             .push(crate::publishers::PendingWorker {
                 start,
+                local_all_jobs: false,
+                imported: None,
                 import,
                 worker,
                 factory,

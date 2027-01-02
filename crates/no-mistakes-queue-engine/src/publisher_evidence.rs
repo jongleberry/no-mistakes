@@ -24,6 +24,8 @@ pub(crate) struct Stream {
 #[derive(Clone, Debug)]
 pub(crate) struct PendingWorker {
     pub start: u32,
+    pub local_all_jobs: bool,
+    pub imported: Option<Vec<crate::extract_model::ProcessorModule>>,
     pub import: Import,
     pub worker: WorkerSite,
     pub factory: Option<Factory>,

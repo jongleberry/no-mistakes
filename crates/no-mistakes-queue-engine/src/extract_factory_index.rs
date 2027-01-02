@@ -44,6 +44,7 @@ pub(crate) fn queue_index<'a>(
     let mut bindings = collector.processor_consts;
     QueueIndex {
         queue_require: collector.index.queue_require,
+        static_require: collector.index.static_require,
         processor_spans: collector.index.processor_spans(&mut bindings.local_bodies),
         processor_consts: bindings,
         object_bindings: collector.object_bindings.into_bindings(),
@@ -146,7 +147,14 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        self.index.note_require(call);
+        // Any static import can supply a wrapped publisher. Only queue packages
+        // are evidence for otherwise unrelated scheduler calls.
+        if !self.index.queue_require && call.callee.is_specific_id("require") {
+            if let Some(source) = no_mistakes_ts_facts::commonjs::static_source(call) {
+                self.index.static_require = true;
+                self.index.queue_require = crate::extract_helpers::is_queue_package(&source);
+            }
+        }
         self.index.worker(
             &call.callee,
             &call.arguments,

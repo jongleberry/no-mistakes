@@ -101,6 +101,9 @@ fn implementation_shape(
         .filter(|(_, name)| *name == exported)
         .map(|(index, _)| {
             let worker = &file.workers[*index];
+            if worker.broadcast_uncertain {
+                return Some(Shape::Uncertain);
+            }
             if !worker.broadcast {
                 return None;
             }
@@ -119,7 +122,10 @@ fn implementation_shape(
         return Some(Shape::Uncertain);
     };
     for sibling in sites {
-        if sibling.is_some() != shape.is_some() {
+        if sibling == Some(Shape::Uncertain)
+            || shape == Some(Shape::Uncertain)
+            || sibling.is_some() != shape.is_some()
+        {
             return Some(Shape::Uncertain);
         }
         if sibling != shape {

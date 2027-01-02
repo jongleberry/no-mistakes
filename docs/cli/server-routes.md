@@ -216,6 +216,9 @@ when the plain route can serve the known request method. A plain GET or
 Next.js page cannot hide a POST handler. An unknown request method keeps
 both candidates. A HEAD request can use an implicit GET fallback when the
 explicit HEAD handler was excluded, including by this sibling preference.
+If a HEAD catch-all survives, a plain GET no longer hides a suffixed HEAD
+handler. Test plans keep the GET alternative as well, so a change to any
+of the three handlers selects the HEAD test.
 This assumes the caller would write the extension explicitly
 to request that variant. A runtime value that supplies the extension itself
 can therefore be missed. Without the plain sibling, the computed request

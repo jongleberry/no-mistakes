@@ -23,6 +23,7 @@ fn a_missing_catalog_adds_no_partition_findings() {
     )
     .unwrap();
     let relation = SqlRelationPredicateFact {
+        joined_guard: None,
         index_filter: None,
         table: "events".into(),
         alias: None,

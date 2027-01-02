@@ -387,6 +387,7 @@ test("pre-push accepts a branch behind main and compares it from the merge base"
     for (const call of [
       `python3 .ast-grep/check-inline-fixture-writes.py --base ${fork}`,
       `python3 .ast-grep/check-raw-path-strings.py --base ${fork}`,
+      `python3 .ast-grep/check-included-rust.py --base ${fork}`,
       "cargo fmt --all -- --check",
     ])
       assert.ok(calls.includes(call), `missing ${call} in:\n${calls.join("\n")}`);

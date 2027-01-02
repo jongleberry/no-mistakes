@@ -1,5 +1,13 @@
 # Parse PostgreSQL source without a repository
 
+Use `await postgresTableInventory([{ fileName, sql }])` for explicit top-level
+CREATE TABLE declarations before replay. Each input returns `fileName`,
+`tables` and `diagnostics`. Inspect each table’s `span` and `columns` (including
+`span`, `dataType`, `default` and `generated`). A null column span means that
+the exact location is unknown. Preserve diagnostics when counting tables.
+For policies use [postgres-table-shape](rules/postgres-table-shape.md) with
+`mode: source`.
+
 Use `drop.names` for every domain named by DROP DOMAIN and `drop.table`
 for the table protected by a dropped policy. View check options, materialized
 view storage and function attributes without a dedicated field remain in

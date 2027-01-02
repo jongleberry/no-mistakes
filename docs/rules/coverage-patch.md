@@ -14,6 +14,20 @@ Header filtering covers plain, named-exported and default-exported function
 declarations. Class methods, arrow functions and function expressions keep
 their header misses. A mapping does not require additional reports.
 
+By default (`lcovProviderMode: preserve-hits`), positive Bun hits are kept.
+Set `lcovProviderMode: executable-lines` to exclude whole TypeScript or
+JavaScript lines that hold only specifier re-exports (`export { x } from`,
+`export * from`, `export * as ns from`, `export type` re-exports, and
+type-only export declarations or aliases) from both hits and misses in Bun
+reports. Mixed lines (such as `export { a } from './a'; start()`), local value
+exports (`export { local }`), empty `export {} from './side-effect'`,
+side-effect imports, comments, and strings keep their counts. Non-Bun reports
+are unchanged. When `head` is set, this mode parses that Git revision's source
+instead of the worktree; if the source cannot be read, decoded as UTF-8,
+parsed, or has ambiguous line terminators (bare CR or Unicode line
+separators), the report keeps its counts and the file is reported as
+`unanalyzable`.
+
 ## Why and when
 
 Use this rule in pull request CI after the coverage producers have finished.
@@ -49,7 +63,8 @@ source files; when `options.head` is set, the rule diffs that commit's tree
 against the merge base so uncommitted worktree edits do not enter the
 changed-line diff (file discovery, disable directives, V8 shard
 reconciliation, and executable-line checks still read from the current
-checkout). When Git detects
+checkout; `lcovProviderMode: executable-lines` reads committed source from
+`head` for Bun reports). When Git detects
 a rename, only edits in the renamed file count as changes. Deleted lines and changed lines without LCOV
 line entries are outside the denominator. When a scoped changed file has no
 LCOV record, the rule parses Rust (`.rs`), TypeScript/JavaScript

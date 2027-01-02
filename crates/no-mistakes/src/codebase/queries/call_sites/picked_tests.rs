@@ -23,9 +23,33 @@ fn picked_members_are_possible_calls_and_literal_separators_count_as_lines() {
         text.contains("tests/context.ts:2 sample(number) (uncertain)"),
         "{text}"
     );
-    let class = compute(&args(root.clone(), "lib/ink.ts", "Pigment")).unwrap();
+    let class = compute(&args(root, "lib/ink.ts", "Pigment")).unwrap();
     assert_eq!(class.call_sites[0].line, 7);
-    let factory = compute(&args(root, "lib/ink.ts", "Paint")).unwrap();
-    assert_eq!(factory.call_sites.len(), 1);
-    assert_eq!(factory.call_sites[0].file, "tests/use.ts");
+}
+
+#[test]
+fn picked_factory_calls_and_constructions_follow_the_exported_binding() {
+    let fixture =
+        crate::codebase::queries::test_support::materialize_root_fixture("picked-callers");
+    let root = crate::codebase::ts_resolver::normalize_path(fixture.path());
+    for (file, name) in [
+        ("lib/ink.ts", "Paint"),
+        ("lib/ink.ts", "Tint"),
+        ("lib/index.ts", "Finish"),
+    ] {
+        let report = compute(&args(root.clone(), file, name)).unwrap();
+        let sites = serde_json::to_value(&report).unwrap();
+        assert_eq!(
+            sites["callSites"],
+            serde_json::json!([
+                {"file":"tests/factory.ts","line":3,"caller":"sample","argCount":1,"hasSpread":false,"args":["string"],"possible":true},
+                {"file":"tests/factory.ts","line":4,"caller":"sample","argCount":0,"hasSpread":false,"args":[],"possible":true},
+                {"file":"tests/factory.ts","line":9,"caller":"alias","argCount":0,"hasSpread":false,"args":[],"possible":true},
+                {"file":"tests/factory.ts","line":14,"caller":"nested","argCount":1,"hasSpread":false,"args":["string"],"possible":true},
+                {"file":"tests/factory.ts","line":18,"caller":"reexport","argCount":0,"hasSpread":false,"args":[],"possible":true},
+                {"file":"tests/use.ts","line":4,"argCount":0,"hasSpread":false,"args":[]}
+            ]),
+            "{file}#{name}"
+        );
+    }
 }

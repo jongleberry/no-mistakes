@@ -1,14 +1,8 @@
 use super::prepared_embedded_sql;
 use crate::postgres::EmbeddedSqlOptions;
-use no_mistakes_core::codebase::check_facts::CheckFactPlan;
-use std::path::PathBuf;
-
-fn fixture_dir() -> PathBuf {
-    no_mistakes_core::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/postgres/profile-walk-reuse"),
-    )
-}
+#[path = "test_support/walk_assertions.rs"]
+mod walk_assertions;
+use walk_assertions::run_and_verify;
 
 fn names(items: &[&str]) -> Vec<String> {
     items.iter().map(|s| (*s).to_string()).collect()
@@ -57,53 +51,6 @@ fn vouchington_profiles() -> Vec<EmbeddedSqlOptions> {
     vec![base, conflict, extra, explain, inventory, written_rows]
 }
 
-fn run_and_verify(
-    file: &str,
-    profiles: Vec<EmbeddedSqlOptions>,
-    postgres_grouping: bool,
-    (walks, summaries): (u64, u64),
-) -> Vec<(EmbeddedSqlOptions, crate::postgres::EmbeddedSqlFileFacts)> {
-    let root = fixture_dir();
-    let path = root.join(file);
-    let source = std::fs::read_to_string(&path).unwrap();
-    let allocator = oxc_allocator::Allocator::default();
-    let program = oxc_parser::Parser::new(&allocator, &source, oxc_span::SourceType::ts())
-        .parse()
-        .program;
-    let plan = CheckFactPlan {
-        embedded_sql: true,
-        embedded_sql_options: profiles,
-        postgres_grouping,
-        ..Default::default()
-    };
-    let run = |p: &CheckFactPlan| prepared_embedded_sql(&root, &path, &source, &program, p);
-    let observer = no_mistakes_core::diagnostics::InvocationObserver::new(true);
-    let together =
-        no_mistakes_core::diagnostics::with_observer(Some(observer.clone()), || run(&plan));
-    assert_eq!(together.len(), plan.embedded_sql_options.len());
-    if no_mistakes_postgres_engine::TEST_INSTRUMENTATION_ENABLED {
-        let work = observer.snapshot().work;
-        assert_eq!(
-            work.get("postgres.embedded.collections").copied(),
-            Some(walks),
-            "{file}"
-        );
-        assert_eq!(
-            work.get("postgres.embedded.function_summaries").copied(),
-            Some(summaries),
-            "{file}"
-        );
-    }
-    for (options, facts) in &together {
-        let single = CheckFactPlan {
-            embedded_sql_options: vec![options.clone()],
-            ..plan.clone()
-        };
-        assert!(facts == &run(&single)[0].1, "{file}: mismatch {options:?}");
-    }
-    together
-}
-
 #[test]
 fn non_sql_file_collapses_all_vouchington_profiles_to_one_walk() {
     run_and_verify("non-sql.ts", vouchington_profiles(), true, (1, 1));
@@ -142,6 +89,46 @@ fn explain_profile_stays_separate_for_named_import_object_call() {
 #[test]
 fn transaction_active_file_keeps_tx_profiles_separate_and_shares_summaries() {
     run_and_verify("tx-active.ts", vouchington_profiles(), false, (3, 1));
+}
+
+#[test]
+fn deferred_names_share_one_walk_without_promoting_calls_or_leaking_lock_metadata() {
+    let base = EmbeddedSqlOptions::configured("@sample/db", &["query".into()]);
+    let mut locks = base.clone();
+    locks.track_transaction_helpers = true;
+    locks.follow_callable_transactions = true;
+    locks.track_share_lock_writes = true;
+    locks.track_redundant_prelocks = true;
+    let profiles = vec![base.clone(), locks.clone()];
+    run_and_verify("deferred-helper.ts", profiles.clone(), true, (2, 1));
+    let results = run_and_verify("deferred-names.ts", profiles, true, (1, 1));
+    for (options, facts) in results {
+        assert!(facts.calls.is_empty());
+        let calls = &facts.pending_relative.typed.named_calls;
+        assert_eq!(calls.len(), 3);
+        assert!(facts
+            .pending_relative
+            .typed
+            .named_text
+            .values()
+            .any(|text| text.has_object()));
+        for (_, call) in calls.values() {
+            assert_eq!(call.lock_scope_analysis, options.track_transaction_helpers);
+        }
+    }
+    let mut other_locks = locks.clone();
+    other_locks.track_share_lock_writes = false;
+    let mut routed = vec![base.clone(), locks.clone()];
+    for options in &mut routed {
+        options.executor_option_properties = names(&["client"]);
+    }
+    run_and_verify("deferred-names.ts", routed, true, (2, 1));
+    run_and_verify(
+        "deferred-names.ts",
+        vec![base, locks, other_locks],
+        true,
+        (3, 1),
+    );
 }
 
 #[test]

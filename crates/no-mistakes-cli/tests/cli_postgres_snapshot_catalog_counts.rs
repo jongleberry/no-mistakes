@@ -404,3 +404,24 @@ fn postgres_catalog_counts_moved_statements_check_json_snapshot() {
     assert_eq!(report["equal-hashed"]["exitCode"], 0);
     assert_eq!(report["exclude-hash"]["exitCode"], 0);
 }
+
+#[test]
+fn postgres_catalog_counts_void_helpers() {
+    let root = rules_path("postgres-catalog-counts", "void-helpers", "");
+    let report = assert_saved_fixture_report(
+        "postgres_catalog_counts_void_helpers",
+        &[("helpers", root.clone(), root.join("config.yml"))],
+        &[],
+        &[],
+    );
+    let result = &report["helpers"]["report"];
+    let findings = result["rules"].as_array().unwrap();
+    for (shape, count) in [("materialized", 2), ("lateral", 3)] {
+        let finding = findings.iter().find(|row| row["target"] == shape).unwrap();
+        assert!(finding["message"]
+            .as_str()
+            .unwrap()
+            .contains(&format!("from 0 to {count}")));
+    }
+    assert_eq!(result["advisories"].as_array().unwrap().len(), 2);
+}

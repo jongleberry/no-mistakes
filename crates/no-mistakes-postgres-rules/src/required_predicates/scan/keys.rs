@@ -104,7 +104,7 @@ pub(super) fn findings(
                 SqlFactSite::ResolvedQuery(index),
                 Finding {
                     finding: sql_finding(file, line, "incomplete query", None, None),
-                    uncertain_subcheck: Some(pair.check()),
+                    uncertain_subcheck: Some(super::check::owner_gap(pair.check())),
                 },
             ));
         }
@@ -135,7 +135,8 @@ pub(super) fn findings(
                 site,
                 Finding {
                     finding,
-                    uncertain_subcheck: (proof == Proof::Unknown).then(|| pair.check()),
+                    uncertain_subcheck: (proof == Proof::Unknown)
+                        .then(|| super::check::owner_gap(pair.check())),
                 },
             ));
         }

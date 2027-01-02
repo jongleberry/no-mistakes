@@ -46,7 +46,8 @@ impl BoundMapper {
         kinds: impl Iterator<Item = ImportKind>,
         exists: impl FnMut(&Path) -> bool,
     ) -> Option<PathBuf> {
-        self.resolve_visible_mapping(specifier, kinds, exists).map(|(_, path)| path)
+        self.resolve_visible_mapping(specifier, kinds, exists)
+            .map(|(_, path)| path)
     }
 
     pub(crate) fn resolve_visible_mapping(

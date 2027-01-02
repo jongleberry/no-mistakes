@@ -33,7 +33,9 @@ pub fn diagnostics(
     files: &[PathBuf],
     facts: &CheckFactMap,
 ) -> Result<AnalysisDiagnostics> {
-    diagnostics_for_ids(root, config, files, facts, RULE_IDS, false)
+    let mut ids = RULE_IDS.to_vec();
+    ids.push(super::postgres_table_shape::RULE_ID);
+    diagnostics_for_ids(root, config, files, facts, &ids, false)
 }
 #[doc(hidden)]
 pub fn diagnostics_for_rule(
@@ -43,7 +45,7 @@ pub fn diagnostics_for_rule(
     facts: &CheckFactMap,
     rule_id: &str,
 ) -> Result<AnalysisDiagnostics> {
-    if !RULE_IDS.contains(&rule_id) {
+    if rule_id != super::postgres_table_shape::RULE_ID && !RULE_IDS.contains(&rule_id) {
         return Ok(AnalysisDiagnostics::default());
     }
     // Standalone callers fail on unreadable SQL; prepared aggregate scans tolerate recorded errors.
@@ -71,6 +73,10 @@ fn diagnostics_for_ids(
             continue;
         }
         for rule in config.rule_applications(rule_id) {
+            if *rule_id == "postgres-table-shape" && !crate::postgres_table_shape::source_mode(rule)
+            {
+                continue;
+            }
             let policy =
                 if rule.delegate_sql_gaps && *rule_id == "postgres-no-generated-column-writes" {
                     Unanalyzable::Ignore
@@ -117,7 +123,9 @@ fn diagnostics_for_ids(
                 || (!strict_read_errors
                     && matches!(
                         *rule_id,
-                        "postgres-idempotent-insert" | "postgres-no-generated-column-writes"
+                        "postgres-idempotent-insert"
+                            | "postgres-no-generated-column-writes"
+                            | "postgres-table-shape"
                     ));
             append_rule(
                 root,

@@ -64,6 +64,7 @@ pub(super) fn project(
         Statement::CreateTable(value) => {
             let definition_ranges = super::constraint_spans::table_ranges(tokens);
             PostgresSqlStatementKind::CreateTable {
+                as_query: value.query.is_some(),
                 table: name(&value.name),
                 columns: value
                     .columns

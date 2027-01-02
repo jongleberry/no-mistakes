@@ -15,6 +15,35 @@ mod spans;
 use kinds::{new_kind, word};
 pub(super) use spans::PolicySpans;
 
+/// The AST has already supplied clauses and function calls. A single DML
+/// statement cannot start a utility command or a routine. Check the source
+/// too, since recovery can return just one statement from a larger batch.
+pub(super) fn plain_query(sql: &str, statements: &[sqlparser::ast::Statement]) -> bool {
+    use sqlparser::ast::Statement;
+    use std::sync::LazyLock;
+    if !matches!(
+        statements,
+        [
+            Statement::Query(_)
+                | Statement::Insert(_)
+                | Statement::Update(_)
+                | Statement::Delete(_)
+        ]
+    ) {
+        return false;
+    }
+    static HEAD: LazyLock<regex::Regex> = LazyLock::new(|| {
+        regex::Regex::new(r"(?i-u)^(select|insert|update|delete|with)\b").expect("query heads")
+    });
+    // set_config can occur anywhere. Leave escaped spellings, procedural
+    // boundaries and possible later commands to the regular token pass.
+    static EXTRA: LazyLock<regex::Regex> = LazyLock::new(|| {
+        regex::Regex::new(r"(?i-u)set_config|u&|atomic|[;\\]").expect("policy candidates")
+    });
+    let sql = sql.trim_ascii().trim_end_matches(';');
+    HEAD.is_match(sql) && !EXTRA.is_match(sql)
+}
+
 pub const SUPPORTED_KINDS: &[&str] = &[
     "CREATE TABLE",
     "ALTER TABLE",
@@ -99,6 +128,8 @@ fn direct(
     mut positions: Option<&mut Positions>,
 ) -> PolicySpans {
     let mut spans = PolicySpans::default();
+    #[cfg(any(test, feature = "test-instrumentation"))]
+    crate::statements::work::policy_tokenization();
     let normalized = normalize_copy_data_for_tokens(sql);
     let tokens = tokenize_raw_unicode(&normalized);
     let atomic = tokens.iter().any(|t| word(t, "ATOMIC"));

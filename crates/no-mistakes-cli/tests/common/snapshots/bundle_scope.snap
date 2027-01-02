@@ -3,75 +3,38 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "exclude": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
-      "advisories": [
-        {
-          "file": "exclude.yml",
-          "import": "unconstructed-error-class",
-          "line": 6,
-          "message": "stale unconstructed-error-class exclude entry `dist/vendor.min.js` matched no visible file; remove the unused glob",
-          "rule": "unused-allow-entry",
-          "sourceLine": "exclude: [\"dist/vendor.min.js\"]",
-          "target": "dist/vendor.min.js"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "src/app.mts",
-          "line": 1,
-          "message": "exported error class `BundleError` is never constructed or subclassed in non-test source",
-          "rule": "unconstructed-error-class",
-          "sourceLine": "export class BundleError extends Error {}",
-          "target": "BundleError"
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
   "flow": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "src/app.mts",
-          "line": 1,
-          "message": "exported error class `BundleError` is never constructed or subclassed in non-test source",
-          "rule": "unconstructed-error-class",
-          "sourceLine": "export class BundleError extends Error {}",
-          "target": "BundleError"
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
   "miss": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "src/app.mts",
-          "line": 1,
-          "message": "exported error class `BundleError` is never constructed or subclassed in non-test source",
-          "rule": "unconstructed-error-class",
-          "sourceLine": "export class BundleError extends Error {}",
-          "target": "BundleError"
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -80,20 +43,30 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "unconstructed-error-class",
+          "file": "dist/vendor.min.js",
+          "message": "value-flow extraction skipped by valueFlowExclude"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
         {
-          "file": "src/app.mts",
+          "file": "dist/vendor.min.js",
+          "import": "import",
           "line": 1,
-          "message": "exported error class `BundleError` is never constructed or subclassed in non-test source",
-          "rule": "unconstructed-error-class",
-          "sourceLine": "export class BundleError extends Error {}",
-          "target": "BundleError"
+          "message": "dist/vendor.min.js reaches forbidden file 'src/app.mts' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'dist/vendor.min.js' --filter 'src/app.mts' --relationship import --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import{BundleError as E}from\"../src/app.mjs\";throw new E();",
+          "target": "src/app.mts"
         }
       ],
-      "warnings": []
+      "warnings": [
+        "unconstructed-error-class `dist/vendor.min.js`: value-flow extraction skipped by valueFlowExclude"
+      ]
     }
   },
   "mixed-correspondence": {
@@ -101,17 +74,25 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "unconstructed-error-class",
+          "file": "dist/vendor.min.js",
+          "message": "value-flow extraction skipped by valueFlowExclude"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
         {
-          "file": "src/app.mts",
+          "file": "dist/vendor.min.js",
+          "import": "import",
           "line": 1,
-          "message": "exported error class `BundleError` is never constructed or subclassed in non-test source",
-          "rule": "unconstructed-error-class",
-          "sourceLine": "export class BundleError extends Error {}",
-          "target": "BundleError"
+          "message": "dist/vendor.min.js reaches forbidden file 'src/app.mts' via import, from the import on line 1. Reproduce: no-mistakes dependencies 'dist/vendor.min.js' --filter 'src/app.mts' --relationship import --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import{BundleError as E}from\"../src/app.mjs\";throw new E();",
+          "target": "src/app.mts"
         },
         {
           "file": "src/lib.rs",
@@ -129,7 +110,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ]
         }
       ],
-      "warnings": []
+      "warnings": [
+        "unconstructed-error-class `dist/vendor.min.js`: value-flow extraction skipped by valueFlowExclude"
+      ]
     }
   },
   "narrow": {
@@ -158,20 +141,20 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "unconstructed-error-class",
+          "file": "dist/vendor.min.js",
+          "message": "value-flow extraction skipped by valueFlowExclude"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "src/app.mts",
-          "line": 1,
-          "message": "exported error class `BundleError` is never constructed or subclassed in non-test source",
-          "rule": "unconstructed-error-class",
-          "sourceLine": "export class BundleError extends Error {}",
-          "target": "BundleError"
-        }
-      ],
-      "warnings": []
+      "rules": [],
+      "warnings": [
+        "unconstructed-error-class `dist/vendor.min.js`: value-flow extraction skipped by valueFlowExclude"
+      ]
     }
   },
   "skip-correspondence": {
@@ -179,18 +162,17 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [],
       "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "unconstructed-error-class",
+          "file": "dist/vendor.min.js",
+          "message": "value-flow extraction skipped by valueFlowExclude"
+        }
+      ],
       "integration": [],
       "queues": [],
       "react": [],
       "rules": [
-        {
-          "file": "src/app.mts",
-          "line": 1,
-          "message": "exported error class `BundleError` is never constructed or subclassed in non-test source",
-          "rule": "unconstructed-error-class",
-          "sourceLine": "export class BundleError extends Error {}",
-          "target": "BundleError"
-        },
         {
           "file": "src/lib.rs",
           "line": 1,
@@ -207,7 +189,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ]
         }
       ],
-      "warnings": []
+      "warnings": [
+        "unconstructed-error-class `dist/vendor.min.js`: value-flow extraction skipped by valueFlowExclude"
+      ]
     }
   }
 }

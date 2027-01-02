@@ -231,14 +231,7 @@ fn check_human_advisory_only_still_reports_pass() {
 #[test]
 fn check_human_groups_advisories_after_redundant_location_prefixes() {
     let root = test_case("rules/postgres-no-test-state-mutation/detached-executors");
-    let output = bin()
-        .args(["--jobs", "1", "check", "--root"])
-        .arg(&root)
-        .arg("--config")
-        .arg(root.join("low.yml"))
-        .args(["--format", "human"])
-        .output()
-        .unwrap();
+    let output = check_human_with_args(root, &["--config", "low.yml", "--format", "human"]);
 
     assert_eq!(output.status.code(), Some(1));
     let stdout = stdout(&output);
@@ -246,6 +239,12 @@ fn check_human_groups_advisories_after_redundant_location_prefixes() {
         stdout.contains("advisory postgres-no-test-state-mutation (60 occurrences): ")
             && !stdout.contains("application #0"),
         "location prefixes must be removed before grouping without index: {stdout}"
+    );
+    assert!(
+        stdout.contains("tests/after-copy.test.ts:5 unproven SQL at `query` (bytes 192..197)")
+            && stdout
+                .contains("tests/after-copy.test.ts:6 unproven SQL at `first` (bytes 214..219)"),
+        "each preview location must retain its own SQL input: {stdout}"
     );
     assert!(
         stdout.ends_with("check failed: 15 blocking findings, 60 advisories\n"),

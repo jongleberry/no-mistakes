@@ -9,7 +9,7 @@ use no_mistakes::integration_tests::IntegrationFinding;
 use no_mistakes::queue::CheckFinding;
 use no_mistakes::react_traits;
 use std::io::Write as _;
-
+mod advisory;
 mod counts;
 mod parse_gaps;
 mod queries;
@@ -162,7 +162,7 @@ fn print_advisories_human<'a>(
     queries: &queries::Groups<'a>,
     postgres_lock_inventory_configured_once: bool,
 ) -> std::io::Result<()> {
-    for entries in group_by(findings, |f| (f.rule.as_str(), message_text(f))) {
+    for entries in group_by(findings, |f| (f.rule.as_str(), advisory::reason(f))) {
         let mut group = Vec::new();
         for finding in entries {
             if !queries.contains(finding) && !gaps.render(finding)? {
@@ -190,11 +190,11 @@ fn print_advisory_group(
         "advisory {} ({} occurrences): {}",
         SafeText(&first.rule),
         group.len(),
-        SafeText(message_text(first))
+        SafeText(advisory::reason(first))
     );
-    let include_lock_inventory =
+    let inventory =
         first.rule.starts_with("postgres-lock-") && postgres_lock_inventory_configured_once;
-    let locations = locations_preview_with_inventory(group, rule_location, include_lock_inventory);
+    let locations = locations_preview_with_inventory(group, advisory::location, inventory);
     diagnostic_line!("  locations: {locations}");
     Ok(())
 }

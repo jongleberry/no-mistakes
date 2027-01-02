@@ -94,7 +94,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "root.mts",
           "import": "fs.readdir",
           "line": 14,
-          "message": "unresolved root: `fs.readdir` enumerates `root`, but the receiver of this call is not resolved. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `fs.readdir` enumerates `root`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "await fs.readdir(root);",
           "target": "unresolved root"
@@ -136,7 +136,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "root.mts",
           "import": "fs.readdir",
           "line": 12,
-          "message": "unresolved root: `fs.readdir` enumerates `join(root, suffix)`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `fs.readdir` enumerates `join(root, suffix)`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "await fs.readdir(join(root, suffix));",
           "target": "unresolved root"
@@ -166,7 +166,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "root.mts",
           "import": "fs.readdir",
           "line": 13,
-          "message": "unresolved root: `fs.readdir` enumerates `root`, but the receiver of this call is not resolved. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `fs.readdir` enumerates `root`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "await fs.readdir(root);",
           "target": "unresolved root"
@@ -175,7 +175,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "root.mts",
           "import": "fs.readdir",
           "line": 19,
-          "message": "unresolved root: `fs.readdir` enumerates `process.cwd()`, but the receiver of this call is not resolved. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `fs.readdir` enumerates `process.cwd()`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "function scanOtherRoot() { return fs.readdir(process.cwd()); }",
           "target": "unresolved root"
@@ -205,7 +205,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "root.mts",
           "import": "fs.readdir",
           "line": 13,
-          "message": "unresolved root: `fs.readdir` enumerates `root`, but the receiver of this call is not resolved. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `fs.readdir` enumerates `root`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "await fs.readdir(root);",
           "target": "unresolved root"
@@ -277,7 +277,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "root.mts",
           "import": "fs.readdir",
           "line": 13,
-          "message": "unresolved root: `fs.readdir` enumerates `root`, but the receiver of this call is not resolved. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `fs.readdir` enumerates `root`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "await fs.readdir(root);",
           "target": "unresolved root"
@@ -331,7 +331,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "root.mts",
           "import": "fs.readdir",
           "line": 13,
-          "message": "unresolved root: `fs.readdir` enumerates `root`, but the receiver of this call is not resolved. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `fs.readdir` enumerates `root`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "await fs.readdir(root);",
           "target": "unresolved root"
@@ -373,7 +373,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "root.mts",
           "import": "fs.readdir",
           "line": 12,
-          "message": "unresolved root: `fs.readdir` enumerates `join(root, \"..\")`, but the path climbs out of the owned temporary directory. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `fs.readdir` enumerates `join(root, \"..\")`, but the path climbs out of the owned temporary directory. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "await fs.readdir(join(root, \"..\"));",
           "target": "unresolved root"
@@ -415,7 +415,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "root.mts",
           "import": "fs.readdir",
           "line": 12,
-          "message": "unresolved root: `fs.readdir` enumerates `root`, but the receiver of this call is not resolved. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `fs.readdir` enumerates `root`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "await fs.readdir(root);",
           "target": "unresolved root"
@@ -457,7 +457,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "root.mts",
           "import": "fs.readdir",
           "line": 13,
-          "message": "unresolved root: `fs.readdir` enumerates `root`, but the receiver of this call is not resolved. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `fs.readdir` enumerates `root`, but the receiver of this call is not resolved. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "await fs.readdir(root);",
           "target": "unresolved root"
@@ -1333,7 +1333,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "scan.mts",
           "import": "readdir",
           "line": 4,
-          "message": "unresolved root: `readdir` enumerates `captured`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `readdir` enumerates `captured`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "export function scan() { return readdir(captured); }",
           "target": "unresolved root"
@@ -3649,7 +3649,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "query-files.mts",
           "import": "readdir",
           "line": 4,
-          "message": "unresolved root: `readdir` enumerates `path.join(getLocalDir(), table)`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `readdir` enumerates `path.join(getLocalDir(), table)`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "export function query(table) { return readdir(path.join(getLocalDir(), table)); }",
           "target": "unresolved root"
@@ -3721,7 +3721,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "query-files.mts",
           "import": "readdir",
           "line": 5,
-          "message": "unresolved root: `readdir` enumerates `path.join(captured, table)`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `readdir` enumerates `path.join(captured, table)`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "export function query(table) { return readdir(path.join(captured, table)); }",
           "target": "unresolved root"
@@ -3763,7 +3763,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "query-files.mts",
           "import": "readdir",
           "line": 4,
-          "message": "unresolved root: `readdir` enumerates `path.join(getLocalDir(), table)`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `readdir` enumerates `path.join(getLocalDir(), table)`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "export function query(table) { return readdir(path.join(getLocalDir(), table)); }",
           "target": "unresolved root"
@@ -3943,7 +3943,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "query-files.mts",
           "import": "readdir",
           "line": 4,
-          "message": "unresolved root: `readdir` enumerates `path.join(getLocalDir(), table)`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `readdir` enumerates `path.join(getLocalDir(), table)`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "export function query(table) { return readdir(path.join(getLocalDir(), table)); }",
           "target": "unresolved root"

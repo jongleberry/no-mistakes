@@ -100,7 +100,7 @@ pub(super) fn unresolved(
         }
         "use a literal relative pattern and pass an explicit `{ cwd: fixtureDir }` with a const fixture or owned mkdtemp directory"
     } else {
-        "pass a const fixture path or an owned mkdtemp directory directly or from every test caller"
+        "build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots)"
     };
     build(
         ctx.root,

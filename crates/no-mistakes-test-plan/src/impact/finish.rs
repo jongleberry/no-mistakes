@@ -2,6 +2,9 @@ use super::{
     warning_key, HashMap, HashSet, Path, PathBuf, SelectedTest, TestPlan, Warning, WarningKey,
 };
 
+mod inputs;
+pub(super) use inputs::Inputs;
+
 pub(super) fn finish(
     (root, config): (&Path, &super::NoMistakesConfig),
     impact_graph: &crate::impact_graph::ImpactGraph,
@@ -64,6 +67,17 @@ pub(super) fn finish(
                 warnings.push(warning);
             }
         }
+        if framework == no_mistakes_core::tests::TestFramework::Vitest {
+            crate::configured_plan::vitest_alias_fallback::apply_union(
+                root,
+                (changed_files, deleted_files),
+                projects,
+                (discovered, Some(&impact_graph.test_filter)),
+                &mut selected_map,
+                (&mut warnings, &mut warnings_seen),
+                &mut fallback_reasons,
+            );
+        }
         let used = selected_map
             .values()
             .map(|test| test.test_file.clone())
@@ -83,7 +97,7 @@ pub(super) fn finish(
                 fallback
                     .diagnostics
                     .drain(..)
-                    .filter(|warning| warnings_seen.insert(warning_key(warning))),
+                    .filter(|w| warnings_seen.insert(warning_key(w))),
             );
             for test in &fallback.picked {
                 crate::plan::merge_selected_by_test_file(root, &mut selected_map, test);
@@ -149,52 +163,4 @@ pub(super) fn finish(
         &mut plan,
     );
     plan
-}
-
-#[derive(Default)]
-pub(super) struct Inputs {
-    pub(super) changed_files: Vec<PathBuf>,
-    pub(super) deleted_files: Vec<PathBuf>,
-    pub(super) whole_files: Vec<PathBuf>,
-    pub(super) uncertain_files: Vec<PathBuf>,
-    pub(super) start_nodes: Vec<super::NodeId>,
-}
-
-impl Inputs {
-    /// Uncertain dependencies can widen the listed suite without opening
-    /// ordinary traversal to unlisted packages.
-    pub(super) fn record(
-        &mut self,
-        root: &Path,
-        config: &super::NoMistakesConfig,
-        impact: &crate::impact_graph::ImpactGraph,
-        file: &Path,
-        whole: bool,
-    ) -> bool {
-        if impact.visible_files.contains(file) {
-            self.changed_files.push(file.to_owned());
-        } else {
-            self.deleted_files.push(file.to_owned());
-        }
-        let packages = &config.tests.rust.packages;
-        let in_scope = packages.is_empty()
-            || file.extension().is_none_or(|ext| ext != "rs")
-            || impact
-                .graph
-                .rust_test_facts()
-                .owner(file)
-                .is_none_or(|owner| {
-                    packages.iter().any(|package| {
-                        no_mistakes_core::codebase::ts_resolver::normalize_path(
-                            &no_mistakes_core::config::resolve(root, Path::new(package)),
-                        ) == owner
-                    })
-                });
-        if in_scope && whole {
-            self.whole_files.push(file.to_owned());
-        } else if whole && impact.graph.rust_test_facts().condition(file).is_some() {
-            self.uncertain_files.push(file.to_owned());
-        }
-        in_scope
-    }
 }

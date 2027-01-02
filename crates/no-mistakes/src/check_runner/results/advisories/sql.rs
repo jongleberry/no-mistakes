@@ -49,14 +49,15 @@ pub fn merge_sql(
     }
     let added = !groups.is_empty();
     let mut inputs = inputs::Index::default();
-    let mut rule_counts = BTreeMap::new();
+    let mut applications = BTreeMap::new();
     // Equal display messages retain the group order used by the baseline digest queue.
     for rows in groups.into_values() {
-        let multiple = *rule_counts
+        let rules = applications
             .entry(rows[0].rule.as_str())
-            .or_insert_with(|| config.rule_applications(&rows[0].rule).len() > 1);
+            .or_insert_with(|| config.rule_applications(&rows[0].rule));
+        let multiple = rules.len() > 1;
         let (mut finding, legacy_message) = finding(root, sources, facts, &rows, multiple);
-        let reason = query_reason(&finding, &rows);
+        let reason = inputs::query_reason(&finding, &rows);
         let mut context = String::new();
         if reason == Some(SqlResidualReason::OpaqueSqlTail) {
             context = inputs.advice(root, facts, rows[0]);
@@ -72,6 +73,12 @@ pub fn merge_sql(
                 reason,
                 &crate::codebase::check_facts::QueryApplication::verdict(
                     message::application_prefix(rows[0], multiple),
+                    rows[0]
+                        .application
+                        .as_ref()
+                        .filter(|_| multiple)
+                        .and_then(|app| rules.get(app.index))
+                        .map(|rule| rule.with_message(String::new())),
                 ),
                 [
                     context,
@@ -86,36 +93,6 @@ pub fn merge_sql(
             (&a.file, a.line, &a.rule, &a.message).cmp(&(&b.file, b.line, &b.rule, &b.message))
         });
     }
-}
-
-// Only combine gaps about the query text itself. A proven violation, a
-// catalog question or any additional explanation still needs its own row.
-fn query_reason(
-    finding: &RuleFinding,
-    rows: &[&SqlObligationVerdict],
-) -> Option<SqlResidualReason> {
-    use SqlResidualReason::{InvalidSql, OpaqueSqlTail, SqlVariantsTruncated};
-    let first = rows[0];
-    if crate::check_runner::parse_sites::sql_file(finding)
-        || rows.iter().any(|r| r.status != SqlVerdictStatus::Abstain)
-    {
-        return None;
-    }
-    let mut reason = None;
-    for raw in rows.iter().flat_map(|row| &row.residual_reasons) {
-        let next = match raw.as_str() {
-            "opaque-sql-tail" | "unresolved-sql-fragment" => OpaqueSqlTail,
-            "invalid-sql" => InvalidSql,
-            "sql-variants-truncated" => SqlVariantsTruncated,
-            "executed SQL is not statically recoverable, so configured SQL count shapes cannot be counted completely" if first.rule == "postgres-catalog-counts" => OpaqueSqlTail,
-            "executed SQL could not be parsed completely, so configured SQL count shapes may be missing" if first.rule == "postgres-catalog-counts" => InvalidSql,
-            _ => return None,
-        };
-        if reason.replace(next).is_some_and(|old| old != next) {
-            return None;
-        }
-    }
-    reason
 }
 
 fn finding(

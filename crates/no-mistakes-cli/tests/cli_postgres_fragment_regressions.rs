@@ -86,3 +86,41 @@ fn executor_relations_keep_known_tables_before_an_unresolved_append() {
         ])
     );
 }
+
+#[test]
+fn repeated_applications_share_one_input_explanation() {
+    let root = rules_path("postgres-sql-verdicts", "fixture", "fragment-inputs");
+    let runtime = tempfile::tempdir().unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .env("XDG_RUNTIME_DIR", runtime.path())
+        .current_dir(root)
+        .args([
+            "check",
+            "--root",
+            ".",
+            "--config",
+            ".no-mistakes-applications.yml",
+            "--format",
+            "human",
+        ])
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert!(
+        output.status.success(),
+        "{stdout} {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        stdout.matches("cannot determine SQL from `clause`").count(),
+        1,
+        "{stdout}"
+    );
+    assert_eq!(stdout.matches("known SQL prefix").count(), 1, "{stdout}");
+    for label in ["primary\" (#1)", "audit\" (#2)"] {
+        assert!(
+            stdout.contains(&format!("{label}: postgres-no-duplicate-keyed-lookups")),
+            "{stdout}"
+        );
+    }
+}

@@ -1,0 +1,17 @@
+rules:
+  - rule: postgres-no-generated-column-writes
+    name: primary
+    scope: repository
+    options:
+      sqlInclude: [writes.sql]
+      include: [writes.sql]
+      executorNames: []
+      unanalyzable: advise
+  - rule: postgres-no-generated-column-writes
+    name: secondary
+    scope: repository
+    options:
+      sqlInclude: [writes.sql]
+      include: [writes.sql]
+      executorNames: []
+      unanalyzable: advise

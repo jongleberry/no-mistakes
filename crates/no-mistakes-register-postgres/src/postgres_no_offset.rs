@@ -1,5 +1,4 @@
 use anyhow::Result;
-use no_mistakes_core::codebase::check_facts::SqlFactContext;
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -50,7 +49,6 @@ pub(crate) fn check_with_files_sources_and_facts(
                             )
                         })
                         .collect();
-                    let view = facts.for_sql_application(index, rule.name.as_deref());
                     if config.effective_rule_analysis(rule)?.effort
                         == no_mistakes_core::config::v2::Effort::Low
                     {
@@ -62,14 +60,8 @@ pub(crate) fn check_with_files_sources_and_facts(
                             .collect::<Vec<_>>();
                         return low::scan(root, &compiled, &files, facts, index, rule, sources);
                     }
-                    scan(
-                        root,
-                        &compiled,
-                        &files,
-                        view.as_ref()
-                            .map_or(facts as &dyn SqlFactContext, |view| view),
-                        sources,
-                    )
+                    let view = facts.for_sql_application_gaps(index, rule.name.as_deref());
+                    scan(root, &compiled, &files, &view, sources)
                 },
             )
         })

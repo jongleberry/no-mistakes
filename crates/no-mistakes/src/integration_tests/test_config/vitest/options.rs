@@ -16,6 +16,8 @@ pub(in crate::integration_tests::test_config) struct Options {
     pub(super) conditions: no_mistakes_testing_engine::vitest_project_merge::VitestConditions,
     pub(in crate::integration_tests::test_config) test_aliases: VitestAliases,
     pub(in crate::integration_tests::test_config) aliases: VitestAliases,
+    pub(in crate::integration_tests::test_config) alias_site: Option<AliasSite>,
+    pub(in crate::integration_tests::test_config) test_alias_site: Option<AliasSite>,
     pub(super) enabled: Option<Result<bool, ()>>,
     pub(super) suites: super::suites::Suites,
     pub(in crate::integration_tests::test_config) concurrent: Option<bool>,
@@ -105,41 +107,6 @@ impl Options {
                 || self.unread_exclude)
     }
 
-    /// Drops the `exclude` patterns of the names that change in this module. An `include`
-    /// that uses one keeps its patterns, but it can match more tests.
-    pub(in crate::integration_tests::test_config) fn settle_lists(
-        &mut self,
-        module: &Path,
-        is_outdated: impl Fn(&ListSource) -> bool,
-    ) {
-        let is_stale = |source: &ListSource| source.module == module && is_outdated(source);
-        for list in &mut self.suites.in_source {
-            list.incomplete |= is_stale(&list.source);
-        }
-        if self.test_alias_sources.iter().any(is_stale) {
-            self.test_aliases = VitestAliases::unknown();
-        }
-        if self.alias_sources.iter().any(is_stale) {
-            self.aliases = VitestAliases::unknown();
-        }
-        let includes = self.include_sources.iter();
-        for source in includes.filter(|source| is_stale(source)) {
-            self.include_gap.unread = true;
-            // The new field can also be `projects`, which replaces the config's own patterns.
-            self.incomplete_projects |= source.bare;
-        }
-        self.exclude_sources.retain(|source| {
-            let changed = is_stale(source);
-            if changed {
-                self.unread_exclude = true;
-                if let Some(exclude) = &mut self.exclude {
-                    exclude.retain(|pattern| !source.patterns.contains(pattern));
-                }
-            }
-            !changed
-        });
-    }
-
     /// The other modules whose objects gave this config its lists.
     pub(in crate::integration_tests::test_config) fn imported_list_modules(
         &self,
@@ -194,3 +161,5 @@ pub(in crate::integration_tests::test_config) enum Extends {
     },
 }
 include!("options/aliases.rs");
+include!("options/alias_entry.rs");
+include!("options/settle_lists.rs");

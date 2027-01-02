@@ -234,6 +234,12 @@ is known already starts another statement:
 | the same text after `.trim()`, as the first part of `["SELECT …", filter].join(" ")`, or in each arm of a ternary | no |
 | `query(["SET …", plan].join("; "))`, `` query(remove ? `DELETE …` : buildPlan(id)) `` | yes, a statement or an arm is not read |
 
+For a batch query, keep the leading `WITH` clause in a local constant
+template. Start the list of rows empty, push only templates with numeric
+parameter positions, and join with a literal separator. Passing the list
+to another function or interpolating unchecked text leaves the start
+unproven.
+
 When a part of the `text` in a `{ text, values }` query is unknown, the start of
 the `text` is the start of the query, and a builder's is the start of each
 version that was read. Each arm of a `? :`, `??`, `||` or `&&` choice is a start

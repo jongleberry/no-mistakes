@@ -457,6 +457,8 @@ normalized absolute path for specs in an external `testDir`. In both cases,
 
 Enable [`react-no-nested-buttons-and-links`](../../rules/react-no-nested-buttons-and-links.md) to check native HTML buttons and links in selected JSX and TSX files. The finding points to the inner control.
 Enable [`react-no-shared-pending-id`](../../rules/react-no-shared-pending-id.md) to report React lists that guard concurrent row mutations with one shared scalar `useState` value. The finding reports the guard line and cites the unconditional release site.
+
+Enable [`no-fresh-idempotency-key-in-retry`](../../rules/no-fresh-idempotency-key-in-retry.md) to report fresh idempotency keys generated inside configured retry callbacks. Findings name the producer, key field or header sink, retry call, and fix suggestion.
 Configure [`swift-max-lines-per-file`](../../rules/swift-max-lines-per-file.md)
 to cap Swift source and test files by `tree-sitter-swift` code-line count.
 Configure [`swift-no-unguarded-darwin-import`](../../rules/swift-no-unguarded-darwin-import.md)

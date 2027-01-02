@@ -2,7 +2,7 @@ use super::cargo_plan_classify::{
     classify_cargo_trigger, tests_or_entries_in_packages, CargoTriggerContext,
 };
 use super::cargo_plan_entries::fallback_candidates_for_tests;
-use super::cargo_plan_targets::CargoPlanView;
+use super::cargo_plan_targets::{gates, CargoPlanView};
 use super::native_fallback::untraced_deleted_file_warning;
 mod binaries;
 pub mod deleted;
@@ -78,10 +78,14 @@ pub fn cargo_fallback_selection(inputs: CargoFallbackInputs<'_>) -> CargoFallbac
         changed: changed_files,
         links,
     };
+    let has_non_bench_change = changed_files
+        .iter()
+        .chain(deleted_files)
+        .any(|p| !facts.is_bench_only(p));
     // Every opaque reader is independent of exact traces in other tests.
     let changes = changed_files.iter().chain(deleted_files);
     let mut uncertain = BTreeSet::new();
-    if !changed_files.is_empty() || !deleted_files.is_empty() {
+    if has_non_bench_change {
         uncertain.extend(ctx.uncertain_readers());
         uncertain.extend(facts.failed.iter().filter(|path| {
             facts.test_module_targets.contains_key(*path) || facts.explicit_test_helper(path)
@@ -112,11 +116,15 @@ pub fn cargo_fallback_selection(inputs: CargoFallbackInputs<'_>) -> CargoFallbac
             ));
         }
     }
-    if !changed_files.is_empty() || !deleted_files.is_empty() {
+    if has_non_bench_change {
         ctx.shared_triggers(&mut pkg_triggers);
     }
     let changes = changed_files.iter().chain(deleted_files);
     ctx.borrowed_triggers(changes, selected_map, &mut pkg_triggers);
+    if global.is_empty() {
+        let files = changed_files.iter().chain(deleted_files);
+        gates::append_bench_skipped_warnings(root, facts, files, selected_map, &mut warnings);
+    }
     if let Some(reason) = global.first() {
         let all_fallback = tests_or_entries_in_packages(facts, view, &view.configured_packages);
         let candidates = fallback_candidates_for_tests(

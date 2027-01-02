@@ -118,6 +118,9 @@ fn generate_impacted_checks_with_timing_and_cache(
                         {
                             warning.message = format!("{framework:?}: {}", warning.message);
                         }
+                        (TestFramework::Cargo, "cargo-bench-skipped") => {
+                            covered.insert(warning.file.clone());
+                        }
                         (_, "unaccounted-change") => {
                             ordinary_misses.push(warning);
                             continue;

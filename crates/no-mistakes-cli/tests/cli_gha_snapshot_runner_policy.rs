@@ -324,6 +324,15 @@ fn static_check_proofs_preserve_unresolved_inputs() {
 }
 
 #[test]
+fn proof_cases_fixed_matrix_details() {
+    let root = rules_path(RULE, "fixture", "fixed-matrix-details");
+    assert_saved_fixture(
+        "runner_fixed_matrix_details",
+        &[("details", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
 fn proof_cases_runner_shards() {
     let root = rules_path(RULE, "fixture", "shards");
     assert_saved_fixture(

@@ -18,12 +18,22 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'_, R> {
         if site.constant.is_some()
             || site.member.is_some()
             || !site.given.is_empty()
-            || site.args.contains(&SiteArg::Builder)
+            || site.args.iter().any(|arg| {
+                matches!(arg, SiteArg::Builder)
+                    || arg.holds_fragment()
+                    || arg.holds_hidden()
+                    || arg.holds_imported()
+            })
             || !site.value_used
         {
             return None;
         }
         let (origin, local) = self.find(from, &site.local, None)?;
+        // Ordinary imported calls have already gone through fragment
+        // settlement. A refusal there must not become a plain value here.
+        if origin != from && site.kind != SiteKind::BoundReturn {
+            return None;
+        }
         let program = frame::helper_program(self, options, &origin, &local)?;
         let mut text = program.bound_return()?;
         if origin != from {

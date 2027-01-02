@@ -2,6 +2,7 @@ use super::super::super::{first_call_argument, EmbeddedSqlCall, EmbeddedSqlKind}
 use super::{BindingState, ScopeVisitor};
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use oxc_ast::ast::{CallExpression, Expression};
+mod bound_return;
 mod legacy;
 pub(super) mod variants;
 pub(crate) fn executor_call(
@@ -116,7 +117,7 @@ pub(crate) fn argument_call(
             .unwrap_or_default();
     }
     if recovered.sql_text.is_none() && recovered.variants.is_empty() {
-        if let Some(hole) = argument.and_then(|arg| legacy::bound_return_site(visitor, arg)) {
+        if let Some(hole) = argument.and_then(|arg| bound_return::site(visitor, arg)) {
             recovered.sql_text = Some(hole);
             recovered.kind = EmbeddedSqlKind::Composed;
         }

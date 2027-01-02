@@ -1,6 +1,6 @@
 import sql from 'sql-template-strings'
 import { query } from '@example/db'
-import { start, reused } from './start.mjs'
+import { start, reused, lookup, extra } from './start.mjs'
 
 export function search(flag: boolean, id: number, tail: string) {
   const byId = start()
@@ -32,4 +32,18 @@ export function existing() {
   const statement = start().append(sql` OFFSET 4`)
   query(statement)
   query(start().append(sql` OFFSET 5`))
+}
+
+export async function edited() {
+  const row = await query(start())
+  row.tags.push(extra)
+  query(lookup(row.tags))
+}
+
+export function shadowed(Date: any, stamp: number) {
+  query(lookup(new Date(stamp * 2)))
+}
+
+export function nullable(tags?: string[]) {
+  query(lookup(tags ?? null))
 }

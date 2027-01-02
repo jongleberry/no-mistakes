@@ -29,6 +29,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "query(escaped)",
           "target": "offset"
+        },
+        {
+          "file": "run.mts",
+          "line": 40,
+          "message": "run.mts:40: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(lookup(row.tags))",
+          "target": "offset"
+        },
+        {
+          "file": "run.mts",
+          "line": 44,
+          "message": "run.mts:44: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(lookup(new Date(stamp * 2)))",
+          "target": "offset"
         }
       ],
       "codebase": [],

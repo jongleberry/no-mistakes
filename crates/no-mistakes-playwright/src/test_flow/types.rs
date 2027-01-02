@@ -72,3 +72,16 @@ pub enum StaticValue {
     Boolean(bool),
     Object(FxHashMap<Arc<str>, StaticValue>),
 }
+
+pub enum ChainHop {
+    Static { name: String, optional: bool },
+    Computed { key: Value, optional: bool },
+}
+
+impl ChainHop {
+    pub(in crate::test_flow) fn is_optional(&self) -> bool {
+        match self {
+            Self::Static { optional, .. } | Self::Computed { optional, .. } => *optional,
+        }
+    }
+}

@@ -9,11 +9,11 @@ impl<'a> NavPass<'a, '_, '_> {
         finalizer: Option<&[Statement]>,
     ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
         let start = self.progress.prefix;
-        let try_o = self.run_block(&mut frame.clone(), block)?;
         let tc = if let Some(handler) = handler {
+            let try_o = self.run_block(&mut frame.may_not_run(), block)?;
             let try_max = try_o.counts.max_any();
             self.progress.prefix = start.add(try_max);
-            let catch_o = self.run_block(&mut frame.clone(), handler)?;
+            let catch_o = self.run_block(&mut frame.may_not_run(), handler)?;
             let shifted = BlockOutcome {
                 counts: PathCounts {
                     continuing: catch_o.counts.continuing.map(|c| try_max.add(c)),
@@ -23,7 +23,7 @@ impl<'a> NavPass<'a, '_, '_> {
             };
             try_o.join(shifted)
         } else {
-            try_o
+            self.run_block(&mut frame.clone(), block)?
         };
         let Some(finalizer) = finalizer else {
             return Ok(tc);

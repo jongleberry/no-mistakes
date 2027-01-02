@@ -112,8 +112,16 @@ evaluated: `!` and `typeof`, strict equality (`===`, `!==`), binary operations
 whose operands are provably primitive, side-effect-free conditional (`? :`) and
 logical (`&&`, `||`, `??`) expressions, computed property reads on unescaped
 plain maps (including non-exported, read-only top-level `const` flat maps of primitives)
-with provably primitive keys, and optional property reads (`?.prop`) on plain
-values. Ambiguous keys, conversion hooks, escaped containers, optional calls
+with provably primitive keys, and optional property reads (`?.prop`, `?.[key]`) on plain
+values. Missing non-prototype properties on unescaped plain records evaluate as absent (so `??`
+takes its fallback, which can change which findings appear when a target becomes known), and
+`?.[key]` reads that previously stopped as `incomplete` can now evaluate and report findings.
+Non-optional member reads on an absent value that are certain to run — including standalone reads
+such as `options.label` with `options` omitted, reads before `?.`, reads after a parenthesized chain
+such as `(a?.b).c`, and reads after an optional hop on a defined object — report `incomplete`.
+Reads that only may run (inside `if`/`switch` branches, loop bodies, `try`/`catch`, ternary arms,
+the right side of `&&`/`||`/`??`, or after a conditional early `return`/`throw`) keep the earlier
+unknown result. Ambiguous keys, conversion hooks, escaped containers, optional calls
 outside `reply?.status()`, and fixture-bearing branches remain `incomplete`. Tests containing `if`,
 `switch`, `try`/`catch`, and other loops are also lowered and evaluated: proved
 findings before an uncertain branch, loop, or `try`/`catch` (and non-navigating

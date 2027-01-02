@@ -16,7 +16,7 @@ impl<'a> TypedBindings<'a> {
         // A query continuation starts a new scope. Walk backwards so each
         // binding knows its end without scanning the remaining clauses again.
         let mut end = query.end_byte();
-        for i in (0..query.child_count() as u32).rev() {
+        for i in (0..query.child_count()).rev() {
             let Some(clause) = query.child(i) else {
                 continue;
             };

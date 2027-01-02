@@ -168,3 +168,27 @@ fn route_sibling_methods_warn_only_for_runtime_star_reexports() {
         .collect();
     assert_eq!(warnings, [("web/app/(api)/star/route.ts", 1)]);
 }
+
+#[test]
+fn route_head_plan_keeps_explicit_handlers_and_get_alternatives() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/route-head")
+        .canonicalize()
+        .unwrap();
+    for (scenario, handlers) in [
+        ("extra", &["plain", "catch", "markdown"][..]),
+        ("only", &["only"]),
+        ("two", &["two", "all", "first", "second"]),
+        ("other", &["other", "post"]),
+        ("mounted", &["read", "headers", "fallback"]),
+    ] {
+        for handler in handlers {
+            let changed = format!("api/{handler}.ts");
+            let selected = planned_in(root.clone(), &changed);
+            println!("{changed} -> {selected:?}");
+            assert_eq!(selected, [format!("src/{scenario}.test.ts")], "{changed}");
+        }
+    }
+    // A POST catch-all cannot prevent implicit HEAD service by GET.
+    assert!(planned_in(root, "api/hidden.ts").is_empty());
+}

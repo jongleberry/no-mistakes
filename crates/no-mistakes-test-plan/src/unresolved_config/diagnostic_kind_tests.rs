@@ -29,6 +29,7 @@ fn assert_exhaustive(kind: Kind) -> &'static str {
         Kind::EmptyQueueGlob => crate::queue_globs::WARNING_TYPE,
         Kind::UnreadableMarkdown => "unreadable-markdown",
         Kind::IncompleteCheckout => "incomplete-checkout",
+        Kind::AutoImportDeclaration => "auto-import-declaration",
         Kind::BuildOutputImportsSkipped => "build-output-imports-skipped",
     }
 }
@@ -62,6 +63,7 @@ fn warning_type_covers_every_diagnostic_kind() {
         Kind::EmptyQueueGlob,
         Kind::UnreadableMarkdown,
         Kind::IncompleteCheckout,
+        Kind::AutoImportDeclaration,
         Kind::BuildOutputImportsSkipped,
     ];
     for kind in kinds {

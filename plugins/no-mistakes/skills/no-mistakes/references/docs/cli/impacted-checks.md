@@ -1,5 +1,10 @@
 # `no-mistakes impacted-checks`
 
+A TypeScript call supplied by a configured auto-import declaration selects
+the same Vitest checks as an explicit import. A missing or invalid sibling
+declaration or a framework project whose root cannot be inferred adds a warning
+while valid declarations still contribute edges.
+
 For Jest and Vitest, check both the TypeScript `moduleSuffixes` target
 and the plain file. Either can select the importing test even when ordinary
 `dependents` only reports the import for the configured target.

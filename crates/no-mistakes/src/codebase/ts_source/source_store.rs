@@ -53,6 +53,7 @@ pub struct SourceStore {
     skipped: Arc<OnceLock<DashMap<PathBuf, String>>>,
     policy: Arc<OnceLock<policy::ReadPolicy>>,
     python_diagnostics: python::Diagnostics,
+    pub(crate) auto_imports: OnceLock<super::auto_imports::Catalog>,
     #[doc(hidden)]
     pub plan_links: OnceLock<Arc<crate::codebase::dependencies::graph::LinkedInputs>>,
     linked_visible_aliases:
@@ -122,6 +123,7 @@ impl SourceStore {
             reads: (0..inventory.len()).map(|_| OnceLock::new()).collect(),
             inventory,
             python_diagnostics: Default::default(),
+            auto_imports: OnceLock::new(),
             plan_links: OnceLock::new(),
             linked_visible_aliases: OnceLock::new(),
             linked_alias_index_builds: AtomicUsize::new(0),

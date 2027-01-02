@@ -69,6 +69,7 @@ const NATIVE_MARKDOWN_PREFIXES = [
   "fixtures/tsconfig/symlink-workspace/",
   "fixtures/codebase/deep-chains-base/",
   "fixtures/codebase/dependencies/bounded-import-closure/",
+  "fixtures/gitignore/auto-import-declarations/",
   "fixtures/gitignore/forbidden-dependencies-untracked-resource/",
   "test-cases/codebase-analysis/check-configured-only/fixture/",
   "test-cases/codebase-analysis/vitest-twin-directories/",

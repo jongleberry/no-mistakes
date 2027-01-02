@@ -61,6 +61,17 @@ fn collect_file_facts_unchecked(
     if plan.raw_source && !requires_facts(root, plan, path, playwright) {
         return Some(CheckFileFacts::default());
     }
+    if sources.is_auto_import_declaration(path) {
+        let symbols = Arc::default();
+        return Some(CheckFileFacts {
+            ts: Arc::new(TsFileFacts {
+                symbols: Some(Arc::clone(&symbols)),
+                ..TsFileFacts::default()
+            }),
+            symbols: (plan.symbols || plan.graph.symbols).then_some(symbols),
+            ..CheckFileFacts::default()
+        });
+    }
     let read = if crate::codebase::dependencies::extract::is_indexable(path) {
         sources.read_source_path(path)
     } else {

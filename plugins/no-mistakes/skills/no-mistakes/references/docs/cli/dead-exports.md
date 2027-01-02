@@ -1,5 +1,17 @@
 # `no-mistakes dead-exports`
 
+A missing or invalid auto-import declaration, a stale source target, or a
+framework project whose root cannot be inferred can hide a consumer. The result sets
+`partial` and names the declaration in `incompleteFiles` with reason
+`auto-import-declaration`. An export can still appear dead until the
+declaration is regenerated or `projects.<name>.root` is set.
+
+For Vue files in a project with configured auto-import declarations, the
+report counts consumers of the generated default export, including template
+tags that resolve to that component. Locally registered tags belong to their
+local component. Vue files outside this scope and Svelte files still require
+`dependents` for importer queries.
+
 Check whether any files still import the given exports — a fast yes/no before
 deleting code.
 
@@ -349,7 +361,8 @@ The reverse scan adds `partial` and `incompleteFiles` to structured output.
 Each incomplete file reports a root-relative `file`, a `reason`
 (`operational-error`, `parse-error`, `component-resource-gap`, `missing-facts`, `missing-symbols`,
 `computed-created-require`, `computed-import`, `unresolved-glob`,
-`jsdoc-import`, `incomplete-cjs-exports`, or `unread-include`), and a `message`. The list covers the prepared TS/JS candidate inventory as well as reached
+`jsdoc-import`, `incomplete-cjs-exports`, `unread-include`, or
+`auto-import-declaration`), and a `message`. The list covers the prepared TS/JS candidate inventory as well as reached
 component scripts (`.vue`, `.svelte`, `.astro`, `.mdx`) and Angular resource
 metadata: external `<script src>`, unsupported script `lang`, markup or script
 syntax errors, unresolved workspace component imports, and builder-dependent,

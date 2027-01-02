@@ -1,5 +1,10 @@
 # `no-mistakes dependents`
 
+A missing or invalid auto-import declaration, a stale source target, or a
+framework project whose root cannot be inferred can hide an edge. The
+`auto-import-declaration` entry in `diagnostics` identifies the declaration so
+callers can recognize an incomplete traversal.
+
 When TypeScript selects a sibling through `moduleSuffixes`, ordinary
 `dependents` follows that file. For the plain file, check `impacted-checks`
 even if the list of dependents is empty.

@@ -489,6 +489,7 @@ test("isNativeInput selects platform, N-API, packaging, and native CI inputs onl
     "fixtures/tsconfig/symlink-workspace/real/src/entry.ts",
     "fixtures/codebase/deep-chains-base/dep.ts",
     "fixtures/codebase/dependencies/bounded-import-closure/src/entry.ts",
+    "fixtures/gitignore/auto-import-declarations/web/generated/imports.d.ts",
     "fixtures/gitignore/forbidden-dependencies-untracked-resource/data/route.json",
     "test-cases/codebase-analysis/check-configured-only/fixture/src/a.ts",
     "test-cases/integration-tests/declared-deadlines/fixture/review.yml",

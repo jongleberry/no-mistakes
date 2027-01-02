@@ -1,5 +1,9 @@
 # `no-mistakes dependents`
 
+A missing or invalid auto-import declaration or a stale source target can
+hide an edge. The `auto-import-declaration` entry in `diagnostics` identifies
+the declaration so callers can recognize an incomplete traversal.
+
 In configured Rust packages, a SQL file embedded by
 `include_str!("../queries/read.sql")` has a direct dependency from the Rust
 source that names it. The same applies to `include_bytes!`. A glob such as

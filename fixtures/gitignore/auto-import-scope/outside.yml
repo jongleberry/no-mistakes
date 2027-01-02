@@ -1,0 +1,6 @@
+projects:
+  web:
+    type: vitejs
+    autoImportDeclarations: [../../../outside.d.ts]
+tests:
+  vitest: {}

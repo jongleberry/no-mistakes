@@ -17,14 +17,19 @@ use std::path::Path;
 use std::sync::Arc;
 
 pub(super) fn collect_program(
-    _: Option<&SourceStore>,
+    sources: Option<&SourceStore>,
     variant: &CheckFactVariant<'_>,
     input: FileInput<'_, '_>,
     owned_source: Option<Arc<str>>,
 ) -> CheckFileFacts {
-    crate::codebase::check_facts::collect_with_postgres(variant, input, owned_source, false, |_| {
-        FilePayload::default()
-    })
+    crate::codebase::check_facts::collect_with_postgres(
+        sources,
+        variant,
+        input,
+        owned_source,
+        false,
+        |_| FilePayload::default(),
+    )
 }
 pub(super) fn retain_source(_: &Path, _: &Path, _: &CheckFactPlan) -> bool {
     false

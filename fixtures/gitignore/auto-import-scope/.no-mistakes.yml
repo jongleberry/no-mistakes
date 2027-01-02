@@ -1,0 +1,6 @@
+projects:
+  web:
+    type: vitejs
+    include: ["./apps/web/src/**"]
+    exclude: ["./apps/web/src/excluded.ts"]
+    autoImportDeclarations: [generated/imports.d.ts, ../../shared.d.ts]

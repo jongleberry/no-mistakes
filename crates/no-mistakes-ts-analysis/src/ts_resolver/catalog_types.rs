@@ -40,6 +40,7 @@ pub enum TsConfigDiagnosticKind {
     SwiftXcodeIncomplete,
     EmptyQueueGlob,
     UnreadableMarkdown,
+    AutoImportDeclaration,
     BuildOutputImportsSkipped,
     IncompleteCheckout,
 }
@@ -195,6 +196,5 @@ struct ConfigMatcher {
     allow_js: bool,
     linked: Option<Box<LinkedMatcher>>,
 }
-
 #[derive(Clone)]
 struct GlobRule { base: PathBuf, matcher: globset::GlobMatcher, absolute: bool }

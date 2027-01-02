@@ -49,12 +49,14 @@ pub(crate) fn load_v2_config_from_selected_source_store(
     selection: &ConfigSelection,
     sources: &SourceStore,
 ) -> Result<NoMistakesConfig> {
-    load_selection(root, selection, |path| {
+    let config = load_selection(root, selection, |path| {
         sources
             .read_path(path)
             .map(|source| source.to_string())
             .map_err(|error| anyhow::anyhow!("reading {}: {}", path.display(), error))
-    })
+    })?;
+    sources.configure_auto_imports(root, &config)?;
+    Ok(config)
 }
 
 #[doc(hidden)]

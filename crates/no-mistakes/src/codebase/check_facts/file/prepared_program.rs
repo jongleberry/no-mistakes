@@ -12,6 +12,7 @@ use std::{path::Path, sync::Arc};
 // File-specific annotation candidates extend the request demand before its
 // single semantic/fact pass; no competing collector is created.
 pub(super) struct Demand<'a> {
+    pub sources: Option<&'a crate::codebase::ts_source::SourceStore>,
     pub request: &'a CheckFactPlan,
     pub flow_test: bool,
     pub ts: TsFactPlan,
@@ -62,7 +63,12 @@ pub(super) fn collect<'a>(
     let options = has_specs
         && playwright.is_some_and(|plan| !plan.skip_suite_bindings)
         && super::super::playwright_facts::has_options(program);
+    let catalog = plan
+        .sources
+        .and_then(|s| s.auto_imports.get())
+        .filter(|c| c.enabled_for(path, plan.ts));
     let semantic = (collect_vitest
+        || catalog.is_some()
         || needs_import_semantics(&plan, source)
         || !visit_targets.is_empty()
         || options
@@ -97,7 +103,7 @@ pub(super) fn collect<'a>(
         || project_list_exports
         || plan.flow_test
         || plan.request.server_route_client_boundary;
-    let ts = facts::collect_file_facts_from_program_with_semantic(
+    let mut ts = facts::collect_file_facts_from_program_with_semantic(
         path,
         ts_plan,
         &ts_extract_context(root, plan.request),
@@ -106,57 +112,31 @@ pub(super) fn collect<'a>(
         (None, stored_source),
         semantic.as_ref(),
     );
-    let test_reliability =
-        reliability_demand
-            .zip(semantic.as_ref())
-            .map_or_else(Vec::new, |(demand, semantic)| {
-                (testing_analysis::hooks().collect_reliability)(
-                    *demand,
-                    source,
-                    program,
-                    &semantic.semantic,
-                )
-            });
+    if let Some((catalog, built)) = catalog.zip(semantic.as_ref()) {
+        catalog.apply(path, source, &built.semantic, &[], &mut ts);
+    }
+    let hooks = testing_analysis::hooks();
+    let test_reliability = reliability_demand
+        .zip(semantic.as_ref())
+        .map_or_else(Vec::new, |(d, s)| {
+            (hooks.collect_reliability)(*d, source, program, &s.semantic)
+        });
     let fixture_initializers = semantic
         .as_ref()
         .filter(|_| fixture_support)
-        .map(|semantic| {
-            (testing_analysis::hooks().collect_fixture_initializers)(
-                program,
-                &semantic.semantic,
-                &ts.exported_bindings,
-            )
-        })
-        .filter(|fixtures| {
-            !fixtures.values.is_empty()
-                || !fixtures.uncertain.is_empty()
-                || !fixtures.wrappers.is_empty()
-        });
+        .map(|s| (hooks.collect_fixture_initializers)(program, &s.semantic, &ts.exported_bindings))
+        .filter(|f| !f.values.is_empty() || !f.uncertain.is_empty() || !f.wrappers.is_empty());
     let exported_project_lists = semantic
         .as_ref()
         .filter(|_| local_project_lists)
-        .map(|semantic| {
-            (testing_analysis::hooks().collect_exported_project_lists)(
-                source,
-                program,
-                &semantic.semantic,
-            )
-        })
+        .map(|s| (hooks.collect_exported_project_lists)(source, program, &s.semantic))
         .filter(|lists| !lists.is_empty());
-    let vitest_default_excludes = if collect_vitest {
-        semantic
-            .as_ref()
-            .map_or_else(CollectedExcludes::default, |semantic| {
-                (testing_analysis::hooks().collect_vitest_excludes)(
-                    program,
-                    source,
-                    &semantic.semantic,
-                    selected_vitest,
-                )
-            })
-    } else {
-        CollectedExcludes::default()
-    };
+    let vitest_default_excludes = semantic
+        .as_ref()
+        .filter(|_| collect_vitest)
+        .map_or_else(CollectedExcludes::default, |s| {
+            (hooks.collect_vitest_excludes)(program, source, &s.semantic, selected_vitest)
+        });
     let dynamodb_access_safety = dynamodb
         .zip(semantic.as_ref())
         .map(|(wrapper_sets, built)| {

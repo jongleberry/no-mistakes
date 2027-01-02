@@ -1,5 +1,9 @@
 # `no-mistakes dependencies`
 
+A missing or invalid auto-import declaration or a stale source target can
+hide an edge. The `auto-import-declaration` entry in `diagnostics` identifies
+the declaration so callers can recognize an incomplete traversal.
+
 A `playwright-navigation-limit` diagnostic names a spec that may open more
 pages than the graph shows. It appears when the query starts at or reaches
 that spec before output filters and the traversal includes `route-test` edges.

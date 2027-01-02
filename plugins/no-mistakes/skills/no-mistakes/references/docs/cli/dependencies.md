@@ -1,5 +1,10 @@
 # `no-mistakes dependencies`
 
+A missing or invalid auto-import declaration, a stale source target, or a
+framework project whose root cannot be inferred can hide an edge. The
+`auto-import-declaration` entry in `diagnostics` identifies the declaration so
+callers can recognize an incomplete traversal.
+
 For a root listed in the index or `HEAD` but absent from the working tree,
 check `diagnostics` for `missing-traversal-root`. Its `file` identifies the
 missing path. Restore it, include it in the sparse checkout or query the new

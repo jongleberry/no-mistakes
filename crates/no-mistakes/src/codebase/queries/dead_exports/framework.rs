@@ -158,3 +158,11 @@ fn collect(
     };
     (facts, selection)
 }
+pub(super) fn validate_component(target: &Target) -> anyhow::Result<()> {
+    // Configured Vue projects project scripts and the generated default
+    // export. The standalone parser cannot infer exports from raw markup.
+    if target.sources.auto_vue(&target.abs_file) {
+        return Ok(());
+    }
+    super::super::ensure_module_target(target, "dead-exports")
+}

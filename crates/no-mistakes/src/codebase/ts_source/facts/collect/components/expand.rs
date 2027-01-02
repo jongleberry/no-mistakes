@@ -103,7 +103,8 @@ pub(crate) fn expand_missing_with_resolver(req: ExpandMissingRequest<'_>) -> Com
     };
     if has_components {
         for path in inv.paths().iter() {
-            if is_mdx(path)
+            if sources.auto_vue(path)
+                || is_mdx(path)
                 || (is_component(path)
                     && lookup
                         .get_ts_facts(path)
@@ -149,8 +150,7 @@ pub(crate) fn expand_missing_with_resolver(req: ExpandMissingRequest<'_>) -> Com
     ComponentExpansion { extra, gaps }
 }
 
-// Seed every `.mdx` file in the inventory and follow relative component imports
-// of discovered files; deduplicating each frontier bounds cycles and diamonds.
+// Seed MDX and configured Vue files, including pages without explicit importers.
 pub(crate) fn expand(
     mut facts: TsFactMap,
     session: &AnalysisSession,
@@ -174,7 +174,7 @@ pub(crate) fn expand(
         }
     };
     for path in sources.inventory().paths().iter() {
-        if is_mdx(path) {
+        if sources.auto_vue(path) || is_mdx(path) {
             frontier.push(path.clone());
         }
     }

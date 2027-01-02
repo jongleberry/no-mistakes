@@ -1,4 +1,6 @@
 const assert = require("node:assert/strict");
+const { cp, mkdtemp, rm } = require("node:fs/promises");
+const { tmpdir } = require("node:os");
 const { join } = require("node:path");
 const test = globalThis.test || require("node:test").test;
 
@@ -139,5 +141,64 @@ test(
       reports: [{ type: "dependents", files: ["pigment.ts"] }],
     });
     assert.deepEqual(batchedDeps.reports[0].result, directDeps);
+  },
+);
+
+test(
+  "missing auto-import declarations warn in Node plans, checks and dead exports",
+  { skip },
+  async () => {
+    const { testsPlan, impactedChecks, deadExports } = require("../../index.js");
+    const directory = await mkdtemp(join(tmpdir(), "auto-import-declarations-"));
+    const fixture = join(__dirname, "../../../../fixtures/gitignore/auto-import-declarations");
+    try {
+      await cp(fixture, directory, { recursive: true });
+      await cp(join(fixture, ".gitignore.fixture"), join(directory, ".gitignore"));
+      const options = { root: directory, changedFiles: ["web/src/helpers.ts"] };
+      const plan = await testsPlan({ ...options, framework: "vitest" });
+      assert.equal(plan.fallbackTriggered, false);
+      assert.deepEqual(
+        plan.selectedTests.map((t) => t.testFile),
+        ["web/src/page.test.ts"],
+      );
+      const checks = await impactedChecks(options);
+      assert.deepEqual(checks.checks[0].files, ["web/src/page.test.ts"]);
+      for (const report of [plan, checks]) {
+        const warnings = report.warnings.filter((item) => item.type === "auto-import-declaration");
+        assert.equal(warnings.length, 2);
+        const missing = warnings.find((item) => item.file === "web/.nuxt/imports.d.ts");
+        assert.match(missing.message, /nuxt prepare.*may be incomplete/);
+        assert.ok(warnings.some((item) => item.message.includes("missing source ../src/gone")));
+      }
+      const dead = await deadExports({ root: directory, file: "web/src/helpers.ts" });
+      assert.equal(dead.partial, true);
+      assert.deepEqual(
+        dead.results.map((r) => [r.name, r.referenced, r.importerCount]),
+        [
+          ["label", true, 2],
+          ["unused", false, 0],
+          ["format", true, 1],
+          ["UnusedType", false, 0],
+          ["other", true, 1],
+        ],
+      );
+      assert.deepEqual(
+        dead.incompleteFiles.map(({ file, reason }) => [file, reason]),
+        [
+          ["web/.nuxt/imports.d.ts", "auto-import-declaration"],
+          ["web/generated/imports.d.ts", "auto-import-declaration"],
+        ],
+      );
+      assert.match(dead.incompleteFiles[0].message, /nuxt prepare/);
+      const disabled = await testsPlan({
+        ...options,
+        framework: "vitest",
+        config: join(directory, "disabled.yml"),
+      });
+      assert.deepEqual(disabled.selectedTests, []);
+      assert.deepEqual(disabled.warnings, []);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
   },
 );

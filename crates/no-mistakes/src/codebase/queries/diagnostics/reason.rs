@@ -38,6 +38,7 @@ reasons! {
     UnreadInclude => "unread-include",
     UnresolvedGlob => "unresolved-glob",
     UnprovenPythonReceiver => "unproven-python-receiver",
+    AutoImportDeclaration => "auto-import-declaration",
     BuildOutputImportsSkipped => "build-output-imports-skipped",
     // Only the named-file queries (`stringLiterals`, `staticCallProperties`),
     // which publish their own unions.

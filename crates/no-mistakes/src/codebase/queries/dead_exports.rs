@@ -35,8 +35,8 @@ fn compute_with_config(args: &DeadExportsArgs, config: Option<&Path>) -> Result<
         args.tsconfig.as_deref(),
         config,
     )?;
-    super::ensure_module_target(&target, "dead-exports")?;
     let v2_config = target.config(target.explicit_config.as_deref())?;
+    framework::validate_component(&target)?;
     let source = target
         .sources
         .read_source_path(&target.abs_file)
@@ -152,6 +152,14 @@ fn compute_with_config(args: &DeadExportsArgs, config: Option<&Path>) -> Result<
         }
     }
     let any_dead = results.iter().any(DeadResult::dead);
+    for warning in target.sources.auto_import_warnings() {
+        diagnostics.record_gap(
+            &no_mistakes_invocation::RepoPath::resolve_os_path(&target.root, &warning.file),
+            &target.root,
+            super::diagnostics::Reason::AutoImportDeclaration,
+            warning.message.clone(),
+        );
+    }
     if symbols.incomplete_cjs_exports {
         diagnostics.record_incomplete_cjs_exports(&target.abs_file, &target.root);
     }

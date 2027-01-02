@@ -6,7 +6,7 @@ use no_mistakes_core::codebase::dependencies::{
     extract::ImportKind,
     graph::{vitest_import_calls, ImportTarget, NodeId},
 };
-use no_mistakes_core::codebase::ts_source::relative_slash_path;
+use no_mistakes_core::codebase::ts_source::{facts::TsFileFacts, relative_slash_path};
 use no_mistakes_core::fx::FxHashSet;
 use std::path::Path;
 
@@ -42,15 +42,7 @@ impl Link<'_> {
             if !seen.insert(path) {
                 continue;
             }
-            let ts = &self.facts.ts.get(path).ok_or(MISSING)?.ts;
-            if ts.parse_error.is_some()
-                || ts.operational_error.is_some()
-                || !graph.glob_targets(path).is_empty()
-                || !self.unread_globs(path, ts).is_empty()
-                || !vitest_import_calls(ts).is_empty()
-            {
-                return Err(OPEN.into());
-            }
+            let ts = self.readable_dependency(path)?;
             let mut checked = FxHashSet::default();
             for import in &ts.imports {
                 if matches!(import.kind, ImportKind::Type | ImportKind::RequireResolve) {
@@ -95,6 +87,21 @@ impl Link<'_> {
             return Err("No direct JSX caller of the replacement could be verified. Render a text label in the mock.".into());
         }
         Ok(())
+    }
+
+    // A glob or a Vitest loader can expose a component outside the
+    // explicit imports checked by the traversal.
+    fn readable_dependency(&self, path: &Path) -> Result<&TsFileFacts, &'static str> {
+        let ts = &self.facts.ts.get(path).ok_or(MISSING)?.ts;
+        if ts.parse_error.is_some()
+            || ts.operational_error.is_some()
+            || !self.graph.ok_or(OPEN)?.glob_targets(path).is_empty()
+            || !self.unread_globs(path, ts).is_empty()
+            || !vitest_import_calls(ts).is_empty()
+        {
+            return Err(OPEN);
+        }
+        Ok(ts)
     }
 
     fn safe_uses(

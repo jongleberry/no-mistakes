@@ -79,15 +79,11 @@ impl Collector<'_, '_, '_> {
         let AstKind::ImportDeclaration(import) = self.nodes.parent_kind(decl) else {
             return false;
         };
-        if spec.import_kind.is_type()
-            || import.import_kind.is_type()
-            || js_literal(&import.source) != "vitest"
-            || !matches!(api.name.as_str(), "vi" | "vitest")
-            || no_mistakes_core::ast::module_export_name(&spec.imported) != api.name.as_str()
-        {
-            return false;
-        }
-        true
+        !spec.import_kind.is_type()
+            && !import.import_kind.is_type()
+            && js_literal(&import.source) == "vitest"
+            && matches!(api.name.as_str(), "vi" | "vitest")
+            && no_mistakes_core::ast::module_export_name(&spec.imported) == api.name.as_str()
     }
 
     pub(super) fn import_reads(&mut self) {

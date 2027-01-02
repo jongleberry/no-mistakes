@@ -114,8 +114,9 @@ or contributes a name to paths output.
   default discovery protects the first matching config. A shadowed file, an
   unselected config and a named ES module helper remain removable.
   Declare Playwright paths or globs in `tests.playwright.configs`. Package
-  scripts can run `playwright test` or `depcruise` with `--config` or `-c`,
-  and `commitlint` with `-g`. Use literal paths for custom configs.
+  scripts can run `playwright test`, `depcruise` or `commitlint` with
+  `--config` (short form `-c`, or `-g` for commitlint). Use literal paths for
+  custom configs.
 - React Router framework mode and Remix consume registered route exports
   (`react-router-route`), root exports including `Layout` (`react-router-root`)
   and the server entry default and hooks (`react-router-server-entry`).

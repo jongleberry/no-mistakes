@@ -185,12 +185,7 @@ impl<'a> Visit<'a> for Timing<'a> {
             self.hook_dependencies(call);
             self.handled(&call.callee);
             for arg in call.arguments.iter().filter_map(Argument::as_expression) {
-                if matches!(arg.get_inner_expression(), Expression::Identifier(_))
-                    || arg.get_inner_expression().as_member_expression().is_some()
-                {
-                    self.argument_sources.insert(arg.span(), (owner, arg));
-                }
-                self.handled(arg);
+                self.record_argument(owner, arg);
             }
             self.calls.entry(owner).or_default().push(call);
         }

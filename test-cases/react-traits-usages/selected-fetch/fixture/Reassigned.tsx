@@ -56,3 +56,90 @@ export function Bracket(flag) {
   if (flag) h = { a: () => null };
   return h["a"]();
 }
+
+function empty() { return null; }
+
+export function DirectResult(flag) {
+  let h = { a: empty };
+  if (flag) h = { a: load };
+  function pick() { return h.a; }
+  function invoke(fn) { return fn(); }
+  return invoke(pick());
+}
+
+export function AliasedResult(flag) {
+  let h = { a: empty };
+  if (flag) h = { a: load };
+  function pick() { return h.a; }
+  function invoke(fn) { return fn(); }
+  const fn = pick();
+  return invoke(fn);
+}
+
+export function SecondArgument(flag) {
+  let h = { a: empty };
+  if (flag) h = { a: load };
+  function pick() { return h.a; }
+  function invoke(_, fn) { return fn(); }
+  return invoke(null, pick());
+}
+
+export function MethodArgument(flag) {
+  let h = { a: empty };
+  if (flag) h = { a: load };
+  function pick() { return h.a; }
+  const runner = { invoke(fn) { return fn(); } };
+  return runner.invoke(pick());
+}
+
+export function RenderProp(flag) {
+  let h = { a: empty };
+  if (flag) h = { a: load };
+  function pick() { return h.a; }
+  return <View render={pick()} />;
+}
+
+export function RenderedResult(flag) {
+  let h = { a: empty };
+  if (flag) h = { a: load };
+  function pick() { return h.a; }
+  function show(Item) { return <Item />; }
+  return show(pick());
+}
+
+export function ConditionalArgument(flag) {
+  let h = { a: empty };
+  if (flag) h = { a: load };
+  function pick() { return h.a; }
+  function invoke(fn) { return fn(); }
+  return invoke(flag ? pick() : empty);
+}
+
+export function LogicalArgument(flag) {
+  let h = { a: empty };
+  if (flag) h = { a: load };
+  function pick() { return h.a; }
+  function invoke(fn) { return fn(); }
+  return invoke(pick() || empty);
+}
+
+export function DeferredResult(flag) {
+  let h = { a: empty };
+  if (flag) h = { a: load };
+  function pick() { return h.a; }
+  function later(fn) { setTimeout(fn, 100); }
+  return later(pick());
+}
+
+export function UnusedResult(flag) {
+  let h = { a: empty };
+  if (flag) h = { a: load };
+  function pick() { return h.a; }
+  function ignore(fn) { return null; }
+  return ignore(pick());
+}
+
+export function RefResult() {
+  function invoke(ref) { return ref.current(); }
+  return invoke(useRef(load));
+}

@@ -258,25 +258,29 @@ fn local_dispatch_missing_namespace_target() {
 
 #[test]
 fn review_dispatch_reassigned_members() {
-    let returned = report(&["analyze", "ReturnedMember.tsx", "--json"]);
+    let returned = report(&["analyze", "ReturnedMember.tsx", "--json", "--profile", "ci"]);
     assert_eq!(
         returned[0]["inheritedFromChildren"]["incompleteFiles"][0]["reason"], "missing-facts",
         "{returned}"
     );
-    let rows = report(&["analyze", "Reassigned.tsx", "--json"]);
+    let rows = report(&["analyze", "Reassigned.tsx", "--json", "--profile", "ci"]);
     let rows = rows.as_array().unwrap();
-    assert_eq!(rows.len(), 9);
+    assert_eq!(rows.len(), 20);
     let mut missing = Vec::new();
     for row in rows {
         if matches!(
             row["name"].as_str(),
-            Some("UnrelatedMember" | "DeferredMember")
+            Some("UnrelatedMember" | "DeferredMember" | "DeferredResult" | "UnusedResult")
         ) {
             assert!(
                 row["inheritedFromChildren"]["incompleteFiles"].is_null(),
                 "{row}"
             );
             assert_eq!(row["fetches"], serde_json::json!([]), "{row}");
+            continue;
+        }
+        if row["name"] == "RefResult" {
+            assert_eq!(row["fetches"][0]["shape"], "GET /load", "{row}");
             continue;
         }
         if row["name"] == "Iteration" {

@@ -3,6 +3,24 @@ use oxc_ast::ast::{Expression, FormalParameters};
 use oxc_span::{GetSpan, Span};
 
 impl<'a> Timing<'a> {
+    pub(super) fn record_argument(&mut self, owner: Span, arg: &'a Expression<'a>) {
+        // Keep the forms lost_path can follow in the caller's scope. A helper
+        // may ignore or defer the value, so only follow it at the use site.
+        let inner = arg.get_inner_expression();
+        if inner.is_member_expression()
+            || matches!(
+                inner,
+                Expression::Identifier(_)
+                    | Expression::CallExpression(_)
+                    | Expression::ConditionalExpression(_)
+                    | Expression::LogicalExpression(_)
+            )
+        {
+            self.argument_sources.insert(arg.span(), (owner, arg));
+        }
+        self.handled(arg);
+    }
+
     pub(super) fn bind(&mut self, name: &'a str, value: &'a Expression<'a>) {
         let value = value.get_inner_expression();
         self.handled(value);

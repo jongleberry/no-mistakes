@@ -67,7 +67,8 @@ impl Timing<'_> {
         depth: usize,
     ) -> Option<Span> {
         let value = self.binding(name, site, owner, args)?;
-        if self.argument_sources.contains_key(&value) {
+        // A useRef call is itself a resolved object with a known current member.
+        if self.argument_sources.contains_key(&value) && !self.members.contains_key(&value) {
             return None;
         }
         // Only preserve a shared fact across writes. Arrays all iterate eagerly,

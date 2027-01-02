@@ -90,6 +90,16 @@ impl ScopeVisitor<'_> {
             })
             .collect();
         for effect in &effects {
+            // Mark only possible handoffs. The ordinary visit has the actual
+            // callee, including local aliases, even for a deferred invocation.
+            if let InventoryEffect::ForwardCall { call_span, .. }
+            | InventoryEffect::Unresolved { call_span, .. } = effect
+            {
+                self.inventory_helpers
+                    .call_names
+                    .entry(*call_span)
+                    .or_default();
+            }
             if let Some((span, _, Some(callee), slot)) = super::opened_calls::option_call(effect) {
                 if !gapped_spans.contains(&span) && !callee.library(&self.inventory_helpers.library)
                 {

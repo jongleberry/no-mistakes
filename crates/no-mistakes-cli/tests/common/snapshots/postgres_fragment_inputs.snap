@@ -460,6 +460,30 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "query(sql`SELECT 16`.append(known).append(makeFilter()))",
           "target": "duplicate-keyed-lookups"
+        },
+        {
+          "file": "run.mts",
+          "line": 83,
+          "message": "run.mts:83: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `firstPart, nextPart`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(sql`SELECT 17`.append(firstPart()).append(nextPart()).append(flag ? sql` AND true` : sql``))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "run.mts",
+          "line": 83,
+          "message": "run.mts:83: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT 17${…}\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(sql`SELECT 17`.append(firstPart()).append(nextPart()).append(flag ? sql` AND true` : sql``))",
+          "target": "offset"
+        },
+        {
+          "file": "run.mts",
+          "line": 83,
+          "message": "run.mts:83: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 17${…}\"; cannot determine SQL from `firstPart, nextPart`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-no-duplicate-keyed-lookups",
+          "sourceLine": "query(sql`SELECT 17`.append(firstPart()).append(nextPart()).append(flag ? sql` AND true` : sql``))",
+          "target": "duplicate-keyed-lookups"
         }
       ],
       "codebase": [],

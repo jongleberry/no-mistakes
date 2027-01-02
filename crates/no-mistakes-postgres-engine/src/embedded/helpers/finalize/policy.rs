@@ -79,10 +79,14 @@ pub(super) fn publish_call(call: &mut EmbeddedSqlCall, sites: &[ImportedSite]) {
     };
     let holes = sentinel::find_all(&text);
     // An incomplete composition may never reach cross-file projection.
-    // Keep a sole pending input, without guessing between multiple holes.
-    if let [(_, index)] = holes.as_slice() {
-        if call.unresolved_input.is_none() {
-            call.unresolved_input = sites.get(*index).and_then(ImportedSite::input_name);
+    // Identify the pending inputs together if no individual failure is known.
+    if call.unresolved_input.is_none() {
+        let names: std::collections::BTreeSet<_> = holes
+            .iter()
+            .filter_map(|(_, index)| sites.get(*index)?.input_name())
+            .collect();
+        if !names.is_empty() {
+            call.unresolved_input = Some(names.into_iter().collect::<Vec<_>>().join(", ").into());
         }
     }
     if let Some((range, _)) = holes.first() {

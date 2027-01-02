@@ -78,3 +78,6 @@ export function localPage(active: boolean) {
     return query(local)
   }
 }
+
+import { firstPart, nextPart } from './absent.mjs'
+query(sql`SELECT 17`.append(firstPart()).append(nextPart()).append(flag ? sql` AND true` : sql``))

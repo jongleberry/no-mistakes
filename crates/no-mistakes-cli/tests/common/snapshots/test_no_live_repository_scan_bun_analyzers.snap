@@ -28,7 +28,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "tests/bun-scan.test.ts",
           "import": "readdirSync",
           "line": 56,
-          "message": "unresolved root: `readdirSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `readdirSync` enumerates `Bun.env.SAFE_ROOT`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: pass a const fixture path or an owned mkdtemp directory directly or from every test caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "readdirSync(Bun.env.SAFE_ROOT);",
           "target": "unresolved root"

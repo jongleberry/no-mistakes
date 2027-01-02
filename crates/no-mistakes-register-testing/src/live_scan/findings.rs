@@ -67,13 +67,34 @@ pub(super) fn unresolved(
     application: &RuleDef,
     site: &ResolvedCallSite,
     why: &str,
+    ts: Option<&no_mistakes_core::codebase::ts_source::facts::TsFileFacts>,
 ) -> RuleFinding {
+    let args = ts
+        .and_then(|ts| ts.module_bindings.as_deref())
+        .and_then(|module| module.path_provenance.as_deref())
+        .and_then(|paths| paths.arg_text.get(&site.offset));
+    let argument = |index| {
+        args?
+            .iter()
+            .find(|arg| arg.index == index && arg.property.is_none())
+            .map(|arg| arg.text.as_str())
+    };
+    let mut input =
+        argument(0).map_or_else(|| "a directory".to_owned(), |value| format!("`{value}`"));
+    let fix = if super::enumerators::uses_glob_cwd(site) {
+        if let Some(options) = argument(1) {
+            input.push_str(&format!(" with options `{options}`"));
+        }
+        "use a literal relative pattern and pass an explicit `{ cwd: fixtureDir }` with a const fixture or owned mkdtemp directory"
+    } else {
+        "pass a const fixture path or an owned mkdtemp directory directly or from every test caller"
+    };
     build(
         root,
         application,
         site,
         format!(
-            "unresolved root: `{}` enumerates a directory, but {why}, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line {RULE_ID}` with a reason.",
+            "unresolved root: `{}` enumerates {input}, but {why}. Fix: {fix}. As a last option, add `no-mistakes-disable-next-line {RULE_ID}` with a reason.",
             site.source_callee
         ),
         "unresolved root",

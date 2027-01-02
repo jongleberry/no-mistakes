@@ -1,5 +1,6 @@
 mod baseline;
 mod message;
+mod test_input;
 pub(crate) use message::rule_text::unparsed_sql;
 
 use no_mistakes::check_ratchet::advisories::SqlFingerprints;
@@ -53,7 +54,9 @@ pub fn merge_sql(
         let multiple = *rule_counts
             .entry(rows[0].rule.as_str())
             .or_insert_with(|| config.rule_applications(&rows[0].rule).len() > 1);
-        let (finding, legacy_message) = finding(root, sources, facts, &rows, multiple);
+        let (mut finding, legacy_message) = finding(root, sources, facts, &rows, multiple);
+        let input = test_input::describe(root, sources, rows[0]);
+        finding.message.push_str(&input);
         if let Some(baselines) = baselines.as_deref_mut() {
             baseline::record(root, facts, &rows, &finding, &legacy_message, baselines);
         }
@@ -65,7 +68,9 @@ pub fn merge_sql(
                 &crate::codebase::check_facts::QueryApplication::verdict(
                     message::application_prefix(rows[0], multiple),
                 ),
-                message::format_known_prefix(&rows, true) + &message::format_helpers(&rows),
+                message::format_known_prefix(&rows, true)
+                    + &message::format_helpers(&rows)
+                    + &input,
             );
         }
         advisories.push(finding);

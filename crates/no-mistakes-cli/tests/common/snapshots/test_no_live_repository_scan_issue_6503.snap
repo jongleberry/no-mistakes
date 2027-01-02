@@ -10,7 +10,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "scan.test.ts",
           "import": "globSync",
           "line": 13,
-          "message": "unresolved root: `globSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `globSync` enumerates `[\"**/*.json\"]` with options `{ cwd, ...options }`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: use a literal relative pattern and pass an explicit `{ cwd: fixtureDir }` with a const fixture or owned mkdtemp directory. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "return globSync([\"**/*.json\"], { cwd, ...options });",
           "target": "unresolved root"
@@ -19,7 +19,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "scan.test.ts",
           "import": "globSync",
           "line": 17,
-          "message": "unresolved root: `globSync` enumerates a directory, but the root is a parameter, mutable binding, or expression this analysis cannot follow, so it cannot be shown to be bounded. Fix: build a `const` fixture path or owned mkdtemp root inside the enumerating function, or supply it through every statically resolved test caller (use vi.stubEnv for env roots). As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "message": "unresolved root: `globSync` enumerates `[\"**/*.json\"]` with options `{ ...{ dot: true }, cwd: join(cwd, \"..\") }`, but the root is a parameter, mutable binding, or expression this analysis cannot follow. Fix: use a literal relative pattern and pass an explicit `{ cwd: fixtureDir }` with a const fixture or owned mkdtemp directory. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "return globSync([\"**/*.json\"], { ...{ dot: true }, cwd: join(cwd, \"..\") });",
           "target": "unresolved root"

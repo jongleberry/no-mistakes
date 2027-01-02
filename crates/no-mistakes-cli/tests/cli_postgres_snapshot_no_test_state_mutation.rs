@@ -216,3 +216,12 @@ fn postgres_no_test_state_mutation_spliced_names_check_json_snapshot() {
         &[("spliced_names", root.clone(), root.join("config.yml"))],
     );
 }
+
+#[test]
+fn vitest_table_row_proofs() {
+    let cases = ["example", "controls"].map(|name| {
+        let root = fixture().join("each-rows").join(name);
+        (name, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    assert_saved_fixture("postgres_vitest_table_rows", &cases);
+}

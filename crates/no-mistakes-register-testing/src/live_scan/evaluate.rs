@@ -152,8 +152,9 @@ pub(super) fn evaluate_sites<'a, 'g>(
                             && ts.is_some_and(requires::commonjs_exports) => findings::unresolved(
                                 ctx.root, ctx.application, site,
                                 "CommonJS exports prevent path analysis (move the scan into a module with named ES exports)",
+                                ts,
                             ),
-                        _ => findings::unresolved(ctx.root, ctx.application, site, why),
+                        _ => findings::unresolved(ctx.root, ctx.application, site, why, ts),
                     };
                     findings::unresolved_findings(diagnostics, ctx.options.unresolved_root)
                         .push(finding);

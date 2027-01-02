@@ -121,7 +121,7 @@ fn is_tested(semantic: &Semantic<'_>, node: NodeId) -> bool {
     }
 }
 
-fn row_symbol(semantic: &Semantic<'_>, node: NodeId) -> Option<SymbolId> {
+pub(in super::super) fn row_symbol(semantic: &Semantic<'_>, node: NodeId) -> Option<SymbolId> {
     let (decl_id, AstKind::VariableDeclarator(decl)) = parent(semantic, node) else {
         return None;
     };

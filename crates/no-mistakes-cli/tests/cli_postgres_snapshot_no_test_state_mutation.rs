@@ -270,3 +270,12 @@ fn postgres_closed_batch_and_lookup_check_json_snapshot() {
         assert_eq!(lines, [8, 9, 10, 11, 12, 15, 17, 24]);
     }
 }
+
+#[test]
+fn postgres_filtered_row_readers() {
+    let cases = ["example", "controls"].map(|name| {
+        let root = fixture().join("filtered-rows").join(name);
+        (name, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    super::check_json_batch::assert_saved_fixture_batched("postgres_filtered_row_readers", &cases);
+}

@@ -39,7 +39,6 @@ crates/no-mistakes-dynamodb-engine/src/ts/local_clients/resolve_object_data.rs
 crates/no-mistakes-dynamodb-engine/src/ts/local_clients/resolve_private_writes.rs
 crates/no-mistakes-dynamodb-engine/src/ts/local_clients/resolve_propagate.rs
 crates/no-mistakes-dynamodb-engine/src/ts/local_clients/types_hint_extra.rs
-crates/no-mistakes-napi/src/analyze_project/context/check_prepare.rs
 crates/no-mistakes-napi/src/analyze_project/context/check_prepare_graph.rs
 crates/no-mistakes-napi/src/analyze_project/context/check_run.rs
 crates/no-mistakes-napi/src/analyze_project/context/check_types.rs
@@ -113,7 +112,6 @@ crates/no-mistakes-napi/src/tests_impact_fallback/config_fragments.rs
 crates/no-mistakes-napi/src/tests_impact_fallback/config_provenance.rs
 crates/no-mistakes-napi/src/tests_loop_setup.rs
 crates/no-mistakes-napi/src/tests_planning.rs
-crates/no-mistakes-napi/src/tests_planning/cargo_workspace.rs
 crates/no-mistakes-napi/src/tests_planning/direct_import_limit.rs
 crates/no-mistakes-napi/src/tests_planning/direct_test_owner.rs
 crates/no-mistakes-napi/src/tests_planning/jest_projects.rs

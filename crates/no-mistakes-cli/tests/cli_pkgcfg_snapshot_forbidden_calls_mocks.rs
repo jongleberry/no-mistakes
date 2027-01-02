@@ -16,6 +16,23 @@ fn forbidden_calls_mocked_factory_json_matches_snapshot() {
         "forbidden_calls_mocked_factory",
         &[
             ("mocked", root.clone(), root.join(".no-mistakes.yml")),
+            ("destructured", root.clone(), root.join("destructured.yml")),
+            ("member", root.clone(), root.join("member.yml")),
+            (
+                "import_options",
+                root.clone(),
+                root.join("import-options.yml"),
+            ),
+            (
+                "hoisted_callback",
+                root.clone(),
+                root.join("hoisted-callback.yml"),
+            ),
+            (
+                "inline_callback",
+                root.clone(),
+                root.join("inline-callback.yml"),
+            ),
             ("no_mock", root.clone(), root.join("fail-no-mock.yml")),
             (
                 "other_module",

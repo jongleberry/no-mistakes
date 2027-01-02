@@ -123,6 +123,7 @@ impl ScopeVisitor<'_> {
             first_append_offset: None,
             append_decisions: Vec::new(),
             decision_offs: Vec::new(),
+            lookup: Default::default(),
             variants_truncated: false,
         }];
         self.mark_append(&mut suffix, site);

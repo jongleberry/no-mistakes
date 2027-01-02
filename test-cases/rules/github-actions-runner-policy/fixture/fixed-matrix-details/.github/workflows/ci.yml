@@ -1,0 +1,55 @@
+name: CI
+on: push
+jobs:
+  prep:
+    runs-on: fleet-small
+    outputs:
+      shards: '["1","2"]'
+      matrix: '{"shard":["1"]}'
+    steps:
+      - run: echo prep
+  req-dynamic:
+    needs: prep
+    runs-on: fleet-arm
+    strategy:
+      matrix:
+        shard: ${{ fromJSON(needs.prep.outputs.shards) }}
+    steps:
+      - run: echo test
+  exact-dynamic:
+    needs: prep
+    runs-on: fleet-arm
+    strategy:
+      matrix:
+        shard: ${{ fromJSON(needs.prep.outputs.shards) }}
+    steps:
+      - run: echo test
+  both-dynamic:
+    needs: prep
+    runs-on: fleet-arm
+    strategy:
+      matrix:
+        shard: ${{ fromJSON(needs.prep.outputs.shards) }}
+    steps:
+      - run: echo test
+  whole-dynamic:
+    needs: prep
+    runs-on: fleet-arm
+    strategy:
+      matrix: ${{ fromJSON(needs.prep.outputs.matrix) }}
+    steps:
+      - run: echo test
+  static-ok:
+    runs-on: fleet-arm
+    strategy:
+      matrix:
+        shard: [1, 2]
+    steps:
+      - run: echo test
+  static-empty:
+    runs-on: fleet-arm
+    strategy:
+      matrix:
+        shard: []
+    steps:
+      - run: echo test

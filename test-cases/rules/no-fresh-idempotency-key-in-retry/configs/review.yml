@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: no-fresh-idempotency-key-in-retry
+    scope: repository
+    include: ["paths.ts"]
+    options:
+      retries:
+        - { module: ./retry, export: retry }
+        - { module: ./clients, export: client.run }
+      producers:
+        - { global: globalThis.crypto.randomUUID }
+        - { module: ./ids, export: client.issue }
+      keyFields: [idempotencyKey]

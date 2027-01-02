@@ -56,7 +56,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 115,
-          "message": "JSX spread inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "message": "A JSX spread may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "<input type=\"hidden\" {...props} />",
           "target": "unanalyzable"
@@ -64,7 +64,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 116,
-          "message": "JSX spread inside a button or link cannot be proven free of nested controls. Render static sibling elements or suppress with a reason.",
+          "message": "A JSX spread may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "<input {...props} />",
           "target": "unanalyzable"

@@ -13,7 +13,7 @@ mod storage_state;
 pub use diagnostic_kind::warning_type;
 pub(crate) use runner_warnings::apply_project_warnings;
 pub use runner_warnings::apply_vitest_project_warnings;
-const WARNING_TYPE: &str = "test-config-fallback";
+pub(crate) const WARNING_TYPE: &str = "test-config-fallback";
 #[doc(hidden)]
 pub fn warning(file: String, line: u32, message: String) -> Warning {
     Warning {

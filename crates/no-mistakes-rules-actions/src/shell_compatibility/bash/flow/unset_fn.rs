@@ -1,11 +1,13 @@
 use super::{
     super::{
         super::lex::Word,
-        assign::{has_expansion, single_word},
+        assign::{has_expansion, quoted_array_expansion, single_word},
         frames::Frame,
     },
     Flow,
 };
+
+mod array;
 
 fn is_fn_name(name: &str) -> bool {
     !name.is_empty()
@@ -37,18 +39,17 @@ impl<'a> Flow<'a> {
             return;
         };
         let Some(second_val) = static_word(second) else {
+            if quoted_array_expansion(second.raw).is_some() {
+                let (mut consumed, mut end_opts) = (Vec::new(), false);
+                self.clear_unset_word(second, conditional, &mut end_opts, &mut consumed);
+                for word in iter {
+                    self.clear_unset_word(word, conditional, &mut end_opts, &mut consumed);
+                }
+            }
             return;
         };
         if second_val == "-f" {
-            for word in iter {
-                if let Some(name) = static_word(word) {
-                    if name != "--" && is_fn_name(&name) {
-                        self.unset_function_name(&name, conditional);
-                    }
-                } else {
-                    self.unset_dynamic_functions();
-                }
-            }
+            self.forget_f_unset(iter, conditional);
             return;
         }
         if second_val.starts_with('-') && second_val != "--" {
@@ -60,14 +61,7 @@ impl<'a> Flow<'a> {
             self.clear_plain_unset(&second_val, conditional, &mut consumed);
         }
         for word in iter {
-            if let Some(name) = static_word(word) {
-                if !end_opts && name == "--" {
-                    end_opts = true;
-                    continue;
-                }
-                end_opts = true;
-                self.clear_plain_unset(&name, conditional, &mut consumed);
-            }
+            self.clear_unset_word(word, conditional, &mut end_opts, &mut consumed);
         }
     }
 

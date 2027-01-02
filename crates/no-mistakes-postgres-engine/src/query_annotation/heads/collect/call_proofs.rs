@@ -24,3 +24,33 @@ pub(super) fn proofs(
         })
         .collect()
 }
+
+/// Name only an identifier or its static text field. Never echo SQL literals,
+/// bind values or an entire expression into the advisory.
+pub(super) fn arguments(
+    syntax: &Syntax,
+    executors: &FxHashSet<Span>,
+    pending: &FxHashSet<Span>,
+    source: &str,
+) -> BTreeMap<Span, String> {
+    syntax
+        .calls
+        .iter()
+        .filter(|call| executors.contains(&call.span) || pending.contains(&call.span))
+        .filter_map(|call| {
+            if let Some(&(start, end)) = syntax.apply_arguments.get(&call.span) {
+                let name = source.get(start as usize..end as usize)?;
+                return Some((call.span, format!("{name}[0]")));
+            }
+            let head = syntax.effective_head(call, executors);
+            let (start, end) = head.reference()?;
+            let name = source.get(start as usize..end as usize)?;
+            let name = if matches!(head, super::syntax::Head::FieldReference(_)) {
+                format!("{name}.text")
+            } else {
+                name.to_owned()
+            };
+            Some((call.span, name))
+        })
+        .collect()
+}

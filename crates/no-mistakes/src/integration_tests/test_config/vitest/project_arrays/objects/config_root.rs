@@ -23,12 +23,12 @@ pub(in crate::integration_tests::test_config::vitest) fn config_root(
         .ok_or(())
 }
 
-fn is_undefined(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
+pub(super) fn is_undefined(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
     matches!(unwrap_ts_wrappers(value), Expression::Identifier(name)
         if name.name == "undefined" && is_global("undefined", ctx))
 }
 
-fn is_global(name: &str, ctx: &Ctx<'_, '_>) -> bool {
+pub(super) fn is_global(name: &str, ctx: &Ctx<'_, '_>) -> bool {
     !ctx.bindings.contains_key(name)
         && !ctx.imports.contains_key(name)
         && !ctx.functions.contains_key(name)

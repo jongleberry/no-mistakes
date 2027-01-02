@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "all_ignored_dynamic": {
@@ -26,7 +26,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 4,
-          "message": "src/query.ts:4: row-lock-unwritten-relation: locked row in parents is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "message": "src/query.ts:4: row-lock-unwritten-relation: locked row in parents is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query(`SELECT id FROM parents WHERE id = $1 FOR UPDATE`, [parentId]);",
           "target": "row-lock-unwritten-relation"
@@ -71,7 +71,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 4,
-          "message": "src/query.ts:4: locked row in parents is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock",
+          "message": "src/query.ts:4: locked row in parents is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query(`SELECT id FROM parents WHERE id = $1 FOR UPDATE`, [parentId]);",
           "target": "row-lock-unwritten-relation"

@@ -54,6 +54,15 @@ catalog and not JSON, and a column that is not read matters only when the table
 has a JSON column. Otherwise ordinary writes with one unread condition would hide
 the queries that matter.
 
+A loop can build a list of identical bind tuples for an `INSERT`. The number of
+rows is unknown, but repeating `($1::jsonb)` cannot add a literal key to the SQL.
+The rule can prove that for a direct `VALUES` list or a projection from
+`(VALUES …)` when every push has the same shape. The query template can appear
+directly or in a local `const` string, including as the `text` of an inline
+query object. Parentheses around a `CASE` preserve the check on each result.
+An escaped list, a projection that builds a JSON object, or an
+`ON CONFLICT DO UPDATE` assignment still needs a separate proof.
+
 A loop can build a list of bind tuples for a `VALUES` CTE. The number of
 tuples does not change which columns the statement writes. When a local
 constant holds that CTE and supplies the first interpolation of a plain

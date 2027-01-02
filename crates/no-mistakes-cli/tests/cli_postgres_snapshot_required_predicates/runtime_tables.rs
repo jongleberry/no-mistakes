@@ -122,6 +122,7 @@ fn joined_guards_check_json_snapshot() {
         "postgres_required_predicates_joined_guards",
         &[
             ("safe", root.clone(), root.join(".no-mistakes.yml")),
+            ("split", root.clone(), root.join("split.yml")),
             ("unsafe", root.clone(), root.join("unsafe.yml")),
             ("absent", root.clone(), root.join("absent.yml")),
             ("fail", root.clone(), root.join("absent-fail.yml")),
@@ -133,6 +134,7 @@ fn joined_guards_check_json_snapshot() {
         &[],
     );
     assert_eq!(result["safe"]["exitCode"], 0);
+    assert_eq!(result["split"]["exitCode"], 0);
     assert_eq!(result["unsafe"]["exitCode"], 1);
     assert_eq!(result["absent"]["exitCode"], 0);
     assert_eq!(

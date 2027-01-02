@@ -38,15 +38,19 @@ impl<'a> QueueVisitor<'a> {
         let source = js_literal(&import.source).into_owned();
         let queue_pkg = is_queue_package(&source);
         self.facts.has_queue_package_import |= queue_pkg;
+        let type_only = import.import_kind.is_type();
+        let mut runtime = import.specifiers.as_ref().is_none_or(|s| s.is_empty());
         self.note_rate_limit_import(import, queue_pkg);
         for specifier in import.specifiers.iter().flatten() {
+            let erased = self.facts.class_fields.record_import(specifier, type_only);
+            runtime |= !erased;
             self.sender_imports
                 .note(specifier, self.facts.imports.len());
             match specifier {
                 ImportDeclarationSpecifier::ImportSpecifier(spec) => {
                     let imported = export_name(&spec.imported);
                     let local = spec.local.name.to_string();
-                    if !import.import_kind.is_type() && !spec.import_kind.is_type() {
+                    if !erased {
                         self.note_wait_import(&spec.local, &imported, import.span.end);
                     } else if self.scoping.is_none() {
                         self.sender_imports
@@ -96,6 +100,9 @@ impl<'a> QueueVisitor<'a> {
                     self.namespace_imports.insert(local, source.clone());
                 }
             }
+        }
+        if queue_pkg && runtime && !type_only {
+            self.facts.class_fields.members.runtime_queue_package = true;
         }
     }
 

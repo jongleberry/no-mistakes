@@ -69,8 +69,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "t.mts",
+          "line": 18,
+          "message": "`FrozenDynamic.modes` is unanalyzable: expected a literal string array element. Provide a top-level const object with a literal array at the selected key.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "const FrozenDynamic = { modes: Object.freeze([getMode()]) }",
+          "target": "FrozenDynamic"
+        },
+        {
+          "file": "t.mts",
           "line": 2,
           "message": "Drift contains `private` but list does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export const LIST = ['public', 'confidential'] as const",
+          "target": "private"
+        },
+        {
+          "file": "t.mts",
+          "line": 2,
+          "message": "FrozenDrift contains `private` but list does not",
           "rule": "finite-set-consistency",
           "sourceLine": "export const LIST = ['public', 'confidential'] as const",
           "target": "private"

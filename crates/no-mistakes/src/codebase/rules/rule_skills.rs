@@ -26,6 +26,7 @@ pub(super) const RULE_SKILLS: &[(&str, &[&str])] = &[
             "production-dependency-declarations",
         ],
     ),
+    ("integrations-rules", &["no-fresh-idempotency-key-in-retry"]),
     (
         "queue-rules",
         &[

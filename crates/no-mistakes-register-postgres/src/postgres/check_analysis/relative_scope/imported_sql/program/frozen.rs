@@ -121,3 +121,31 @@ fn builder_text_member<R: FnMut(&str, &Path) -> Option<PathBuf>>(
         replaces_base: false,
     })
 }
+
+/// A single imported, guarded lookup can return only a string written
+/// in its declaration. Keep the origin of every possible result.
+pub(super) fn strings(
+    program: &crate::postgres::HelperProgram,
+    args: &[SiteArg],
+    stamp: Option<&Path>,
+) -> Option<Vec<crate::postgres::Outcome>> {
+    let origin = stamp?;
+    let key = match args {
+        [SiteArg::Literal(key)] => Some(&key.text),
+        [SiteArg::Scalar | SiteArg::ProvenScalar] => None,
+        _ => return None,
+    };
+    let outcomes: Vec<_> = program
+        .frozen_strings
+        .iter()
+        .filter(|(name, _)| key.is_none_or(|key| key == name))
+        .map(|(_, text)| crate::postgres::Outcome {
+            ret: Ret::Str(
+                text.sql.clone(),
+                Some(text.clone().with_source_file(origin)),
+            ),
+            suffixes: Vec::new(),
+        })
+        .collect();
+    (!outcomes.is_empty()).then_some(outcomes)
+}

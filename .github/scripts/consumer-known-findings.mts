@@ -5,10 +5,13 @@ type Finding = { rule: string; file: string; target?: string; message: string };
 type Known = { rule: string; finding: string };
 
 // Lines move with unrelated edits, so they are not part of the identity. Lock
-// keys and unanalyzed counts are: a second lock or input is a new finding.
+// keys, unresolved counts and added catalog objects are: one more of any of
+// them is a new finding.
+const details = /\b[0-9a-f]{32}#\d+|\b\d+ current, \d+ baselined|count increased from \d+ to \d+|#\d+@[0-9a-f]+/g;
+
 export function identity({ rule, file, target, message }: Finding) {
-  const detail = message.match(/\b[0-9a-f]{32}#\d+|\b\d+ current, \d+ baselined/)?.[0];
-  return createHash("sha256").update(JSON.stringify([rule, file, target ?? null, detail ?? null])).digest("hex");
+  const detail = message.match(details) ?? [];
+  return createHash("sha256").update(JSON.stringify([rule, file, target ?? null, detail])).digest("hex");
 }
 
 export function withoutKnown(rules: Finding[], known: Known[]) {

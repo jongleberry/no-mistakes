@@ -2,5 +2,6 @@
   "stale": { "rule": "postgres-lock-inventory", "file": "locks.json", "line": 1, "target": "stale-baseline", "message": "stale PostgreSQL lock baseline contains 2 excess unanalyzed input(s). Run `no-mistakes postgres lock-inventory --write-baseline` after resolving any new sites" },
   "lock": { "rule": "postgres-lock-inventory", "file": "garden/beds.mts", "line": 9, "target": "for-update", "message": "new PostgreSQL lock site (for-update, 0123456789abcdef0123456789abcdef#1). Remove the lock or record the reviewed site in the baseline" },
   "unresolved": { "rule": "postgres-lock-inventory", "file": "garden/seeds.mts", "line": 4, "target": "unanalyzable", "message": "unanalyzed PostgreSQL lock inputs grew (executor SQL could not be resolved: 1 current, 0 baselined). Make the configured SQL or helper call statically analyzable or record the reviewed count in the baseline" },
-  "statement": { "rule": "postgres-bounded-statements", "file": "garden/rows.mts", "line": 12, "target": "table:rows", "message": "garden/rows.mts:12: SELECT can return every row of rows; add a LIMIT" }
+  "statement": { "rule": "postgres-bounded-statements", "file": "garden/rows.mts", "line": 12, "target": "table:rows", "message": "garden/rows.mts:12: SELECT can return every row of rows; add a LIMIT" },
+  "catalog": { "rule": "postgres-catalog-counts", "file": "garden/beds.mts", "line": 9, "target": "lateral", "message": "lateral: count increased from 2 to 3; added objects: garden/beds.mts:9#1@996b04e23838" }
 }

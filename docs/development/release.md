@@ -107,7 +107,7 @@ A new version can report correct findings that a consumer on the last release
 cannot record yet. `.github/scripts/consumer-known-findings.json` lists those
 findings by rule and hash, so the release that lets the consumer fix them is not
 blocked. A finding keeps its identity when its line moves. A second finding in
-the same place, a different lock or a higher unanalyzed count still fails.
+the same place, a different lock, or a higher count still fails.
 Remove the list when the consumer upgrades.
 
 It builds the CLI once with the `consumer-check` Cargo profile, which the

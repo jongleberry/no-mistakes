@@ -12,7 +12,7 @@ const rules = json("fixtures/consumer-known-findings/rules.json");
 const { report } = json("fixtures/consumer-check/cases.json");
 const step = readWorkflow(path.resolve(import.meta.dirname, "../workflows/consumer-check.yml"))
   .jobs.check.steps.find(({ name }) => name === "Run no-mistakes check");
-const listed = [rules.lock, rules.unresolved, rules.statement];
+const listed = [rules.lock, rules.unresolved, rules.statement, rules.catalog];
 
 function gate(t, findings, { known = listed, fields = {} } = {}) {
   const cwd = mkdtempSync(path.join(os.tmpdir(), "consumer-known-"));
@@ -40,7 +40,7 @@ function gate(t, findings, { known = listed, fields = {} } = {}) {
 test("known findings pass with and without baseline shrinkage", (t) => {
   const alone = gate(t, listed);
   assert.equal(alone.status, 0, alone.stderr);
-  assert.match(alone.stdout, /Accepted 3 known finding\(s\)/);
+  assert.match(alone.stdout, /Accepted 4 known finding\(s\)/);
   assert.match(alone.summary, /Only known findings remain/);
   const shrunk = gate(t, [rules.stale, ...listed]);
   assert.equal(shrunk.status, 0, shrunk.stderr);
@@ -59,6 +59,8 @@ test("anything that is not listed still fails", (t) => {
     "another target": [...listed, { ...rules.statement, target: "table:beds" }],
     "a second finding in the same place": [...listed, { ...rules.statement, line: 30 }],
     "another lock": [...listed, { ...rules.lock, message: rules.lock.message.replace("#1", "#2") }],
+    "more catalog growth": [{ ...rules.catalog, message: rules.catalog.message.replace("to 3", "to 4") }],
+    "another catalog object": [{ ...rules.catalog, message: rules.catalog.message.replace("@996b", "@aaaa") }],
     "more unresolved inputs": [{ ...rules.unresolved, message: rules.unresolved.message.replace("1 current", "2 current") }],
   };
   for (const [name, findings] of Object.entries(cases)) {

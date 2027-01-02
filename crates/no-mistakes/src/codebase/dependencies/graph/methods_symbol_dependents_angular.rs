@@ -132,7 +132,7 @@ impl DepGraph {
                         }
                     }
                     depth2_users.extend(sub.users.into_keys());
-                    depth2_users.extend(onward.into_keys().map(|n| n));
+                    depth2_users.extend(onward.into_keys());
                 }
             }
             let role_view = EdgeRoleView::reverse(self)

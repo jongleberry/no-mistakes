@@ -257,6 +257,7 @@ fn jest_babel_inputs_replay_removals_in_both_planners() {
             format: None,
             json: false,
             environment: "pre-push".into(),
+            configuration: None,
             generic_only: false,
             skip_always: false,
             timings: false,

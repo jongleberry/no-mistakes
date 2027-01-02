@@ -67,7 +67,13 @@ impl<'a> Timing<'a> {
             {
                 return Some(class);
             }
-            if self.has_own_constructor(class) {
+            if self.has_own_constructor(class)
+                || self
+                    .instances
+                    .fields
+                    .get(&class)
+                    .is_some_and(|fields| fields.contains_key(name))
+            {
                 return None;
             }
             class = self.base(class, args, level)?;
@@ -133,6 +139,25 @@ impl<'a> Timing<'a> {
         Some(sources)
     }
 
+    pub(super) fn class_ctor_expr_sources(
+        &self,
+        class: Span,
+        name: &str,
+        args: &Arguments,
+    ) -> Option<Vec<(Span, &'a Expression<'a>, Arguments)>> {
+        let mut captured = args.clone();
+        let owner = self.ctor_member_owner(class, name, &mut captured, 0)?;
+        let entries = self.instances.ctor_members.get(&owner)?.get(name)?;
+        let mut sources = Vec::new();
+        for entry in entries {
+            let CtorMember::Expr { ctor, expr } = entry else {
+                return None;
+            };
+            sources.push((*ctor, *expr, captured.clone()));
+        }
+        Some(sources)
+    }
+
     pub(super) fn has_assigned_member(
         &self,
         mut class: Span,
@@ -148,6 +173,14 @@ impl<'a> Timing<'a> {
                 })
             }) {
                 return true;
+            }
+            if self
+                .instances
+                .fields
+                .get(&class)
+                .is_some_and(|fields| fields.contains_key(name))
+            {
+                return false;
             }
             let Some(parent) = self.base(class, args, level) else {
                 return false;

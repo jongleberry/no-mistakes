@@ -224,3 +224,27 @@ fn constructor_writes_override_declared_fields_and_methods() {
         ],
     );
 }
+
+#[test]
+fn review_edge_cases_preserve_captures_this_aliases_and_derived_fields() {
+    assert_rows(
+        "ReviewEdgeCases.tsx",
+        &[
+            ("ConflictingCapturesSecond", &[], Some("missing-facts")),
+            // Both `GET /edge` and `missing-facts` are reported because the
+            // conflicting factory capture marks `pending.incomplete` while
+            // checking the file's other fetch (`fetch("/ctor-alias")`).
+            (
+                "ConflictingCapturesFirst",
+                &["GET /edge"],
+                Some("missing-facts"),
+            ),
+            ("CtorThisAlias", &[], Some("missing-facts")),
+            ("CtorThisAliasSafe", &[], None),
+            ("MethodParamThisAlias", &[], Some("missing-facts")),
+            ("DerivedConditionalField", &[], Some("missing-facts")),
+            ("DerivedSafeField", &[], None),
+            ("DerivedProtoMethod", &[], Some("missing-facts")),
+        ],
+    );
+}

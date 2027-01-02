@@ -151,6 +151,10 @@ impl Timing<'_> {
         state: &mut WalkState<'b>,
     ) -> Option<()> {
         match expr {
+            Expression::ThisExpression(_) => match self.enclosing_class(owner) {
+                Some(class) => state.schedule(Choice::Span(class, owner, steps, args))?,
+                None => state.all_known = false,
+            },
             Expression::Identifier(id) => {
                 match self.binding(id.name.as_str(), id.span, owner, &args) {
                     Some(span) => state.schedule(Choice::Span(span, owner, steps, args))?,

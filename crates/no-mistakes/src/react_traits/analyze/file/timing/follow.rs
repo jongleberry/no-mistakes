@@ -80,7 +80,10 @@ impl Timing<'_> {
         state: &mut WalkState<'b>,
         pending: &mut Pending,
     ) -> Option<Option<Option<Span>>> {
-        if let Some(class) = self.instance_class(span, captured, 0) {
+        let site_class = self.instance_class(span, captured, 0);
+        if let Some(class) =
+            site_class.or_else(|| self.instances.classes.contains_key(&span).then_some(span))
+        {
             let Some(name) = key else {
                 state.all_known = false;
                 return Some(Some(None));
@@ -99,7 +102,12 @@ impl Timing<'_> {
                         captured.clone(),
                     ))?;
                 }
-                if let Some(sources) = self.ctor_member_sources(span, class, name, captured) {
+                let sources = if site_class.is_some() {
+                    self.ctor_member_sources(span, class, name, captured)
+                } else {
+                    self.class_ctor_expr_sources(class, name, captured)
+                };
+                if let Some(sources) = sources {
                     for (scope, expr, bound) in sources {
                         state.schedule(Choice::Expr(expr, scope, steps.to_vec(), bound))?;
                     }

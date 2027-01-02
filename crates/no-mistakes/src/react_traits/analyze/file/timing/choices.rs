@@ -113,9 +113,13 @@ impl Timing<'_> {
                 }
                 let mut caller_args = call_args.clone();
                 let value = self.argument_value(expr, call_owner, &mut caller_args);
-                for entry in caller_args {
-                    if !outer.iter().any(|(s, _)| *s == entry.0) {
-                        outer.push(entry);
+                for (scope, vals) in caller_args {
+                    if let Some((_, existing)) = outer.iter().find(|(s, _)| *s == scope) {
+                        if *existing != vals && target_when != When::Deferred {
+                            pending.incomplete = true;
+                        }
+                    } else {
+                        outer.push((scope, vals));
                     }
                 }
                 value

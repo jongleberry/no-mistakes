@@ -41,21 +41,35 @@ fn definition_problems(
             return problems;
         }
     };
-    let mut pushed_by_view: BTreeMap<String, Vec<BTreeSet<String>>> = BTreeMap::new();
-    for (name, cols) in analysis.pushed_views {
-        pushed_by_view.entry(name).or_default().push(cols);
+    let mut ref_counts: BTreeMap<(String, String, usize), usize> = BTreeMap::new();
+    for select in &analysis.selects {
+        for relation in &select.relations {
+            if let Some(child) = catalog.view_relation(&relation.table) {
+                let alias = relation
+                    .alias
+                    .as_deref()
+                    .map(qualifier_key)
+                    .unwrap_or_default();
+                *ref_counts
+                    .entry((child.name.clone(), alias, relation.line))
+                    .or_default() += 1;
+            }
+        }
     }
-    let mut view_refs_seen: BTreeMap<String, usize> = BTreeMap::new();
     for select in analysis.selects {
         for relation in &select.relations {
             if let Some(child) = catalog.view_relation(&relation.table) {
-                let idx = *view_refs_seen.get(&child.name).unwrap_or(&0);
-                *view_refs_seen.entry(child.name.clone()).or_default() += 1;
-                let cols = pushed_by_view
-                    .get(&child.name)
-                    .and_then(|list| list.get(idx))
-                    .cloned()
+                let alias = relation
+                    .alias
+                    .as_deref()
+                    .map(qualifier_key)
                     .unwrap_or_default();
+                let key = (child.name.clone(), alias, relation.line);
+                let cols = if ref_counts.get(&key) == Some(&1) {
+                    analysis.pushed_views.get(&key).cloned().unwrap_or_default()
+                } else {
+                    BTreeSet::new()
+                };
                 problems.views.insert((child.name.clone(), cols));
                 continue;
             }
@@ -69,6 +83,14 @@ fn definition_problems(
         }
     }
     problems
+}
+
+fn qualifier_key(raw: &str) -> String {
+    if raw.starts_with('"') && raw.ends_with('"') && raw.len() >= 2 {
+        raw[1..raw.len() - 1].replace("\"\"", "\"")
+    } else {
+        raw.to_ascii_lowercase()
+    }
 }
 
 #[derive(Default)]

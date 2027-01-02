@@ -2,7 +2,7 @@ use crate::statements::{PredicateProjection as Projection, SqlBoundItem, SqlSele
 use crate::{CatalogView, PostgresParseError, SchemaCatalog};
 use sqlparser::ast::{BinaryOperator, Expr, Query, TableFactor};
 use std::cell::{Cell, RefCell};
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 mod constants;
 mod joins;
@@ -17,7 +17,7 @@ pub const BOUNDED_VIEW_MARKER: &str = "__no_mistakes_bounded_view__";
 
 pub struct BoundedViewAnalysis {
     pub selects: Vec<SqlSelectFact>,
-    pub pushed_views: Vec<(String, BTreeSet<String>)>,
+    pub pushed_views: BTreeMap<(String, String, usize), BTreeSet<String>>,
 }
 
 pub fn bounded_view_selects(

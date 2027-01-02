@@ -1,6 +1,88 @@
+use crate::SchemaCatalog;
 use no_mistakes_postgres_sql::idents::{ident_key, object_name_identity, unwrap_expr};
-use sqlparser::ast::{Expr, TableFactor};
+use sqlparser::ast::{Expr, Function, Select, SelectItem, TableFactor};
 use std::collections::BTreeMap;
+use std::ops::ControlFlow;
+
+pub(super) fn projection_blocks_pushdown(select: &Select, catalog: &SchemaCatalog) -> bool {
+    if !select.named_window.is_empty() || select.qualify.is_some() {
+        return true;
+    }
+    select.projection.iter().any(|item| match item {
+        SelectItem::UnnamedExpr(expr) | SelectItem::ExprWithAlias { expr, .. } => {
+            no_mistakes_postgres_sql::erased_visit_fn::visit_expressions(expr, |child| {
+                if let Expr::Function(func) = child {
+                    if func.over.is_some()
+                        || func.filter.is_some()
+                        || !func.within_group.is_empty()
+                        || !is_safe_pushdown_scalar_function(func, catalog)
+                    {
+                        return ControlFlow::Break(());
+                    }
+                }
+                ControlFlow::Continue(())
+            })
+            .is_break()
+        }
+        _ => false,
+    })
+}
+
+fn is_safe_pushdown_scalar_function(func: &Function, catalog: &SchemaCatalog) -> bool {
+    let identity = object_name_identity(&func.name);
+    let bare = identity.strip_prefix("pg_catalog.").unwrap_or(&identity);
+    if matches!(
+        bare,
+        "coalesce"
+            | "nullif"
+            | "least"
+            | "greatest"
+            | "lower"
+            | "upper"
+            | "btrim"
+            | "ltrim"
+            | "rtrim"
+            | "trim"
+            | "length"
+            | "char_length"
+            | "octet_length"
+            | "substr"
+            | "substring"
+            | "left"
+            | "right"
+            | "concat"
+            | "concat_ws"
+            | "replace"
+            | "split_part"
+            | "abs"
+            | "ceil"
+            | "ceiling"
+            | "floor"
+            | "round"
+            | "trunc"
+            | "ln"
+            | "log"
+            | "sqrt"
+            | "date_trunc"
+            | "extract"
+            | "to_char"
+            | "now"
+            | "current_timestamp"
+            | "current_date"
+            | "localtimestamp"
+    ) {
+        return true;
+    }
+    let mut matches = catalog
+        .functions()
+        .filter(|entry| entry.name == identity || entry.name == bare)
+        .peekable();
+    matches.peek().is_some()
+        && matches.all(|entry| {
+            entry.returns_set == Some(false)
+                && matches!(entry.volatility.as_str(), "immutable" | "stable")
+        })
+}
 
 pub(super) fn record_factor(
     factor: &TableFactor,

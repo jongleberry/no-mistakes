@@ -95,10 +95,15 @@ equality comparison on the leading column of a primary or unique key using a
 configured `windowFunctions` function. A predicate
 on a bounded driver also bounds a lookup joined through its full primary key
 or a nonpartial unique key, including correlated `EXISTS`, `NOT EXISTS`, and
-scalar subqueries, positive `IN (SELECT pk FROM t)` semi-joins over a bounded
-outer expression, and plain-`SELECT` ordinary views whose pushed equality
-columns cover a complete primary or nonpartial unique key of a non-nullable
-base table. Using the key proof shared with
+scalar subqueries, positive `IN (SELECT pk FROM t)` semi-joins that appear as
+top-level `AND` conjuncts of `WHERE` or an inner join's `ON` over a bounded
+outer expression (not inside `OR`, `NOT`, or the `SELECT` list), and
+plain-`SELECT` ordinary views whose pushed equality columns cover a complete
+primary or nonpartial unique key of a non-nullable base table (refusing views
+whose `SELECT` list contains a window, set-returning, or volatile/unproven
+function). Each view reference is judged at its own position, so a pushed key
+on one reference (including through a reused CTE) never exempts another
+reference. Using the key proof shared with
 `postgres-bounded-statements`: a join on `lower(n.name)` counts too when
 `CHECK (name = lower(name))` keeps the unique column in lower case. Every column of a composite lookup key must be
 equated to bounded inputs or scalar constants in every predicate alternative,

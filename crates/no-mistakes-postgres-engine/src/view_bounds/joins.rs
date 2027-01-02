@@ -4,12 +4,12 @@ mod partial_ranges;
 mod subqueries;
 use crate::statements::{SqlBoundItemKind, SqlBoundQuery, SqlRelationPredicateFact, SqlSelectFact};
 use crate::SchemaCatalog;
-use no_mistakes_postgres_sql::idents::{ident_key, object_name_identity};
+use no_mistakes_postgres_sql::idents::ident_key;
 use occurrences::Occurrences;
-use sqlparser::ast::{Query, SetExpr, TableFactor};
+use sqlparser::ast::{Query, SetExpr};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(super) struct PushedViews(pub(super) Vec<(String, BTreeSet<String>)>);
+pub(super) struct PushedViews(pub(super) BTreeMap<(String, String, usize), BTreeSet<String>>);
 
 pub(super) fn project(
     ast_query: &Query,
@@ -24,7 +24,7 @@ pub(super) fn project(
         .flat_map(|select| &mut select.relations)
         .collect();
     let occurrences = Occurrences::new(&relations, catalog);
-    let mut pushed = Vec::new();
+    let mut pushed = BTreeMap::new();
     let mut ctx = WalkCtx {
         relations: &mut relations,
         occurrences: &occurrences,
@@ -43,7 +43,7 @@ struct WalkCtx<'a, 'r> {
     catalog: &'a SchemaCatalog,
     functions: &'a [String],
     proof: super::LookupProof,
-    pushed: &'a mut Vec<(String, BTreeSet<String>)>,
+    pushed: &'a mut BTreeMap<(String, String, usize), BTreeSet<String>>,
 }
 
 impl WalkCtx<'_, '_> {
@@ -91,7 +91,7 @@ impl WalkCtx<'_, '_> {
             _ => None,
         };
         let child_asts = select_ast
-            .map(|s| select_from_queries(s, ctes))
+            .map(|s| subqueries::select_from_queries(s, ctes))
             .unwrap_or_default();
         let mut items = bound_query.items.clone();
         let matches: Vec<_> = items
@@ -142,58 +142,46 @@ impl WalkCtx<'_, '_> {
         }
         for original in &bound_query.items {
             if let Some(view) = super::view_pushdown::view_target(original, self.catalog) {
+                let alias = if original.alias_explicit {
+                    original
+                        .alias
+                        .as_deref()
+                        .map(subqueries::qualifier_key)
+                        .unwrap_or_default()
+                } else {
+                    String::new()
+                };
                 let cols = super::view_pushdown::pushed_columns_for_item(
                     original,
                     &bounded,
                     outer_bounded,
                 );
-                if !cols.is_empty() {
-                    self.pushed.push((view.name.clone(), cols));
-                }
+                let key = (view.name.clone(), alias, original.line);
+                self.pushed
+                    .entry(key)
+                    .and_modify(|existing| existing.retain(|c| cols.contains(c)))
+                    .or_insert(cols);
             }
         }
         if let Some(select) = select_ast {
             let child_outer = subqueries::child_outer_bounded(outer_bounded, &items, &bounded);
-            let sub_queries = subqueries::collect_select_subqueries(
+            subqueries::mark_conjunct_in_semi_joins(
                 select,
                 &child_outer,
                 self.relations,
                 self.occurrences,
                 self.catalog,
             );
-            for sub in sub_queries {
+            subqueries::visit_select_subqueries(select, &mut |sub| {
                 self.walk_query(
                     sub,
                     &crate::statements::lookup_bound_query(sub),
                     &child_outer,
                     ctes,
                 );
-            }
+            });
         }
         bounded.iter().all(|b| *b)
             || select_ast.is_some_and(|s| subqueries::group_by_bounded(s, bound_query, &bounded))
     }
-}
-
-fn select_from_queries<'q>(
-    select: &'q sqlparser::ast::Select,
-    ctes: &BTreeMap<String, &'q Query>,
-) -> Vec<Option<&'q Query>> {
-    let mut out = Vec::new();
-    for from in &select.from {
-        for factor in
-            std::iter::once(&from.relation).chain(from.joins.iter().map(|join| &join.relation))
-        {
-            match factor {
-                TableFactor::Derived { subquery, .. } => out.push(Some(subquery.as_ref())),
-                TableFactor::Table {
-                    name, args: None, ..
-                } if name.0.len() == 1 => {
-                    out.push(ctes.get(&object_name_identity(name)).copied());
-                }
-                _ => out.push(None),
-            }
-        }
-    }
-    out
 }

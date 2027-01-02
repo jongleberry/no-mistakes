@@ -1,13 +1,12 @@
-use super::occurrences::Occurrences;
-use crate::statements::{SqlBoundItem, SqlRelationPredicateFact};
-use crate::SchemaCatalog;
+use crate::statements::SqlBoundItem;
 use no_mistakes_postgres_sql::erased_visit::VisitErased;
-use sqlparser::ast::{Expr, GroupByExpr, InTarget, Query, Select, Visitor};
+use no_mistakes_postgres_sql::idents::object_name_identity;
+use sqlparser::ast::{GroupByExpr, Query, Select, TableFactor, Visitor};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
 
 mod in_semi;
-use in_semi::{expr_uses_only_outer_bounded, mark_in_subquery_unique_key};
+pub(super) use in_semi::mark_conjunct_in_semi_joins;
 
 pub(super) fn child_outer_bounded(
     outer_bounded: &BTreeSet<String>,
@@ -66,79 +65,35 @@ pub(super) fn group_by_bounded(
         })
 }
 
-pub(super) fn collect_select_subqueries<'a>(
-    select: &'a Select,
-    child_outer: &BTreeSet<String>,
-    relations: &mut [&mut SqlRelationPredicateFact],
-    occurrences: &Occurrences,
-    catalog: &SchemaCatalog,
-) -> Vec<&'a Query> {
-    let mut collector = SubqueryCollector {
-        child_outer,
-        relations,
-        occurrences,
-        catalog,
-        queries: Vec::new(),
+pub(super) fn visit_select_subqueries(select: &Select, on_subquery: &mut dyn FnMut(&Query)) {
+    let mut visitor = SubqueryVisitor {
+        on_subquery,
         depth: 0,
-        _lt: std::marker::PhantomData,
     };
-    let _ = select.projection.visit_erased(&mut collector);
-    let _ = select.selection.visit_erased(&mut collector);
-    let _ = select.having.visit_erased(&mut collector);
-    let _ = select.qualify.visit_erased(&mut collector);
-    let _ = select.distinct.visit_erased(&mut collector);
-    let _ = select.group_by.visit_erased(&mut collector);
+    let _ = select.projection.visit_erased(&mut visitor);
+    let _ = select.selection.visit_erased(&mut visitor);
+    let _ = select.having.visit_erased(&mut visitor);
+    let _ = select.qualify.visit_erased(&mut visitor);
+    let _ = select.distinct.visit_erased(&mut visitor);
+    let _ = select.group_by.visit_erased(&mut visitor);
     for from in &select.from {
         for join in &from.joins {
-            let _ = join.join_operator.visit_erased(&mut collector);
+            let _ = join.join_operator.visit_erased(&mut visitor);
         }
     }
-    collector
-        .queries
-        .into_iter()
-        // SAFETY: every pointer was captured from `select`, which is borrowed for `'a`.
-        .map(|p| unsafe { &*p })
-        .collect()
 }
 
-struct SubqueryCollector<'a, 'b, 'r> {
-    child_outer: &'b BTreeSet<String>,
-    relations: &'b mut [&'r mut SqlRelationPredicateFact],
-    occurrences: &'b Occurrences,
-    catalog: &'b SchemaCatalog,
-    queries: Vec<*const Query>,
+struct SubqueryVisitor<'a> {
+    on_subquery: &'a mut dyn FnMut(&Query),
     depth: usize,
-    _lt: std::marker::PhantomData<&'a ()>,
 }
 
-impl Visitor for SubqueryCollector<'_, '_, '_> {
+impl Visitor for SubqueryVisitor<'_> {
     type Break = ();
-
-    fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
-        if self.depth == 0 {
-            if let Expr::In {
-                expr: lhs,
-                target: InTarget::Subquery(subquery),
-                negated: false,
-                ..
-            } = expr
-            {
-                if expr_uses_only_outer_bounded(lhs, self.child_outer) {
-                    mark_in_subquery_unique_key(
-                        subquery,
-                        self.relations,
-                        self.occurrences,
-                        self.catalog,
-                    );
-                }
-            }
-        }
-        ControlFlow::Continue(())
-    }
 
     fn pre_visit_query(&mut self, query: &Query) -> ControlFlow<()> {
         if self.depth == 0 {
-            self.queries.push(std::ptr::from_ref(query));
+            (self.on_subquery)(query);
         }
         self.depth += 1;
         ControlFlow::Continue(())
@@ -148,4 +103,27 @@ impl Visitor for SubqueryCollector<'_, '_, '_> {
         self.depth = self.depth.saturating_sub(1);
         ControlFlow::Continue(())
     }
+}
+
+pub(super) fn select_from_queries<'q>(
+    select: &'q Select,
+    ctes: &BTreeMap<String, &'q Query>,
+) -> Vec<Option<&'q Query>> {
+    let mut out = Vec::new();
+    for from in &select.from {
+        for factor in
+            std::iter::once(&from.relation).chain(from.joins.iter().map(|join| &join.relation))
+        {
+            match factor {
+                TableFactor::Derived { subquery, .. } => out.push(Some(subquery.as_ref())),
+                TableFactor::Table {
+                    name, args: None, ..
+                } if name.0.len() == 1 => {
+                    out.push(ctes.get(&object_name_identity(name)).copied());
+                }
+                _ => out.push(None),
+            }
+        }
+    }
+    out
 }

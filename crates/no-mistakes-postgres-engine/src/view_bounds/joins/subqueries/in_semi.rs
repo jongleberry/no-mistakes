@@ -2,12 +2,50 @@ use super::super::super::{keys, BOUNDED_VIEW_MARKER};
 use super::super::occurrences::Occurrences;
 use crate::statements::SqlRelationPredicateFact;
 use crate::SchemaCatalog;
-use no_mistakes_postgres_sql::idents::ident_key;
-use sqlparser::ast::{Expr, Query, SelectItem, SetExpr, TableFactor};
+use no_mistakes_postgres_sql::bound_expr::conjuncts_of;
+use no_mistakes_postgres_sql::idents::{ident_key, unwrap_expr};
+use sqlparser::ast::{
+    Expr, InTarget, JoinConstraint, JoinOperator, Query, Select, SelectItem, SetExpr, TableFactor,
+};
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
-pub(super) fn expr_uses_only_outer_bounded(expr: &Expr, outer_bounded: &BTreeSet<String>) -> bool {
+pub(in crate::view_bounds::joins) fn mark_conjunct_in_semi_joins(
+    select: &Select,
+    child_outer: &BTreeSet<String>,
+    relations: &mut [&mut SqlRelationPredicateFact],
+    occurrences: &Occurrences,
+    catalog: &SchemaCatalog,
+) {
+    let mut conjuncts = Vec::new();
+    if let Some(selection) = &select.selection {
+        conjuncts_of(selection, &mut conjuncts);
+    }
+    for from in &select.from {
+        for join in &from.joins {
+            if let JoinOperator::Join(JoinConstraint::On(on))
+            | JoinOperator::Inner(JoinConstraint::On(on)) = &join.join_operator
+            {
+                conjuncts_of(on, &mut conjuncts);
+            }
+        }
+    }
+    for conjunct in conjuncts {
+        if let Expr::In {
+            expr: lhs,
+            target: InTarget::Subquery(subquery),
+            negated: false,
+            ..
+        } = unwrap_expr(&conjunct)
+        {
+            if expr_uses_only_outer_bounded(lhs, child_outer) {
+                mark_in_subquery_unique_key(subquery, relations, occurrences, catalog);
+            }
+        }
+    }
+}
+
+fn expr_uses_only_outer_bounded(expr: &Expr, outer_bounded: &BTreeSet<String>) -> bool {
     let (mut saw_bounded, mut ok) = (false, true);
     let _ =
         no_mistakes_postgres_sql::erased_visit_fn::visit_expressions(expr, |child| match child {
@@ -30,7 +68,7 @@ pub(super) fn expr_uses_only_outer_bounded(expr: &Expr, outer_bounded: &BTreeSet
     ok && saw_bounded
 }
 
-pub(super) fn mark_in_subquery_unique_key(
+fn mark_in_subquery_unique_key(
     subquery: &Query,
     relations: &mut [&mut SqlRelationPredicateFact],
     occurrences: &Occurrences,

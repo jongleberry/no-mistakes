@@ -8,7 +8,9 @@ use sqlparser::ast::{GroupByExpr, JoinConstraint, JoinOperator, Query, SelectIte
 use std::collections::{BTreeMap, BTreeSet};
 
 mod columns;
-use columns::{direct_column, expr_col_name, qualifier_key, record_factor};
+use columns::{
+    direct_column, expr_col_name, projection_blocks_pushdown, qualifier_key, record_factor,
+};
 
 pub(super) fn pushed_columns_for_item(
     item: &SqlBoundItem,
@@ -78,6 +80,7 @@ pub(super) fn apply_pushed_keys(
         || select.having.is_some()
         || !matches!(&select.group_by, GroupByExpr::Expressions(items, m)
             if items.is_empty() && m.is_empty())
+        || projection_blocks_pushdown(select, catalog)
     {
         return;
     }

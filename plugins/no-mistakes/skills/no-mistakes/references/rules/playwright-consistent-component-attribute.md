@@ -64,6 +64,13 @@ Destructuring the key out of rest props removes it. A rest parameter type
 can also explicitly forbid a key with `"data-testid"?: never`. Leaving it
 out of a structural type alone still allows extra properties.
 
+When a wrapper spreads its props into an unresolved component, the check
+can still rule out the key at the source. For example, if every use of an
+exported wrapper is like `<Tile title="Draft" />`, its rest props cannot
+supply `data-testid`. A single caller with `<Tile {...unknown} />`, a value
+passed to another function or a missing implementation leaves the key
+unproven. An export with no known uses provides no evidence.
+
 ## Counterexample
 
 ```tsx

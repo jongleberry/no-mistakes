@@ -10,6 +10,7 @@ mod labels;
 mod lines;
 mod loads;
 mod messages;
+mod mocks;
 mod module;
 mod native;
 mod parameters;
@@ -45,6 +46,7 @@ struct Collector<'s, 'p, 'a> {
     primitives: FxHashSet<oxc_semantic::SymbolId>,
     arrays: FxHashSet<oxc_semantic::SymbolId>,
     fields: FxHashMap<oxc_semantic::SymbolId, FxHashSet<String>>,
+    mocks: FxHashMap<oxc_semantic::SymbolId, (String, String)>,
     held: FxHashMap<oxc_semantic::SymbolId, Render>,
     ancestor: Option<Ancestor>,
     matches: Vec<(u32, Kind, ReportMode)>,
@@ -97,6 +99,7 @@ pub(super) fn collect(
         primitives: FxHashSet::default(),
         arrays: FxHashSet::default(),
         fields: FxHashMap::default(),
+        mocks: FxHashMap::default(),
         held: FxHashMap::default(),
         ancestor: None,
         matches: Vec::new(),
@@ -123,6 +126,7 @@ pub(super) fn collect(
                 own: OwnChildren::of(found.params, found.body, collector.scoping),
                 name: found.name,
             });
+        collector.mock_factory(statement);
         collector.visit_statement(statement);
         collector.record_formatter(statement);
         if let (Some(owner), Some(body)) = (&collector.owner, body) {
@@ -150,6 +154,7 @@ pub(super) fn collect(
             component.default = default;
         }
     }
+    collector.import_reads();
     collector.finish(source)
 }
 

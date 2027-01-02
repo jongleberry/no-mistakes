@@ -5,6 +5,7 @@ mod escaped;
 mod found;
 mod globs;
 mod lookup;
+mod mocks;
 mod render;
 mod slot;
 mod tail;

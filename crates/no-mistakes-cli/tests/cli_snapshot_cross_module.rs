@@ -120,3 +120,27 @@ fn jsx_proof_cases() {
         ["example", "uncertain"].map(|case| (case, root.join(case), root.join("rules.yml")));
     assert_saved_fixture("jsx_proof_cases", &cases);
 }
+
+#[test]
+fn jsx_caller_proofs() {
+    let root = rules_path("cross-module", "jsx-proofs", "");
+    let cases = ["simple", "missing", "open-callers", "values"]
+        .map(|case| (case, root.join(case), root.join("rules.yml")));
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "jsx_caller_proofs",
+        &cases,
+        &[],
+        &["--timeout", "0"],
+    );
+    assert_eq!(
+        reports["simple"]["report"]["advisories"],
+        serde_json::json!([])
+    );
+    assert_eq!(
+        reports["open-callers"]["report"]["rules"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+}

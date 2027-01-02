@@ -99,3 +99,7 @@ export function Several(item: Row) {
   return <button>{flag ? item.extra : item.extra}</button>;
 }
 export const label = (props: { children: unknown }) => <button>{props.children}</button>;
+
+export function Nullable({ caption }: { caption: string | null }) {
+  return <button>{caption}</button>;
+}

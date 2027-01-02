@@ -41,3 +41,10 @@ export const more = <>
   <Mark {...open} />
   <Unclear {...bag} />
 </>;
+
+const Title = (props: { title: string }) => <i title={props.title} />;
+export const namedRead = <Title {...bag} />;
+
+const Badge = (props: object) => <Mark {...props} {...(flag ? { title: "Draft" } : null)} />;
+export const explicit = <Badge data-testid="badge" />;
+export const guarded = always ? <Mark {...always} /> : null;

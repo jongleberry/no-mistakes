@@ -57,9 +57,11 @@ const nested = <button><Frame><More /></Frame></button>;
 
 Primitive literals, template strings, stable constants derived from them and
 primitive operator results cannot render controls. The check uses explicit
-TypeScript string and number parameter contracts for stable bindings, including
-destructured fields. It still checks the caller's `children`. It can follow
-a JSX constant read once and inspect inline arrow returns in `.map()` on
+TypeScript scalar types for stable parameters and record fields. Strings,
+numbers, booleans, null, undefined, literal types and unions of these types
+cannot supply a nested control. The check still follows the caller's
+`children`. It can follow a JSX constant read once and inspect inline
+arrow returns in `.map()` on
 array literals and single-use local arrays of primitives. Conditional children
 pass when each possible value passes. A proven control in one branch remains
 a finding even if a different branch is unknown.

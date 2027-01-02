@@ -71,11 +71,11 @@ impl Collector<'_, '_> {
                 }
                 AstKind::StaticMemberExpression(member) if !member.optional => {
                     // A method invocation exposes the whole receiver as `this`.
+                    // A JSX spread of props.info can forward keys from inside info.
                     let read = match nodes.parent_kind(parent) {
                         AstKind::CallExpression(call) => call.callee.span() != member.span,
                         AstKind::UnaryExpression(expr) => expr.operator != UnaryOperator::Delete,
-                        AstKind::JSXSpreadAttribute(_)
-                        | AstKind::ArrayExpression(_)
+                        AstKind::ArrayExpression(_)
                         | AstKind::JSXExpressionContainer(_)
                         | AstKind::VariableDeclarator(_)
                         | AstKind::ObjectProperty(_)

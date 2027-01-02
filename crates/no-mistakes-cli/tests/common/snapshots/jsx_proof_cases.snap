@@ -284,6 +284,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "spreads.tsx",
+          "line": 26,
+          "message": "Cannot prove where <Switch> forwards 'data-testid' from `bag`. Destructure only the props it needs or pass 'data-pw' directly to the DOM element.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<Switch {...bag} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spreads.tsx",
           "line": 29,
           "message": "Cannot prove whether `fields` spread on <Mark> contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
           "rule": "playwright-consistent-component-attribute",
@@ -356,6 +364,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <i> at spreads.tsx:5.",
           "rule": "playwright-consistent-component-attribute",
           "sourceLine": "<Mark {...bag} {...{ \"data-testid\": \"old\" }} />",
+          "target": "data-testid"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 49,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This explicit attribute reaches <i> at spreads.tsx:5.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "export const explicit = <Badge data-testid=\"badge\" />;",
+          "target": "data-testid"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 50,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <i> at spreads.tsx:5.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "export const guarded = always ? <Mark {...always} /> : null;",
           "target": "data-testid"
         }
       ],

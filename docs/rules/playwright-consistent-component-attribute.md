@@ -20,6 +20,11 @@ only reads `ink`. Extra keys in `<Stamp {...settings} />` cannot reach the
 element through that parameter. Collecting `...rest` and spreading it on the
 element leaves the test ID uncertain.
 
+A nested spread such as `<i {...props.info} />` can forward a test ID from
+inside `info`. If the caller passes an unknown spread, the check advises
+because it cannot establish which keys reach the element. Reading
+`title={props.title}` alone cannot forward those keys.
+
 A direct call such as `<Button {...styles({ "data-testid": "save" })} />`
 can carry the same key. The rule follows a local function declaration that
 returns a single object literal, including a parameter spread supplied by

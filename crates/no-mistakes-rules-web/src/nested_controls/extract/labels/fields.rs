@@ -1,18 +1,6 @@
+use super::super::parameters::scalar;
 use super::{property_key_name, FileControls, FxHashSet, TSSignature, TSType};
 use oxc_ast::ast::Declaration;
-
-fn scalar(ty: &TSType<'_>) -> bool {
-    match ty {
-        TSType::TSStringKeyword(_)
-        | TSType::TSNumberKeyword(_)
-        | TSType::TSBooleanKeyword(_)
-        | TSType::TSNullKeyword(_)
-        | TSType::TSUndefinedKeyword(_)
-        | TSType::TSLiteralType(_) => true,
-        TSType::TSUnionType(u) => u.types.iter().all(scalar),
-        _ => false,
-    }
-}
 
 pub(super) fn fields(members: &[TSSignature<'_>]) -> FxHashSet<String> {
     let mut seen = FxHashSet::default();

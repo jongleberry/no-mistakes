@@ -6,10 +6,15 @@ use no_mistakes_core::{ast::property_key_name, fx::FxHashMap};
 use oxc_ast::ast::{BindingPattern, FormalParameter, TSSignature, TSType};
 use oxc_semantic::SymbolId;
 
-fn scalar(ty: &TSType<'_>) -> bool {
+pub(super) fn scalar(ty: &TSType<'_>) -> bool {
     match ty {
-        TSType::TSNumberKeyword(_) | TSType::TSStringKeyword(_) => true,
-        TSType::TSUnionType(union) => union.types.iter().all(scalar),
+        TSType::TSStringKeyword(_)
+        | TSType::TSNumberKeyword(_)
+        | TSType::TSBooleanKeyword(_)
+        | TSType::TSNullKeyword(_)
+        | TSType::TSUndefinedKeyword(_)
+        | TSType::TSLiteralType(_) => true,
+        TSType::TSUnionType(u) => u.types.iter().all(scalar),
         _ => false,
     }
 }

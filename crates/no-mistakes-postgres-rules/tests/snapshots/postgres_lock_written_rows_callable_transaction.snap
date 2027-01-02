@@ -80,6 +80,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.ts",
           "line": 15,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "client",
           "sourceLine": "await client.query('UPDATE orders SET state = 1 WHERE id = $1', [id]);"
         }

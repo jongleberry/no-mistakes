@@ -49,6 +49,20 @@ pub(super) fn project(
     let resolve = |specifier: &str, from: &Path| {
         resolve_source(specifier, from)
             .or_else(|| declared.resolve(specifier, from))
+            .or_else(|| {
+                // Some emitted declarations retain relative TypeScript extensions.
+                // Only substitute a sibling declaration after normal resolution failed.
+                if !no_mistakes_ts_analysis::ts_resolver::is_declaration_path(from)
+                    || !specifier.starts_with("./") && !specifier.starts_with("../")
+                {
+                    return None;
+                }
+                let (stem, ext) = specifier.rsplit_once('.')?;
+                if !matches!(ext, "ts" | "mts" | "cts") || stem.ends_with(".d") {
+                    return None;
+                }
+                declared.resolve(&format!("{stem}.d.{ext}"), from)
+            })
             .or_else(|| workspace_types(declarations, workspace, specifier, from))
     };
     let declared_modules = RefCell::new(HashMap::new());
@@ -75,18 +89,21 @@ pub(super) fn project(
                 continue;
             }
             let entry = resolve(&profile.import_specifier, path);
+            let lookup = |target: &Path| {
+                Some(if let Some(file) = files.get(target) {
+                    let (_, facts) = file
+                        .postgres()
+                        .embedded_sql
+                        .iter()
+                        .find(|(options, _)| options == profile)?;
+                    facts.pending_relative.typed.module.as_ref().clone()
+                } else {
+                    declaration_module(declarations, &declared_modules, target, profile)?
+                })
+            };
             for (seq, request) in &typed.requests {
                 let proofs = request.prove_each(path, &typed.module, &resolve_type, &|target| {
-                    let mut module = if let Some(file) = files.get(target) {
-                        let (_, facts) = file
-                            .postgres()
-                            .embedded_sql
-                            .iter()
-                            .find(|(options, _)| options == profile)?;
-                        facts.pending_relative.typed.module.as_ref().clone()
-                    } else {
-                        declaration_module(declarations, &declared_modules, target, profile)?
-                    };
+                    let mut module = lookup(target)?;
                     // Configure a clone: the importing file determines which driver is visible.
                     if entry.as_deref() == Some(target) {
                         module.configure_exports(profile);
@@ -99,6 +116,8 @@ pub(super) fn project(
                         target,
                     ) {
                         module.configure_declarations(profile);
+                    } else if let Some(entry) = &entry {
+                        module.configure_forwarded(profile, entry, target, &resolve, &lookup);
                     }
                     Some(module)
                 });

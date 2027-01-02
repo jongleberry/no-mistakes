@@ -10,6 +10,12 @@ executors.
 Configured Rust SQLx literals use the same statement checks as SQL files.
 Dynamic SQL and unrelated functions named `query` cannot establish a violation.
 
+A declared method can return a PostgreSQL executor even when it has several
+overloads. For example, a zero-argument call can return a promised client
+while a required callback selects a void return. SQL on the awaited client
+then reaches every configured SQL rule. If the callback is optional, both
+returns can apply and the receiver stays unproven.
+
 Statement kinds come from SQL statements, not comment banners or identifiers
 containing words such as `table`. Findings point to their own statement.
 Column storage, compression, statistics and option changes count as `ALTER TABLE`

@@ -1,7 +1,7 @@
 //! Typed replacement proof for writes to a parameter's properties.
 use super::super::ScopeVisitor;
 use super::Context;
-use crate::embedded::receiver_types::{Parameters, Requirement};
+use crate::embedded::receiver_types::{MethodCall, Parameters, Requirement};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
 
@@ -20,7 +20,7 @@ pub(super) enum ReplacementProof {
     MethodInvoke {
         start: u32,
         path: Vec<String>,
-        method: String,
+        method: MethodCall,
         awaited: bool,
     },
 }
@@ -175,7 +175,7 @@ impl ScopeVisitor<'_> {
                     ReplacementProof::MethodInvoke {
                         start,
                         path,
-                        method: member.property.name.to_string(),
+                        method: MethodCall::new(member.property.name.as_str(), call),
                         awaited,
                     }
                 })

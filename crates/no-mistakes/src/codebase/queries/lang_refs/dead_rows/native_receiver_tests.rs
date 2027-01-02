@@ -113,3 +113,14 @@ fn csharp_partial_fields_prove_unambiguous_calls_and_preserve_boundaries() {
     assert_uncertain(&report("Main/AmbiguousOne.cs"), &["Run"], None);
     assert_uncertain(&report("Main/AmbiguousTwo.cs"), &["Run"], None);
 }
+
+#[test]
+fn csharp_qualified_alias_nested_generic_and_visibility_boundaries() {
+    let target = report("Main/CoverageTarget.cs");
+    assert_proven(
+        &target,
+        &["GlobalCall", "AliasCall", "InternalCall", "Tag", "Ping"],
+        1,
+    );
+    assert_proven(&report("Main/SecretPart.Decl.cs"), &["SecretCall"], 1);
+}

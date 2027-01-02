@@ -3,6 +3,8 @@ namespace Shop;
 public class Unrelated
 {
     public void Join() { }
+    public void Combine() { }
+    public void NewGuid() { }
     public void Parse() { }
     public void TryParse() { }
     public void Format() { }

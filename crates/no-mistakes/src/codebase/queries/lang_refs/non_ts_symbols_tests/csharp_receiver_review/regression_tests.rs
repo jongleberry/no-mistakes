@@ -1,4 +1,4 @@
-use super::{absent, definite, fixture_root, impact_val, possible};
+use super::{absent, call_val, definite, fixture_root, impact_val, possible};
 
 #[test]
 fn receiver_regression_global_import_in_another_file() {
@@ -113,4 +113,21 @@ fn receiver_regression_global_aliases_in_linked_compilations() {
         let report = impact_val(&root, file, "Run");
         possible(&report, "Caller.cs");
     }
+}
+
+#[test]
+fn receiver_regression_generic_factory_with_external_new_argument() {
+    let root = fixture_root();
+    let jar = impact_val(&root, "Shop/Jar.cs", "Seal");
+    possible(&jar, "Shop/GenericFactoryCaller.cs");
+    let lid = impact_val(&root, "Shop/Lid.cs", "Seal");
+    possible(&lid, "Shop/GenericFactoryCaller.cs");
+    let calls = call_val(&root, "Shop/Jar.cs", "Seal");
+    let row = calls["callSites"]
+        .as_array()
+        .expect("call sites")
+        .iter()
+        .find(|row| row["file"] == "Shop/GenericFactoryCaller.cs")
+        .unwrap_or_else(|| panic!("missing generic factory call site in {calls}"));
+    assert_eq!(row["possible"], true, "{calls}");
 }

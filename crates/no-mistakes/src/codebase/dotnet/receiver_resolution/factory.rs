@@ -34,11 +34,10 @@ pub(super) fn resolve(
             resolved.identities.extend(step.identities);
             resolved.unknown |= step.unknown;
         } else {
-            resolved.unknown |= arguments.is_empty();
+            resolved.unknown = true;
             for argument in arguments {
                 let step = resolve_type_name(facts, source, argument);
                 resolved.identities.extend(step.identities);
-                resolved.unknown |= step.unknown;
             }
         }
     }

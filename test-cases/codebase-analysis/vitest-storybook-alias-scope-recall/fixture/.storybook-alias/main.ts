@@ -1,7 +1,7 @@
 import path from 'node:path'
 
 const options = { preserveSymlinks: true }
-const extra = process.env.CI && options
+const extra = process.env.CI && (process.env.DEBUG ? options : undefined)
 
 export default {
   framework: '@storybook/react-vite',

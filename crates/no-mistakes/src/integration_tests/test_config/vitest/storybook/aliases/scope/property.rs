@@ -1,5 +1,6 @@
 use super::super::MAX_DEPTH;
 use super::{Resolved, Scope};
+use crate::integration_tests::test_config::vitest::project_arrays::is_undefined;
 use oxc_ast::ast::{Expression, LogicalOperator, ObjectExpression, ObjectPropertyKind};
 
 enum PropLookup<'a, 'b, 'c> {
@@ -88,12 +89,8 @@ fn spread_property<'a, 'b, 'c>(
         }
         Expression::NullLiteral(_) => PropLookup::Missing,
         Expression::BooleanLiteral(value) if !value.value => PropLookup::Missing,
-        Expression::Identifier(id)
-            if id.name == "undefined"
-                && !owner.is_local("undefined")
-                && !owner.ctx.reassigned.contains("undefined")
-                && !owner.ctx.imports.contains_key("undefined")
-                && !owner.ctx.functions.contains_key("undefined") =>
+        Expression::Identifier(_)
+            if !owner.is_local("undefined") && is_undefined(value, owner.ctx) =>
         {
             PropLookup::Missing
         }

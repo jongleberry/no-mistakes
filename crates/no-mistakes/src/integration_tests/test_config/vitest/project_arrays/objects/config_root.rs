@@ -23,7 +23,10 @@ pub(in crate::integration_tests::test_config::vitest) fn config_root(
         .ok_or(())
 }
 
-fn is_undefined(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
+pub(in crate::integration_tests::test_config::vitest) fn is_undefined(
+    value: &Expression<'_>,
+    ctx: &Ctx<'_, '_>,
+) -> bool {
     matches!(unwrap_ts_wrappers(value), Expression::Identifier(name)
         if name.name == "undefined" && is_global("undefined", ctx))
 }

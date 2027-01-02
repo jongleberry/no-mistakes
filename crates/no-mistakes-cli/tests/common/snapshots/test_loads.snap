@@ -25,7 +25,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/format.test.mts",
           "line": 3,
-          "message": "cannot analyze production export importers: symbol consumers of `sibling` include an unknown import selector: tests/format.test.mts:3 `../src/format.mjs` (dynamic or require selector), tests/format.test.mts:4 `../src/format.mjs` (type import selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: symbol consumers of `sibling` include an unknown import selector: tests/format.test.mts:3 `../src/format.mjs` (dynamic or require selector), tests/format.test.mts:4 `../src/format.mjs` (type import selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "export const load = () => import(\"../src/format.mjs\")",
           "target": "unanalyzable"
@@ -33,7 +33,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mixed.test.mts",
           "line": 3,
-          "message": "cannot analyze production export importers: symbol consumers of `read` include an unknown import selector: tests/mixed.test.mts:3 `../src/mixed.mjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: symbol consumers of `read` include an unknown import selector: tests/mixed.test.mts:3 `../src/mixed.mjs` (dynamic or require selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "export const loaders = [import(\"../src/mixed.mjs\"), require(\"../src/mixed.mjs\")]",
           "target": "unanalyzable"
@@ -87,7 +87,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/format.test.mts",
           "line": 3,
-          "message": "cannot analyze production export importers: symbol consumers of `sibling` include an unknown import selector: tests/format.test.mts:3 `../src/format.mjs` (dynamic or require selector), tests/format.test.mts:4 `../src/format.mjs` (type import selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: symbol consumers of `sibling` include an unknown import selector: tests/format.test.mts:3 `../src/format.mjs` (dynamic or require selector), tests/format.test.mts:4 `../src/format.mjs` (type import selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "export const load = () => import(\"../src/format.mjs\")",
           "target": "unanalyzable"
@@ -95,7 +95,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "tests/mixed.test.mts",
           "line": 3,
-          "message": "cannot analyze production export importers: symbol consumers of `read` include an unknown import selector: tests/mixed.test.mts:3 `../src/mixed.mjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: symbol consumers of `read` include an unknown import selector: tests/mixed.test.mts:3 `../src/mixed.mjs` (dynamic or require selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "export const loaders = [import(\"../src/mixed.mjs\"), require(\"../src/mixed.mjs\")]",
           "target": "unanalyzable"

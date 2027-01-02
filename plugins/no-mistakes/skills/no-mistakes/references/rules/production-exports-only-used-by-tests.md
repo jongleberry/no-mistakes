@@ -599,6 +599,12 @@ whether a later import resolves.
 
 ## Incomplete analysis
 
+With `--only production-exports-only-used-by-tests`, the importer graph keeps
+directories reopened by other enabled rules' explicit includes. Those rules
+stay skipped. A disabled rule cannot reopen a directory. For an unknown selector,
+import the used names directly or destructure them from the load instead of
+forwarding the namespace or indexing it with a computed key.
+
 Dynamic or unresolved module/symbol relationships cannot prove exclusive test
 consumption. Uncertain analysis follows `unanalyzable`: `report` creates a failing
 finding, `advise` creates a non-failing advisory, and `ignore` omits uncertainty.

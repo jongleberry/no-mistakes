@@ -1,0 +1,36 @@
+rules:
+  - name: Compare lists
+    rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - {name: list, file: t.mts, kind: ts-array-literal, target: LIST, minSize: 2}
+        - {name: VALUES, file: t.mts, kind: ts-array-literal, target: VALUES, property: "modes", minSize: 2}
+        - {name: Spread, file: t.mts, kind: ts-array-literal, target: Spread, property: "modes", minSize: 2}
+        - {name: Computed, file: t.mts, kind: ts-array-literal, target: Computed, property: "modes", minSize: 2}
+        - {name: Dynamic, file: t.mts, kind: ts-array-literal, target: Dynamic, property: "modes", minSize: 2}
+        - {name: mutable, file: t.mts, kind: ts-array-literal, target: mutable, property: "modes", minSize: 2}
+        - {name: Alias, file: t.mts, kind: ts-array-literal, target: Alias, property: "modes", minSize: 2}
+        - {name: Conditional, file: t.mts, kind: ts-array-literal, target: Conditional, property: "modes", minSize: 2}
+        - {name: Optional, file: t.mts, kind: ts-array-literal, target: Optional, property: "modes", minSize: 2}
+        - {name: Drift, file: t.mts, kind: ts-array-literal, target: Drift, property: "modes", minSize: 2}
+        - {name: Missing, file: t.mts, kind: ts-array-literal, target: Missing, property: "modes", minSize: 2}
+        - {name: dotted, file: t.mts, kind: ts-array-literal, target: VALUES.modes, minSize: 2}
+        - {name: ArraySpread, file: t.mts, kind: ts-array-literal, target: ArraySpread, property: "modes", minSize: 2}
+        - {name: Duplicate, file: t.mts, kind: ts-array-literal, target: Duplicate, property: "modes", minSize: 2}
+        - {name: Indirect, file: t.mts, kind: ts-array-literal, target: Indirect, property: "modes", minSize: 2}
+      comparisons:
+        - {left: VALUES, right: list}
+        - {left: Spread, right: list}
+        - {left: Computed, right: list}
+        - {left: Dynamic, right: list}
+        - {left: mutable, right: list}
+        - {left: Alias, right: list}
+        - {left: Conditional, right: list}
+        - {left: Optional, right: list}
+        - {left: Drift, right: list}
+        - {left: Missing, right: list}
+        - {left: dotted, right: list}
+        - {left: ArraySpread, right: list}
+        - {left: Duplicate, right: list}
+        - {left: Indirect, right: list}

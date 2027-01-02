@@ -99,18 +99,18 @@ fn collect_route_edges_with_graph_files(
         let defs: Vec<RouteDef> =
             defs_frontend::collect_frontend_routes_from_files(frontend_abs, graph_files.all())
                 .into_iter()
-                .map(|(file, pattern)| RouteDef::wildcard(file, pattern))
+                .map(|(file, pattern)| RouteDef::page(file, pattern))
                 .collect();
         for link in &frontend_links {
             all_defs.extend(
                 defs_frontend::collect_frontend_routes_from_files(link, graph_files.all())
                     .into_iter()
-                    .map(|(file, pattern)| RouteDef::wildcard(file, pattern)),
+                    .map(|(file, pattern)| RouteDef::page(file, pattern)),
             );
             if graph_files.contains_visible(link) {
                 all_defs.extend(
                     defs.iter()
-                        .map(|def| RouteDef::wildcard(link.clone(), def.pattern.clone())),
+                        .map(|def| RouteDef::page(link.clone(), def.pattern.clone())),
                 );
             }
         }

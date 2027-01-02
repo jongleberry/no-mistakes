@@ -369,6 +369,7 @@ fn only_a_module_url_that_is_not_relative_selects_a_tsconfig() {
     let wrapped = WorkspaceFallbackResolver::new(&resolver, &workspace, &visible);
     let candidates = |path: &str| {
         let call = ResourceCall {
+            url_start: None,
             kind: ResourceCallKind::ModuleUrl,
             path: ResourcePath {
                 value: path.to_string(),

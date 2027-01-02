@@ -1,8 +1,9 @@
 use super::members::{template_text, text, Member};
 use super::{returned::Helpers, LiteralSet, Target};
+use no_mistakes_rule_kernel::finite_set::ImportedField;
 use oxc_ast::ast::{
     BindingPattern, Declaration, ExportDefaultDeclarationKind, Expression, Program, Statement,
-    TSType,
+    TSType, TSTypeName,
 };
 use std::collections::{btree_map::Entry, BTreeMap};
 
@@ -14,6 +15,7 @@ pub(super) use types::from_type;
 #[derive(Default)]
 pub(super) struct ModuleBindings<'a> {
     module: bool,
+    imports: super::imports::Imports,
     annotated: std::collections::BTreeSet<&'a str>,
     consts: BTreeMap<&'a str, Option<&'a Expression<'a>>>,
     pub(super) aliases: BTreeMap<&'a str, Option<&'a TSType<'a>>>,
@@ -23,6 +25,7 @@ impl<'a> ModuleBindings<'a> {
     pub(super) fn in_module(program: &'a Program<'a>) -> Self {
         let mut bindings = Self {
             module: true,
+            imports: super::imports::named(program),
             ..Self::default()
         };
         for statement in &program.body {
@@ -30,7 +33,7 @@ impl<'a> ModuleBindings<'a> {
                 Statement::ImportDeclaration(import) => {
                     for specifier in import.specifiers.iter().flatten() {
                         let name = specifier.local().name.as_str();
-                        if matches!(name, "Extract" | "Exclude" | "ReadonlyArray") {
+                        if matches!(name, "Extract" | "Exclude" | "Array" | "ReadonlyArray") {
                             bindings.aliases.insert(name, None);
                         }
                         // Only this name would otherwise look like a known non-string.
@@ -95,6 +98,31 @@ impl<'a> ModuleBindings<'a> {
             }
         }
         bindings
+    }
+
+    pub(super) fn imported_member(
+        &self,
+        item: &TSType<'_>,
+        name: &str,
+    ) -> Result<Option<ImportedField>, &'static str> {
+        let TSType::TSTypeReference(reference) = item.without_parenthesized() else {
+            return Ok(None);
+        };
+        let TSTypeName::IdentifierReference(id) = &reference.type_name else {
+            return Ok(None);
+        };
+        let local = id.name.as_str();
+        let Some((module, exported)) = self.imports.get(local) else {
+            return Ok(None);
+        };
+        if reference.type_arguments.is_some() || self.aliases.contains_key(local) {
+            return Err("generic or ambiguous imported intersection member");
+        }
+        Ok(Some(ImportedField {
+            module: module.into(),
+            exported: exported.clone(),
+            property: name.to_owned(),
+        }))
     }
 
     pub(super) fn resolve_string(&self, name: &str, helpers: &Helpers) -> Member {

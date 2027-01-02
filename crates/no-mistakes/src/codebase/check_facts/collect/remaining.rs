@@ -29,7 +29,7 @@ pub(in crate::codebase::check_facts) fn prepare(
     };
     supplemental_plan.inherit_literal_targets(plan);
     supplemental_plan.require_call_site_paths(supplemental_call_sites);
-    let count = collect_missing(
+    let mut count = collect_missing(
         session,
         root,
         sources,
@@ -37,6 +37,31 @@ pub(in crate::codebase::check_facts) fn prepare(
         &supplemental_plan,
         ts,
     );
+    if plan.graph_context.literal_properties {
+        let mut paths = std::collections::BTreeSet::new();
+        for path in plan.graph_context.literal_targets.keys() {
+            let Some(sets) = ts.get(path).and_then(|file| file.ts.literal_sets.as_ref()) else {
+                continue;
+            };
+            for field in sets.values().flat_map(|set| &set.exclusions) {
+                let target = &field.module;
+                if target.starts_with(root)
+                    && !ts.contains_key(target)
+                    && sources
+                        .inventory()
+                        .classification_for_path(target)
+                        .is_some_and(|kind| kind.target_is_file())
+                {
+                    paths.insert(target.clone());
+                }
+            }
+        }
+        if !paths.is_empty() {
+            let paths = paths.into_iter().collect::<Vec<_>>();
+            supplemental_plan.require_call_site_paths(&paths);
+            count += collect_missing(session, root, sources, &paths, &supplemental_plan, ts);
+        }
+    }
     let spreads = vitest_spreads::prepare(session, root, sources, &supplemental_plan, ts);
     // Later suppression checks reuse the directives read on the AST's owner.
     for path in plan.test_body_paths.iter() {

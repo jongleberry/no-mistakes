@@ -103,6 +103,7 @@ fn folder_names_are_never_glob_syntax() {
 
 fn module_key(consumer: &str, pattern: &str) -> ResourceResolutionKey {
     let call = crate::codebase::ts_resources::ResourceCall {
+        url_start: None,
         kind: crate::codebase::ts_resources::ResourceCallKind::GlobSync,
         path: crate::codebase::ts_resources::ResourcePath {
             value: pattern.to_string(),

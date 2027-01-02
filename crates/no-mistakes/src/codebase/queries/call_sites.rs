@@ -11,7 +11,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-/// `call-sites`: every call site of an exported function, with argument shapes.
+/// `call-sites`: calls to an exported function or class, with argument shapes.
 #[derive(clap::Parser, Debug)]
 pub struct CallSitesArgs {
     /// The source file that defines the export (relative to --root or absolute).
@@ -23,11 +23,9 @@ pub struct CallSitesArgs {
     /// Project root (default: current working directory).
     #[arg(long, value_name = "PATH")]
     pub root: Option<PathBuf>,
-
     /// Path to tsconfig.json for resolving import specifiers.
     #[arg(long, value_name = "FILE")]
     pub tsconfig: Option<PathBuf>,
-
     /// Output format: json, yml, md, paths, human.
     #[arg(long, value_name = "FORMAT")]
     pub format: Option<Format>,
@@ -167,7 +165,8 @@ impl Report for CallSitesReport {
             }
             let caller = site.caller.as_deref().unwrap_or("(top-level)");
             let args = site.args.join(", ");
-            writeln!(w, "  {}:{} {caller}({args})", site.file, site.line)?;
+            let suffix = if site.possible { " (uncertain)" } else { "" };
+            writeln!(w, "  {}:{} {caller}({args}){suffix}", site.file, site.line)?;
         }
         Ok(())
     }
@@ -195,5 +194,7 @@ pub fn run_json(args: CallSitesArgs) -> Result<String> {
     to_json(&compute(&args)?)
 }
 
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod picked_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

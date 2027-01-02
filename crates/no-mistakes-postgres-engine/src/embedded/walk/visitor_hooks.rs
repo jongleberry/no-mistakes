@@ -186,9 +186,7 @@ impl<'a> ScopeVisitor<'a> {
             statement.span.start,
             oxc_span::GetSpan::span(&statement.right),
         );
-        self.with_append_loop(statement.span.start, |visitor| {
-            walk::walk_for_of_statement(visitor, statement);
-        });
+        imported::fixed_loop::walk_body(self, statement);
         if runtime_length {
             self.call_fragment_state.runtime_for_of_scopes.pop();
         }

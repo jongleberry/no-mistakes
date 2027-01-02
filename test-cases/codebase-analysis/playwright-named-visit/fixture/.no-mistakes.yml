@@ -1,0 +1,9 @@
+tests:
+  playwright:
+    configs: playwright.config.ts
+    projects:
+      atlas:
+        include: ['browser/**/*.spec.ts', 'extra/**/*.spec.ts']
+        exclude: ['extra/skip.spec.ts']
+    selectors:
+      testIds: [data-item]

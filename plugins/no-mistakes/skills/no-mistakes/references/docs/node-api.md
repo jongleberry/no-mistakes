@@ -856,6 +856,10 @@ call.
 Read `DeadExportResult.reason` alongside `uncertain` for [implicit consumers](cli/dead-exports.md).
 Use `anyDead` for the gate in both direct and batched reports.
 
+For TypeScript, inspect `callSites[].possible` before treating a caller as
+proven. A parameter typed through `Pick` can receive another implementation.
+See [call-sites](cli/call-sites.md) for line numbers and examples.
+
 `symbols`, `deadExports`, and `callSites` return the same JSON rows as the
 CLI for a configured Swift, .NET, Python, Go, Rust, Rails, PHP, Java, Kotlin,
 Elixir, or Dart file. Language symbols report the recorded declaration line.
@@ -1072,9 +1076,9 @@ TypeScript `@deprecated` annotation.
 | `queueRelated` | `queueRelated(options)` accepts `QueueRelatedOptions` with at least one file or queue node in `files` |
 | `queues` | `queues(options)` |
 | `serverContracts` | `serverContracts(options)` |
-| `serverRouteEdges` | `serverRouteEdges(options)` returns `GraphEdge[]` or, with `includeDiagnostics: true`, `{ edges, diagnostics }`. |
+| `serverRouteEdges` | `serverRouteEdges(options)` returns `GraphEdge[]` or, with `includeDiagnostics: true`, `{ edges, diagnostics }`. Configured helper `client-call` edges carry `calls` with `line`, `method` and `path`. Check `diagnostics` for unresolved URLs. |
 | `serverRouteList` | `serverRouteList(options)` returns `ServerRoute[]` or, with `includeDiagnostics: true`, `{ routes, diagnostics }`. Each `ServerRouteDiagnostic` has `severity`, `file`, `line` and `message`. The same option works on each route view in `analyzeProject`. |
-| `serverRouteRelated` | `serverRouteRelated(options)` returns `GraphEdge[]` or, with `includeDiagnostics: true`, `{ edges, diagnostics }`. |
+| `serverRouteRelated` | `serverRouteRelated(options)` returns `GraphEdge[]` or, with `includeDiagnostics: true`, `{ edges, diagnostics }`. Configured helper `client-call` edges carry `calls` with `line`, `method` and `path`. Check `diagnostics` for unresolved URLs. |
 | `serverRoutes` | `serverRoutes(options)` and `serverRouteList(options)` include static Laravel resource forms and Phoenix `resources` macros; Remix file-based routes appear when a `type: remix` project is configured |
 | `testsAudit` | `testsAudit(options)` |
 | `testsGraph` | `testsGraph(options)` |

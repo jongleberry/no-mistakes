@@ -8,7 +8,7 @@ use no_mistakes_testing_engine::coverage_patch::CoveragePatchRuleOptions;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct FileCommentScope<'a> {
     pub(super) unknown_only: bool,
     pub(super) duplicate_body_only: bool,
@@ -40,10 +40,10 @@ pub(super) fn comment_scopes<'a>(
 
     let audit_hygiene = config.audits_disable_directives();
     let mut scopes: BTreeMap<_, FileCommentScope<'_>> = BTreeMap::new();
-    let mut audit_only_files = BTreeSet::new();
+    let mut reopened = Vec::new();
     let mut patch_scope = super::super::coverage_patch::PatchScope::new(files);
     let mut skipped_coverage_patch = Vec::new();
-    let mut repository = repository::Repository::default();
+    let mut repository = repository::Repository::new(config);
     let mut application_indices = BTreeMap::new();
     for rule in &config.rules {
         let id = rule.rule.as_str();
@@ -57,7 +57,7 @@ pub(super) fn comment_scopes<'a>(
         let mut selected_rule = rule.clone();
         selected_rule.enabled = true;
         if rule.selector_skipped && !rule.include.is_empty() {
-            audit_only_files.extend(reopened_comment_files(
+            reopened.push(repository::Reopened::new(
                 root,
                 config,
                 &selected_rule,
@@ -66,8 +66,7 @@ pub(super) fn comment_scopes<'a>(
         }
         let enabled = audit_hygiene && rule.enabled && known_rule(id) && config.rule_configured(id);
         let mut select = || select_files(root, config, &selected_rule, files);
-        if repository::unrestricted(&selected_rule) {
-            let scope = repository.select(select)?;
+        if let Some(scope) = repository.select(root, config, &selected_rule, &mut select)? {
             scope.record(id, enabled, selector_skipped);
             continue;
         }
@@ -99,12 +98,7 @@ pub(super) fn comment_scopes<'a>(
             scope.skipped.insert(super::super::COVERAGE_PATCH);
         }
     }
-    for file in audit_only_files {
-        scopes.entry(file).or_insert_with(|| FileCommentScope {
-            unknown_only: true,
-            ..FileCommentScope::default()
-        });
-    }
+    repository::add_reopened(root, config, audit_candidates, &reopened, &mut scopes);
     Ok(scopes)
 }
 
@@ -125,38 +119,6 @@ pub(super) fn selector_skipped_paths(
             (file, std::sync::Arc::clone(rules))
         })
         .collect()
-}
-
-fn reopened_comment_files(
-    root: &Path,
-    config: &NoMistakesConfig,
-    rule: &RuleDef,
-    candidates: &[PathBuf],
-) -> Result<Vec<PathBuf>> {
-    use super::super::target_roots::{file_allowed_by_roots_and_skip, skip_dir_set, target_roots};
-    let mut roots = target_roots(root, config, rule);
-    let mut preserved = Vec::new();
-    for base in std::iter::once(root).chain(roots.iter().map(PathBuf::as_path)) {
-        for include in &rule.include {
-            crate::check_discovery::preserved_roots::push_include_preserved_roots_from_files(
-                &mut preserved,
-                base,
-                include,
-                &config.filesystem.skip_directories,
-                candidates,
-            );
-        }
-    }
-    roots.extend(preserved);
-    let skip = skip_dir_set(config);
-    let filter = super::super::path_filter::RulePathFilter::new(root, config, rule)?;
-    Ok(candidates
-        .iter()
-        .filter(|path| {
-            file_allowed_by_roots_and_skip(root, &skip, path, &roots) && filter.is_match(path)
-        })
-        .cloned()
-        .collect())
 }
 
 fn coverage_patch_comment_files(

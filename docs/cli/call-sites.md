@@ -26,6 +26,15 @@ show the arguments passed to the exported class or factory-created binding
 `Paint` shadows the import, so constructing it does not count. `super(...)`,
 `Reflect.construct`, and `new (await import(...)).Name()` are not listed.
 
+In TypeScript, a parameter with `tools: Pick<typeof import("./ink"), "dye">`
+can receive a different implementation. A call to `box.tools.dye(1)` is a
+possible caller of the exported `dye`. Its argument shape is known even
+when the runtime target is uncertain.
+
+Call locations count literal U+2028 and U+2029 as line breaks, as TypeScript
+does. After both characters the call appears two lines later than in an
+LF-based diff. Escaped sequences do not move the call.
+
 A TypeScript caller can reach an exported function through a nested project's
 `paths` mapping even when the caller has no `baseUrl` or the target lies
 outside it. This includes named and namespace imports through barrels. A root alias

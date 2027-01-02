@@ -1,0 +1,122 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "nested-array": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "t.mts",
+          "line": 1,
+          "message": "`mutable.modes` is unanalyzable: declaration not found. Provide a top-level const object with a literal array at the selected key.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export const VALUES = { modes: ['public', 'confidential'] } as const",
+          "target": "mutable"
+        },
+        {
+          "file": "t.mts",
+          "line": 10,
+          "message": "`Optional.modes` is unanalyzable: property value is not an array literal. Provide a top-level const object with a literal array at the selected key.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "const Optional = { modes: other?.modes }",
+          "target": "Optional"
+        },
+        {
+          "file": "t.mts",
+          "line": 11,
+          "message": "list contains `confidential` but Drift does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "const Drift = { modes: ['private', 'public'] }",
+          "target": "confidential"
+        },
+        {
+          "file": "t.mts",
+          "line": 12,
+          "message": "`Missing.modes` is unanalyzable: array property not found. Provide a top-level const object with a literal array at the selected key.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "const Missing = { ids: [] }",
+          "target": "Missing"
+        },
+        {
+          "file": "t.mts",
+          "line": 13,
+          "message": "`ArraySpread.modes` is unanalyzable: array spread has unknown elements. Provide a top-level const object with a literal array at the selected key.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "const ArraySpread = { modes: [...LIST] }",
+          "target": "ArraySpread"
+        },
+        {
+          "file": "t.mts",
+          "line": 14,
+          "message": "`Duplicate.modes` is unanalyzable: duplicate array property. Provide a top-level const object with a literal array at the selected key.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "const Duplicate = { modes: ['a'], modes: ['b'] }",
+          "target": "Duplicate"
+        },
+        {
+          "file": "t.mts",
+          "line": 15,
+          "message": "`Indirect.modes` is unanalyzable: expected an object literal. Provide a top-level const object with a literal array at the selected key.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "const Indirect = VALUES",
+          "target": "Indirect"
+        },
+        {
+          "file": "t.mts",
+          "line": 2,
+          "message": "Drift contains `private` but list does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export const LIST = ['public', 'confidential'] as const",
+          "target": "private"
+        },
+        {
+          "file": "t.mts",
+          "line": 3,
+          "message": "`Spread.modes` is unanalyzable: object spread or method may replace the selected key. Provide a top-level const object with a literal array at the selected key.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "const Spread = { ...VALUES, modes: LIST } as const",
+          "target": "Spread"
+        },
+        {
+          "file": "t.mts",
+          "line": 4,
+          "message": "`Computed.modes` is unanalyzable: computed object key may replace the selected key. Provide a top-level const object with a literal array at the selected key.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "const Computed = { ['modes']: ['a'] } as const",
+          "target": "Computed"
+        },
+        {
+          "file": "t.mts",
+          "line": 5,
+          "message": "`Dynamic.modes` is unanalyzable: expected a literal string array element. Provide a top-level const object with a literal array at the selected key.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "const Dynamic = { modes: [getMode()] } as const",
+          "target": "Dynamic"
+        },
+        {
+          "file": "t.mts",
+          "line": 8,
+          "message": "`Alias.modes` is unanalyzable: property value is not an array literal. Provide a top-level const object with a literal array at the selected key.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "const Alias = { modes: LIST }",
+          "target": "Alias"
+        },
+        {
+          "file": "t.mts",
+          "line": 9,
+          "message": "`Conditional.modes` is unanalyzable: property value is not an array literal. Provide a top-level const object with a literal array at the selected key.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "const Conditional = { modes: ok ? LIST : [] }",
+          "target": "Conditional"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

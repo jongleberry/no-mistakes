@@ -5,13 +5,8 @@ pub use conditions::{RuntimeAliases, VitestConditions};
 mod run_config;
 pub use run_config::{RunConfig, TestTransformMap, TransformInputs};
 
-/// A compiled-ready Jest `moduleNameMapper` entry scoped to one project.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ModuleNameMapping {
-    pub pattern: String,
-    pub replacements: Vec<String>,
-    pub require_from: Option<std::path::PathBuf>,
-}
+mod mapping;
+pub use mapping::{AliasReplacement, AliasResourceSite, ModuleNameMapping};
 mod extensions;
 pub use extensions::ModuleExtensions;
 

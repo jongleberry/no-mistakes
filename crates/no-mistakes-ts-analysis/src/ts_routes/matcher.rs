@@ -13,7 +13,7 @@ pub use segment::is_dynamic_definition_segment;
 /// - Split at `?` and `#` and take the first part
 ///
 /// Segment comparison:
-/// - If `defined_pattern` segment starts with `:` → matches any single non-empty segment
+/// - A bare `:name` parameter matches one non-empty segment
 ///   (including `:param` substituted references)
 /// - Affixed dynamic segments (such as `:name.md`, `v-:id`, `{name}.json`) match
 ///   non-empty values and require fixed prefixes and suffixes to agree

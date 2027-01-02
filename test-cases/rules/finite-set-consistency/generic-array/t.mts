@@ -1,0 +1,10 @@
+type One = { things: Array<{status:'a'|'b'}> }
+type Two = { things: {status:'a'|'b'}[] }
+export const LIST = ['a','b'] as const
+type Items = ReadonlyArray<{ status: 'a' | 'b' }>
+type Three = { things: Items }
+type Drift = { things: Array<{status:'a'|'c'}> }
+type Optional = { things?: Items }
+type TypeParam<Array> = { things: Array<{ status: 'a' | 'b' }> }
+type Branch = { things: Items | undefined }
+type Malformed = { things: Array<string, string> }

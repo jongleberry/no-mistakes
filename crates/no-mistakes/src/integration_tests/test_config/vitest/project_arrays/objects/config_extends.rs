@@ -1,15 +1,14 @@
 use super::super::config_module;
 use super::{shared, Ctx, Options};
-use crate::integration_tests::test_config::vitest::options::combined_aliases;
-use crate::integration_tests::test_config::vitest::Extends;
+use crate::integration_tests::test_config::vitest::{
+    merge::combine_excludes, options as vopts, Extends,
+};
 use crate::integration_tests::types::{VitestSetupDependency, VitestSetupField};
 use anyhow::Result;
-use no_mistakes_testing_engine::vitest_project_merge::RuntimeAliases;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 mod deadline_inheritance;
 mod helpers;
-use crate::integration_tests::test_config::vitest::merge::combine_excludes;
 use deadline_inheritance::inherit_unresolved_deadlines;
 use helpers::{append_setup_dependency, normalize_inherited_root};
 
@@ -28,7 +27,7 @@ pub(super) fn resolve_config_extends(options: &mut Options, ctx: &mut Ctx<'_, '_
     };
     if !ctx.seen.insert(path.clone()) {
         options.conditions.unknown = true;
-        options.aliases = RuntimeAliases::Unknown;
+        options.aliases = vopts::VitestAliases::unknown();
         inherit_unresolved_deadlines(options, ctx);
         return Ok(());
     }
@@ -85,14 +84,15 @@ fn merge_inherited_options(options: &mut Options, mut inherited: Options, path: 
     normalize_inherited_root(&mut inherited, path);
     options.suites = inherited.suites.merged(std::mem::take(&mut options.suites));
     options.name = options.name.take().or(inherited.name);
-    options.test_aliases = combined_aliases(
+    options.test_aliases = vopts::combined_vitest_aliases(
         std::mem::take(&mut options.test_aliases),
         inherited.test_aliases,
     );
     options.conditions = inherited
         .conditions
         .merged(std::mem::take(&mut options.conditions));
-    options.aliases = combined_aliases(std::mem::take(&mut options.aliases), inherited.aliases);
+    options.aliases =
+        vopts::combined_vitest_aliases(std::mem::take(&mut options.aliases), inherited.aliases);
     if options.root.is_none() && !options.unread_root {
         options.root = inherited.root;
         options.unread_root = inherited.unread_root;
@@ -135,7 +135,7 @@ fn add_unresolved_config_extends(
 ) {
     inherit_unresolved_deadlines(options, ctx);
     options.conditions.unknown = true;
-    options.aliases = RuntimeAliases::Unknown;
+    options.aliases = vopts::VitestAliases::unknown();
     candidates.insert(ctx.path.to_path_buf());
     let extends_path = Path::new(&specifier);
     if extends_path.is_absolute() || specifier.starts_with('.') {

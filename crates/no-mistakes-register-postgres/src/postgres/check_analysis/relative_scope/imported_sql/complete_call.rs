@@ -70,7 +70,22 @@ fn fill_holes(
             None
         };
         let site = contextual.as_ref().unwrap_or(site);
-        let Some(filled) = shared.fill_given(profile, options, path, site, &pending.sites) else {
+        let bound = || {
+            pending.template.sql_text.as_ref() == Some(&sentinel::encode(*index))
+                && pending.template.variants.is_empty()
+                && pending.sites.len() == 1
+        };
+        let filled = if site.kind == SiteKind::BoundReturn {
+            shared.bound_return(options, path, site)
+        } else {
+            shared
+                .fill_given(profile, options, path, site, &pending.sites)
+                .or_else(|| {
+                    (site.kind == SiteKind::Sql && bound()).then_some(())?;
+                    shared.bound_return(options, path, site)
+                })
+        };
+        let Some(filled) = filled else {
             *failed = site.input_name();
             return None;
         };

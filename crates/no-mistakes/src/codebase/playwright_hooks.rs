@@ -39,6 +39,7 @@ pub use no_mistakes_playwright::schema::{
 #[derive(Clone, Copy, Default)]
 #[doc(hidden)]
 pub struct PlaywrightGraphScope<'a> {
+    pub(crate) planned_specs: &'a [(PathBuf, String)],
     pub(crate) settings: &'a [Settings],
     pub(crate) unresolved: Option<&'a UnresolvedProjects>,
     /// The imports a spec follows to reach a navigation.

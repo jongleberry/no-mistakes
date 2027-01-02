@@ -1,9 +1,20 @@
 use super::{SetSpec, Variant};
 use std::collections::BTreeSet;
 
+#[derive(Debug, Clone)]
+pub struct ImportedField {
+    pub module: std::path::PathBuf,
+    pub exported: String,
+    pub property: String,
+}
+
 #[derive(Debug, Default, Clone)]
 pub struct LiteralSet {
     pub line: usize,
+    /// Last property path location reached before deferring the first import.
+    pub exclusion_line: usize,
+    /// Explicit module, exported type and field requiring an absence proof.
+    pub exclusions: Vec<ImportedField>,
     pub values: BTreeSet<String>,
     pub property_error: Option<&'static str>,
     pub unsupported: BTreeSet<usize>,
@@ -22,6 +33,10 @@ pub enum Target {
     Object(String),
     StringUnion(String),
     Array(String),
+    NestedArray {
+        name: String,
+        property: String,
+    },
     ArrayProperty {
         name: String,
         property: String,
@@ -40,6 +55,7 @@ impl Target {
             | Self::TypeProperty { name, .. }
             | Self::Object(name)
             | Self::StringUnion(name)
+            | Self::NestedArray { name, .. }
             | Self::Array(name)
             | Self::ArrayProperty { name, .. }
             | Self::ObjectKeys(name)
@@ -54,12 +70,12 @@ impl Target {
         )
     }
 
-    /// These two kinds read module-level declarations only. The others also
+    /// These kinds read module-level declarations only. The others also
     /// accept a declaration in a namespace or function when the module has none.
     pub fn module_level_only(&self) -> bool {
         matches!(
             self,
-            Self::Alias(_) | Self::TypeProperty { .. } | Self::Object(_)
+            Self::Alias(_) | Self::TypeProperty { .. } | Self::Object(_) | Self::NestedArray { .. }
         )
     }
 
@@ -76,6 +92,9 @@ impl Target {
             Self::Alias(_) => "top-level string literal type alias",
             Self::Object(_) => "top-level const object with static keys and string literal values",
             Self::StringUnion(_) => "type alias that lists its string literals",
+            Self::NestedArray { .. } => {
+                "top-level const object with a literal array at the selected key"
+            }
             Self::Array(_) => "const array that lists its string literals",
             Self::ArrayProperty { .. } => {
                 "const array of object literals with string literal properties"
@@ -103,7 +122,17 @@ impl SetSpec {
             "ts-literal-union" => Target::Alias(name),
             "ts-const-object-values" => Target::Object(name),
             "ts-string-union" => Target::StringUnion(name),
-            "ts-array-literal" => Target::Array(name),
+            "ts-array-literal" if !self.property.is_empty() => Target::NestedArray {
+                name,
+                property: property(),
+            },
+            "ts-array-literal" => match name.split_once('.') {
+                Some((object, key)) => Target::NestedArray {
+                    name: object.into(),
+                    property: key.into(),
+                },
+                None => Target::Array(name),
+            },
             "ts-const-array-property" => Target::ArrayProperty {
                 name,
                 property: property(),

@@ -146,7 +146,9 @@ reads, when that rewrite preserves the query's semantics.
 Findings identify the materialized view and the missing index or unbounded
 base table. A read inside a referenced view includes its path, for example
 `unbounded base table records via view some_view`. A direct unbounded read
-has no `via view` suffix. Separate direct and referenced reads remain separate
+has no `via view` suffix. The suggested bound belongs inside the
+named definition, in the SELECT that reads the table. An outer filter can
+leave that inner scan unbounded. Separate direct and referenced reads remain separate
 findings, even when they read the same table. Findings use the view definition's
 migration file and line where available, so SQL suppression comments apply.
 

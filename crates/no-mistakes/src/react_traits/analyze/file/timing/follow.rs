@@ -55,9 +55,7 @@ impl Timing<'_> {
                     };
                     let bound = self.bind_call_for(
                         span,
-                        call,
-                        call_owner,
-                        &call_args,
+                        (call, call_owner, &call_args),
                         &captured,
                         state.target_when,
                         pending,
@@ -130,9 +128,7 @@ impl Timing<'_> {
             if self.params.contains_key(&target) {
                 let bound = self.bind_call_for(
                     target,
-                    call,
-                    call_owner,
-                    call_args,
+                    (call, call_owner, call_args),
                     &captured,
                     state.target_when,
                     pending,

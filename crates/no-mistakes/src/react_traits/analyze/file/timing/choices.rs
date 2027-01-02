@@ -64,7 +64,7 @@ impl<'a> WalkState<'a> {
     }
 }
 
-impl<'a> Timing<'a> {
+impl Timing<'_> {
     pub(super) fn bind_args(
         &self,
         local: Span,
@@ -83,13 +83,12 @@ impl<'a> Timing<'a> {
     pub(super) fn bind_call_for(
         &self,
         target: Span,
-        call: &CallExpression<'_>,
-        call_owner: Span,
-        call_args: &Arguments,
+        site: (&CallExpression<'_>, Span, &Arguments),
         captured: &Arguments,
         target_when: When,
         pending: &mut Pending,
     ) -> Arguments {
+        let (call, call_owner, call_args) = site;
         let mut caller_args = call_args.clone();
         let values = call
             .arguments

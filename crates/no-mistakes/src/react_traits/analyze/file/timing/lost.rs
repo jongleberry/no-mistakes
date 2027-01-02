@@ -10,7 +10,7 @@ use crate::react_traits::analyze::components::react_callee_name;
 use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_span::{GetSpan, Span};
 
-impl<'a> Timing<'a> {
+impl Timing<'_> {
     pub(super) fn binding_source(&self, span: Span) -> Option<(Span, &Expression<'_>)> {
         self.argument_sources.get(&span).copied().or_else(|| {
             self.initializers

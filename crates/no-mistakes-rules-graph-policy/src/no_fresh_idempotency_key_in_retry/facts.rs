@@ -49,6 +49,7 @@ pub(super) struct FnFacts {
     pub(super) name: Option<String>,
     pub(super) line: usize,
     pub(super) is_arrow: bool,
+    pub(super) reads_arguments: bool,
     pub(super) mutated_arguments: bool,
     pub(super) defaults: Vec<DefaultSite>,
     pub(super) params: Vec<Parameter>,
@@ -166,6 +167,11 @@ pub(super) enum ExprFact {
         callee: Target,
         args: Vec<ExprFact>,
         spread: Option<usize>,
+        line: usize,
+    },
+    CallbackArg {
+        callee: Target,
+        value: Box<ExprFact>,
         line: usize,
     },
     Binding {

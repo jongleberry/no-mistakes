@@ -68,6 +68,7 @@ pub(super) enum Selection {
 impl Selection {
     fn for_input(input: &ExprFact) -> Self {
         match input {
+            ExprFact::CallbackArg { value, .. } => Self::for_input(value),
             ExprFact::Undefined => Self::Selected,
             ExprFact::Falsy
             | ExprFact::Defined

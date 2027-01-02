@@ -124,6 +124,7 @@ impl ExtractCtx<'_, '_> {
             }
             Expression::NumericLiteral(num) => {
                 if let Some(idx) = arguments_index(self.scoping, &comp.object, num.value) {
+                    self.mark_reads_arguments();
                     return ExprFact::Arguments(Some(idx));
                 }
                 self.member_expr_fact(expr, &comp.object, &num.value.to_string())
@@ -154,11 +155,14 @@ impl ExtractCtx<'_, '_> {
             })
     }
 
-    fn ident_expr_fact(&self, id: &oxc_ast::ast::IdentifierReference<'_>) -> ExprFact {
+    fn ident_expr_fact(&mut self, id: &oxc_ast::ast::IdentifierReference<'_>) -> ExprFact {
         let Some(sym) = self.scoping.get_reference(id.reference_id()).symbol_id() else {
             return match id.name.as_str() {
                 "undefined" => ExprFact::Undefined,
-                "arguments" => ExprFact::Arguments(None),
+                "arguments" => {
+                    self.mark_reads_arguments();
+                    ExprFact::Arguments(None)
+                }
                 _ => ExprFact::Unknown,
             };
         };

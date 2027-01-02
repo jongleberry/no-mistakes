@@ -38,23 +38,27 @@ pub(super) fn bind(
     };
     inner.select_defaults(func, Some((args, spread)));
     if !func.is_arrow {
-        let mut eval = |arg: &ExprFact| eval_expr(link, file, arg, env, depth, active);
-        let arg_env = match (spread, func.mutated_arguments) {
-            (None, false) => ArgumentsEnv::Known(args.iter().map(&mut eval).collect()),
-            (None, true) => ArgumentsEnv::Spread {
-                prefix: Vec::new(),
-                rest: alternatives(args.iter().map(&mut eval))
-                    .uncertain("cannot trace the selected property"),
-            },
-            (Some(start), mutated) => {
-                let split = if mutated { 0 } else { start };
-                let prefix = args[..split].iter().map(&mut eval).collect();
-                let rest = alternatives(args[split..].iter().map(&mut eval))
-                    .uncertain("spread arguments can change parameter positions");
-                ArgumentsEnv::Spread { prefix, rest }
-            }
-        };
-        inner.set_arguments(arg_env);
+        if func.reads_arguments {
+            let mut eval = |arg: &ExprFact| eval_expr(link, file, arg, env, depth, active);
+            let arg_env = match (spread, func.mutated_arguments) {
+                (None, false) => ArgumentsEnv::Known(args.iter().map(&mut eval).collect()),
+                (None, true) => ArgumentsEnv::Spread {
+                    prefix: Vec::new(),
+                    rest: alternatives(args.iter().map(&mut eval))
+                        .uncertain("cannot trace the selected property"),
+                },
+                (Some(start), mutated) => {
+                    let split = if mutated { 0 } else { start };
+                    let prefix = args[..split].iter().map(&mut eval).collect();
+                    let rest = alternatives(args[split..].iter().map(&mut eval))
+                        .uncertain("spread arguments can change parameter positions");
+                    ArgumentsEnv::Spread { prefix, rest }
+                }
+            };
+            inner.set_arguments(arg_env);
+        } else {
+            inner.arguments = None;
+        }
     }
     for param in &func.params {
         let sym = param.symbol;

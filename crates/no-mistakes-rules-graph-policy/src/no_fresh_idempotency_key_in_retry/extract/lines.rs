@@ -69,6 +69,14 @@ fn convert_expr(expr: &mut ExprFact, line: &impl Fn(usize) -> usize) {
                 convert_expr(arg, line);
             }
         }
+        ExprFact::CallbackArg {
+            value,
+            line: call_line,
+            ..
+        } => {
+            *call_line = line(*call_line);
+            convert_expr(value, line);
+        }
         ExprFact::Object(props) => {
             for (_, value) in props {
                 convert_expr(value, line);

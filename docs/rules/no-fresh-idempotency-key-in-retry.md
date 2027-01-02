@@ -62,6 +62,10 @@ A simple assignment yields its right-hand value and a comma expression yields it
 last value. On a fresh receiver, `replace`, `replaceAll`, `slice`, `substring`
 and `substr` can remove the fresh part. They produce an advisory by default
 through `unanalyzable`, even for `crypto.randomUUID().replace(/-/g, "")`.
+Callbacks returning a fresh value passed to `reduce`, `reduceRight`, `map`,
+`flatMap`, `then`, or `catch` are reported through `unanalyzable` when the
+call result flows into a configured key. `finally` discards its callback's
+return value, so only side effects inside that callback are checked.
 
 A field or header in a binding default counts only when the initializer runs.
 An omitted or `undefined` input selects the default. An unknown input, a fresh

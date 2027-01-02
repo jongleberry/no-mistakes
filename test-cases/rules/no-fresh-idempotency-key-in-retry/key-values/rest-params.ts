@@ -21,6 +21,27 @@ function mutatedRestCall(...values: string[]) {
 function argsCall() {
   return arguments[0];
 }
+function arrowMutatesArgs(_key: string) {
+  const reset = () => {
+    arguments[0] = "fixed";
+  };
+  reset();
+  return arguments[0];
+}
+function immediateNonArrowArgs(_key: string) {
+  [1].map(function () {
+    send({ idempotencyKey: arguments[0] });
+  });
+}
+function immediateArrowArgs(_key: string) {
+  [1].map(() => {
+    send({ idempotencyKey: arguments[0] });
+  });
+}
+function arrowReadsArgs(_key: string) {
+  const read = () => arguments[0];
+  return read();
+}
 
 retry(() => {
   send({ idempotencyKey: restCall(crypto.randomUUID()) });
@@ -37,4 +58,11 @@ retry(() => {
   send({ idempotencyKey: mutatedRestCall(existing) });
   send({ idempotencyKey: argsCall(crypto.randomUUID()) });
   send({ idempotencyKey: argsCall(existing) });
+  send({ idempotencyKey: arrowMutatesArgs(crypto.randomUUID()) });
+  send({ idempotencyKey: arrowMutatesArgs(existing) });
+  immediateNonArrowArgs(crypto.randomUUID());
+  immediateArrowArgs(crypto.randomUUID());
+  immediateArrowArgs(existing);
+  send({ idempotencyKey: arrowReadsArgs(crypto.randomUUID()) });
+  send({ idempotencyKey: arrowReadsArgs(existing) });
 });

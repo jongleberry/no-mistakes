@@ -1,9 +1,35 @@
 //! Reserve function identities when referenced. Only the visitor enters their bodies.
 use super::super::facts::{ExprFact, FnFacts, FnId, LocalBinding, SymId};
 use super::body::{ExtractCtx, Frame};
+use super::callee::{ident_symbol, is_reassigned, is_unbound_arguments};
 use oxc_ast::ast::{ArrowFunctionExpression, Expression, FormalParameters, Function};
 
 impl ExtractCtx<'_, '_> {
+    pub(super) fn enclosing_arguments_fn(&self) -> FnId {
+        let mut target = self.frame.id;
+        while self.facts.functions[target].is_arrow {
+            let Some(parent) = self.facts.functions[target].parent else {
+                break;
+            };
+            target = parent;
+        }
+        target
+    }
+
+    pub(super) fn mark_reads_arguments(&mut self) {
+        let target = self.enclosing_arguments_fn();
+        self.facts.functions[target].reads_arguments = true;
+    }
+
+    pub(super) fn mark_mutated_expr(&mut self, expr: &Expression<'_>) {
+        if let Some(sym) = ident_symbol(self.scoping, expr) {
+            self.facts.mutated_params.insert(sym);
+        } else if is_unbound_arguments(self.scoping, expr) {
+            let target = self.enclosing_arguments_fn();
+            self.facts.functions[target].mutated_arguments = true;
+        }
+    }
+
     pub(super) fn record_return(&mut self, arg: Option<&Expression<'_>>) {
         let id = self.frame.id;
         let value = arg.map_or(ExprFact::Unknown, |arg| self.expr_fact(id, arg));
@@ -12,7 +38,7 @@ impl ExtractCtx<'_, '_> {
 
     pub(super) fn register_decl(&mut self, parent: FnId, child: FnId, func: &Function<'_>) {
         if let Some(id) = &func.id {
-            if super::callee::is_reassigned(self.scoping, id.symbol_id()) {
+            if is_reassigned(self.scoping, id.symbol_id()) {
                 return;
             }
             let symbol = id.symbol_id().index() as SymId;

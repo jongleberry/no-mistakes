@@ -20,15 +20,8 @@ const STRING_TRANSFORMS: &[&str] = &[
     "toString",
 ];
 
-const CALLBACK_VALUE_METHODS: &[&str] = &[
-    "reduce",
-    "reduceRight",
-    "map",
-    "flatMap",
-    "then",
-    "catch",
-    "finally",
-];
+const CALLBACK_VALUE_METHODS: &[&str] =
+    &["reduce", "reduceRight", "map", "flatMap", "then", "catch"];
 
 impl ExtractCtx<'_, '_> {
     pub(super) fn call_expr_fact(&mut self, fn_id: FnId, call: &CallExpression<'_>) -> ExprFact {
@@ -86,11 +79,25 @@ impl ExtractCtx<'_, '_> {
             if let Some(expr) = arg.as_expression() {
                 let is_cb = callback_method.is_some()
                     && (idx == 0 || (idx == 1 && callback_method.as_deref() == Some("then")));
-                if let Some(cb_target) = is_cb.then(|| self.call_target(fn_id, expr)).flatten() {
-                    args.push(ExprFact::Call {
+                if let Some(cb_target) = is_cb
+                    .then(|| {
+                        let is_undef = matches!(
+                            unwrap_expr(expr),
+                            Expression::Identifier(id)
+                                if id.name == "undefined"
+                                    && self
+                                        .scoping
+                                        .get_reference(id.reference_id())
+                                        .symbol_id()
+                                        .is_none()
+                        );
+                        (!is_undef).then(|| self.call_target(fn_id, expr)).flatten()
+                    })
+                    .flatten()
+                {
+                    args.push(ExprFact::CallbackArg {
                         callee: cb_target,
-                        args: vec![ExprFact::Unknown; 4],
-                        spread: None,
+                        value: Box::new(self.expr_fact(fn_id, expr)),
                         line: call.span.start as usize,
                     });
                 } else {

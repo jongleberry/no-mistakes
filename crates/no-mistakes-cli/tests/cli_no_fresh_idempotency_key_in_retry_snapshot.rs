@@ -239,7 +239,21 @@ fn retry_idempotency_review_sites_and_storage() {
                 ("advisories", "guards.ts"),
                 vec![12, 22, 26, 27, 28, 33, 37, 42, 55, 56, 61]
             ),
-            (("rules", "defaults.ts"), vec![7, 10, 18, 22, 33, 46, 51]),
+            (("rules", "values.ts"), vec![4, 5, 30, 36]),
+            (
+                ("advisories", "values.ts"),
+                vec![10, 14, 18, 22, 26, 32, 35, 37, 38, 39, 40, 43, 47, 49, 50, 51]
+            ),
+            (
+                ("rules", "initializers.ts"),
+                vec![5, 6, 7, 8, 10, 14, 36, 39]
+            ),
+            (("advisories", "initializers.ts"), vec![18, 30, 32, 37]),
+            (("advisories", "imports.ts"), vec![6, 7, 8, 9]),
+            (
+                ("rules", "defaults.ts"),
+                vec![7, 10, 18, 22, 32, 33, 45, 46, 51]
+            ),
             (("advisories", "defaults.ts"), vec![26, 30, 41]),
             (("rules", "cycle.ts"), vec![5, 6, 7]),
             (("advisories", "cycle.ts"), vec![11, 12]),

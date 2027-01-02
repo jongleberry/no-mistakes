@@ -3,6 +3,7 @@
 use super::env::Env;
 use super::eval::eval_expr;
 use super::flow::{Freshness, RetryContext};
+use super::projection::Selection;
 use super::{Issue, IssueKind};
 use crate::no_fresh_idempotency_key_in_retry::facts::{FnFacts, KeyWriteKind, WriteKind};
 use crate::no_fresh_idempotency_key_in_retry::link::Link;
@@ -21,6 +22,10 @@ pub(super) fn check_key_writes(
     let mut active = FxHashSet::default();
     let report_file = ctx.retry_file.to_path_buf();
     for write in &func.key_writes {
+        let selection = env.selection(write.offset);
+        if selection == Selection::Skipped {
+            continue;
+        }
         let lazy = match (&write.kind, write.member, write.lazy) {
             (KeyWriteKind::Field(name), Some((sym, end)), true) => {
                 env.lazy_kind(sym, Some(name), end - 1)
@@ -32,7 +37,9 @@ pub(super) fn check_key_writes(
         }
         let mut value = || {
             let result = eval_expr(link, file, &write.value, env, depth, &mut active);
-            if ctx.conditional || write.uncertain || lazy == WriteKind::Conditional {
+            if selection == Selection::Possible {
+                result.uncertain("binding default may not run")
+            } else if ctx.conditional || write.uncertain || lazy == WriteKind::Conditional {
                 result.uncertain("conditional write may retain an existing key")
             } else {
                 result

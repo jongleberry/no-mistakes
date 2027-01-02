@@ -73,8 +73,10 @@ pub(super) fn analyze_fn(
         active,
         &mut env,
         |call, env, active| {
+            let conditional = call.conditional
+                || env.selection(call.offset - 1) == super::projection::Selection::Possible;
             let nested = ctx.map(|ctx| RetryContext {
-                conditional: ctx.conditional || call.conditional,
+                conditional: ctx.conditional || conditional,
                 ..*ctx
             });
             for callback in &call.immediate_callbacks {
@@ -132,7 +134,7 @@ pub(super) fn analyze_fn(
                 issues,
             );
             if file == callee_file {
-                env.apply_call(child, call, call.conditional);
+                env.apply_call(child, call, conditional);
             }
         },
     );

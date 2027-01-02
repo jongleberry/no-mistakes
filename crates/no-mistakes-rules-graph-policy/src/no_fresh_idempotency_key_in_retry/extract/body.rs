@@ -33,7 +33,6 @@ impl Frame {
 pub(super) struct ExtractCtx<'a, 'b> {
     pub(super) receivers: FxHashMap<SymId, super::headers::Receiver>,
     pub(super) functions: FxHashMap<u32, FnId>,
-    pub(super) binding_objects: FxHashSet<u32>,
     pub(super) header_objects: FxHashSet<u32>,
     pub(super) frame: Frame,
     pub(super) facts: &'a mut FileFacts,
@@ -175,10 +174,7 @@ impl<'a> Visit<'a> for ExtractCtx<'_, '_> {
 
     fn visit_object_expression(&mut self, obj: &ObjectExpression<'a>) {
         let headers = self.header_objects.remove(&obj.span.start);
-        // A destructuring default is a source, selected at binding time.
-        if !self.binding_objects.remove(&obj.span.start) {
-            self.scan_object_keys(self.frame.id, obj, headers);
-        }
+        self.scan_object_keys(self.frame.id, obj, headers);
         walk::walk_object_expression(self, obj);
     }
 }

@@ -58,6 +58,10 @@ pub(super) fn populate_env(
     let mut updates: Vec<_> = calls.chain(locals).chain(writes).chain(fields).collect();
     updates.sort_by_key(|(offset, ..)| *offset);
     for (offset, update) in updates {
+        let selection = env.selection(offset.saturating_sub(1));
+        if selection == super::projection::Selection::Skipped {
+            continue;
+        }
         let (symbol, expr, kind) = match update {
             Update::Field(symbol, name) => {
                 env.note_field(symbol, offset, name);
@@ -83,7 +87,7 @@ pub(super) fn populate_env(
             offset,
             value,
             env.storage(expr),
-            kind == WriteKind::Conditional,
+            kind == WriteKind::Conditional || selection == super::projection::Selection::Possible,
         );
     }
 }

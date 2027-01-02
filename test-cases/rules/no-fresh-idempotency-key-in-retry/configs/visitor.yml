@@ -2,9 +2,11 @@ version: 2
 rules:
   - rule: no-fresh-idempotency-key-in-retry
     scope: repository
+    exclude: ["absent.ts"]
     options:
       retries:
         - { module: "@sample/retry", export: retry }
+        - { module: "@sample/retry", export: run, callbackProperty: task }
       producers:
         - { global: crypto.randomUUID }
         - { module: "@sample/ids", export: nextId }

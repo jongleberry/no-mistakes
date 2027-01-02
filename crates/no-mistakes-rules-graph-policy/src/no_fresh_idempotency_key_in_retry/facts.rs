@@ -47,6 +47,7 @@ pub(super) struct FnFacts {
     pub(super) parent: Option<FnId>,
     pub(super) name: Option<String>,
     pub(super) line: usize,
+    pub(super) defaults: Vec<DefaultSite>,
     pub(super) params: Vec<Parameter>,
     pub(super) locals: FxHashMap<SymId, LocalBinding>,
     pub(super) outer_writes: Vec<OuterWrite>,
@@ -62,6 +63,7 @@ impl Default for FnFacts {
             parent: None,
             name: None,
             line: 1,
+            defaults: Vec::new(),
             params: Vec::new(),
             locals: FxHashMap::default(),
             outer_writes: Vec::new(),
@@ -77,6 +79,19 @@ impl Default for FnFacts {
 pub(super) struct Parameter {
     pub(super) index: usize,
     pub(super) symbol: SymId,
+    pub(super) projection: Projection,
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct DefaultSite {
+    pub(super) range: std::ops::Range<u32>,
+    pub(super) index: usize,
+    pub(super) local: Option<ExprFact>,
+    pub(super) projection: Projection,
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct Projection {
     pub(super) path: Vec<Option<String>>,
     pub(super) defaults: Vec<(usize, ExprFact)>,
 }
@@ -118,8 +133,6 @@ pub(super) struct CallFact {
 pub(super) enum ArgFact {
     Expr(ExprFact),
     Spread(ExprFact),
-    Object(Vec<(String, ArgFact)>),
-    OpaqueObject,
     Callback(FnId),
     ConditionalCallbacks(Vec<FnId>),
     Missing,
@@ -127,6 +140,7 @@ pub(super) enum ArgFact {
 
 #[derive(Clone, Debug)]
 pub(super) struct KeyWrite {
+    pub(super) offset: u32,
     pub(super) kind: KeyWriteKind,
     pub(super) value: ExprFact,
     pub(super) line: usize,
@@ -178,5 +192,6 @@ pub(super) enum ExprFact {
     Defined,
     Object(Vec<(String, ExprFact)>),
     Opaque(Vec<ExprFact>),
+    OpaqueContainer(Box<ExprFact>),
     Unknown,
 }

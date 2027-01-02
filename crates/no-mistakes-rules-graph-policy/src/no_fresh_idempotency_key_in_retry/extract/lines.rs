@@ -17,7 +17,7 @@ pub(super) fn finish_lines(source: &str, facts: &mut FileFacts) {
 fn convert_fn(func: &mut FnFacts, line: &impl Fn(usize) -> usize) {
     func.line = line(func.line);
     for param in &mut func.params {
-        for (_, expr) in &mut param.defaults {
+        for (_, expr) in &mut param.projection.defaults {
             convert_expr(expr, line);
         }
     }
@@ -53,15 +53,7 @@ fn convert_fn(func: &mut FnFacts, line: &impl Fn(usize) -> usize) {
 fn convert_arg(arg: &mut ArgFact, line: &impl Fn(usize) -> usize) {
     match arg {
         ArgFact::Expr(expr) | ArgFact::Spread(expr) => convert_expr(expr, line),
-        ArgFact::Object(props) => {
-            for (_, value) in props {
-                convert_arg(value, line);
-            }
-        }
-        ArgFact::OpaqueObject
-        | ArgFact::Callback(_)
-        | ArgFact::ConditionalCallbacks(_)
-        | ArgFact::Missing => {}
+        ArgFact::Callback(_) | ArgFact::ConditionalCallbacks(_) | ArgFact::Missing => {}
     }
 }
 
@@ -82,6 +74,7 @@ fn convert_expr(expr: &mut ExprFact, line: &impl Fn(usize) -> usize) {
                 convert_expr(value, line);
             }
         }
+        ExprFact::OpaqueContainer(value) => convert_expr(value, line),
         ExprFact::Opaque(items) | ExprFact::Derived(items) | ExprFact::Conditional(items) => {
             for item in items {
                 convert_expr(item, line);

@@ -41,6 +41,16 @@ A definite finding requires all of these resolved through bindings:
   literals, string concatenation or supported string transforms, or helper returns) into a
   configured case-sensitive object field or case-insensitive HTTP header.
 
+A simple assignment yields its right-hand value and a comma expression yields its
+last value. On a fresh receiver, `replace`, `replaceAll`, `slice`, `substring`
+and `substr` can remove the fresh part. They produce an advisory by default
+through `unanalyzable`, even for `crypto.randomUUID().replace(/-/g, "")`.
+
+A field or header in a binding default counts only when the initializer runs.
+An omitted or `undefined` input selects the default. An unknown input, a fresh
+value behind an opaque object or array, or a candidate retry or producer
+behind an unresolved import or re-export goes through `unanalyzable`.
+
 Header sinks cover `headers: { ... }` object literals, `new Headers(...)`
 (object or tuple-array form), and `.set(...)` / `.append(...)` / `.setHeader(...)`.
 Configured retry helpers may receive the callback positionally via

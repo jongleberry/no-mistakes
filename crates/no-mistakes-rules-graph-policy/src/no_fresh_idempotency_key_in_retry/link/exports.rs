@@ -19,7 +19,10 @@ impl Link<'_> {
         imported: &str,
         member_path: &[String],
     ) -> Option<CanonicalTarget> {
-        match self.resolve_module(file, specifier)? {
+        match self
+            .resolve_module(file, specifier)
+            .unwrap_or(ImportTarget::Unresolved)
+        {
             ImportTarget::File(target_file) => {
                 let base = if imported == "*" {
                     CanonicalTarget::RepoExport {
@@ -37,7 +40,9 @@ impl Link<'_> {
                 export: imported.to_owned(),
                 member_path: member_path.to_vec(),
             }),
-            ImportTarget::Unresolved | ImportTarget::Ambiguous => None,
+            ImportTarget::Unresolved | ImportTarget::Ambiguous => {
+                self.with_members(CanonicalTarget::Uncertain(imported.to_owned()), member_path)
+            }
         }
     }
 
@@ -110,7 +115,9 @@ impl Link<'_> {
     }
 
     fn resolve_export_uncached(&self, file: &Path, name: &str) -> Option<CanonicalTarget> {
-        let facts = self.file(file)?;
+        let Some(facts) = self.file(file) else {
+            return Some(CanonicalTarget::Uncertain(name.to_owned()));
+        };
         match facts.exports.get(name) {
             Some(Export::Local(local)) => {
                 self.resolve_local(file, local, &[], &mut FxHashSet::default())

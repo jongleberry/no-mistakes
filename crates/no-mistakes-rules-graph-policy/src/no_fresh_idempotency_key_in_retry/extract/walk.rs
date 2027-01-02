@@ -28,6 +28,7 @@ impl ExtractCtx<'_, '_> {
                     let field = static_member_name(member)
                         .map_or(KeyWriteKind::DynamicField, KeyWriteKind::Field);
                     self.facts.functions[fn_id].key_writes.push(KeyWrite {
+                        offset: assign.span.start,
                         kind: field,
                         value,
                         line,

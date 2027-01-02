@@ -1,10 +1,14 @@
 //! Map binding patterns to argument positions and literal object/array paths.
-use super::super::facts::{ExprFact, FnId, LocalBinding, Parameter, SymId};
+use super::super::facts::{
+    DefaultSite, ExprFact, FnId, LocalBinding, Parameter, Projection, SymId,
+};
 use super::body::ExtractCtx;
 use super::callee::unwrap_expr;
 use oxc_ast::ast::{
-    BindingPattern, Expression, FormalParameter, ObjectPropertyKind, VariableDeclarator,
+    ArrayExpressionElement, BindingPattern, Expression, FormalParameter, ObjectMethodKind,
+    ObjectPropertyKind, VariableDeclarator,
 };
+use oxc_span::GetSpan;
 
 impl ExtractCtx<'_, '_> {
     pub(super) fn record_parameter(&mut self, id: FnId, index: usize, param: &FormalParameter<'_>) {
@@ -15,7 +19,13 @@ impl ExtractCtx<'_, '_> {
                 None,
             );
         }
-        let bindings = self.pattern(id, index, &param.pattern, param.initializer.as_deref());
+        let bindings = self.pattern(
+            id,
+            index,
+            &param.pattern,
+            param.initializer.as_deref(),
+            None,
+        );
         self.facts.functions[id].params.extend(bindings);
     }
 
@@ -26,8 +36,8 @@ impl ExtractCtx<'_, '_> {
         init: &Expression<'_>,
     ) {
         let value = self.expr_fact(id, init);
-        for binding in self.pattern(id, 0, &decl.id, None) {
-            let sources = binding.project(&value);
+        for binding in self.pattern(id, 0, &decl.id, None, Some(&value)) {
+            let sources = binding.projection.project(&value);
             let expr = match sources.as_slice() {
                 [(source, _)] => (*source).clone(),
                 _ => ExprFact::Conditional(sources.into_iter().map(|(v, _)| v.clone()).collect()),
@@ -48,24 +58,29 @@ impl ExtractCtx<'_, '_> {
         index: usize,
         pattern: &BindingPattern<'_>,
         initial: Option<&Expression<'_>>,
+        local: Option<&ExprFact>,
     ) -> Vec<Parameter> {
         let mut bindings = Vec::new();
         let mut work = vec![(pattern, Vec::new(), Vec::new(), initial)];
         while let Some((pattern, path, mut defaults, initial)) = work.pop() {
             if let Some(expr) = initial {
-                if matches!(pattern, BindingPattern::ObjectPattern(_)) {
-                    if let Expression::ObjectExpression(obj) = unwrap_expr(expr) {
-                        self.binding_objects.insert(obj.span.start);
-                    }
-                }
+                // The prefix selects this initializer before projecting its children.
+                self.facts.functions[id].defaults.push(DefaultSite {
+                    range: expr.span().start..expr.span().end,
+                    index,
+                    local: local.cloned(),
+                    projection: Projection {
+                        path: path.clone(),
+                        defaults: defaults.clone(),
+                    },
+                });
                 defaults.push((path.len(), self.expr_fact(id, expr)));
             }
             match pattern {
                 BindingPattern::BindingIdentifier(ident) => bindings.push(Parameter {
                     index,
                     symbol: ident.symbol_id().index() as SymId,
-                    path,
-                    defaults,
+                    projection: Projection { path, defaults },
                 }),
                 BindingPattern::AssignmentPattern(pair) => {
                     work.push((&pair.left, path, defaults, Some(&pair.right)));
@@ -97,32 +112,56 @@ impl ExtractCtx<'_, '_> {
 
     pub(super) fn container_fact(&mut self, id: FnId, expr: &Expression<'_>) -> ExprFact {
         let mut props = Vec::new();
+        let mut opaque = false;
         match unwrap_expr(expr) {
             Expression::ObjectExpression(obj) => {
                 for prop in &obj.properties {
-                    let ObjectPropertyKind::ObjectProperty(pair) = prop else {
-                        return ExprFact::Unknown;
+                    let (key, value) = match prop {
+                        ObjectPropertyKind::ObjectProperty(pair) => {
+                            (&pair.key, self.expr_fact(id, &pair.value))
+                        }
+                        ObjectPropertyKind::SpreadProperty(spread) => {
+                            opaque = true;
+                            props.push((String::new(), self.expr_fact(id, &spread.argument)));
+                            continue;
+                        }
+                        ObjectPropertyKind::MethodProperty(method) => {
+                            opaque |= method.kind != ObjectMethodKind::Method;
+                            (
+                                &method.key,
+                                ExprFact::FnRef(self.extract_fn_expr(id, &method.value, None)),
+                            )
+                        }
                     };
-                    let Some(key) = pair
-                        .key
+                    let name = key
                         .static_name()
-                        .and_then(|s| s.as_str().map(str::to_owned))
-                    else {
-                        return ExprFact::Unknown;
-                    };
-                    props.push((key, self.expr_fact(id, &pair.value)));
+                        .and_then(|s| s.as_str().map(str::to_owned));
+                    opaque |= name.is_none();
+                    props.push((name.unwrap_or_default(), value));
                 }
             }
             Expression::ArrayExpression(arr) => {
                 for (idx, elem) in arr.elements.iter().enumerate() {
-                    let Some(value) = elem.as_expression() else {
-                        return ExprFact::Unknown;
+                    let value = match elem {
+                        ArrayExpressionElement::SpreadElement(spread) => {
+                            opaque = true;
+                            self.expr_fact(id, &spread.argument)
+                        }
+                        _ => elem
+                            .as_expression()
+                            .map_or(ExprFact::Undefined, |value| self.expr_fact(id, value)),
                     };
-                    props.push((idx.to_string(), self.expr_fact(id, value)));
+                    props.push((idx.to_string(), value));
                 }
             }
             _ => return ExprFact::Unknown,
         }
-        ExprFact::Object(props)
+        if opaque {
+            ExprFact::OpaqueContainer(Box::new(ExprFact::Opaque(
+                props.into_iter().map(|(_, value)| value).collect(),
+            )))
+        } else {
+            ExprFact::Object(props)
+        }
     }
 }

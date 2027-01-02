@@ -11,9 +11,6 @@ impl ArgFact {
     pub(super) fn value(&self) -> ExprFact {
         match self {
             Self::Expr(expr) | Self::Spread(expr) => expr.clone(),
-            Self::Object(props) => {
-                ExprFact::Object(props.iter().map(|(k, v)| (k.clone(), v.value())).collect())
-            }
             Self::Callback(id) => ExprFact::FnRef(*id),
             _ => ExprFact::Unknown,
         }
@@ -36,6 +33,7 @@ pub(super) fn bind(
     } else {
         Env::default()
     };
+    inner.select_defaults(func, Some((args, spread)));
     for param in &func.params {
         let sym = param.symbol;
         if spread.is_some_and(|start| param.index >= start) {
@@ -49,7 +47,7 @@ pub(super) fn bind(
             continue;
         }
         let arg = args.get(param.index).unwrap_or(&ExprFact::Undefined);
-        let sources = param.project(arg);
+        let sources = param.projection.project(arg);
         let mut storage = Storage::Unknown;
         let result = super::eval::alternatives(sources.iter().map(|&(value, defaulted)| {
             let (source, scope, level) = if defaulted {
@@ -75,12 +73,16 @@ pub(super) fn bind_unknown(
     active: &mut FxHashSet<(PathBuf, FnId)>,
     env: &mut Env,
 ) {
+    if env.defaults.is_empty() {
+        env.select_defaults(func, None);
+    }
     for param in &func.params {
         if env.bound(param.symbol) {
             continue;
         }
         let result = super::eval::alternatives(
             param
+                .projection
                 .project(&ExprFact::Unknown)
                 .into_iter()
                 .map(|(value, _)| eval_expr(link, file, value, env, depth, active)),

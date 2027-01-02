@@ -118,6 +118,7 @@ fn evaluate(
             .uncertain("cannot trace the selected property"),
         ExprFact::Object(props) => alternatives(props.iter().map(|(_, expr)| child(expr)))
             .uncertain("cannot trace the selected property"),
+        ExprFact::OpaqueContainer(value) => child(value),
         ExprFact::Opaque(parts) => {
             alternatives(parts.iter().map(child)).uncertain("cannot trace this expression")
         }

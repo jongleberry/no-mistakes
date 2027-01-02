@@ -45,6 +45,7 @@ impl ExtractCtx<'_, '_> {
                     };
                     if !overwritten {
                         self.facts.functions[fn_id].key_writes.push(KeyWrite {
+                            offset: line as u32,
                             kind,
                             value,
                             line,
@@ -64,6 +65,7 @@ impl ExtractCtx<'_, '_> {
                     unknown_override = true;
                     let value = self.expr_fact(fn_id, &spread.argument);
                     self.facts.functions[fn_id].key_writes.push(KeyWrite {
+                        offset: spread.span.start,
                         kind: KeyWriteKind::Spread(value),
                         value: ExprFact::Unknown,
                         line: spread.span.start as usize,
@@ -110,6 +112,7 @@ impl ExtractCtx<'_, '_> {
                     };
                     let value = self.expr_fact(fn_id, val_expr);
                     self.facts.functions[fn_id].key_writes.push(KeyWrite {
+                        offset: line as u32,
                         kind,
                         value,
                         line,
@@ -126,6 +129,7 @@ impl ExtractCtx<'_, '_> {
 
     pub(super) fn opaque_headers(&mut self, fn_id: FnId, line: usize) {
         self.facts.functions[fn_id].key_writes.push(KeyWrite {
+            offset: line as u32,
             kind: KeyWriteKind::OpaqueHeaders,
             value: ExprFact::Unknown,
             line,

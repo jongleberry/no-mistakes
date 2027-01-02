@@ -4,7 +4,10 @@ use crate::no_fresh_idempotency_key_in_retry::facts::{CallFact, ExprFact, SymId,
 use no_mistakes_core::fx::FxHashMap;
 
 #[derive(Default)]
-pub(super) struct Env(FxHashMap<SymId, Vec<State>>);
+pub(super) struct Env {
+    states: FxHashMap<SymId, Vec<State>>,
+    pub(super) defaults: Vec<(std::ops::Range<u32>, super::projection::Selection)>,
+}
 
 struct State {
     offset: u32,
@@ -24,7 +27,7 @@ pub(super) enum Storage {
 
 impl Env {
     pub(super) fn bound(&self, symbol: SymId) -> bool {
-        self.0.contains_key(&symbol)
+        self.states.contains_key(&symbol)
     }
     pub(super) fn bind(&mut self, symbol: SymId, result: Freshness, storage: Storage) {
         self.assign(symbol, 0, result, storage, false);
@@ -87,7 +90,7 @@ impl Env {
     // Offsets inside a closure describe its definition, not when it runs.
     pub(super) fn for_call(&self) -> Self {
         let mut child = Self::default();
-        for (&sym, writes) in &self.0 {
+        for (&sym, writes) in &self.states {
             if let Some(state) = writes.last() {
                 child.bind(sym, state.value.clone(), state.storage.clone());
             }
@@ -96,7 +99,7 @@ impl Env {
     }
 
     pub(super) fn apply_call(&mut self, child: Self, call: &CallFact, conditional: bool) {
-        for (symbol, mut writes) in child.0 {
+        for (symbol, mut writes) in child.states {
             let Some(state) = writes.pop() else {
                 continue;
             };
@@ -122,7 +125,7 @@ impl Env {
             value = value.uncertain("conditional assignment may retain an existing key");
             storage = Storage::Unknown;
         }
-        self.0.entry(symbol).or_default().push(State {
+        self.states.entry(symbol).or_default().push(State {
             offset,
             value,
             storage,
@@ -130,7 +133,7 @@ impl Env {
     }
 
     fn at(&self, symbol: SymId, offset: u32) -> Option<&State> {
-        self.0
+        self.states
             .get(&symbol)?
             .iter()
             .rev()

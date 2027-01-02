@@ -23,31 +23,32 @@ pub(super) fn locate_callbacks(
     let Some(slot) = call.args.get(retry.callback_argument) else {
         return CallbackLookup::Unanalyzable;
     };
-    let arg = match &retry.callback_property {
-        None => slot,
-        Some(prop) => match slot {
-            ArgFact::Object(props) => match props.iter().rev().find(|(k, _)| k == prop) {
-                Some((_, value)) => value,
-                None => return CallbackLookup::Unanalyzable,
-            },
-            _ => return CallbackLookup::Unanalyzable,
-        },
+    let expr = match (&retry.callback_property, slot) {
+        (None, ArgFact::Callback(id)) => {
+            return CallbackLookup::Found(vec![(file.to_path_buf(), *id)])
+        }
+        (None, ArgFact::ConditionalCallbacks(cbs)) => {
+            return CallbackLookup::Found(cbs.iter().map(|id| (file.to_path_buf(), *id)).collect());
+        }
+        (None, ArgFact::Expr(expr)) => expr,
+        (Some(prop), ArgFact::Expr(ExprFact::Object(props))) => {
+            let Some((_, value)) = props.iter().rev().find(|(key, _)| key == prop) else {
+                return CallbackLookup::Unanalyzable;
+            };
+            value
+        }
+        _ => return CallbackLookup::Unanalyzable,
     };
-    match arg {
-        ArgFact::Callback(fn_id) | ArgFact::Expr(ExprFact::FnRef(fn_id)) => {
-            CallbackLookup::Found(vec![(file.to_path_buf(), *fn_id)])
-        }
-        ArgFact::ConditionalCallbacks(cbs) => {
-            CallbackLookup::Found(cbs.iter().map(|id| (file.to_path_buf(), *id)).collect())
-        }
-        ArgFact::Expr(ExprFact::TargetRef(target)) => link
+    match expr {
+        ExprFact::FnRef(fn_id) => CallbackLookup::Found(vec![(file.to_path_buf(), *fn_id)]),
+        ExprFact::TargetRef(target) => link
             .resolve_fn(file, target)
             .map_or(CallbackLookup::Unanalyzable, |pair| {
                 CallbackLookup::Found(vec![pair])
             }),
-        ArgFact::Expr(ExprFact::Binding {
+        ExprFact::Binding {
             symbol, prop: None, ..
-        }) => resolve_binding_callback(link, file, enclosing_fn, *symbol),
+        } => resolve_binding_callback(link, file, enclosing_fn, *symbol),
         _ => CallbackLookup::Unanalyzable,
     }
 }

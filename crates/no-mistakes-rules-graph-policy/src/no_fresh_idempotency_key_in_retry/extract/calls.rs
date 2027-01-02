@@ -129,6 +129,7 @@ impl ExtractCtx<'_, '_> {
                 };
                 let value = self.expr_fact(fn_id, val_arg);
                 self.facts.functions[fn_id].key_writes.push(KeyWrite {
+                    offset: call.span.start,
                     kind,
                     value,
                     line: call.span.start as usize,

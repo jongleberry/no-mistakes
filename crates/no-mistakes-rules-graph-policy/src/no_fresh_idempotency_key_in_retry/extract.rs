@@ -50,7 +50,6 @@ pub(super) fn collect(
         scoping,
         functions: FxHashMap::default(),
         frame: Default::default(),
-        binding_objects: Default::default(),
         header_objects: Default::default(),
         receivers: FxHashMap::default(),
         local_aliases: &mut local_aliases,

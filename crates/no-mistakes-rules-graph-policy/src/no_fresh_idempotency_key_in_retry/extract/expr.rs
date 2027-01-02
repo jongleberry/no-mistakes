@@ -9,6 +9,24 @@ impl ExtractCtx<'_, '_> {
     pub(super) fn expr_fact(&mut self, fn_id: FnId, raw: &Expression<'_>) -> ExprFact {
         let expr = unwrap_expr(raw);
         match expr {
+            Expression::AssignmentExpression(assign) => {
+                let value = self.expr_fact(fn_id, &assign.right);
+                if assign.operator == oxc_ast::ast::AssignmentOperator::Assign {
+                    value
+                } else {
+                    ExprFact::Opaque(vec![value])
+                }
+            }
+            Expression::SequenceExpression(seq) => seq
+                .expressions
+                .last()
+                .map_or(ExprFact::Unknown, |last| self.expr_fact(fn_id, last)),
+            Expression::NewExpression(_) => ExprFact::Defined,
+            Expression::UnaryExpression(unary)
+                if unary.operator == oxc_ast::ast::UnaryOperator::Void =>
+            {
+                ExprFact::Undefined
+            }
             Expression::NullLiteral(_) => ExprFact::Null,
             Expression::StringLiteral(_)
             | Expression::NumericLiteral(_)
@@ -21,13 +39,17 @@ impl ExtractCtx<'_, '_> {
             Expression::StaticMemberExpression(member) => {
                 self.member_expr_fact(expr, &member.object, member.property.name.as_str())
             }
-            Expression::ComputedMemberExpression(comp) => {
-                let Expression::StringLiteral(lit) = unwrap_expr(&comp.expression) else {
-                    return ExprFact::Unknown;
-                };
-                let prop = no_mistakes_core::ast::js_literal(lit);
-                self.member_expr_fact(expr, &comp.object, prop.as_ref())
-            }
+            Expression::ComputedMemberExpression(comp) => match unwrap_expr(&comp.expression) {
+                Expression::StringLiteral(lit) => self.member_expr_fact(
+                    expr,
+                    &comp.object,
+                    &no_mistakes_core::ast::js_literal(lit),
+                ),
+                Expression::NumericLiteral(num) => {
+                    self.member_expr_fact(expr, &comp.object, &num.value.to_string())
+                }
+                _ => ExprFact::Opaque(vec![self.expr_fact(fn_id, &comp.object)]),
+            },
             Expression::TemplateLiteral(tpl) => {
                 let items = tpl
                     .expressions
@@ -76,7 +98,7 @@ impl ExtractCtx<'_, '_> {
     }
 
     fn member_expr_fact(
-        &self,
+        &mut self,
         expr: &Expression<'_>,
         object: &Expression<'_>,
         prop: &str,
@@ -85,7 +107,7 @@ impl ExtractCtx<'_, '_> {
             return ExprFact::TargetRef(target);
         }
         let Expression::Identifier(obj) = unwrap_expr(object) else {
-            return ExprFact::Unknown;
+            return ExprFact::Opaque(vec![self.expr_fact(self.frame.id, object)]);
         };
         self.scoping
             .get_reference(obj.reference_id())

@@ -52,6 +52,16 @@ spelling alone.
   producer references passed uncalled, or call depth beyond 4) routes through
   `options.unanalyzable`.
 
+A simple assignment yields its right-hand value and a comma expression yields its
+last value. On a fresh receiver, `replace`, `replaceAll`, `slice`, `substring`
+and `substr` can remove the fresh part. They produce an advisory by default
+through `unanalyzable`, even for `crypto.randomUUID().replace(/-/g, "")`.
+
+A field or header in a binding default counts only when the initializer runs.
+An omitted or `undefined` input selects the default. An unknown input, a fresh
+value behind an opaque object or array, or a candidate retry or producer
+behind an unresolved import or re-export goes through `unanalyzable`.
+
 A retry can call up to four resolved helpers, even when none of them
 receives a key. If a helper returns a key, every return path must produce a
 fresh value for a definite finding. A cached return, a possible fallthrough,

@@ -216,3 +216,82 @@ mod resolution_alias_boundaries;
 
 mod import_target_recording;
 mod namespace_import_boundaries;
+
+#[expect(clippy::too_many_arguments, reason = "Borrowed graph pass inputs")]
+fn collect_http_call_edges(
+    root: &Path,
+    facts: Option<&dyn TsFactLookup>,
+    files: &[(PathBuf, String)],
+    graph_files: &[PathBuf],
+    all_files: &[PathBuf],
+    config_options: Option<&GraphConfigOptions>,
+    sources: &SourceStore,
+    interner: &PathInterner,
+) -> Vec<Edge> {
+    collect_http_call_edges_with_recall(
+        root,
+        facts,
+        files,
+        graph_files,
+        all_files,
+        config_options,
+        sources,
+        interner,
+        false,
+    )
+}
+
+fn push_matching_route_edges(
+    edges: &mut Vec<Edge>,
+    source: &Path,
+    route_pattern: &str,
+    all_patterns: &[String],
+    pattern_to_files: &HashMap<String, Vec<PathBuf>>,
+    frontend_root: Option<&Path>,
+    interner: &PathInterner,
+) {
+    use crate::codebase::ts_routes::matcher;
+
+    for pattern in all_patterns {
+        if matcher::matches(route_pattern, pattern) {
+            if let Some(def_files) = pattern_to_files.get(pattern) {
+                for def_file in def_files.iter().filter(|def_file| {
+                    *def_file != source
+                        && route_ref_can_reach_target(source, def_file, frontend_root)
+                }) {
+                    push_route_ref_edge(edges, source, def_file, interner);
+                }
+            }
+        }
+    }
+}
+
+fn route_helper_ref_patterns(
+    path: &Path,
+    file_facts: &crate::codebase::ts_source::facts::TsFileFacts,
+    facts: &dyn TsFactLookup,
+    resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
+    graph_files: &GraphFiles,
+) -> Vec<String> {
+    let mut patterns: Vec<_> =
+        route_helper_ref_patterns_with_lines(path, file_facts, facts, resolver, graph_files)
+            .into_iter()
+            .map(|(_, pattern)| pattern)
+            .collect();
+    patterns.sort();
+    patterns.dedup();
+    patterns
+}
+
+fn project_server_route_defs(
+    root: &Path,
+    routes: &[crate::server_routes::ServerRoute],
+) -> Vec<(PathBuf, String)> {
+    let mut defs: Vec<_> = project_server_typed_route_defs(root, routes)
+        .into_iter()
+        .map(|def| (def.file, def.pattern))
+        .collect();
+    defs.sort();
+    defs.dedup();
+    defs
+}

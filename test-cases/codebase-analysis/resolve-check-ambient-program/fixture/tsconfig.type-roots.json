@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "moduleResolution": "bundler",
+    "module": "esnext",
+    "noEmit": true,
+    "typeRoots": ["./custom-type-roots"]
+  },
+  "include": ["src/types-check.ts"]
+}

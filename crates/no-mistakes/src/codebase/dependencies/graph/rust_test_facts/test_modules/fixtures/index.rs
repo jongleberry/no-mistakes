@@ -1,4 +1,5 @@
 use super::super::compiled::fixture_path;
+use super::super::fixture_suffixes::extract_fixture_suffixes;
 use crate::codebase::dependencies::graph::LinkedInputs;
 use crate::fx::{fx_map, FxHashMap, FxHashSet};
 use std::path::{Path, PathBuf};
@@ -107,19 +108,6 @@ pub(super) fn build_fixture_indexes<'a>(
         links,
         link_prefixes,
     }
-}
-
-fn extract_fixture_suffixes(slash: &str) -> Vec<&str> {
-    let mut hits: Vec<(usize, &str)> = Vec::new();
-    for marker in ["test-cases/", "fixtures/"] {
-        for (pos, _) in slash.match_indices(marker) {
-            if pos == 0 || slash.as_bytes()[pos - 1] == b'/' {
-                hits.push((pos, &slash[pos..]));
-            }
-        }
-    }
-    hits.sort_unstable_by_key(|(pos, _)| *pos);
-    hits.into_iter().map(|(_, s)| s).collect()
 }
 
 // The link is a dependency of the read even if retargeting removed its

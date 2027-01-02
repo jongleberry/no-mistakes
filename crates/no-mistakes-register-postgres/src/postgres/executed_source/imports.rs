@@ -77,7 +77,7 @@ pub(super) fn project_choices(
                     .collect::<no_mistakes_core::fx::FxHashMap<_, _>>()
             });
             let missing = std::cell::Cell::new(false);
-            let result = request.prove(
+            let proofs = request.prove_each(
                 &normalize_path(path),
                 &pending.module,
                 &|specifier, _, from| {
@@ -89,20 +89,25 @@ pub(super) fn project_choices(
                 },
                 &|path| catalog.get(path).map(|module| module.as_ref().clone()),
             );
-            if result.is_ok() && !missing.get() {
-                decisions.push((index, *seq));
-            }
+            let result = proofs
+                .iter()
+                .find_map(|proof| proof.as_ref().err().cloned())
+                .map_or(Ok(()), Err);
+            let flags = proofs.iter().map(|proof| proof.is_ok()).collect();
+            decisions.push((index, *seq, flags, result.is_ok() && !missing.get()));
         }
     }
-    for (index, seq) in decisions {
-        entries[index]
+    for (index, seq, flags, proven) in decisions {
+        let typed = &mut entries[index]
             .1
             .postgres_mut()
             .embedded_mut(0)
             .pending_relative
-            .typed
-            .proven
-            .insert(seq);
+            .typed;
+        typed.read_proofs.insert(seq, flags);
+        if proven {
+            typed.proven.insert(seq);
+        }
     }
     for (_, file) in entries.iter_mut() {
         let facts = file.postgres_mut().embedded_mut(0);

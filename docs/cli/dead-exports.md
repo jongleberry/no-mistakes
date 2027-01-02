@@ -6,6 +6,13 @@ An export with no known consumers may be a removal candidate. The result
 describes references visible within the analyzed repository. External consumers
 can still exist.
 
+A C# receiver inferred from a factory or alternative values and a Swift
+extension's bare property read can point to more than one declaration.
+Native call sites return one row per file. A definite reference takes
+precedence over a possible match in that file. Only a possible match on
+its own carries `possible: true`. If all uses are possible, the dead-exports
+report marks the member with `uncertain: true`.
+
 A Svelte or Vue component can be the only consumer of an export, even when
 nothing imports the component itself. Both Svelte script blocks and Vue's
 regular and setup scripts count. A renamed import counts for its original
@@ -43,14 +50,56 @@ or contributes a name to paths output.
   is uncertain and its importer count stays zero. Named helpers still need
   references. Without a WXT dependency, these paths receive no special handling.
   If the nearest manifest cannot be read, the default stays uncertain.
-- In a package that declares Next.js, an App Router page default
-  (`next-page`), a Next config default (`next-config`), or an
-  HTTP method export of an App Router route file (`next-route`) has a
-  framework consumer. A configured `nextjs` project can have its own app and
-  config under a package that declares Next.js. The deepest matching project
-  root inside that package takes precedence. A root `app` directory takes precedence over `src/app`.
-  In that case, unused page defaults and route methods under `src/app` can
-  be reported dead. A named helper in the same file gets no exemption.
+- Next.js reads App Router exports without application imports. The nearest
+  package must declare Next.js. The deepest matching `nextjs` project root in
+  that package owns the app and config. The package root is the fallback.
+  A root `app` shadows `src/app`. Unused exports in the shadowed tree and
+  private folders beginning with `_` can still be reported dead.
+  The Next config default at the project root has reason `next-config`.
+  Type-only names and unrelated helpers stay eligible for removal.
+  A feature counts when the declared Next.js range includes a supporting
+  version. An unreadable version such as a workspace reference cannot rule
+  out a consumer.
+  - Pages (`next-page`) and layouts (`next-layout`) supply a default component,
+    `generateStaticParams` and segment settings since Next 13. Next 13.2 adds
+    `metadata` and `generateMetadata`. Next 14 adds `viewport` and
+    `generateViewport`. Only Next 15 reads `experimental_ppr`. Next 16.3 adds
+    `instant` and `prefetch`, and 16.4 adds `ensureStatic`. These page and
+    layout options do not protect names in route handlers or helper files.
+  - Templates, loading and error boundaries, root global errors, not-found
+    components and parallel route defaults supply only the default export
+    (`next-component`). Next 15.1 adds the `forbidden` and `unauthorized`
+    defaults in any segment. Next 15.4 adds the `global-not-found` default
+    at the active app root only.
+  - Since Next 13.2, route handlers (`next-route`) supply named exports
+    `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`,
+    `generateStaticParams` and segment settings. A default function named
+    `GET` still needs a consumer.
+  - Metadata routes (`next-metadata`) supply a default and segment settings.
+    These include root robots and manifest files, sitemaps (also
+    `generateSitemaps`), icons, apple icons, Open Graph images and Twitter
+    images. Images can supply `size`, `contentType` and `generateImageMetadata`.
+    Only Open Graph and Twitter images also supply `alt`.
+  - Shared segment settings are `dynamic`, `dynamicParams`, `revalidate`,
+    `fetchCache`, `runtime`, `preferredRegion` and, since Next 13.4.10,
+    `maxDuration`. The check does not infer the rendering mode.
+  - At the project root or directly in `src`, Next.js recognizes these
+    entry files. The same names inside a route or a nested utility folder
+    have no special meaning.
+    - `instrumentation` supplies `register` since 13.2 and `onRequestError`
+      since 15 (`next-instrumentation`). Client instrumentation in
+      `instrumentation-client` supplies `onRouterTransitionStart` since
+      15.3 (`next-instrumentation-client`).
+    - `middleware` supplies a default or named `middleware` function and
+      `config` since 12 (`next-middleware`). Next 16 adds `proxy`, with a
+      default or named `proxy` function and `config` (`next-proxy`).
+    - `mdx-components` supplies `useMDXComponents` since 13.1.2
+      (`next-mdx-components`).
+- Playwright and commitlint can consume a config default without an import
+  (`playwright-config`, `commitlint-config`). An explicit Playwright test
+  configuration or a package script selecting a config supplies that evidence.
+  A script using default discovery protects the first matching config.
+  A shadowed file, an unselected config and a named helper remain removable.
 - React Router framework mode and Remix consume registered route exports
   (`react-router-route`), root exports including `Layout` (`react-router-root`)
   and the server entry default and hooks (`react-router-server-entry`).
@@ -159,6 +208,22 @@ or contributes a name to paths output.
   keeps methods whose names appear in that file's lexical facts uncertain
   (`uncertain: true`, `reason: "go-interface"`). A method named `Less` alone
   is insufficient.
+- C# and Swift declarations can have zero importers and still be unsafe to
+  delete. A possible use in the declaring file (`same-file`) or an override
+  (`csharp-override`, `swift-override`) makes an otherwise dead row uncertain.
+  A Swift type alias uses its target and any generic arguments. Removing
+  either type can break the alias even when no other file imports it.
+- A member that matches a requirement by name can be called through a C#
+  interface (`csharp-interface`) or Swift protocol (`swift-protocol`). This
+  includes inherited requirements, Swift conformance added by extensions
+  and C# partial types. A helper declared only in a protocol extension
+  creates no requirement for a conforming type. When a base
+  cannot be resolved, eligible members remain uncertain (`unresolved-base`).
+  Swift’s `Sendable` marker has no member requirements.
+- A Swift stored instance property may participate in `Codable`, `Encodable`
+  or `Decodable` synthesis (`swift-codable`), including conformance added in
+  an extension in the same target. Static and computed properties do not
+  qualify. Custom coding logic can omit fields, so this is a possible use.
 - A bound C# extension call counts its file (`importerCount`) once for the
   method and the declaring static class (`csharp-extension`) only for
   primitive receiver and argument types (`string`, `int`, `bool`, or `char`),

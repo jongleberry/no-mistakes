@@ -23,8 +23,6 @@ pub struct PlanCase {
     args: PlanArgs,
 }
 
-/// A successful framework plan with the full-suite threshold disabled, matching
-/// the matrix CLI invocations this helper replaces.
 pub fn json_case(
     label: String,
     root: &Path,
@@ -59,7 +57,8 @@ pub fn json_case(
 }
 
 /// Run independent plans on at most four worker threads. The in-process planner
-/// output is the same serialized `TestPlan` the CLI writes for `--format json`.
+/// output is the same serialized `TestPlan` the CLI writes for
+/// `--full-suite-threshold=off --format json`.
 pub fn run_json_cases(cases: &[PlanCase]) -> BTreeMap<String, Value> {
     assert!(
         !cases.is_empty(),

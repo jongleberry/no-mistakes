@@ -203,3 +203,39 @@ fn importer_gaps_check_json_snapshot() {
     .collect();
     crate::check_json_snapshot::assert_saved_fixture("production_exports_importer_gaps", &cases);
 }
+
+#[test]
+fn proof_cases_test_loads() {
+    let root = root("test-loads");
+    let cases = [".no-mistakes.yml", "generated.yml", "invalid.yml"]
+        .map(|config| (config, root.clone(), root.join(config)));
+    crate::check_json_snapshot::assert_saved_fixture("test_loads", &cases);
+}
+
+#[test]
+fn advisory_proof_selected_graph() {
+    let fixture = root("selected-graph");
+    let cases = [(
+        "selected",
+        fixture.clone(),
+        fixture.join(".no-mistakes.yml"),
+    )];
+    let selected = crate::check_json_snapshot::assert_saved_fixture_report(
+        "production_exports_selected_graph",
+        &cases,
+        &[],
+        &["--only", RULE, "--timeout", "0"],
+    );
+    let full = crate::check_json_snapshot::assert_saved_fixture_report(
+        "production_exports_full_graph",
+        &cases,
+        &[],
+        &["--timeout", "0"],
+    );
+    for key in ["advisories", "rules"] {
+        assert_eq!(
+            selected["selected"]["report"][key], full["selected"]["report"][key],
+            "{key}"
+        );
+    }
+}

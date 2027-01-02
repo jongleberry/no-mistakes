@@ -46,10 +46,10 @@ fn normalize_route_inner(path: &str, preserve_params: bool) -> String {
             }
             continue;
         }
-        if segment.starts_with('{') && !segment.ends_with('}') {
+        if segment.starts_with('{') && !segment.contains('}') {
             in_braced_wildcard = true;
             out.push("**".to_string());
-        } else if segment.contains('*') && segment.starts_with('{') {
+        } else if segment.contains('*') && segment.starts_with('{') && segment.ends_with('}') {
             out.push("**".to_string());
         } else if segment.starts_with(':') {
             out.push(if preserve_params {

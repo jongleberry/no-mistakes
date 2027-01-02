@@ -1,0 +1,4 @@
+sqlIdentifierHelpers:
+  - module: ./helpers.mts
+    name: pick
+    argumentIndex: 1

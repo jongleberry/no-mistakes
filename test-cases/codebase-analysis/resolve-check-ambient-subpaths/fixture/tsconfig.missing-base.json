@@ -1,0 +1,7 @@
+{
+  "extends": "@missing/base-tsconfig/tsconfig.json",
+  "compilerOptions": {
+    "moduleResolution": "bundler",
+    "module": "esnext"
+  }
+}

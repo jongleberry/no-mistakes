@@ -75,7 +75,12 @@ fn sites_for_file(
     let invocations: crate::fx::FxHashSet<_> = graph
         .call_sites_in_file(path)
         .iter()
-        .filter(|site| site.invocation == InvocationKind::Call)
+        .filter(|site| {
+            matches!(
+                site.invocation,
+                InvocationKind::Call | InvocationKind::Construct
+            )
+        })
         .filter(|site| site.target_nodes().any(|node| targets.contains(node)))
         .map(|site| (site.offset, site.source_callee.as_ref()))
         .collect();
@@ -128,6 +133,7 @@ fn sites_for_file(
     facts
         .call_sites
         .iter()
+        .chain(&facts.constructors)
         .filter(|raw| {
             spans
                 .get(&(raw.offset, raw.end))
@@ -141,6 +147,7 @@ fn sites_for_file(
             has_spread: raw.has_spread,
             args: raw.args.clone(),
             reference_only: false,
+            possible: false,
         })
         .collect()
 }

@@ -8,7 +8,7 @@ struct BackendRouteVisitor<'s> {
     /// `globalThis.Bun` still names Bun only while `globalThis` is not rebound.
     global_this_visible: bool,
     const_strings: Rc<HashMap<String, String>>,
-    results: Vec<(String, u32)>,
+    results: Vec<BackendRoute>,
 }
 
 impl BackendRouteVisitor<'_> {

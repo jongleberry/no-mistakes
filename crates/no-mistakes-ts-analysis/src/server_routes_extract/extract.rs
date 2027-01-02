@@ -91,6 +91,7 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
         }
         // Clear shadowed names before binding destructured CommonJS imports.
         self.const_strings.record_declarator(&decl.id, init);
+        self.const_strings.enter_loop(&decl.id);
         let mut bun_bound = commonjs_source
             .as_deref()
             .map(|source| self.record_commonjs_pattern(&decl.id, source))
@@ -109,33 +110,29 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
             walk::walk_variable_declarator(self, decl);
         }
     }
-
     fn visit_ts_import_equals_declaration(&mut self, import: &TSImportEqualsDeclaration<'a>) {
         if import.import_kind == ImportOrExportKind::Value {
             self.record_ts_import_equals(import);
         }
         walk::walk_ts_import_equals_declaration(self, import);
     }
-
     fn visit_export_named_declaration(&mut self, export: &ExportNamedDeclaration<'a>) {
         if self.const_strings.module_scope() && !export.export_kind.is_type() {
             self.record_named_exports(&export.specifiers, None);
         }
         walk::walk_export_named_declaration(self, export);
     }
-
     fn visit_export_declaration(&mut self, export: &oxc_ast::ast::ExportDeclaration<'a>) {
         walk::walk_export_declaration(self, export);
         if self.const_strings.module_scope() {
             self.record_export_variables(export);
         }
     }
-
     fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'a>) {
         self.visit_default_export(export);
     }
-
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        self.const_strings.note_callback(call);
         self.record_bun_serve(call);
         if self.fastify_call(call) {
             return;
@@ -143,7 +140,6 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
         self.record_call(call);
         walk::walk_call_expression(self, call);
     }
-
     fn visit_assignment_expression(&mut self, expr: &AssignmentExpression<'a>) {
         self.plugin_assignment(expr);
         self.record_commonjs_export(expr);
@@ -151,47 +147,37 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
         walk::walk_assignment_expression(self, expr);
         self.reassign(expr);
     }
-
     fn visit_function(&mut self, func: &Function<'a>, flags: oxc_semantic::ScopeFlags) {
         self.visit_factory_function(func, flags);
     }
-
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
         self.visit_bun_arrow(arrow);
     }
-
     fn visit_catch_clause(&mut self, clause: &CatchClause<'a>) {
         self.visit_bun_catch(clause);
     }
-
     fn visit_ts_module_block(&mut self, block: &oxc_ast::ast::TSModuleBlock<'a>) {
         self.visit_bun_block(|this| walk::walk_ts_module_block(this, block));
     }
-
     fn visit_function_body(&mut self, body: &oxc_ast::ast::FunctionBody<'a>) {
         self.visit_bun_block(|this| walk::walk_function_body(this, body));
     }
-
     fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {
         self.visit_bun_block(|this| walk::walk_block_statement(this, block));
     }
-
     fn visit_for_statement(&mut self, stmt: &ForStatement<'a>) {
         self.visit_bun_block(|this| walk::walk_for_statement(this, stmt));
     }
-
     fn visit_for_in_statement(&mut self, stmt: &ForInStatement<'a>) {
         self.visit_bun_block(|this| walk::walk_for_in_statement(this, stmt));
     }
-
     fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {
+        self.const_strings.note_loop(stmt);
         self.visit_bun_block(|this| walk::walk_for_of_statement(this, stmt));
     }
-
     fn visit_switch_statement(&mut self, stmt: &SwitchStatement<'a>) {
         self.visit_bun_block(|this| walk::walk_switch_statement(this, stmt));
     }
-
     fn visit_class(&mut self, class: &oxc_ast::ast::Class<'a>) {
         self.record_nestjs_class(class);
         self.visit_bun_class(class);

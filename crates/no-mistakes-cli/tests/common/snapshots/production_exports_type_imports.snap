@@ -17,7 +17,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "other/unresolved-module.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: unresolved module selector `../src/does-not-exist.mjs` prevents complete per-symbol analysis; use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: unresolved module selector `../src/does-not-exist.mjs` prevents complete per-symbol analysis. Check the import path and module resolution. If the module is generated, generate it before running check or declare its specifier in generatedModules for a targeted diagnostic",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import type { Gone } from \"../src/does-not-exist.mjs\";",
           "target": "unanalyzable"
@@ -25,7 +25,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "other/whole-module.mts",
           "line": 2,
-          "message": "cannot analyze production export importers: symbol consumers of `wholeModuleValue` include an unknown import selector: other/whole-module.mts:2 `../src/whole-module.mjs` (type import selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: symbol consumers of `wholeModuleValue` include an unknown import selector: other/whole-module.mts:2 `../src/whole-module.mjs` (type import selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "export type Whole = typeof import(\"../src/whole-module.mjs\");",
           "target": "unanalyzable"
@@ -33,7 +33,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "other/whole-namespace.mts",
           "line": 2,
-          "message": "cannot analyze production export importers: symbol consumers of `WholeNamespaceType` include an unknown import selector: other/whole-namespace.mts:2 `../src/whole-namespace.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: symbol consumers of `WholeNamespaceType` include an unknown import selector: other/whole-namespace.mts:2 `../src/whole-namespace.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import type * as Whole from \"../src/whole-namespace.mjs\";",
           "target": "unanalyzable"

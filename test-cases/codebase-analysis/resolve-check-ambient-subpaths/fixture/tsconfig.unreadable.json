@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "moduleResolution": "bundler",
+    "module": "esnext"
+  },
+  "include": [
+    "app/**/*.ts",
+    "broken-types/**/*.d.ts"
+  ]
+}

@@ -81,8 +81,8 @@ exact spelling checks.
   verified labels when includes cannot change them. Dynamic includes preserve
   labels derived entirely from original matrix axes. When matrix membership is
   unresolved, the rule checks a literal runner label against the allowlist,
-  restrictions, and prohibited job assignments. With `allowedLabels`,
-  requirements on other jobs do not make a literal label uncertain.
+  restrictions, and prohibited job assignments. A dynamic shard list does
+  not make a literal label uncertain, even when the policy only pins other jobs.
   Expected assignments in `requiredJobs` or `exactLabelJobs` still require
   a verified surviving row. A proven-empty matrix contributes no labels.
   Restricted-action checks use workflow-wide work and finding limits across

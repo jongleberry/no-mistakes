@@ -21,6 +21,9 @@ impl Collector<'_, '_, '_> {
                 kind,
             })
             .collect();
+        for (offset, _, _) in &mut self.facts.rendered {
+            *offset = line(*offset);
+        }
         for found in &mut self.facts.uses {
             for (offset, _) in &mut found.items {
                 *offset = line(*offset);

@@ -61,7 +61,7 @@ fn collect_for(request: &PreparedTestPlanRequest) -> ClosureOutcome {
     let mut files = ClosureFiles {
         included: request.seed_inventory.seed_files.iter().cloned().collect(),
         paths: request.seed_inventory.seed_files.clone(),
-        added_count: 0,
+        ..Default::default()
     };
     let frontier = initial_frontier(&files.paths, &explicit_set, &request.excluded_configs);
     let facts = collect_ts_closure_facts(

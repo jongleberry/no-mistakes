@@ -1,0 +1,12 @@
+import type { Missing } from "canvas-kit/missing";
+import { Elided } from "canvas-kit/elided";
+export type { Reexported } from "canvas-kit/reexported";
+import type { Internal } from "canvas-kit/internal.js";
+import "glyph-pack/icons/missing.css";
+import { beta } from "prism-ui/beta";
+import type { MissingBeta } from "prism-ui/missing";
+import type { MissingTyped } from "ledger-sdk/missing";
+import type { MissingSplit } from "split-kit/missing";
+export const loadMissing = () => import("ledger-sdk/missing-dyn");
+export type BrokenTypes = Missing | Elided | Internal | MissingBeta | MissingTyped | MissingSplit;
+export const used = [beta];

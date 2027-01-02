@@ -169,6 +169,7 @@ queue edges are file -> virtual job -> processor/worker relationships, while
 server edges are route-file -> normalized-route relationships plus static
 client-call -> normalized-route relationships. Server-route nodes are
 intentionally not added to unfiltered `dependencies --relationship all` output.
+Configured HTTP helpers preserve call sites on the client edge, including the method, path and source line.
 
 When a configured queue producer resolves a standalone queue name without a
 queue declaration, its `queueFile` is the virtual anchor `queue:<name>`. A job
@@ -207,6 +208,16 @@ each literal in `styleUrls` (both `./`/`../` and bare relative paths next to
 the component). These asset edges let a template edit or a stylesheet build
 failure select the component's tests. Matching keys in an ordinary object
 supply no edges.
+
+A TypeScript config has an `asset` edge to each visible project config in
+its `extends` list. A depth-one query shows direct inheritance. Deeper queries
+follow the chain without connecting a config to every source in its program.
+Installed presets under `node_modules` stay outside the project graph. A missing
+base (including under `node_modules`) produces an `invalid-extends` diagnostic
+on the extending config; a config that cannot be read or parsed produces
+`invalid-config`. Both `dependencies` and `dependents` on a JSON config report
+these diagnostics without duplicating entries already produced by the ownership
+catalog.
 
 A reachable SCSS or indented Sass stylesheet has an `asset` edge to each
 local file it loads through a literal `@use`, `@forward` or `@import`.
@@ -537,6 +548,16 @@ await emailQueue.add("sendWelcome", payload);
 new Worker("email", processor);
 ```
 
+A function returned by a factory can capture both ends of an enqueue.
+For example, `const make = ({ queue, name }) => data => queue.add(name, data)`
+and `const send = make({ queue: q, name: "poster" })` attach the producer to
+`send(payload)`. Creating the function alone submits no job. A test that calls
+the sender can therefore be selected when its GlideMQ worker changes.
+An immediate invocation or a call through a named import or re-export has its
+edge in the caller. A factory that could have other callers still contributes
+unresolved evidence. This prevents checks from declaring a worker dead when a
+sender escapes through a callback, a mutable binding or an object property.
+
 Dynamic queue or job names are not guessed:
 
 ```ts
@@ -783,11 +804,24 @@ passed to a call (`register({ load: () => readFileSync("data/order.json") })`).
 A test plan lists such a changed data file under `unaccounted_changed_files`
 unless something else links it.
 
+A local reader can pass a positional parameter straight to Node’s `readFile`
+or `readFileSync`. For example, if `contents` reads its argument directly,
+`contents("assets/count.tf")` connects the calling file to the input under
+the analysis root. The same file must declare the reader and call it.
+The reader may be exported. A local `const` initialized to a string literal
+also supplies a known argument. Only the argument in the path parameter’s
+position contributes an edge. A spread before it makes the position unknown.
+
+An export can have external callers, so its known local reads keep a dynamic
+path diagnostic. Passing a parameter through another helper or reassigning
+it before the read also leaves the path unresolved. Diagnostics follow the
+reachability rules below.
+
 Node file reads can also use a constant directory derived from the module URL.
 For example, given `const base = fileURLToPath(new URL("../", import.meta.url))`,
 both `readFileSync(join(base, "palette.txt"))` and
 `` readFileSync(`${base}/palette.txt`) `` depend on the palette one directory
-above the module. A local one-parameter reader can supply the last path segment
+above the module. A local reader can supply the last path segment
 from a literal call such as `load("palette.txt")`. If another call supplies a
 runtime value, the known file keeps its edge and the unknown read keeps its
 diagnostic. The same applies when a reader is passed as a callback, stored,

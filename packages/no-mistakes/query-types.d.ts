@@ -92,6 +92,16 @@ export type DeadExportReason =
   | "next-page"
   | "next-config"
   | "next-route"
+  | "next-layout"
+  | "next-component"
+  | "next-metadata"
+  | "next-instrumentation"
+  | "next-instrumentation-client"
+  | "next-middleware"
+  | "next-proxy"
+  | "next-mdx-components"
+  | "playwright-config"
+  | "commitlint-config"
   | "react-router-route"
   | "react-router-root"
   | "react-router-server-entry"
@@ -107,7 +117,14 @@ export type DeadExportReason =
   | "angular-server"
   | "go-interface"
   | "go-test"
-  | "csharp-extension";
+  | "csharp-extension"
+  | "csharp-override"
+  | "swift-codable"
+  | "swift-override"
+  | "swift-protocol"
+  | "csharp-interface"
+  | "unresolved-base"
+  | "same-file";
 
 export interface DeadExportResult {
   name: string;
@@ -160,6 +177,8 @@ export interface CallSite {
   args: ArgShape[];
   /** A name reference with empty argument fields gives no evidence about call arity. */
   referenceOnly?: boolean;
+  /** The receiver may resolve to this member. */
+  possible?: boolean;
 }
 
 export interface CallSitesResult extends QueryDiagnostics {
@@ -240,11 +259,23 @@ export interface ResolveCheckImport {
   ignoredBy?: ResolveCheckIgnoredBy;
 }
 
+/**
+ * Structured warning emitted when ambient module discovery could not fully
+ * inspect part of a tsconfig's scope.
+ */
+export interface ResolveCheckWarning {
+  type: "ambient-declaration-incomplete";
+  /** Root-relative path of the file, directory, or tsconfig that left ambient discovery incomplete. */
+  file: string;
+  message: string;
+}
+
 export interface ResolveCheckResult {
   file: string;
   allResolve: boolean;
   imports: ResolveCheckImport[];
   unresolved: string[];
+  warnings?: ResolveCheckWarning[];
 }
 
 export interface ResolveCheckBatchResult {

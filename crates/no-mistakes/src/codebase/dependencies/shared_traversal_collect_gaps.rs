@@ -115,17 +115,26 @@ fn asset_gaps(
     shared: &SharedTraversalContext,
     allowed: Option<&std::collections::HashSet<EdgeKind>>,
     direction: Direction,
-    expanded: &[&NodeId],
+    (roots, expanded): (&[NodeId], &[&NodeId]),
+    existing: &[crate::codebase::ts_resolver::TsConfigDiagnostic],
 ) -> Result<Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>> {
     if allowed.is_some_and(|kinds| !kinds.contains(&EdgeKind::AssetImport)) {
         return Ok(Vec::new());
     }
     let sources = shared.dataset.sources_for(&shared.root);
-    if !sources.has_sass_loads() && !sources.has_graphql_imports() {
+    let json = |n: &NodeId| n.as_file().and_then(Path::extension).is_some_and(|e| e == "json");
+    let configs = match direction {
+        Direction::Dependents => roots.iter().any(json),
+        Direction::Deps => expanded.iter().copied().any(json),
+    };
+    if !configs && !sources.has_sass_loads() && !sources.has_graphql_imports() {
         return Ok(Vec::new());
     }
     let graph = report_graph(args.include_symbols, shared, allowed)?;
     let mut gaps = Vec::new();
+    if configs {
+        gaps.extend(config_input_gaps(graph.as_ref(), shared, direction, expanded, existing));
+    }
     if sources.has_sass_loads() {
         gaps.extend(sass_gaps(graph.as_ref(), direction, expanded));
     }
@@ -133,6 +142,23 @@ fn asset_gaps(
         gaps.extend(graphql_gaps(graph.as_ref(), direction, expanded));
     }
     Ok(gaps)
+}
+
+fn config_input_gaps(
+    graph: &graph::DepGraph,
+    shared: &SharedTraversalContext,
+    direction: Direction,
+    expanded: &[&NodeId],
+    existing: &[crate::codebase::ts_resolver::TsConfigDiagnostic],
+) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
+    use crate::codebase::ts_resolver::TsConfigDiagnostic;
+    let reverse = matches!(direction, Direction::Dependents);
+    graph.config_input_gaps.iter().filter(|(file, (kind, _))| {
+        (reverse || expanded.iter().any(|n| n.as_file() == Some(file.as_path())))
+            && !shared.tsconfig_build_diagnostics.iter().chain(existing).any(|d| {
+                d.kind == *kind && d.config.as_deref().is_some_and(|c| same_source_file(c, file))
+            })
+    }).map(|(file, (kind, detail))| TsConfigDiagnostic::config(*kind, file, detail)).collect()
 }
 
 fn sass_gaps(

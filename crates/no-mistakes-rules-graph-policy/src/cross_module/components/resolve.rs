@@ -1,5 +1,5 @@
 use super::super::exports::{Binding, Modules};
-use no_mistakes_core::codebase::ts_source::facts::cross_module::jsx::{Component, Tag};
+use no_mistakes_core::codebase::ts_source::facts::cross_module::jsx::{Component, Shape, Tag};
 use std::path::Path;
 
 pub(super) fn component<'a>(
@@ -36,4 +36,22 @@ pub(super) fn component<'a>(
         jsx.components.get(jsx.roots.get(name)?)?
     };
     Some((file, component))
+}
+
+pub(super) fn returned<'a>(
+    modules: &Modules<'a>,
+    path: &Path,
+    symbol: oxc_semantic::SymbolId,
+) -> Option<&'a Shape> {
+    let (symbols, jsx) = modules.jsx(path)?;
+    let import = symbols
+        .imports
+        .iter()
+        .find(|import| !import.is_type_only && jsx.roots.get(&import.local) == Some(&symbol))?;
+    let Binding::Local(file, name) =
+        modules.imported(path, &import.source, &import.imported, false)
+    else {
+        return None;
+    };
+    modules.file(file)?.1.returns.get(name)
 }

@@ -8,6 +8,22 @@ use std::sync::{Arc, Mutex};
 mod tests;
 
 impl CheckFactMap {
+    /// SQL-looking member `.query` calls that were not proven to be executors.
+    #[doc(hidden)]
+    pub fn unproven_member_query_sql(&self) -> u32 {
+        self.unproven_member_query_sql
+    }
+
+    pub fn unproven_member_query_sites(
+        &self,
+        root: &std::path::Path,
+    ) -> Vec<crate::codebase::postgres_analysis::UnprovenMemberQuerySite> {
+        if self.unproven_member_query_sql == 0 {
+            return Vec::new();
+        }
+        (crate::codebase::postgres_analysis::hooks().unproven_sites)(root, &self.ts)
+    }
+
     #[doc(hidden)]
     pub fn enable_baseline_sql_gaps(&mut self) {
         self.baseline_sql_gaps = Some(Arc::default());
@@ -53,6 +69,7 @@ impl CheckFactMap {
     /// Report-local result sink over the same prepared source and SQL facts.
     pub fn with_fresh_sql_verdicts(&self) -> Self {
         let mut view = self.view_with_supplemental(&Self::default(), self.graph_files.clone());
+        view.query_gaps = Arc::default();
         view.sql_advisories = Arc::default();
         view.enable_sql_verdicts();
         view

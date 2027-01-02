@@ -50,6 +50,10 @@ export interface HttpClientHelper {
   export: string;
   /** Exact client member name; uppercased to obtain the HTTP method. */
   method: string;
+  /** Match a directly imported function instead of a member. */
+  function?: boolean;
+  /** Zero-based argument containing the HTTP verb. */
+  methodArgument?: number;
   /** Zero-based URL argument index, defaulting to zero. */
   urlArgument?: number;
 }

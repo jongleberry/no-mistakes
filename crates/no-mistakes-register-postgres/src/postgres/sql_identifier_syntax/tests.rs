@@ -27,6 +27,39 @@ fn fixture(name: &str, visit: impl FnOnce(&Program<'_>, &str, TsFileFacts)) {
     .unwrap();
 }
 #[test]
+fn recovery_shares_profile_keys_and_skips_empty_factory_sets() {
+    use std::sync::Arc;
+
+    fixture("selection.ts", |program, source, ts| {
+        let plain = EmbeddedSqlOptions::configured("@example/db", &[]);
+        let profiles = [
+            plain
+                .clone()
+                .with_scoped_executors(&["createQuery".into()], &[]),
+            plain,
+            EmbeddedSqlOptions::configured("@unrelated/db", &[]),
+        ];
+        let facts = collect(program, &ts, source, &profiles);
+        let models = &facts.recovery;
+        let [factory, _, unrelated] = &profiles;
+        let (key, bindings) = models.factories.get_key_value(factory).unwrap();
+        assert_eq!(models.factories.len(), 1);
+        assert_eq!(bindings.len(), 1);
+        assert!(Arc::ptr_eq(
+            key,
+            models.executors.get_key_value(factory).unwrap().0
+        ));
+        for profile in &profiles {
+            let (executor_key, _) = models.executors.get_key_value(profile).unwrap();
+            let (sink_key, _) = models.sinks.get_key_value(profile).unwrap();
+            assert!(Arc::ptr_eq(executor_key, sink_key));
+        }
+        // An empty set of executors still means the profile was analyzed.
+        assert!(models.executors[unrelated].is_empty());
+    });
+}
+
+#[test]
 fn low_syntax_executor_alias_is_unknown_only_at_configured_call_sites() {
     fixture("executor-alias.ts", |program, source, ts| {
         let selected = EmbeddedSqlOptions::configured("@example/db", &[]);

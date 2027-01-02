@@ -1,0 +1,9 @@
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options:
+      requiredJobs:
+        package: large
+      exactLabelJobs:
+        fixed: [verify.yml:pinned]
+      unanalyzable: advise

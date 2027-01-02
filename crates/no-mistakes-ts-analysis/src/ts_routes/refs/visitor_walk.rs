@@ -30,6 +30,7 @@ impl<'a> Visit<'a> for RouteRefVisitor<'a, '_> {
                 self.source,
                 self.file,
                 &self.router,
+                self.fetch_env,
                 &self.helpers,
                 self.local_helpers,
                 &mut self.helper_refs,
@@ -64,7 +65,7 @@ impl<'a> Visit<'a> for RouteRefVisitor<'a, '_> {
             walk::walk_jsx_attribute(self, attribute);
             return;
         };
-        self.record_value(value, attribute.span.start);
+        self.record_value(value, attribute.span.start, Some("GET".to_string()));
         self.walk_recorded_value(|this| walk::walk_jsx_attribute(this, attribute));
     }
 
@@ -73,7 +74,7 @@ impl<'a> Visit<'a> for RouteRefVisitor<'a, '_> {
             walk::walk_object_property(self, property);
             return;
         }
-        self.record_value(&property.value, property.span.start);
+        self.record_value(&property.value, property.span.start, None);
         self.walk_recorded_value(|this| walk::walk_object_property(this, property));
     }
 

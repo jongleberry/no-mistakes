@@ -2,6 +2,7 @@ use super::super::super::{domain, TsFileFacts};
 
 pub(super) fn apply(facts: &mut TsFileFacts, domain: domain::DomainFacts) {
     facts.call_sites = domain.call_sites;
+    facts.constructors = domain.constructors;
     facts.call_owners = domain.call_owners;
     facts.route_refs = domain.route_refs;
     facts.playwright_routes = domain.playwright_routes;
@@ -9,6 +10,9 @@ pub(super) fn apply(facts: &mut TsFileFacts, domain: domain::DomainFacts) {
     facts.route_helper_imports = domain.route_helper_imports;
     facts.route_helper_refs = domain.route_helper_refs;
     facts.backend_routes = domain.backend_routes;
+    facts.next_route_methods = domain
+        .next_route_methods
+        .filter(|_| facts.parse_error.is_none());
     facts.queue_usage = domain.queue.usage;
     facts.queue_definitions = domain.queue.definitions;
     facts.queue_project = domain.queue.project;

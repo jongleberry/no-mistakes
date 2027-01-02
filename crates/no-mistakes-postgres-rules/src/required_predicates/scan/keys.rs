@@ -11,6 +11,7 @@ use no_mistakes_postgres_sql::{
         PostgresSqlQueryRelationKind as Kind,
     },
 };
+pub(super) mod batch;
 mod proof;
 mod reads;
 use proof::Proof;
@@ -30,6 +31,30 @@ fn table_matches(relation: &Relation, expected: &str) -> bool {
         })
 }
 
+fn query_checks<'a>(
+    index: usize,
+    query: &'a Query,
+    pair: &'a RequiredMatch,
+) -> impl Iterator<Item = (SqlFactSite, &'a Relation, Proof)> {
+    let targets = reads::targets(query);
+    query
+        .relations
+        .iter()
+        .filter(move |read| {
+            query.complete
+                && !targets.contains(&read.id)
+                && reads::reachable(query, read)
+                && table_matches(read, &pair.source_table)
+        })
+        .map(move |read| {
+            (
+                SqlFactSite::QueryRelation(index, read.id),
+                read,
+                proof::check(query, read, pair),
+            )
+        })
+}
+
 fn checks<'a>(
     facts: &'a SqlStatementFileFacts,
     pair: &'a RequiredMatch,
@@ -38,25 +63,7 @@ fn checks<'a>(
         .resolved_queries
         .iter()
         .enumerate()
-        .flat_map(move |(index, query)| {
-            let targets = reads::targets(query);
-            query
-                .relations
-                .iter()
-                .filter(move |read| {
-                    query.complete
-                        && !targets.contains(&read.id)
-                        && reads::reachable(query, read)
-                        && table_matches(read, &pair.source_table)
-                })
-                .map(move |read| {
-                    (
-                        SqlFactSite::QueryRelation(index, read.id),
-                        read,
-                        proof::check(query, read, pair),
-                    )
-                })
-        })
+        .flat_map(move |(index, query)| query_checks(index, query, pair))
 }
 
 pub(super) fn judge(facts: &SqlStatementFileFacts, pair: &RequiredMatch) -> SqlBranchJudgment {

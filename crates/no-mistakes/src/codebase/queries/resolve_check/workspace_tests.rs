@@ -1,8 +1,8 @@
-use super::classification::classify;
 use super::tests::named_fixture;
 use super::*;
-use crate::codebase::ts_resolver::ImportResolver;
-use std::path::Path;
+
+#[path = "workspace_tests/visibility.rs"]
+mod visibility;
 
 #[test]
 fn workspace_imports_resolve_and_missing_subpaths_fail_closed() {
@@ -154,47 +154,4 @@ fn workspace_resolve_check_parses_only_requested_files() {
     let reads = observer.source_read_snapshot();
     assert!(reads.values().all(|count| *count == 1), "{reads:#?}");
     assert_eq!(observer.snapshot().work["workspace.builds"], 1);
-}
-
-#[test]
-fn workspace_target_outside_prepared_visibility_is_unresolved() {
-    let root = named_fixture("workspace-resolve-check");
-    let target = super::super::shared::resolve_target(
-        Path::new("packages/app/valid.mts"),
-        Some(&root),
-        None,
-    )
-    .unwrap();
-    let mut visible = target.visible_files().clone();
-    visible.remove(&root.join("packages/lib/target.mts"));
-    let resolver =
-        ImportResolver::new_in_session(target.tsconfig().unwrap(), Some(&visible), &target.session);
-    let facts =
-        super::super::reverse::collect_target_import_facts(&target, std::slice::from_ref(&target));
-    let file_facts = &facts[&target.abs_file];
-    let (index, import) = file_facts
-        .imports
-        .iter()
-        .enumerate()
-        .find(|(_, imp)| imp.specifier == "@fx/lib/target")
-        .unwrap();
-    let row = classify(
-        import,
-        index,
-        &import.specifier,
-        Importer {
-            emit: &Default::default(),
-            role_emit: &Default::default(),
-            root_dirs: &[],
-            file: &target.abs_file,
-            root: &root,
-            facts: file_facts,
-            sources: &target.sources,
-        },
-        &resolver,
-        &target.session.workspace(&root),
-        &visible,
-    );
-    assert!(row.status == Status::Unresolved);
-    assert!(row.resolved.is_none());
 }

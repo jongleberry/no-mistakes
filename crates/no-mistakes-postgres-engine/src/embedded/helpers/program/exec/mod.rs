@@ -15,6 +15,7 @@ mod call_arg;
 mod choice;
 mod columns;
 mod expr;
+mod filters;
 mod forms;
 mod graph;
 mod loops;

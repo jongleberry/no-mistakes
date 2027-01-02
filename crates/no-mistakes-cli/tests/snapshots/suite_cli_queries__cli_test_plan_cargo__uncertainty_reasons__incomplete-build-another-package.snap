@@ -1,0 +1,13 @@
+---
+source: crates/no-mistakes-cli/tests/cargo_uncertainty_reasons.rs
+expression: "selection(\"unlisted-incomplete-build\", &[\"--changed-file\", changed])"
+---
+{
+  "files": [
+    "app/tests/a.rs"
+  ],
+  "reasons": [
+    "`other/src/testonly.rs` changed",
+    "crate `other`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected"
+  ]
+}

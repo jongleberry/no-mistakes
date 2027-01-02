@@ -6,6 +6,7 @@ use oxc_ast::ast::{
 };
 
 mod hidden;
+pub(super) mod nested;
 mod params;
 use hidden::reject_hidden_code;
 use params::params;

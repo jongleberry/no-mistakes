@@ -5,12 +5,13 @@ impl<T> FileIdMap<T> {
     pub(crate) fn into_entries(self) -> std::vec::IntoIter<(PathBuf, T)> {
         let Self {
             inventory,
+            first,
             slots,
             overflow,
         } = self;
         let mut entries: Vec<_> = slots
             .into_iter()
-            .zip(inventory.as_paths())
+            .zip(&inventory.as_paths()[first..])
             .filter_map(|(slot, path)| slot.map(|value| (path.clone(), value)))
             .collect();
         entries.extend(overflow);
@@ -68,7 +69,7 @@ impl<'a, T> IntoIterator for &'a mut FileIdMap<T> {
 
     fn into_iter(self) -> Self::IntoIter {
         FileIdMapIterMut {
-            paths: self.inventory.as_paths(),
+            paths: &self.inventory.as_paths()[self.first..],
             slots: self.slots.iter_mut(),
             overflow: self.overflow.iter_mut(),
             index: 0,
@@ -86,7 +87,7 @@ pub struct FileIdMapIter<'a, T> {
 impl<'a, T> FileIdMapIter<'a, T> {
     pub(crate) fn new(map: &'a FileIdMap<T>) -> Self {
         Self {
-            paths: map.inventory.as_paths(),
+            paths: &map.inventory.as_paths()[map.first..],
             slots: map.slots.iter(),
             overflow: map.overflow.iter(),
             index: 0,

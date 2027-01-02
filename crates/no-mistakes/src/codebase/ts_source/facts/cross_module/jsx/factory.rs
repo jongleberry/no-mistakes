@@ -1,5 +1,5 @@
 use super::{
-    render::return_expression, AstKind, Attribute, BindingPattern, Collector, Expression, Shape,
+    render::final_return, AstKind, Attribute, BindingPattern, Collector, Expression, Shape,
 };
 use oxc_ast::ast::{
     ArrowFunctionBody, CallExpression, FormalParameters, ObjectPropertyKind, Statement,
@@ -12,17 +12,24 @@ impl Collector<'_, '_> {
         match expression.get_inner_expression() {
             Expression::CallExpression(call) => self.factory(call).unwrap_or(Shape::Unknown),
             Expression::ConditionalExpression(branch) => Shape::Alternatives(Box::new([
-                self.fixed_object(&branch.consequent),
-                self.fixed_object(&branch.alternate),
+                self.branch(&branch.consequent),
+                self.branch(&branch.alternate),
             ])),
             // A falsy primitive contributes no enumerable keys.
             Expression::LogicalExpression(expr) if expr.operator == LogicalOperator::And => {
                 Shape::Alternatives(Box::new([
                     Shape::Object(Vec::new()),
-                    self.fixed_object(&expr.right),
+                    self.branch(&expr.right),
                 ]))
             }
             _ => self.shape(expression),
+        }
+    }
+
+    fn branch(&self, expr: &Expression<'_>) -> Shape {
+        match expr.get_inner_expression() {
+            Expression::CallExpression(call) => self.factory(call).unwrap_or(Shape::Unknown),
+            _ => self.fixed_object(expr),
         }
     }
 
@@ -38,6 +45,9 @@ impl Collector<'_, '_> {
             || !scopes.symbol_redeclarations(symbol).is_empty()
         {
             return None;
+        }
+        if scopes.symbol_flags(symbol).is_import() {
+            return Some(Shape::ImportedCall(symbol));
         }
         let node = self.semantic.symbol_declaration(symbol);
         let function = match node.kind() {
@@ -56,7 +66,7 @@ impl Collector<'_, '_> {
                     return None;
                 }
                 let result = match &arrow.body {
-                    ArrowFunctionBody::FunctionBody(body) => return_expression(body)?,
+                    ArrowFunctionBody::FunctionBody(body) => final_return(body)?,
                     _ => arrow.get_expression()?,
                 };
                 return Some(self.fixed_object(result));
@@ -128,7 +138,7 @@ impl<'a> Visit<'a> for IndirectAccess {
 }
 
 impl Collector<'_, '_> {
-    fn fixed_object(&self, expression: &Expression<'_>) -> Shape {
+    pub(super) fn fixed_object(&self, expression: &Expression<'_>) -> Shape {
         let mut keys = Vec::new();
         match self.collect_keys(expression.get_inner_expression(), None, &mut keys) {
             Some(()) => Shape::Object(keys),

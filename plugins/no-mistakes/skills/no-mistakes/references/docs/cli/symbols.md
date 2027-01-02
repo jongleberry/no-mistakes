@@ -74,9 +74,11 @@ For an ordinary C# member, a caller without `possible` has a receiver type
 visible in source. Namespace and containing-type identity decide that match;
 a same-named type elsewhere does not. Keep every `possible` caller in the
 review set. Check the base list in each declaring file for missing or
-ambiguous types. Calls through overrides depend on the base signature,
-while a `new` method hides it. For default interface methods, check the
-interface used at the call site.
+ambiguous types. Calls through overrides depend on the base signature. A
+public member with the same parameter list (with or without `new`) or a public
+property hides it. Overloads with different or unreadable parameters and
+non-public hiding declarations (such as `protected new`) stay possible. For
+default interface methods, check the interface used at the call site.
 For a C# extension method, check callers marked `possible: true` in JSON
 or `(possible)` in text. Keep them in the review set. The method name and
 argument count match a visible extension overload through a namespace import,

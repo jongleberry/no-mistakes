@@ -1,4 +1,4 @@
-use no_mistakes::config::v2::NoMistakesConfig;
+use no_mistakes::config::v2::{schema::RuleDef, NoMistakesConfig};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -7,11 +7,20 @@ pub(super) use matching::{leading_globstar_literal_prefix, literal_include_prefi
 
 mod matching;
 
-pub(super) fn repository_include_patterns(config: &NoMistakesConfig) -> Vec<String> {
-    let mut patterns: Vec<_> = config
+// Selecting the export check must not hide consumers under another configured
+// include. Preserve these inputs for the graph, never for file checks.
+fn include_rules(config: &NoMistakesConfig, graph: bool) -> impl Iterator<Item = &RuleDef> {
+    let preserve = graph
+        && config
+            .rule_configured(no_mistakes::codebase::rules::PRODUCTION_EXPORTS_ONLY_USED_BY_TESTS);
+    config
         .rules
         .iter()
-        .filter(|rule| rule.enabled)
+        .filter(move |rule| rule.enabled || (preserve && rule.selector_skipped))
+}
+
+pub(super) fn repository_include_patterns(config: &NoMistakesConfig) -> Vec<String> {
+    let mut patterns: Vec<_> = include_rules(config, true)
         .flat_map(|rule| rule.include.iter().cloned())
         .collect();
     patterns.sort();
@@ -26,7 +35,7 @@ pub(super) fn include_patterns_by_base_with_inferred(
 ) -> BTreeMap<PathBuf, Vec<String>> {
     let root = no_mistakes::codebase::ts_resolver::normalize_path(root);
     let mut patterns = BTreeMap::<PathBuf, Vec<String>>::new();
-    for rule in config.rules.iter().filter(|rule| rule.enabled) {
+    for rule in include_rules(config, true) {
         for include in &rule.include {
             patterns
                 .entry(root.clone())
@@ -59,21 +68,29 @@ pub(super) fn include_preserved_roots_from_files_with_inferred(
     config: &NoMistakesConfig,
     skip_directories: &[String],
     files: &[PathBuf],
+    graph: bool,
     inferred_roots: &mut no_mistakes::codebase::config::InferredRoots,
 ) -> Vec<PathBuf> {
-    collect_preserved_roots(root, config, inferred_roots, |roots, base, include| {
-        push_include_preserved_roots_from_files(roots, base, include, skip_directories, files);
-    })
+    collect_preserved_roots(
+        root,
+        config,
+        graph,
+        inferred_roots,
+        |roots, base, include| {
+            push_include_preserved_roots_from_files(roots, base, include, skip_directories, files);
+        },
+    )
 }
 
 fn collect_preserved_roots(
     root: &Path,
     config: &NoMistakesConfig,
+    graph: bool,
     inferred_roots: &mut no_mistakes::codebase::config::InferredRoots,
     mut push_include: impl FnMut(&mut Vec<PathBuf>, &Path, &str),
 ) -> Vec<PathBuf> {
     let mut roots = Vec::new();
-    for rule in config.rules.iter().filter(|rule| rule.enabled) {
+    for rule in include_rules(config, graph) {
         if rule.rule == no_mistakes::codebase::rules::FORBIDDEN_WORKSPACE_CLOSURE {
             for project in rule
                 .projects

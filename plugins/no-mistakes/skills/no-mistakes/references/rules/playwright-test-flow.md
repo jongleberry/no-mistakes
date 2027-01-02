@@ -349,9 +349,16 @@ evaluate the body without capturing suite-local state.
 - `maxNavigationsPerTest` and `disallowedNavigationTargetPatterns` follow
   branches, loops, `switch`, and `try` inside a helper. A target that is still
   unknown behaves like `page.goto(unknown)`.
-- The assertion and action checks need a straight line. They report
-  `incomplete` when a helper navigates, or confirms a destination, from its
-  first branch, loop, or `try` on. A user action there does not count.
+- After a simple `if` whose branches fall through, the check follows the
+  helper's remaining statements through a final `return`. An action inside
+  just one branch cannot establish an unconditional interaction.
+- For a query check, use
+  `await expect(page).toHaveURL(url => url.searchParams.get('view') === 'grid')`.
+  Keep the key literal and compare directly with a string, `null`, or a
+  stable binding. Calls in the comparison can have unknown effects.
+- A single `reply?.status()` read on the direct result of an awaited page
+  `goto` or `reload` does not confirm the destination. Add a same-page
+  web-first assertion or await `waitForURL` as well.
 - A helper's condition may only call locators and state reads (`isVisible()`,
   `count()`, `url()`) on a page or locator.
 - A followed helper makes a `@playwright/test` test checked like a

@@ -9,6 +9,7 @@ impl CheckFactPlan {
     /// they fall outside the primary file or graph inventory.
     #[doc(hidden)]
     pub fn inherit_literal_targets(&mut self, primary: &Self) {
+        self.graph_context.literal_properties = primary.graph_context.literal_properties;
         self.graph_context.literal_targets = Arc::clone(&primary.graph_context.literal_targets);
     }
 

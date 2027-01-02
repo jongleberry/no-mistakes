@@ -82,6 +82,7 @@ impl ResourceVisitor<'_> {
 
     fn bun_resource(&mut self, kind: ResourceCallKind, path: ResourcePath, offset: u32) {
         self.facts.calls.push(ResourceCall {
+            url_start: None,
             kind,
             path,
             cwd: None,

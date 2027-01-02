@@ -1,0 +1,13 @@
+tests:
+  dotnet:
+    projects:
+      readers:
+        project: Reader.Tests/Reader.Tests.csproj
+        test: true
+testPlan:
+  dotnet:
+    environments:
+      ci:
+        groups:
+          - type: direct
+          - type: dependencies

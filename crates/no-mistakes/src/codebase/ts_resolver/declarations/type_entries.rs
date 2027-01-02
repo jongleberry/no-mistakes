@@ -133,7 +133,9 @@ fn package_entry(dir: &Path, sources: &SourceStore) -> PackageEntry {
     if let Ok(manifest) = sources.parse_json_path(&dir.join("package.json")) {
         // This lookup cannot select versioned or conditional declarations.
         // Reading a legacy entry could incorrectly prove a non-Error base.
-        if manifest.get("typesVersions").is_some() || manifest.get("exports").is_some() {
+        if manifest.get("typesVersions").is_some()
+            || manifest.get("exports").is_some_and(|map| !map.is_null())
+        {
             return PackageEntry::Unsupported;
         }
         if let Some(relative) = manifest

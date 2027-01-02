@@ -144,3 +144,15 @@ fn postgres_json_relation_ids_runtime_table_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn postgres_json_relation_ids_template_prefix_check_json_snapshot() {
+    let root = rules_path("postgres-json-relation-ids", "fixture", "template-prefix");
+    assert_saved_fixture(
+        "postgres_json_relation_ids_template_prefix",
+        &[
+            ("queries", root.clone(), root.join(".no-mistakes.yml")),
+            ("controls", root.clone(), root.join("controls.yml")),
+        ],
+    );
+}

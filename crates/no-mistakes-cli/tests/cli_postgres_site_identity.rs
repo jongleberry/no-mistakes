@@ -271,3 +271,35 @@ fn postgres_query_groups_match_direct_rule_applications_and_parse_failures() {
     assert_eq!(human.matches("query.ts:5").count(), 1, "{human}");
     insta::assert_snapshot!("query_gap_applications", human);
 }
+
+#[test]
+fn postgres_query_groups_default_reports_once_per_call() {
+    let human = check_query_groups("report", "human", &[], 1);
+    assert_eq!(human.matches("query.ts:4").count(), 1, "{human}");
+    assert!(
+        human.contains("1 blocking finding, 0 advisories"),
+        "{human}"
+    );
+    insta::assert_snapshot!("unreadable_query_report", human);
+
+    let report: Value =
+        serde_json::from_str(&check_query_groups("report", "json", &[], 1)).unwrap();
+    let rules = report["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 2);
+    for rule in ["postgres-no-duplicate-keyed-lookups", "postgres-no-offset"] {
+        assert!(rules
+            .iter()
+            .any(|row| row["rule"] == rule && row["line"] == 4));
+    }
+}
+
+#[test]
+fn postgres_query_groups_blocking_policy_scans() {
+    let human = check_query_groups("report", "human", &["--config", "policies.yml"], 1);
+    assert_eq!(human.matches("query.ts:4").count(), 1, "{human}");
+    insta::assert_snapshot!("unreadable_query_policies", human);
+
+    let human = check_query_groups("report", "human", &["--config", "low.yml"], 1);
+    assert_eq!(human.matches("query.ts:4").count(), 1, "{human}");
+    insta::assert_snapshot!("unreadable_query_low", human);
+}

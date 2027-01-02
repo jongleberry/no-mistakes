@@ -336,10 +336,10 @@
     "expected": "node_modules/runtime-object-export/index.d.ts"
   },
   {
-    "name": "exports-null",
+    "name": "null exports permits the legacy declaration index",
     "specifier": "exports-null",
     "importer": "src/main.ts",
-    "expected": null
+    "expected": "node_modules/exports-null/index.d.ts"
   },
   {
     "name": "exports-array",

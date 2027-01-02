@@ -30,6 +30,7 @@ fn workspace_target_outside_prepared_visibility_is_unresolved() {
         .find(|(_, imp)| imp.specifier == "@fx/lib/target")
         .unwrap();
     let ambient = super::super::classification::AmbientModulesCache::default();
+    let declared_outputs = crate::codebase::generated_sources::DeclaredOutputs::default();
     let (row, warnings) = classify(
         import,
         index,
@@ -44,6 +45,7 @@ fn workspace_target_outside_prepared_visibility_is_unresolved() {
             facts: file_facts,
             sources: &target.sources,
             ambient: &ambient,
+            declared_outputs: &declared_outputs,
         },
         &resolver,
         &target.session.workspace(&root),

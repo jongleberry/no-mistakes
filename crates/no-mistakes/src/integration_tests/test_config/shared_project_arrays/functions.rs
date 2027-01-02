@@ -1,5 +1,4 @@
 use oxc_ast::ast::{Declaration, FunctionBody, Program, Statement};
-use oxc_span::Span;
 use std::cell::OnceCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
@@ -10,7 +9,7 @@ mod declarations;
 /// bodies. Missing bodies alone cannot establish that a name is external.
 #[derive(Clone)]
 pub(in crate::integration_tests::test_config) struct FnMap<'a> {
-    declarations: Rc<OnceCell<BTreeMap<String, Option<Span>>>>,
+    declarations: Rc<OnceCell<declarations::Index>>,
     program: &'a Program<'a>,
     bodies: BTreeMap<String, &'a FunctionBody<'a>>,
     non_sync: std::collections::BTreeSet<u32>,
@@ -25,13 +24,6 @@ impl<'a> std::ops::Deref for FnMap<'a> {
 }
 
 impl FnMap<'_> {
-    pub(in crate::integration_tests::test_config) fn declarations(
-        &self,
-    ) -> &BTreeMap<String, Option<Span>> {
-        self.declarations
-            .get_or_init(|| declarations::collect(self.program))
-    }
-
     pub(in crate::integration_tests::test_config) fn remove(&mut self, name: &str) {
         self.bodies.remove(name);
     }

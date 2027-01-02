@@ -1,9 +1,9 @@
 mod legacy;
 pub(crate) mod rule_text;
-
 pub(super) use legacy::legacy_message;
 
 use no_mistakes::codebase::postgres::{SqlObligationVerdict, SqlResidualReason, SqlVerdictStatus};
+use no_mistakes_postgres_engine::verdict::FRAGMENT_REWRITE;
 use std::borrow::Cow;
 use std::collections::BTreeSet;
 
@@ -44,6 +44,7 @@ fn format_reasons(rule: &str, file: &str, rows: &[&SqlObligationVerdict]) -> Str
     let is_js_ts = is_js_ts_file(file);
     let mut translated = BTreeSet::new();
     let mut prose = BTreeSet::new();
+    let mut rewrite = None;
     let mut low_tier = BTreeSet::new();
     for raw in rows
         .iter()
@@ -54,14 +55,18 @@ fn format_reasons(rule: &str, file: &str, rows: &[&SqlObligationVerdict]) -> Str
         } else if is_low_guidance(raw) {
             low_tier.insert(raw);
         } else {
+            let raw = raw.strip_suffix(FRAGMENT_REWRITE).map_or(raw, |reason| {
+                rewrite = Some(Cow::Borrowed(FRAGMENT_REWRITE));
+                reason.trim_end()
+            });
             prose.insert(translate_prose(rule, raw, is_js_ts));
         }
     }
-    let parts: Vec<Cow<'_, str>> = translated
+    let parts = translated
         .into_iter()
         .chain(prose)
-        .chain(low_tier.into_iter().map(Cow::Borrowed))
-        .collect();
+        .chain(rewrite)
+        .chain(low_tier.into_iter().map(Cow::Borrowed));
     let mut out = String::new();
     for part in parts {
         if !out.is_empty() {

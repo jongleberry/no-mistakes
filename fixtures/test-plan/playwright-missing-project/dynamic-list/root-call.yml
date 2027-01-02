@@ -1,0 +1,6 @@
+tests:
+  playwright:
+    configs: root-call.config.ts
+    projects:
+      obsolete:
+        include: ['spec/**/*.spec.ts']

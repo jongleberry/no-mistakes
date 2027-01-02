@@ -1,0 +1,5 @@
+{
+  "name": "vitest-hoisted-mock-boundaries-fixture",
+  "private": true,
+  "type": "module"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "@fixture/dual",
+  "version": "1.0.0",
+  "exports": {
+    ".": {
+      "import": "./src/gql/esm.mjs",
+      "require": "./src/gql/cjs.cjs"
+    }
+  }
+}

@@ -128,19 +128,10 @@ fn explain(cursor: &mut Cursor<'_>) -> bool {
         return false;
     }
     loop {
-        if ![
-            "ANALYZE",
-            "VERBOSE",
-            "COSTS",
-            "SETTINGS",
-            "GENERIC_PLAN",
-            "BUFFERS",
-            "WAL",
-            "TIMING",
-            "SUMMARY",
-        ]
-        .iter()
-        .any(|word| cursor.word(word))
+        if !["ANALYZE", "ANALYSE", "VERBOSE", "COSTS", "SETTINGS"]
+            .into_iter()
+            .chain(["GENERIC_PLAN", "BUFFERS", "WAL", "TIMING", "SUMMARY"])
+            .any(|word| cursor.word(word))
         {
             return false;
         }

@@ -75,3 +75,25 @@ fn postgres_required_predicates_using_match_check_json_snapshot() {
     assert_eq!(lines, [3, 4, 5, 8]);
     assert_eq!(report["advisories"][0]["line"], 6);
 }
+
+#[test]
+fn postgres_required_predicates_explain_analyse_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "explain-analyse");
+    let reports = assert_saved_fixture_report(
+        "postgres_required_predicates_explain_analyse",
+        &[("on", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &reports["on"]["report"];
+    assert_eq!(report["warnings"], serde_json::json!([]));
+    assert_eq!(report["advisories"], serde_json::json!([]));
+    let mut lines = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|rule| rule["line"].as_u64().unwrap())
+        .collect::<Vec<_>>();
+    lines.sort_unstable();
+    assert_eq!(lines, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 35]);
+}

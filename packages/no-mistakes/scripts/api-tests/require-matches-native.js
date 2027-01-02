@@ -53,7 +53,7 @@ test(
     const statements = await cjs.postgresRequireMatches(statementsRequest);
     assert.deepEqual(await esm.postgresRequireMatches(statementsRequest), statements);
     const byName = new Map(statements.map((r) => [r.fileName, r]));
-    assert.equal(statements.length, 27);
+    assert.equal(statements.length, 41);
     assert.deepEqual(
       statements.map((r) => [
         r.fileName,
@@ -90,8 +90,25 @@ test(
         ["violation-before-copy", "violation", 1, 0, ["incomplete-query"]],
         ["set-before-valid", "valid", 1, 1, []],
         ["comment-only", "incomplete", 0, 0, ["no-statement"]],
+        ["explain-analyse-unparenthesized-violation", "violation", 1, 0, []],
+        ["explain-analyse-mixed-case-multiline-violation", "violation", 1, 0, []],
+        ["explain-analyse-true-violation", "violation", 1, 0, []],
+        ["explain-analyse-on-violation", "violation", 1, 0, []],
+        ["explain-analyse-one-violation", "violation", 1, 0, []],
+        ["explain-analyze-on-violation", "violation", 1, 0, []],
+        ["explain-analyze-one-violation", "violation", 1, 0, []],
+        ["explain-analyse-false-plan-only", "noProtectedReads", 0, 0, []],
+        ["explain-analyse-off-plan-only", "noProtectedReads", 0, 0, []],
+        ["explain-analyse-zero-plan-only", "noProtectedReads", 0, 0, []],
+        ["explain-analyze-false-plan-only", "noProtectedReads", 0, 0, []],
+        ["explain-analyze-off-plan-only", "noProtectedReads", 0, 0, []],
+        ["explain-analyze-zero-plan-only", "noProtectedReads", 0, 0, []],
+        ["explain-analyse-valid", "valid", 1, 1, []],
       ],
     );
+    assert.deepEqual(byName.get("explain-analyse-mixed-case-multiline-violation").violations, [
+      { line: 6, check: "match:posts.id=eligibility.post_id" },
+    ]);
     assert.deepEqual(byName.get("violation-before-copy").violations, [
       { line: 1, check: "match:posts.id=eligibility.post_id" },
     ]);

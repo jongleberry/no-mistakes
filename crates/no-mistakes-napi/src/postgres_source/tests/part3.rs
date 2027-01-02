@@ -184,7 +184,7 @@ fn supplied_match_variants_keep_partial_diagnostics_and_counts() {
             .find(|r| r["fileName"] == name)
             .unwrap_or_else(|| panic!("missing {name}"))
     };
-    assert_eq!(stmt_reports.len(), 27);
+    assert_eq!(stmt_reports.len(), 41);
     assert_eq!(by_name("set-local")["status"], "noProtectedReads");
     assert_eq!(by_name("set-constraints")["status"], "noProtectedReads");
     assert_eq!(by_name("copy-from")["status"], "noProtectedReads");
@@ -192,8 +192,34 @@ fn supplied_match_variants_keep_partial_diagnostics_and_counts() {
     assert_eq!(by_name("set-before-valid")["status"], "valid");
     assert_eq!(by_name("copy-query-valid")["status"], "valid");
     assert_eq!(by_name("explain-analyze-valid")["status"], "valid");
-    assert_eq!(by_name("explain-analyze-violation")["status"], "violation");
-    assert_eq!(by_name("explain-analyse-violation")["status"], "violation");
+    assert_eq!(by_name("explain-analyse-valid")["status"], "valid");
+    for name in [
+        "explain-analyse-false-plan-only",
+        "explain-analyse-off-plan-only",
+        "explain-analyse-zero-plan-only",
+        "explain-analyze-false-plan-only",
+        "explain-analyze-off-plan-only",
+        "explain-analyze-zero-plan-only",
+    ] {
+        assert_eq!(by_name(name)["status"], "noProtectedReads", "{name}");
+    }
+    for name in [
+        "explain-analyze-violation",
+        "explain-analyse-violation",
+        "explain-analyse-unparenthesized-violation",
+        "explain-analyse-mixed-case-multiline-violation",
+        "explain-analyse-true-violation",
+        "explain-analyse-on-violation",
+        "explain-analyse-one-violation",
+        "explain-analyze-on-violation",
+        "explain-analyze-one-violation",
+    ] {
+        assert_eq!(by_name(name)["status"], "violation", "{name}");
+    }
+    assert_eq!(
+        by_name("explain-analyse-mixed-case-multiline-violation")["violations"][0]["line"],
+        6
+    );
     assert_eq!(by_name("violation-before-copy")["status"], "violation");
     assert_eq!(
         by_name("violation-before-copy")["incompleteReasons"],

@@ -30,6 +30,12 @@ fn judges_each_statement_and_keeps_unprojected_reads_incomplete() {
         "set-constraints",
         "copy-from",
         "explain-plan-only",
+        "explain-analyse-false-plan-only",
+        "explain-analyse-off-plan-only",
+        "explain-analyse-zero-plan-only",
+        "explain-analyze-false-plan-only",
+        "explain-analyze-off-plan-only",
+        "explain-analyze-zero-plan-only",
     ] {
         let r = by_name(name);
         assert_eq!(r["status"], "noProtectedReads", "{name}: {r}");
@@ -39,6 +45,7 @@ fn judges_each_statement_and_keeps_unprojected_reads_incomplete() {
     for name in [
         "copy-query-valid",
         "explain-analyze-valid",
+        "explain-analyse-valid",
         "set-before-valid",
     ] {
         let r = by_name(name);
@@ -48,13 +55,27 @@ fn judges_each_statement_and_keeps_unprojected_reads_incomplete() {
         assert_eq!(r["incompleteReasons"], serde_json::json!([]), "{name}: {r}");
     }
 
-    for name in ["explain-analyze-violation", "explain-analyse-violation"] {
+    for name in [
+        "explain-analyze-violation",
+        "explain-analyse-violation",
+        "explain-analyse-unparenthesized-violation",
+        "explain-analyse-mixed-case-multiline-violation",
+        "explain-analyse-true-violation",
+        "explain-analyse-on-violation",
+        "explain-analyse-one-violation",
+        "explain-analyze-on-violation",
+        "explain-analyze-one-violation",
+    ] {
         let r = by_name(name);
         assert_eq!(r["status"], "violation", "{name}: {r}");
         assert_eq!(r["protectedReads"], 1, "{name}: {r}");
         assert_eq!(r["matchedReads"], 0, "{name}: {r}");
         assert_eq!(r["incompleteReasons"], serde_json::json!([]), "{name}: {r}");
     }
+    assert_eq!(
+        by_name("explain-analyse-mixed-case-multiline-violation")["violations"][0]["line"],
+        6
+    );
 
     let violation_before_copy = by_name("violation-before-copy");
     assert_eq!(violation_before_copy["status"], "violation");

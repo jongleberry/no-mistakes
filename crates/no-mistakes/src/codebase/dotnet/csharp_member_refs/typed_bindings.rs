@@ -6,11 +6,14 @@ use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
 use tree_sitter::Node;
 
+mod record;
+
 #[derive(Debug)]
 enum BindingType<'a> {
     Syntax {
         ty: Option<Node<'a>>,
         value: Option<Node<'a>>,
+        inferred: Option<Rc<CSharpTypeShape>>,
     },
     Ready(Option<Rc<CSharpTypeShape>>),
 }
@@ -54,9 +57,14 @@ impl<'a> TypedBindings<'a> {
         let ty = binding
             .cached
             .get_or_init(|| match &binding.ty {
-                BindingType::Syntax { ty, value } => ty
+                BindingType::Syntax {
+                    ty,
+                    value,
+                    inferred,
+                } => ty
                     .and_then(|node| self.type_shape(node, source))
-                    .or_else(|| value.and_then(|node| value_shape(node, source, self))),
+                    .or_else(|| value.and_then(|node| value_shape(node, source, self)))
+                    .or_else(|| inferred.clone()),
                 BindingType::Ready(ty) => ty.clone(),
             })
             .clone();
@@ -82,6 +90,7 @@ impl<'a> TypedBindings<'a> {
         declaration: Node<'a>,
         declarator: Node<'a>,
         explicit: Option<Node<'a>>,
+        inferred: Option<&str>,
         source: &'a str,
     ) {
         let Some(name_node) = declarator.child_by_field_name("name") else {
@@ -92,21 +101,23 @@ impl<'a> TypedBindings<'a> {
             return;
         }
         let mut value_cursor = declarator.walk();
-        let value = declarator.named_children(&mut value_cursor).nth(1);
+        let initializer = declarator
+            .named_children(&mut value_cursor)
+            .filter(|child| !child.is_extra())
+            .nth(1);
+        let value = explicit
+            .is_none_or(|ty| source[ty.byte_range()].trim() == "var")
+            .then_some(initializer)
+            .flatten();
         let member = declaration
             .parent()
             .is_some_and(|parent| parent.kind() == "field_declaration");
-        push_binding(
-            self,
-            name,
-            BindingType::Syntax {
-                ty: explicit,
-                value,
-            },
-            declarator,
-            declaration,
-            member,
-        );
+        let ty = BindingType::Syntax {
+            ty: explicit,
+            value,
+            inferred: inferred.map(|inferred| Rc::new(shape_name(inferred))),
+        };
+        push_binding(self, name, ty, declarator, declaration, member);
     }
 
     pub(super) fn record_typed_name(&mut self, node: Node<'a>, source: &'a str) {
@@ -124,6 +135,7 @@ impl<'a> TypedBindings<'a> {
                 BindingType::Syntax {
                     ty: Some(ty),
                     value: None,
+                    inferred: None,
                 },
                 node,
                 node,
@@ -141,32 +153,6 @@ impl<'a> TypedBindings<'a> {
         for node in foreaches {
             self.record_foreach(node, source);
         }
-    }
-
-    fn record_foreach(&mut self, node: Node<'a>, source: &'a str) {
-        let mut cursor = node.walk();
-        let children: Vec<_> = node.named_children(&mut cursor).collect();
-        let [ty_node, name_node, collection, body, ..] = children.as_slice() else {
-            return;
-        };
-        let name = ident(*name_node, source);
-        if name.is_empty() {
-            return;
-        }
-        let ty = self.type_shape(*ty_node, source).or_else(|| {
-            value_shape(*collection, source, self)
-                .and_then(|shape| shape.collection_element())
-                .map(Rc::new)
-        });
-        push_item(
-            self,
-            name,
-            TypedBinding {
-                ty: BindingType::Ready(ty),
-                cached: OnceCell::new(),
-                scope: BindingScope::ready(body.byte_range(), body.start_byte()),
-            },
-        );
     }
 }
 
@@ -193,6 +179,19 @@ fn push_item<'a>(bindings: &mut TypedBindings<'a>, name: &'a str, binding: Typed
     let index = bindings.items.len();
     bindings.by_name.entry(name).or_default().push(index);
     bindings.items.push(binding);
+}
+
+fn shape_name(type_name: &str) -> CSharpTypeShape {
+    let type_name = type_name.trim_start_matches("global::");
+    let (qualifier, name) = type_name
+        .rsplit_once('.')
+        .map_or((None, type_name), |(q, n)| (Some(q), n));
+    CSharpTypeShape {
+        name: name.into(),
+        qualifier: qualifier.map(str::to_string),
+        arguments: Vec::new(),
+        array_rank: 0,
+    }
 }
 
 pub(super) fn ident<'a>(node: Node<'_>, source: &'a str) -> &'a str {

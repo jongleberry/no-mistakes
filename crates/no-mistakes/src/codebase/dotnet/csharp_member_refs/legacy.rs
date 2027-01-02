@@ -1,5 +1,4 @@
 use super::receiver_shape::member_name;
-use crate::fx::FxHashMap;
 use std::collections::BTreeSet;
 use tree_sitter::Node;
 
@@ -32,40 +31,6 @@ pub(super) fn record_static_using(
             static_usings.insert(ty);
         }
     }
-}
-
-pub(super) fn legacy_receiver_types(
-    expr: Node<'_>,
-    source: &str,
-    bindings: &FxHashMap<&str, BTreeSet<String>>,
-) -> Vec<String> {
-    match expr.kind() {
-        "this" | "this_expression" => {
-            super::super::csharp_declarations::enclosing_type_name(expr, source)
-                .into_iter()
-                .collect()
-        }
-        "identifier" => resolve_ident(ident(expr, source), bindings),
-        "member_access_expression" => expr
-            .child_by_field_name("name")
-            .map(|n| resolve_ident(ident(n, source), bindings))
-            .unwrap_or_default(),
-        _ => Vec::new(),
-    }
-}
-
-fn ident<'a>(node: Node<'a>, source: &'a str) -> &'a str {
-    source[node.byte_range()].trim_start_matches('@')
-}
-
-fn resolve_ident(ident: &str, bindings: &FxHashMap<&str, BTreeSet<String>>) -> Vec<String> {
-    if let Some(types) = bindings.get(ident) {
-        return types.iter().cloned().collect();
-    }
-    if ident.starts_with(|c: char| c.is_ascii_uppercase()) {
-        return vec![ident.to_string()];
-    }
-    Vec::new()
 }
 
 pub(super) fn extract_type_name(node: Node<'_>, source: &str) -> Option<String> {

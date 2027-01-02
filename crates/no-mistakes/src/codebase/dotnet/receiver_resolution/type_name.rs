@@ -34,10 +34,7 @@ fn resolve_type_name_in_scope(
         .rsplit_once('.')
         .map_or((None, type_name), |(q, n)| (Some(q), n));
     let Some(declarations) = facts.type_declarations.get(simple) else {
-        return TypeResolution {
-            unknown: true,
-            ..Default::default()
-        };
+        return TypeResolution::default();
     };
     let scope = cached_file_scope(facts, source);
     if qualifier.is_none() {
@@ -61,7 +58,7 @@ fn resolve_type_name_in_scope(
         identities.insert(declaration.identity.clone());
     }
     TypeResolution {
-        unknown: identities.is_empty(),
+        unknown: false,
         identities,
     }
 }

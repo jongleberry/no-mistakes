@@ -29,9 +29,6 @@ pub(super) fn resolve_path(
             next.extend(resolved.identities.iter().cloned());
             step_unknown |= resolved.unknown;
         }
-        if next.is_empty() {
-            step_unknown = true;
-        }
         unknown |= step_unknown;
         current = next;
     }

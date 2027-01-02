@@ -126,6 +126,21 @@ fn enclosing_type_owner(position: usize, types: &[CSharpTypeDeclaration]) -> Opt
 }
 
 fn append(base: ReceiverShape, name: String) -> ReceiverShape {
+    if let ReceiverShape::Direct(shape) = &base {
+        if shape.name == "KeyValuePair"
+            && shape.qualifier.as_deref() == Some("System.Collections.Generic")
+            && shape.arguments.len() == 2
+        {
+            let index = match name.as_str() {
+                "Key" => Some(0),
+                "Value" => Some(1),
+                _ => None,
+            };
+            if let Some(index) = index {
+                return ReceiverShape::Direct(Rc::new(shape.arguments[index].clone()));
+            }
+        }
+    }
     match base {
         ReceiverShape::Direct(shape) => ReceiverShape::Chain(shape, vec![name]),
         ReceiverShape::Chain(shape, mut path) => {

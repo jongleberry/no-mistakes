@@ -13,8 +13,6 @@ pub(crate) struct Visibility {
     // None denotes a method type parameter, which may be inferred from an argument.
     pub(crate) factory_returns: Vec<(String, String, bool, Option<String>)>,
     pub(crate) factory_reads: Vec<(String, String, bool, String, Vec<String>)>,
-    // The walk visits a container before its children. Share its qualified
-    // identity across all private declarations using its source offset.
     pub(crate) fields: Vec<(usize, String, String)>,
     pub(crate) reads: Vec<(usize, String, String)>,
     pub(crate) inferred: BTreeSet<(String, String)>,
@@ -22,6 +20,8 @@ pub(crate) struct Visibility {
     pub(crate) contracts: Vec<TypePart>,
     pub(crate) overrides: BTreeSet<String>,
     pub(crate) local_uses: BTreeSet<String>,
+    // The walk visits a container before its children. Share its qualified
+    // identity across all private declarations using its source offset.
     pub(crate) parts: BTreeMap<usize, String>,
     pub(crate) types: Owners,
     pub(crate) members: Owners,

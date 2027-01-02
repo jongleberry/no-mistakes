@@ -70,6 +70,13 @@ pub(super) fn index_file(facts: &mut DotnetFactMap, mut file: DotnetFileFacts) {
             .or_default()
             .insert(file.path.clone());
     }
+    for (owner, method, awaited, result) in &file.visibility.factory_returns {
+        facts
+            .factory_returns
+            .entry((owner.clone(), method.clone(), *awaited))
+            .or_default()
+            .push((file.path.clone(), result.clone()));
+    }
     for method in &file.methods {
         facts
             .methods

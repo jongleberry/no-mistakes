@@ -11,7 +11,7 @@ pub(in super::super) fn type_declaration(
     if !is_type_declaration(node.kind()) {
         return None;
     }
-    let mut namespace = String::new();
+    let mut namespaces = Vec::new();
     let mut types = Vec::new();
     let mut current = Some(node);
     while let Some(item) = current {
@@ -30,7 +30,7 @@ pub(in super::super) fn type_declaration(
             }
             "namespace_declaration" => {
                 if let Some(name) = qualified_name(item.child_by_field_name("name"), source) {
-                    namespace = name;
+                    namespaces.push(name);
                 }
             }
             "compilation_unit" => {
@@ -42,12 +42,14 @@ pub(in super::super) fn type_declaration(
                     file_scoped.and_then(|n| n.child_by_field_name("name")),
                     source,
                 ) {
-                    namespace = name;
+                    namespaces.push(name);
                 }
             }
             _ => {}
         }
     }
+    namespaces.reverse();
+    let namespace = namespaces.join(".");
     types.reverse();
     let (name, arity) = types.pop()?;
     let nesting = types.iter().map(|(name, _)| name.clone()).collect();

@@ -22,12 +22,16 @@ impl CSharpTypeShape {
     }
 
     pub(crate) fn canonical_name(&self) -> String {
-        match &self.qualifier {
+        let mut name = match &self.qualifier {
             Some(qualifier) if !qualifier.is_empty() => {
                 format!("{}.{}", qualifier, self.name)
             }
             _ => self.name.clone(),
+        };
+        for _ in 0..self.array_rank {
+            name.push_str("[]");
         }
+        name
     }
 
     pub(crate) fn is_dynamic(&self) -> bool {
@@ -57,13 +61,29 @@ impl CSharpTypeShape {
         if one && self.arguments.len() == 1 {
             return self.arguments.first().cloned();
         }
-        if matches!(
-            self.name.as_str(),
-            "Dictionary" | "IDictionary" | "IReadOnlyDictionary"
-        ) {
+        if self.is_dictionary() {
             return self.arguments.last().cloned();
         }
         None
+    }
+
+    pub(crate) fn foreach_element(&self) -> Option<Self> {
+        if self.array_rank == 0 && self.is_dictionary() && self.arguments.len() == 2 {
+            return Some(CSharpTypeShape {
+                name: "KeyValuePair".into(),
+                qualifier: Some("System.Collections.Generic".into()),
+                arguments: self.arguments.clone(),
+                array_rank: 0,
+            });
+        }
+        self.collection_element()
+    }
+
+    fn is_dictionary(&self) -> bool {
+        matches!(
+            self.name.as_str(),
+            "Dictionary" | "IDictionary" | "IReadOnlyDictionary"
+        )
     }
 }
 

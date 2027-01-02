@@ -140,7 +140,9 @@ src/queues.mts:3:withRetry
   without `possible` have a receiver type visible in source; a same-named type
   in another namespace does not satisfy that match. For a possible C# caller,
   verify the factory overload or the conversions on both branches of a
-  conditional or `??` initializer.
+  conditional or `??` initializer. Framework and package receivers are not
+  callers of same-named source methods, and an array receiver is not its
+  element type.
   For Swift, check shadowing in extensions and compare receiver types when
   files declare the same name. Query the type name for Swift construction sites.
 - In signature-impact mode, `--format paths` emits only suggested test files

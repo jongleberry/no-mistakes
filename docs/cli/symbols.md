@@ -73,7 +73,9 @@ can be a possible caller binding. Awaiting a known task uses its result type,
 including when a local holds the task or the call uses `ConfigureAwait(false)`.
 Constructing an object inside an arbitrary factory argument does not establish
 the return type. A receiver whose type cannot be read stays possible rather
-than being omitted.
+than being omitted. A receiver whose type is readable only in the framework or
+a package is not a caller of a same-named source method. An array receiver
+stays the array type; indexing or iterating it is what exposes the element type.
 
 In Swift, an extension can read a property of the extended type without
 writing `self.`. This includes properties declared in another extension of

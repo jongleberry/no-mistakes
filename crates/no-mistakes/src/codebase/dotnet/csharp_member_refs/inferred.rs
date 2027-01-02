@@ -97,13 +97,13 @@ impl<'a> Factories<'a> {
         source: &str,
         member: &str,
         visibility: &mut Visibility,
-    ) {
+    ) -> bool {
         if expr.kind() != "identifier" {
-            return;
+            return false;
         }
         let locals = self.locals.get(&source[expr.byte_range()]);
         if locals.is_none() && visibility.parts.is_empty() {
-            return;
+            return false;
         }
         let mut cursor = expr;
         let mut scope = expr;
@@ -125,11 +125,11 @@ impl<'a> Factories<'a> {
                         .reads
                         .push((owner, clean_ident(expr, source), member.into()));
                 }
-                self.follow(expr, scope, owner, source, member, visibility);
-                break;
+                return self.follow(expr, scope, owner, source, member, visibility);
             }
             scope = cursor;
             cursor = parent;
         }
+        false
     }
 }

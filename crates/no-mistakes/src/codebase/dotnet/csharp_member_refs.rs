@@ -11,10 +11,7 @@ mod typed_bindings;
 mod value_shape;
 use super::csharp_declarations::Visibility;
 use super::type_model::{CSharpTypeDeclaration, DotnetReceiver, DotnetReceiverRef};
-use crate::fx::FxHashMap;
-use legacy::{
-    access_parts, clean_ident, extract_type_name, legacy_receiver_types, record_static_using,
-};
+use legacy::{access_parts, clean_ident, extract_type_name, record_static_using};
 use receiver_shape::{receiver_shape, ReceiverShape};
 use std::collections::BTreeSet;
 use tree_sitter::{Node, Tree};
@@ -27,7 +24,6 @@ pub(super) fn extract_csharp_member_refs<'tree>(
     types: &[CSharpTypeDeclaration],
 ) -> (BTreeSet<(String, String)>, BTreeSet<DotnetReceiverRef>) {
     let mut typed_bindings = typed_bindings::TypedBindings::default();
-    let mut bindings = FxHashMap::<&'tree str, BTreeSet<String>>::default();
     let mut static_usings = BTreeSet::new();
     let mut accesses = Vec::new();
     let mut factories = inferred::Factories::default();
@@ -40,26 +36,16 @@ pub(super) fn extract_csharp_member_refs<'tree>(
                     local::record_var_decl(
                         node,
                         source,
-                        &mut bindings,
                         visibility,
                         &mut factories,
                         &mut typed_bindings,
                     );
                 }
                 "parameter" | "property_declaration" | "declaration_pattern" => {
-                    if node.kind() != "declaration_pattern" {
+                    if node.kind() == "declaration_pattern" {
+                        typed_bindings.record_pattern(node, source);
+                    } else {
                         typed_bindings.record_typed_name(node, source);
-                    }
-
-                    if let (Some(ty), Some(name)) = (
-                        node.child_by_field_name("type")
-                            .and_then(|n| extract_type_name(n, source)),
-                        node.child_by_field_name("name")
-                            .map(|n| typed_bindings::ident(n, source)),
-                    ) {
-                        if !name.is_empty() {
-                            bindings.entry(name).or_default().insert(ty);
-                        }
                     }
                 }
                 "foreach_statement" => typed_bindings.push_foreach(node),
@@ -80,15 +66,18 @@ pub(super) fn extract_csharp_member_refs<'tree>(
                 .constructions
                 .retain(expr, source, member, visibility);
             factories.alias_refs(expr, source, member, &mut refs);
-            factories.record(expr, source, member, visibility);
+            let factory_reads_before = visibility.factory_reads.len();
+            let inferred_factory = factories.record(expr, source, member, visibility);
+            let factory_reads = visibility.factory_reads[factory_reads_before..].to_vec();
             let invoked = node
                 .parent()
                 .is_some_and(|parent| parent.kind() == "invocation_expression");
-            let shape = if invoked || expr.kind() == "identifier" {
-                receiver_shape(expr, source, &typed_bindings, types)
-            } else {
-                ReceiverShape::Unknown
-            };
+            let shape =
+                if invoked || matches!(expr.kind(), "identifier" | "object_creation_expression") {
+                    receiver_shape(expr, source, &typed_bindings, types)
+                } else {
+                    ReceiverShape::Unknown
+                };
             match shape {
                 ReceiverShape::Direct(shape) if shape.is_dynamic() => {
                     receiver_refs.insert(DotnetReceiverRef {
@@ -125,20 +114,23 @@ pub(super) fn extract_csharp_member_refs<'tree>(
                     });
                 }
                 ReceiverShape::Unknown => {
-                    let owners = legacy_receiver_types(expr, source, &bindings);
-                    if owners.is_empty() {
-                        let key = &source[expr.byte_range()];
-                        let inferred = expr.kind() == "identifier"
-                            && (factories.locals.contains_key(key)
-                                || factories.aliases.contains_key(key));
-                        if !inferred && invoked {
-                            receiver_refs.insert(DotnetReceiverRef {
+                    if invoked && !factory_reads.is_empty() {
+                        receiver_refs.extend(factory_reads.into_iter().map(
+                            |(owner, method, awaited, _, arguments)| DotnetReceiverRef {
                                 member: member.to_string(),
-                                receiver: DotnetReceiver::Unknown,
-                            });
-                        }
-                    } else {
-                        refs.extend(owners.into_iter().map(|owner| (owner, member.to_string())));
+                                receiver: DotnetReceiver::Factory {
+                                    owner,
+                                    method,
+                                    awaited,
+                                    arguments,
+                                },
+                            },
+                        ));
+                    } else if invoked && !inferred_factory {
+                        receiver_refs.insert(DotnetReceiverRef {
+                            member: member.to_string(),
+                            receiver: DotnetReceiver::Unknown,
+                        });
                     }
                 }
             }

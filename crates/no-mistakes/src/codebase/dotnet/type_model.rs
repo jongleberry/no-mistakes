@@ -48,6 +48,12 @@ pub(crate) enum DotnetReceiver {
         path: Vec<String>,
         type_fallback: bool,
     },
+    Factory {
+        owner: String,
+        method: String,
+        awaited: bool,
+        arguments: Vec<String>,
+    },
     Unknown,
 }
 

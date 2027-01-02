@@ -169,7 +169,8 @@ fn native_receiver_queries_linked_compilations() {
         let calls = super::call_val(&root, file, name);
         for rows in [&impact["productionCallers"], &calls["callSites"]] {
             if name == "Wrapped" {
-                assert!(caller_files(rows).is_empty(), "{rows}");
+                assert_eq!(caller_files(rows), ["West/Use.cs"], "{rows}");
+                assert_eq!(rows[0]["possible"], true, "{name}: {rows}");
                 continue;
             }
             assert_eq!(

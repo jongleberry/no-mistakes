@@ -1,4 +1,5 @@
 mod chain;
+mod factory;
 mod type_name;
 
 use super::type_model::DotnetReceiver;
@@ -49,6 +50,18 @@ pub(crate) fn match_receiver_with_targets(
             let resolved = chain::resolve(facts, source, root, path);
             match_resolution(targets, &resolved)
         }
+        DotnetReceiver::Factory {
+            owner,
+            method,
+            awaited,
+            arguments,
+        } => {
+            let resolved = factory::resolve(facts, source, owner, method, *awaited, arguments);
+            match match_resolution(targets, &resolved) {
+                ReceiverMatch::Definite => ReceiverMatch::Possible,
+                result => result,
+            }
+        }
         DotnetReceiver::Member {
             owner,
             member,
@@ -90,7 +103,7 @@ fn match_resolution(targets: &BTreeSet<String>, resolved: &TypeResolution) -> Re
     if hits == 1 && resolved.identities.len() == 1 && !resolved.unknown {
         return ReceiverMatch::Definite;
     }
-    if hits != 0 || resolved.unknown || resolved.identities.is_empty() {
+    if hits != 0 || resolved.unknown {
         return ReceiverMatch::Possible;
     }
     ReceiverMatch::No
@@ -141,9 +154,6 @@ pub(super) fn resolve_member_type(
                 let step = resolve_type_name(facts, member_source, type_name);
                 resolved.identities.extend(step.identities);
                 resolved.unknown |= step.unknown;
-            }
-            if resolved.identities.is_empty() {
-                resolved.unknown = true;
             }
             std::sync::Arc::new(resolved)
         });

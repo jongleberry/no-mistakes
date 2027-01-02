@@ -1,0 +1,22 @@
+tests:
+  rust:
+    runner: nextest
+    packages:
+      - app
+      - manual
+checks:
+  commands:
+    - name: cargo-clippy-all-targets
+      include: ["**/*.rs"]
+      command: [cargo, clippy, --all-targets]
+      fileArgs: none
+testPlan:
+  cargo:
+    environments:
+      all:
+        all: true
+      ci:
+        unaccountedChangedFilesFallback: true
+    fullSuiteTriggers:
+      - name: bench-trigger
+        paths: ["app/benches/auto.rs"]

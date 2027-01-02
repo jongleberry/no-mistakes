@@ -118,6 +118,7 @@ impl<'a> QueueVisitor<'a> {
         let library = self.worker_constructor_library(callee);
         let broadcast = self.is_broadcast_constructor(callee, "BroadcastWorker");
         let index = self.push_worker(start, name, specifier, local_processor, class, library);
+        self.note_worker_member(index, arguments);
         if broadcast {
             let filter = self.broadcast_subject_filter(arguments);
             let worker = &mut self.facts.workers[index];

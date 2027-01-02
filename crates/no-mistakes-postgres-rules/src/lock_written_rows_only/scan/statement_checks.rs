@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::super::{Mode, GUARD_EXISTS, PRIOR_VALUE, REDUNDANT_SUBQUERY};
 
-const GUARD_MESSAGE: &str = "a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it";
+const GUARD_MESSAGE: &str = "a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks";
 
 pub(super) fn emit(
     out: &mut dyn Output,

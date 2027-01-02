@@ -97,7 +97,10 @@ impl ScopeVisitor<'_> {
         argument: &Expression<'_>,
         pieces: &[CallSqlFragment],
     ) {
-        let starts = self.starts_of(recovered, argument, pieces, Some(call.span.start));
+        let starts = match self.arrays.values_start(argument) {
+            Some(start) if recovered.is_unanalyzable() => vec![start],
+            _ => self.starts_of(recovered, argument, pieces, Some(call.span.start)),
+        };
         if !starts.is_empty() {
             let span = (call.span.start, call.span.end);
             self.query_starts.calls.insert(span, starts);
@@ -140,6 +143,7 @@ impl ScopeVisitor<'_> {
             && matches!(unwrap_ts_wrappers(argument), Expression::TemplateLiteral(template) if self.arrays.single_ctes.contains(&template.span))
         {
             return vec![QueryStart {
+                bind_rows_only: false,
                 sql: "WITH".into(),
                 open: true,
             }];
@@ -188,6 +192,7 @@ impl ScopeVisitor<'_> {
             .strip_prefix(before.as_ref())?
             .strip_prefix(&placeholders::internal_placeholder(1))?;
         Some(QueryStart {
+            bind_rows_only: false,
             sql: format!("{before}{}{after}", start.sql),
             open: start.open,
         })

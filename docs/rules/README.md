@@ -12,6 +12,7 @@ covers configuration and suppression.
 | Check declared HTTP and queue payload compatibility | [`declared-payload-compatibility`](declared-payload-compatibility.md) |
 | Trace literal route references and HTTP calls in the dependency graph | [`route-consistency`](route-consistency.md), [`http-route-static-paths`](http-route-static-paths.md), [`http-call-static-paths`](http-call-static-paths.md) |
 | Avoid an empty next page when a helper receives exactly one full page | [Pagination length checks in ESLint and Oxlint](../eslint-rules/pagination-no-exact-limit-has-next.md) |
+| Prevent fresh idempotency keys inside retry callbacks | [`no-fresh-idempotency-key-in-retry`](no-fresh-idempotency-key-in-retry.md) |
 | Keep fetch calls out of React component trees | [`assert-no-fetch`](assert-no-fetch.md) |
 | Check queue producer/worker wiring, retention, and rate limits | [`queues check`](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/queues-check.md#producer-and-worker-matching) (all queue checks share configured `tests.*` scope exclusion and `queues.includeTests` opt-in), [Unbounded job retention](unbounded-job-retention.md), [Job state as record](job-state-as-record.md), [`no-single-enqueue-in-loop`](no-single-enqueue-in-loop.md), [`queue-dashboard-reachability`](queue-dashboard-reachability.md), [`queue-rate-limit-error-delay`](queue-rate-limit-error-delay.md) |
 | Protect documentation structure and navigation | [`doc-consistency`](doc-consistency.md), [`markdown-reachability`](markdown-reachability.md), [`markdown-child-links`](markdown-child-links.md) |
@@ -55,7 +56,7 @@ and `--skip group:<name>` selectors (see [`check`](../../plugins/no-mistakes/ski
 | `swift` | `swift-max-lines-per-file`, `swift-no-raw-print`, `swift-no-unguarded-darwin-import`, `swift-viewmodel-main-actor` |
 | `terraform` | `terraform-iam-no-undocumented-wildcards` |
 | `testing` | `coverage-producer-assertion-owner`, `integration-test-no-mocks`, `no-test-git-sha`, `production-exports-only-used-by-tests`, `require-test-per-subdir`, `test-correspondence`, `test-email-domain-policy`, `test-fixture-size-cap`, `test-no-dependency-pins`, `test-no-duplicate-bodies`, `test-no-live-repository-scan`, `test-no-retries`, `test-no-skips`, `test-no-unmocked-dynamic-imports`, `vitest-ci-path-coverage`, `vitest-default-excludes`, `vitest-project-mapping`, `vitest-project-policy`, `vitest-test-correspondence` |
-| `typescript` | `complexity`, `coverage-patch`, `crap`, `csp-allowed-origins`, `duplication`, `entrypoint-effect-barrier`, `forbidden-calls`, `forbidden-dependencies`, `forbidden-lint-suppressions`, `lint-rule-enforcement`, `no-placeholder-never-type-reexports`, `query-reached-per-item`, `required-companion-imports`, `required-entrypoint-reachability`, `tsconfig-alias-folder-mapping`, `tsconfig-file-coverage`, `tsconfig-gate-coverage`, `unconstructed-error-class`, `unique-exports` |
+| `typescript` | `complexity`, `coverage-patch`, `crap`, `csp-allowed-origins`, `duplication`, `entrypoint-effect-barrier`, `forbidden-calls`, `forbidden-dependencies`, `forbidden-lint-suppressions`, `lint-rule-enforcement`, `no-fresh-idempotency-key-in-retry`, `no-placeholder-never-type-reexports`, `query-reached-per-item`, `required-companion-imports`, `required-entrypoint-reachability`, `tsconfig-alias-folder-mapping`, `tsconfig-file-coverage`, `tsconfig-gate-coverage`, `unconstructed-error-class`, `unique-exports` |
 
 ## Rule Index
 
@@ -140,6 +141,7 @@ and `--skip group:<name>` selectors (see [`check`](../../plugins/no-mistakes/ski
 | [`nextjs-redirect-destinations`](nextjs-redirect-destinations.md)             | Require Next.js redirect/rewrite destinations to match App Router pages.        |
 | [`no-cross-package-relative-imports`](no-cross-package-relative-imports.md) | Report relative imports that cross a declared workspace package boundary. |
 | [`no-empty-or-comments-only-files`](no-empty-or-comments-only-files.md)       | Ban empty/comment-only files.                                                   |
+| [`no-fresh-idempotency-key-in-retry`](no-fresh-idempotency-key-in-retry.md) | Report fresh idempotency keys generated inside configured retry callbacks.      |
 | [`no-git-identity-mutation`](no-git-identity-mutation.md)                     | Ban scripts that mutate git identity.                                           |
 | [`no-sparse-checkout`](no-sparse-checkout.md)                                 | Ban sparse Git checkouts in selected CI YAML.                                   |
 | [`no-test-git-sha`](no-test-git-sha.md)                                       | Ban embedded full Git SHA literals in selected test sources.                    |

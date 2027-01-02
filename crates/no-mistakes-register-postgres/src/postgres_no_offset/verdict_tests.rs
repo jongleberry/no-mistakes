@@ -2,6 +2,7 @@ use super::tests::{config_with_options, fixture};
 use super::*;
 use crate::postgres::{SqlEvidenceKind, SqlVerdictStatus};
 use crate::CheckFileFactsPostgresExt as _;
+use no_mistakes_core::codebase::check_facts::SqlFactContext as _;
 
 #[test]
 fn prepared_verdicts_distinguish_exact_union_prefix_unknown_and_invalid_sql() {

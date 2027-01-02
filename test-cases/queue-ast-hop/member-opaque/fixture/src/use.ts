@@ -1,0 +1,16 @@
+import built, { queues, jobs, spread, computed, Mixed } from "./registry";
+import DefaultJobs, { Jobs } from "./source";
+queues.mail.add("send", {});
+jobs.q.add("jobs", {});
+built.q.add("default-call", {});
+spread.mail.add("spread", {});
+computed.mail.add("computed", {});
+new Jobs().q.add("reassigned", {});
+DefaultJobs.q.add("default-reassigned", {});
+Mixed.unknown.add("call", {});
+Mixed.q.add("imported-alias", {});
+Mixed.cache.add("skip");
+import { library } from "./registry";
+import { registry } from "synthetic-queues";
+library[key].add("namespace", {});
+registry.mail.add("package", {});

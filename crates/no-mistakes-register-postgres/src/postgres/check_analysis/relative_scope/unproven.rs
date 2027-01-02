@@ -40,7 +40,9 @@ pub(crate) fn unproven_sites(
             file: file.clone(),
             line: query.line,
             receiver: query.receiver.clone(),
-            reason: query.reason.clone(),
+            reason: Some(query.reason.clone().unwrap_or_else(|| {
+                "receiver origin is unclear; bind it once with an explicit configured executor type".into()
+            })),
         }));
     }
     sites.sort_unstable_by(|a, b| {

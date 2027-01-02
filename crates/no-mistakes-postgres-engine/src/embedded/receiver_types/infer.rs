@@ -1,7 +1,7 @@
 //! Receivers typed by what they are initialised from: `const client = await
 //! pool.connect()` takes the declared return type of `connect` on `pool`'s type.
 //! A name counts only when the file binds it once, so shadowing cannot alias it.
-use super::Type;
+use super::{MethodCall, Type};
 use oxc_ast::ast::Expression;
 use std::collections::BTreeMap;
 
@@ -11,7 +11,7 @@ enum Raw {
     Context(String, usize, usize),
     New(String),
     Var(String),
-    Call(Box<Raw>, String, bool),
+    Call(Box<Raw>, MethodCall, bool),
 }
 
 #[derive(Default, Debug)]
@@ -119,8 +119,13 @@ fn raw(expr: &Expression<'_>, awaited: bool) -> Option<Raw> {
                 return None;
             }
             let base = raw(&member.object, false)?;
-            matches!(base, Raw::New(_) | Raw::Var(_))
-                .then(|| Raw::Call(Box::new(base), member.property.name.to_string(), awaited))
+            matches!(base, Raw::New(_) | Raw::Var(_)).then(|| {
+                Raw::Call(
+                    Box::new(base),
+                    MethodCall::new(member.property.name.as_str(), call),
+                    awaited,
+                )
+            })
         }
         _ => None,
     }

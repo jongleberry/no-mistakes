@@ -11,6 +11,7 @@ impl WriteSets {
         &mut self,
         index: usize,
         command: &Command<'a>,
+        incoming: Boundary<'a>,
         stack: &mut Vec<Writes<'a>>,
         functions: &mut FunctionIndex<'a>,
         cases: &mut WriteCaseStack,
@@ -46,20 +47,21 @@ impl WriteSets {
                 enters_function,
                 ..
             } => {
-                if isolated {
-                    cases.open_isolated(enters_function);
-                }
-                if isolated || enters_function {
-                    functions.open();
-                }
-                stack.push(Writes::new(
+                let mut writes = Writes::new(
                     index,
                     Scope::Group {
                         isolated,
                         function,
                         enters_function,
                     },
-                ));
+                );
+                if isolated || enters_function {
+                    cases.open_isolated(enters_function);
+                    functions.open();
+                } else if incoming != Boundary::End {
+                    writes.cond_depth = 1;
+                }
+                stack.push(writes);
                 true
             }
             Boundary::Close { .. } => {
@@ -73,10 +75,12 @@ impl WriteSets {
                         function,
                     } = writes.scope
                     {
-                        let local_definitions = (isolated || enters_function) && functions.close();
-                        if isolated {
+                        let local_definitions = if isolated || enters_function {
                             cases.close_isolated();
-                        }
+                            functions.close()
+                        } else {
+                            false
+                        };
                         if !enters_function && !command.words.is_empty() {
                             self.redirections_by_open.insert(writes.index, index);
                         }

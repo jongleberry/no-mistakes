@@ -35,7 +35,12 @@ pub struct Site<'a> {
 pub trait Output {
     fn write_set(&mut self, site: &Site<'_>, relation: &str) -> bool;
     fn unresolved(&mut self, site: &Site<'_>, message: &str);
-    fn unresolved_sql_recovery(&mut self, site: &Site<'_>, covered_by_ratchet: bool);
+    fn unresolved_sql_recovery(
+        &mut self,
+        site: &Site<'_>,
+        span: (u32, u32),
+        covered_by_ratchet: bool,
+    );
     fn mode(&self, check: &str) -> Mode;
     fn emit(
         &mut self,

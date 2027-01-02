@@ -1,10 +1,10 @@
 use super::{Columns, IndexEvidence};
-use no_mistakes_postgres_sql::statements::SqlTransformedColumnUseFact;
+use no_mistakes_postgres_sql::statements::{SqlCorrelation, SqlTransformedColumnUseFact};
 
 impl Columns<'_> {
     pub(super) fn anchor_index(&self, use_: &SqlTransformedColumnUseFact) -> IndexEvidence {
         let mut evidence = IndexEvidence::Absent;
-        for anchor in &use_.bare_anchors {
+        for (anchor, outer) in &use_.bare_anchors {
             let Ok(owner) = self.resolve_owner(
                 &anchor.table,
                 &anchor.column,
@@ -12,6 +12,16 @@ impl Columns<'_> {
             ) else {
                 continue;
             };
+            // The inner key still needs its own usable index. A declared record
+            // field supplies only the bound type, never index evidence.
+            if let Some(bound) = outer {
+                if !owner.column.uuid
+                    || self.catalog.proven_relation(&anchor.table).is_none()
+                    || !self.uuid_bound(bound)
+                {
+                    continue;
+                }
+            }
             if owner.runtime {
                 evidence = IndexEvidence::UnknownRuntimeInventory;
                 continue;
@@ -46,5 +56,17 @@ impl Columns<'_> {
             }
         }
         evidence
+    }
+
+    fn uuid_bound(&self, bound: &SqlCorrelation) -> bool {
+        match bound {
+            SqlCorrelation::DeclaredUuid => true,
+            SqlCorrelation::Column(column) => {
+                self.catalog.proven_relation(&column.table).is_some()
+                    && self
+                        .resolve_owner(&column.table, &column.column, None)
+                        .is_ok_and(|outer| outer.column.uuid)
+            }
+        }
     }
 }

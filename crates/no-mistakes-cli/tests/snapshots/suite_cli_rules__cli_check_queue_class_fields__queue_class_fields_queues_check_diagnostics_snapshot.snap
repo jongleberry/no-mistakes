@@ -1,6 +1,6 @@
 ---
 source: crates/no-mistakes-cli/tests/cli_check_queue_class_fields.rs
-expression: "serde_json::to_string_pretty(&report).unwrap()"
+expression: report
 ---
 {
   "findings": [
@@ -348,6 +348,15 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "queueFile": "src/statics.ts",
       "queueName": "local-alias",
       "job": "one",
+      "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
+    },
+    {
+      "kind": "unbounded-job-retention",
+      "file": "src/unread-callers.ts",
+      "line": 40,
+      "queueFile": "src/unread-callers.ts",
+      "queueName": "unread-static",
+      "job": "static-job",
       "message": "unbounded job retention: removeOnComplete, removeOnFail unset; set a count or an age on this call or in the queue's defaultJobOptions"
     },
     {
@@ -719,31 +728,25 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "severity": "warning",
       "file": "src/unread-workers.ts",
       "line": 3,
-      "message": "unmatched-worker was not judged because only a class field declares this queue, and calls through inherited fields, getters or other objects are not read"
+      "message": "unmatched-worker was not judged because this queue is declared only in a class field or object property, and some callers may be unresolved"
     },
     {
       "severity": "warning",
       "file": "src/unread-workers.ts",
       "line": 7,
-      "message": "unmatched-worker was not judged because only a class field declares this queue, and calls through inherited fields, getters or other objects are not read"
+      "message": "unmatched-worker was not judged because this queue is declared only in a class field or object property, and some callers may be unresolved"
     },
     {
       "severity": "warning",
       "file": "src/unread-workers.ts",
       "line": 11,
-      "message": "unmatched-worker was not judged because only a class field declares this queue, and calls through inherited fields, getters or other objects are not read"
-    },
-    {
-      "severity": "warning",
-      "file": "src/unread-workers.ts",
-      "line": 15,
-      "message": "unmatched-worker was not judged because only a class field declares this queue, and calls through inherited fields, getters or other objects are not read"
+      "message": "unmatched-worker was not judged because this queue is declared only in a class field or object property, and some callers may be unresolved"
     },
     {
       "severity": "warning",
       "file": "src/unread-workers.ts",
       "line": 19,
-      "message": "unmatched-worker was not judged because only a class field declares this queue, and calls through inherited fields, getters or other objects are not read"
+      "message": "unmatched-worker was not judged because this queue is declared only in a class field or object property, and some callers may be unresolved"
     },
     {
       "severity": "warning",

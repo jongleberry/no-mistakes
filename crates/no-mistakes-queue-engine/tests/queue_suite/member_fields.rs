@@ -235,6 +235,25 @@ fn unread_owner_keeps_both_sides_unresolved() {
 }
 
 #[test]
+fn namespace_alias_keeps_both_policy_and_producer_warnings() {
+    let report = analyze_project(&fixture("member-namespace-alias"), None, &[]).unwrap();
+    let mut messages = report
+        .diagnostics
+        .iter()
+        .filter(|d| d.file == "send.ts" && d.line == 3)
+        .map(|d| d.message.as_str())
+        .collect::<Vec<_>>();
+    messages.sort_unstable();
+    assert_eq!(
+        messages,
+        [
+            "Job options could not be judged because the receiver may be a queue from a module namespace. Import the queue by name.",
+            "dynamic or unresolved queue producer",
+        ]
+    );
+}
+
+#[test]
 fn opaque_members_keep_sends_and_known_unrelated_fields_stay_quiet() {
     let report = analyze_project(&fixture("member-opaque"), None, &[]).unwrap();
     let mut warnings = report

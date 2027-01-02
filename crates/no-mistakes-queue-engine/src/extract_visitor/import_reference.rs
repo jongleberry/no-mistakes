@@ -76,6 +76,20 @@ impl QueueVisitor<'_> {
         self.member_receiver(object, at)
     }
 
+    /// An unresolved producer can still have enough module evidence to
+    /// explain why its job options could not be judged.
+    pub(crate) fn check_namespace_policy(&self, binding: Option<&ProducerBinding>) -> bool {
+        use crate::facts::class_fields::Owner;
+        match binding {
+            None => true,
+            Some(ProducerBinding::Local(id)) => matches!(
+                self.facts.class_fields.members.reads.get(id),
+                Some((Owner::Uncertain, _))
+            ),
+            _ => false,
+        }
+    }
+
     /// Resolve a receiver such as `this.queue`, a class, instance or object
     /// field, or a member of an import that no local binding hides.
     pub(crate) fn member_receiver(

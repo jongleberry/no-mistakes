@@ -35,9 +35,9 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &CallExpressio
         (_, other) if method == "upsertJobScheduler" && visitor.imported_factory_result(other) => {
             ProducerBinding::Unknown
         }
-        (_, other) => match visitor.policy_receiver(other, at) {
-            Some(binding) => binding,
-            None => {
+        (_, other) => {
+            let binding = visitor.policy_receiver(other, at);
+            if visitor.check_namespace_policy(binding.as_ref()) {
                 let path = no_mistakes_ts_facts::ast::namespace_path::receiver(other);
                 let lookup = NamespaceLookup::computed(path.as_ref().is_some_and(|(_, _, p)| {
                     p == no_mistakes_ts_facts::ast::namespace_path::COMPUTED
@@ -55,9 +55,10 @@ pub(crate) fn note_call<'a>(visitor: &mut QueueVisitor<'a>, call: &CallExpressio
                     let calls = &mut visitor.facts.forwarding.namespace_calls;
                     calls.push((line, source, imported));
                 }
-                return;
             }
-        },
+            let Some(binding) = binding else { return };
+            binding
+        }
     };
     match method {
         "add"

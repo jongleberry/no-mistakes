@@ -300,7 +300,8 @@ Playwright reports separate confirmed coverage from possible matches. A test
 that appears only in `possibleTests` can still be a scheduling candidate, even
 though it contributes no coverage. The same distinction applies to `edges`
 and `possibleEdges`. The optional `nextConfigWarnings` array names Next.js
-config files with unresolved redirects or rewrites in standalone and batched
+config files with unresolved redirects or rewrites, and SvelteKit config files
+(`svelte.config.*`) with unreadable routing settings, in standalone and batched
 Playwright reports. A config-only change selects specs that use its mappings.
 
 CLI and Node checks share the same prepared TypeScript declarations for

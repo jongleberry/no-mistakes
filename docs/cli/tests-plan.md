@@ -79,6 +79,19 @@ If the planner cannot resolve a package's typecheck settings, it reports
 fail the plan even for an unrelated change. This applies to inferred and
 explicitly listed package configs.
 
+Vitest plans exclude a test only when every module path from that test (and its
+guaranteed `setupFiles`) to a changed file is blocked by a proven top-level
+hoisted `vi.mock` replacement with an isolated factory, or comes solely from a
+compile-time-erased `vi.mock(import(...), factory)` reference. Tests remain
+selected when a path uses `vi.unmock`, `vi.doMock`, `vi.importActual`,
+`vi.resetModules`, `require()`, a partial mock factory, a shadowed or
+non-`vitest` `vi` binding, a renamed or computed mock call, a detached or
+computed `vi` reference, a conditional or nested mock call, a `globalSetup` or
+`ProcessSpawn` dependency, a resource read, a deleted file, a typecheck test,
+or an unmocked project sharing the same test file. Test-file mocks never block
+earlier `setupFiles` dependencies. When an alternate unmocked path exists,
+the plan keeps the test and reports that unmocked path.
+
 Vitest aliases connect tests to the files the runner actually loads. When
 part of an alias table is unreadable, the plan warns and widens selection
 for changes it cannot otherwise trace. Readable entries still select their
@@ -146,6 +159,20 @@ Bun uses an explicit path for collisions across projects sharing a config.
 Playwright matches absolute paths, so even a filter anchored to `/auth.test.js`
 at the end of a path can match `admin/auth.test.js`. The
 `playwright-suffix-filter` warning names that extra match.
+
+When an explicit `tests.playwright.projects.<name>` policy produces a
+`--project <name>` target, the plan checks the target's own loaded Playwright
+runner config — or every loaded Playwright runner config when the target names
+none. If `<name>` is provably absent from the checked config(s) (including a
+fully read config with no `projects` key), the plan emits one advisory
+`playwright-project-missing` warning per missing project while keeping the
+command unchanged. Partial or dynamic project lists (spreads, function calls,
+environment conditions, or opaque names) and unread configs among the checked
+config(s) emit no warning. The warning names the project, the runner config
+file(s), and the fix (declare the project in the runner config, or remove or
+rename the mapping). It never triggers full-suite fallback, never marks
+dependency coverage incomplete, and never changes the exit code or fails
+`--unresolved-config error`.
 
 A Jest or Vitest configuration change can break tests without changing any
 import, for example when the runner stops providing globals. The plan selects

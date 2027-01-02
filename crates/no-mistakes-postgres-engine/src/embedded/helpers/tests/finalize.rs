@@ -2,10 +2,19 @@
 
 use super::{coordinate, sentinel, INTERNAL_PLACEHOLDER};
 use crate::embedded::helpers::finalize::{finalize, Walked};
+use crate::embedded::helpers::{ImportedSite, Sites};
 use std::collections::BTreeMap;
 
-fn fragment_site() -> crate::embedded::helpers::ImportedSite {
-    use crate::embedded::helpers::{ImportedSite, SiteKind};
+fn imported_sites(items: &[ImportedSite]) -> Sites {
+    let mut sites = Sites::default();
+    for (offset, item) in (0..).zip(items) {
+        sites.intern(offset, item.clone());
+    }
+    sites
+}
+
+fn fragment_site() -> ImportedSite {
+    use crate::embedded::helpers::SiteKind;
     ImportedSite {
         local: "scopeCondition".into(),
         member: None,
@@ -18,7 +27,7 @@ fn fragment_site() -> crate::embedded::helpers::ImportedSite {
     }
 }
 
-fn finalize_text(sql: String, sites: &[crate::embedded::helpers::ImportedSite]) -> Option<String> {
+fn finalize_text(sql: String, sites: &[ImportedSite]) -> Option<String> {
     use super::extract;
     use crate::embedded::EmbeddedSqlKind;
     let facts = extract("singleton-append.ts");
@@ -40,7 +49,7 @@ fn finalize_text(sql: String, sites: &[crate::embedded::helpers::ImportedSite]) 
             fragments: &mut [],
             fragment_variants: &mut variants,
         },
-        sites,
+        &imported_sites(sites),
         &crate::fx::FxHashMap::default(),
     );
     assert!(calls[0].variants.is_empty());

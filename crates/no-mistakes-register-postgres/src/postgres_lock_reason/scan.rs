@@ -97,20 +97,24 @@ fn typescript(
         return Ok(out);
     };
     let postgres = file.postgres();
+    let fragments = &followed.fragments;
     let followed = followed.in_file(path).map(|calls| HandOffs {
         silent: &calls.silent,
         unlisted: calls
             .unlisted
             .iter()
-            .map(|(&span, &line)| EmbeddedSqlCall {
+            .map(|(&span, (line, name))| EmbeddedSqlCall {
                 execution_range: span,
-                line,
+                line: *line,
+                callee: name.clone(),
+                lock_helper_origin: true,
                 kind: EmbeddedSqlKind::Dynamic,
                 ..Default::default()
             })
             .collect(),
     });
     let input = TypeScriptFile {
+        fragments,
         path,
         sources,
         syntax: postgres.lock_reason_syntax.as_ref(),

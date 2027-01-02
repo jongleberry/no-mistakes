@@ -1,0 +1,6 @@
+tests:
+  playwright:
+    configs: mutated-project.config.ts
+    projects:
+      obsolete:
+        include: ['spec/**/*.spec.ts']

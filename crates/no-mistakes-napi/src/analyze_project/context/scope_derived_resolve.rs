@@ -101,6 +101,7 @@ impl PreparedScope {
                 explicit_tsconfig: self.options.tsconfig.as_deref().map(std::path::Path::new),
                 session: &session,
                 workspace: &self.traversal.workspace_arc(),
+                generated_sources: &self.traversal.config().generated_sources,
             },
         )?;
         Ok(json_raw_report(&report))

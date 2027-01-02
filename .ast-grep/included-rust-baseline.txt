@@ -154,7 +154,6 @@ crates/no-mistakes-test-plan/src/configured_plan/dep_trigger_patterns.rs
 crates/no-mistakes-test-plan/src/configured_plan/generate.rs
 crates/no-mistakes-test-plan/src/configured_plan/generate_tail.rs
 crates/no-mistakes-test-plan/src/configured_plan_candidates/bfs.rs
-crates/no-mistakes-test-plan/src/configured_plan_candidates/direct.rs
 crates/no-mistakes-test-plan/src/configured_plan_candidates/graph.rs
 crates/no-mistakes-test-plan/src/configured_plan_candidates/reason.rs
 crates/no-mistakes-test-plan/src/plan/bfs.rs
@@ -195,17 +194,12 @@ crates/no-mistakes-ts-analysis/src/ts_resolver/config.rs
 crates/no-mistakes-ts-analysis/src/ts_resolver/config_load.rs
 crates/no-mistakes-ts-analysis/src/ts_resolver/module_suffixes.rs
 crates/no-mistakes-ts-analysis/src/ts_resolver/path.rs
-crates/no-mistakes-ts-analysis/src/ts_resolver/project_resolver.rs
 crates/no-mistakes-ts-analysis/src/ts_resolver/resolve_entry.rs
-crates/no-mistakes-ts-analysis/src/ts_resolver/resolver_cache_impl.rs
-crates/no-mistakes-ts-analysis/src/ts_resolver/resolver_candidates.rs
-crates/no-mistakes-ts-analysis/src/ts_resolver/resolver_classify_one.rs
 crates/no-mistakes-ts-analysis/src/ts_resolver/resolver_directory_main.rs
 crates/no-mistakes-ts-analysis/src/ts_resolver/resolver_type_require.rs
 crates/no-mistakes-ts-analysis/src/ts_resolver/resolver_types.rs
 crates/no-mistakes-ts-analysis/src/ts_resolver/scoped_classify.rs
 crates/no-mistakes-ts-analysis/src/ts_resolver/scoped_classify_target.rs
-crates/no-mistakes-ts-analysis/src/ts_resolver/scoped_facade/scoped_impl.rs
 crates/no-mistakes-ts-analysis/src/ts_resolver/scoped_facade/workspace_fallback_tests/candidates.rs
 crates/no-mistakes-ts-analysis/src/ts_resolver/scoped_selection.rs
 crates/no-mistakes-ts-analysis/src/ts_resolver/scoped_setup.rs
@@ -490,7 +484,6 @@ crates/no-mistakes/src/codebase/dependencies/graph/skipped_emitted.rs
 crates/no-mistakes/src/codebase/dependencies/graph/skipped_imports_scan.rs
 crates/no-mistakes/src/codebase/dependencies/graph/skipped_prefilter_emitted.rs
 crates/no-mistakes/src/codebase/dependencies/graph/skipped_prefilter_paths.rs
-crates/no-mistakes/src/codebase/dependencies/graph/skipped_resolver.rs
 crates/no-mistakes/src/codebase/dependencies/graph/skipped_state.rs
 crates/no-mistakes/src/codebase/dependencies/graph/skipped_state_universe.rs
 crates/no-mistakes/src/codebase/dependencies/graph/skipped_tier_resolver.rs

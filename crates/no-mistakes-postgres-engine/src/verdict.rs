@@ -9,6 +9,8 @@ pub enum SqlVerdictStatus {
     Abstain,
 }
 
+pub const FRAGMENT_REWRITE: &str = "Replace the wildcard with the required columns or put the projection and its source in one literal SQL fragment.";
+
 pub mod reason;
 pub use reason::SqlResidualReason;
 

@@ -37,7 +37,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "controls.mts",
           "line": 13,
-          "message": "controls.mts:13: cannot verify postgres-explain-write-rollback (SQL query could not be parsed completely). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "message": "controls.mts:13: cannot verify postgres-explain-write-rollback (SQL query could not be parsed completely). Rewrite the query so its SQL can be statically analyzed. Suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason` or set options.unanalyzable to advise or ignore.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "query(`INSERT INTO boxes (info) VALUES ${rows.join(', ')}; EXPLAIN ANALYZE DELETE FROM boxes`)",
           "target": "unanalyzable"
@@ -181,7 +181,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "controls.mts",
           "line": 86,
-          "message": "controls.mts:86: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately.",
+          "message": "controls.mts:86: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately. Suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason` or set options.unanalyzable to advise or ignore.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "await query({ text, values: args, ...unknown() })",
           "target": "unanalyzable"

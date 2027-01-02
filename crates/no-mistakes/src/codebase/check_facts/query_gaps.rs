@@ -72,7 +72,7 @@ pub(crate) struct QueryGap {
     pub span: (u32, u32),
     pub reason: SqlResidualReason,
     pub application: QueryApplication,
-    pub context: String,
+    pub context: [String; 2],
 }
 
 impl CheckFactMap {
@@ -84,6 +84,19 @@ impl CheckFactMap {
         reason: SqlResidualReason,
         application: &QueryApplication,
         context: String,
+    ) {
+        self.record_query_context(finding, span, reason, application, [context, String::new()]);
+    }
+
+    /// Group the blocker independently from the SQL prefix. Some rules
+    /// report both while other rules report only one.
+    pub(crate) fn record_query_context(
+        &self,
+        finding: &RuleFinding,
+        span: (u32, u32),
+        reason: SqlResidualReason,
+        application: &QueryApplication,
+        context: [String; 2],
     ) {
         if span.0 >= span.1 {
             return;

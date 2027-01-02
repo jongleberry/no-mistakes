@@ -101,10 +101,30 @@ pub(super) fn expression_object_options(
         Expression::ObjectExpression(_)
     ) {
         if let Some(options) = &mut result {
+            options.declaration_unproven |= !plain_reference(expression, ctx);
             deadlines::unproved_case(&mut options.deadlines, ctx.path, expression.span());
         }
     }
     Ok(result)
+}
+
+fn plain_reference(expression: &Expression<'_>, ctx: &Ctx<'_, '_>) -> bool {
+    match unwrap_ts_wrappers(expression) {
+        Expression::Identifier(id) if ctx.imports.contains_key(id.name.as_str()) => {
+            ctx.functions.single_use_import(id.name.as_str())
+        }
+        Expression::Identifier(_) => {
+            // A write anywhere in the chain invalidates the initializer.
+            let mut seen = ctx.reassigned.clone();
+            shared::plain_config_object(expression, &ctx.bindings, &mut seen).is_some()
+        }
+        Expression::StaticMemberExpression(member) => {
+            matches!(&member.object, Expression::Identifier(id)
+                if ctx.functions.single_use_import(id.name.as_str())
+                    && ctx.imports.get(id.name.as_str()).is_some_and(|i| i.imported == "*"))
+        }
+        _ => false,
+    }
 }
 
 fn expression_object_options_inner(

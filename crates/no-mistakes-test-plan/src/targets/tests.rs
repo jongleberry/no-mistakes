@@ -452,3 +452,20 @@ fn playwright_nested_test_dir_matches_the_same_spec_with_a_dot_segment() {
         );
     }
 }
+
+#[test]
+fn playwright_project_missing_warning_is_advisory_and_belongs_on_stderr() {
+    let warning = TargetWarning {
+        r#type: "playwright-project-missing".into(),
+        message: "missing".into(),
+        file: "playwright.config.ts".into(),
+    };
+    assert!(warning.advisory());
+    let plan_warning = no_mistakes_core::tests::Warning {
+        r#type: "playwright-project-missing".into(),
+        message: "missing".into(),
+        file: "playwright.config.ts".into(),
+        line: None,
+    };
+    assert!(plan_warning.belongs_on_stderr());
+}

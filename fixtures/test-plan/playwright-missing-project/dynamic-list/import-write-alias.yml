@@ -1,0 +1,6 @@
+tests:
+  playwright:
+    configs: import-write-alias.config.ts
+    projects:
+      obsolete:
+        include: ['spec/**/*.spec.ts']

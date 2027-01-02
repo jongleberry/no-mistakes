@@ -15,6 +15,7 @@ use oxc_semantic::SymbolId;
 
 #[derive(Clone)]
 pub(crate) enum Render {
+    Field(String, String),
     Absent,
     Text,
     Unknown,
@@ -93,7 +94,7 @@ impl Collector<'_, '_, '_> {
                 .list(call)
                 .or_else(|| self.formatter(call))
                 .unwrap_or(Unknown),
-            _ => Unknown,
+            _ => self.label(inner).unwrap_or(Unknown),
         }
     }
 

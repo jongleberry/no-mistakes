@@ -1168,36 +1168,42 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "lib/items.ts",
           "line": 22,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "input.queryOptions.client",
           "sourceLine": "await input.queryOptions.client.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         },
         {
           "file": "src/copied.ts",
           "line": 18,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "input.queryOptions",
           "sourceLine": "await input.queryOptions.query(\"SELECT id FROM items WHERE name = 'inner' FOR UPDATE\");"
         },
         {
           "file": "src/gaps.ts",
           "line": 50,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "quiet",
           "sourceLine": "await quiet.query(\"SELECT id FROM items FOR UPDATE\");"
         },
         {
           "file": "src/gaps.ts",
           "line": 56,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "options",
           "sourceLine": "await options.query(\"SELECT id FROM items FOR UPDATE\");"
         },
         {
           "file": "src/library-opened.ts",
           "line": 112,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "inner",
           "sourceLine": "await inner.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         },
         {
           "file": "src/library-opened.ts",
           "line": 17,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "inner",
           "sourceLine": "await inner.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         }
@@ -2372,36 +2378,42 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "lib/items.ts",
           "line": 22,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "input.queryOptions.client",
           "sourceLine": "await input.queryOptions.client.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         },
         {
           "file": "src/copied.ts",
           "line": 18,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "input.queryOptions",
           "sourceLine": "await input.queryOptions.query(\"SELECT id FROM items WHERE name = 'inner' FOR UPDATE\");"
         },
         {
           "file": "src/gaps.ts",
           "line": 50,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "quiet",
           "sourceLine": "await quiet.query(\"SELECT id FROM items FOR UPDATE\");"
         },
         {
           "file": "src/gaps.ts",
           "line": 56,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "options",
           "sourceLine": "await options.query(\"SELECT id FROM items FOR UPDATE\");"
         },
         {
           "file": "src/library-opened.ts",
           "line": 112,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "inner",
           "sourceLine": "await inner.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         },
         {
           "file": "src/library-opened.ts",
           "line": 17,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "inner",
           "sourceLine": "await inner.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         }
@@ -3216,36 +3228,42 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "lib/items.ts",
           "line": 22,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "input.queryOptions.client",
           "sourceLine": "await input.queryOptions.client.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         },
         {
           "file": "src/copied.ts",
           "line": 18,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "input.queryOptions",
           "sourceLine": "await input.queryOptions.query(\"SELECT id FROM items WHERE name = 'inner' FOR UPDATE\");"
         },
         {
           "file": "src/gaps.ts",
           "line": 50,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "quiet",
           "sourceLine": "await quiet.query(\"SELECT id FROM items FOR UPDATE\");"
         },
         {
           "file": "src/gaps.ts",
           "line": 56,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "options",
           "sourceLine": "await options.query(\"SELECT id FROM items FOR UPDATE\");"
         },
         {
           "file": "src/library-opened.ts",
           "line": 112,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "inner",
           "sourceLine": "await inner.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         },
         {
           "file": "src/library-opened.ts",
           "line": 17,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "inner",
           "sourceLine": "await inner.query(\"SELECT id FROM items WHERE id = $1 FOR UPDATE\", [id]);"
         }

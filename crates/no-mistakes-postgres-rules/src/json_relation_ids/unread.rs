@@ -86,6 +86,10 @@ fn advice(
             "Pass statements separated by a semicolon to the executor as separate literals.",
         );
     }
+    let starts = embedded.query_starts.get(&span).map(Vec::as_slice);
+    if matches!(starts, Some([start]) if start.bind_rows_only) {
+        return None;
+    }
     let mut guidance = written::UNKNOWN;
     let unread = text_may(call, None, embedded, span, |text, open| {
         let Some(reason) = written::write_advice(text, open, columns) else {

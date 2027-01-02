@@ -57,8 +57,10 @@ const nested = <button><Frame><More /></Frame></button>;
 
 Primitive literals, template strings, stable constants derived from them and
 primitive operator results cannot render controls. The check uses explicit
-TypeScript scalar parameter contracts, including nullable unions, local type
-aliases, interfaces and destructured fields with scalar defaults. A field
+TypeScript scalar types for stable parameters and record fields. Strings,
+numbers, `bigint` values, booleans, null, undefined, literals and unions of
+these types cannot supply a nested control. The check follows local type aliases,
+interfaces and destructured fields with scalar defaults. A field
 such as `row.title` can be read more than once when each use of the object
 is a field read. Assigning the field or handing the object to another
 function prevents that proof. The check still follows the caller's `children`.
@@ -77,13 +79,23 @@ function Row({ entry }: { entry: Entry }) {
 }
 ```
 
-A typed array used only for a direct `.map()` can establish the item type
-inside the callback. The result of a call on an arbitrary receiver still
-needs its own proof. The check can follow a JSX constant read once and
-inspect inline arrow returns in `.map()` on
-array literals and single-use local arrays of primitives. Conditional children
-pass when each possible value passes. A proven control in one branch remains
-a finding even if a different branch is unknown.
+A typed array can establish the item type inside a direct `.map()`
+callback. A length comparison before the call preserves the field proof.
+The result of a call on an arbitrary receiver still needs its own proof.
+The check follows JSX constants read once and inline arrow returns in
+`.map()` on array literals and single-use local arrays of primitives.
+Conditional children pass when each possible value passes. A proven control
+in one branch remains a finding even if a different branch is unknown.
+
+A label such as `rows.map(row => <button>{row.caption}</button>)` can be
+checked when a stable array parameter declares the field as text. The field
+can come from a directly imported record. A missing declaration or a field whose
+type permits JSX leaves the label unproven. A literal list of strings also
+proves the callback parameter is text. These proofs apply to the label
+inside the callback, independently of what the map call itself returns.
+
+When the check cannot prove a child expression is safe, the advisory names
+the expression and suggests a rewrite for that kind of label.
 
 The `unanalyzable` policy (`advise` by default, or `report` / `ignore`) applies
 when the check cannot establish what renders. This includes the following cases.

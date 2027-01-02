@@ -9,7 +9,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/components/button.jsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -17,7 +17,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/components/link-button.jsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -25,7 +25,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/components/named-button.jsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -33,7 +33,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/components/tilde-button.jsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -86,7 +86,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "variants.jsx",
           "line": 31,
-          "message": "A JSX spread may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
+          "message": "The JSX spread `{...props}` may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const spreadSelfClosing = <button type=\"button\" {...props} />;",
           "target": "unanalyzable"
@@ -118,7 +118,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "variants.jsx",
           "line": 41,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `translate(\"save\")` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const callExpression = <button type=\"button\">{translate(\"save\")}</button>;",
           "target": "unanalyzable"
@@ -134,7 +134,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "variants.jsx",
           "line": 51,
-          "message": "A JSX spread may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
+          "message": "The JSX spread `{...props}` may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const wrapperSpread = <button type=\"button\"><span {...props} /></button>;",
           "target": "unanalyzable"
@@ -142,7 +142,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "variants.jsx",
           "line": 52,
-          "message": "A JSX spread may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
+          "message": "The JSX spread `{...props}` may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const wrapperSpreadAfterChildren = <button type=\"button\"><span children=\"Save\" {...props} /></button>;",
           "target": "unanalyzable"
@@ -150,7 +150,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "variants.jsx",
           "line": 56,
-          "message": "A JSX spread may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
+          "message": "The JSX spread `{...items}` may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const spreadChild = <button type=\"button\">{...items}</button>;",
           "target": "unanalyzable"
@@ -263,7 +263,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "ui/aliased/lowercase-button.tsx",
           "line": 4,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -271,7 +271,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "ui/aliased/ns-member-button.tsx",
           "line": 4,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -279,7 +279,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "ui/aliased/reassigned-button.tsx",
           "line": 4,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -287,7 +287,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "ui/ns-barrel/export-star-buttons.tsx",
           "line": 4,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -295,7 +295,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "ui/ns-barrel/reexport-buttons.tsx",
           "line": 4,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -385,7 +385,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/resolved/await-button.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -393,7 +393,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/resolved/dynamic-button.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -401,7 +401,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/resolved/require-button.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -409,7 +409,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unresolved/alias-button.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -417,7 +417,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unresolved/await-button.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -425,7 +425,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unresolved/dynamic-button.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -433,7 +433,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unresolved/dynamic-named.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -441,7 +441,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unresolved/exported-alias-button.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -449,7 +449,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unresolved/indexed-dir/index.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -457,7 +457,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unresolved/nested-ns-button.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -465,7 +465,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unresolved/ns-button.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -473,7 +473,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unresolved/reexported-ns-button.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -481,7 +481,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unresolved/require-button.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -489,7 +489,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unresolved/static-button.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -497,7 +497,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unresolved/template-button.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -505,7 +505,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unresolved/template-require-button.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -513,7 +513,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unresolved/whole-index-button.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -521,7 +521,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unresolved/whole-prop-button.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -610,7 +610,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "packages/anchors/src/link-button.tsx",
           "line": 4,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <a href=\"/items\">{children}</a>;",
           "target": "unanalyzable"
@@ -959,7 +959,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/forms/submit-button.tsx",
           "line": 4,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"submit\">{children}</button>;",
           "target": "unanalyzable"
@@ -967,7 +967,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/lazy/lazy-button.tsx",
           "line": 4,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -975,7 +975,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/named/buttons.tsx",
           "line": 4,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -983,7 +983,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/ui/action-button.tsx",
           "line": 4,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -1286,7 +1286,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "packages/links/src/link-button.tsx",
           "line": 4,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <a href=\"/items\">{children}</a>;",
           "target": "unanalyzable"
@@ -1706,7 +1706,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/badge.tsx",
           "line": 3,
-          "message": "A JSX spread may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
+          "message": "The JSX spread `{...props}` may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const unknown = (props: object) => <button><img {...props} /></button>",
           "target": "unanalyzable"
@@ -1850,7 +1850,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "forms/items.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -1874,7 +1874,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "forms/page.tsx",
           "line": 48,
-          "message": "A JSX spread may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
+          "message": "The JSX spread `{...props}` may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <Card {...props} />;",
           "target": "unanalyzable"
@@ -1882,7 +1882,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "forms/parts.tsx",
           "line": 10,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return deep ? <Pong>{children}</Pong> : <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -1890,7 +1890,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "forms/parts.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -1898,7 +1898,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "forms/parts.tsx",
           "line": 6,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -1906,7 +1906,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "forms/props.tsx",
           "line": 15,
-          "message": "A JSX spread may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
+          "message": "The JSX spread `{...others}` may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button className={className} {...others} />;",
           "target": "unanalyzable"
@@ -1914,7 +1914,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "forms/values.tsx",
           "line": 6,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -1922,7 +1922,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "pages/native.tsx",
           "line": 6,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `t(\"save\")` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "<button type=\"button\">{t(\"save\")}</button>",
           "target": "unanalyzable"
@@ -1970,7 +1970,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "unfollowed/lazy.tsx",
           "line": 4,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -1978,7 +1978,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "unfollowed/observed.tsx",
           "line": 5,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -1986,7 +1986,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "unfollowed/valued.tsx",
           "line": 4,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -1994,7 +1994,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "unfollowed/valued.tsx",
           "line": 8,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -2230,7 +2230,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 113,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `[1].map(async () => <span />)` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "<button>{[1].map(async () => <span />)}</button>",
           "target": "unanalyzable"
@@ -2238,7 +2238,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 114,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `[1].map(renderUnknown)` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "<button>{[1].map(renderUnknown)}</button>",
           "target": "unanalyzable"
@@ -2246,7 +2246,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 115,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `[1].map(x => { x = other; return x; })` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "<button>{[1].map(x => { x = other; return x; })}</button>",
           "target": "unanalyzable"
@@ -2254,7 +2254,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 117,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `[1].map(x => { if (x) { return unknown; } })` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "<button>{[1].map(x => { if (x) { return unknown; } })}</button>",
           "target": "unanalyzable"
@@ -2262,7 +2262,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 118,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `[1].map(x => { while (x) return other; })` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "<button>{[1].map(x => { while (x) return other; })}</button>",
           "target": "unanalyzable"
@@ -2270,7 +2270,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 119,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `[1].map(x => { const a = 1; return a; })` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "<button>{[1].map(x => { const a = 1; return a; })}</button>",
           "target": "unanalyzable"
@@ -2278,7 +2278,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 129,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `mutable.map(number => <span>{number}</span>)` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{mutable.map(number => <span>{number}</span>)}",
           "target": "unanalyzable"
@@ -2286,7 +2286,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 130,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `[maybe].map(item => item)` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{[maybe].map(item => item)}",
           "target": "unanalyzable"
@@ -2294,7 +2294,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 131,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `[1].map(({ field }) => field)` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{[1].map(({ field }) => field)}",
           "target": "unanalyzable"
@@ -2302,7 +2302,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 133,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `[1].map(item => <span>{unknown ?? item}</span>)` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{[1].map(item => <span>{unknown ?? item}</span>)}",
           "target": "unanalyzable"
@@ -2326,7 +2326,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 139,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `[undefined].map((item = <button />) => item)` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{[undefined].map((item = <button />) => item)}",
           "target": "unanalyzable"
@@ -2334,7 +2334,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 152,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render a string or number label, or move the unknown content beside the control.",
+          "message": "Cannot prove what `child` renders inside this button or link. Pass a string or number label and move other content beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{child}",
           "target": "unanalyzable"
@@ -2342,7 +2342,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 153,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render a string or number label, or move the unknown content beside the control.",
+          "message": "Cannot prove what `unknown as string` renders inside this button or link. Pass a string or number label and move other content beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{unknown as string}",
           "target": "unanalyzable"
@@ -2350,7 +2350,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 161,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render a string or number label, or move the unknown content beside the control.",
+          "message": "Cannot prove what `name` renders inside this button or link. Pass a string or number label and move other content beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{name}</button>;",
           "target": "unanalyzable"
@@ -2358,7 +2358,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 165,
-          "message": "The field used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "message": "The field `p.name` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{p.name}</button>;",
           "target": "unanalyzable"
@@ -2366,7 +2366,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 167,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render a string or number label, or move the unknown content beside the control.",
+          "message": "Cannot prove what `n` renders inside this button or link. Pass a string or number label and move other content beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const DefaultValue = (n: number = unknown) => <button>{n}</button>;",
           "target": "unanalyzable"
@@ -2374,7 +2374,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 168,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render a string or number label, or move the unknown content beside the control.",
+          "message": "Cannot prove what `value` renders inside this button or link. Pass a string or number label and move other content beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const Computed = ({ [key]: value }: { key: string }) => <button>{value}</button>;",
           "target": "unanalyzable"
@@ -2382,7 +2382,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 176,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render a string or number label, or move the unknown content beside the control.",
+          "message": "Cannot prove what `content` renders inside this button or link. Pass a string or number label and move other content beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{content}</button>;",
           "target": "unanalyzable"
@@ -2462,7 +2462,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 63,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `values.map(() => <span />)` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{values.map(() => <span />)}",
           "target": "unanalyzable"
@@ -2470,7 +2470,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 64,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `values?.map(() => <button />)` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{values?.map(() => <button />)}",
           "target": "unanalyzable"
@@ -2478,7 +2478,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 65,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `[1].map?.(() => <span />)` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{[1].map?.(() => <span />)}",
           "target": "unanalyzable"
@@ -2486,7 +2486,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 66,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `[1].map(() => unknown)` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{[1].map(() => unknown)}",
           "target": "unanalyzable"
@@ -2494,7 +2494,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 67,
-          "message": "A branch of this button or link label may render a control. Return text in every branch or render the conditional content beside the control.",
+          "message": "A branch of `active ? \"open\" : unknown` may render a control inside this button or link. Return text in every branch or render the conditional content beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{active ? \"open\" : unknown}",
           "target": "unanalyzable"
@@ -2502,7 +2502,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 68,
-          "message": "A branch of this button or link label may render a control. Return text in every branch or render the conditional content beside the control.",
+          "message": "A branch of `unknown ?? \"fallback\"` may render a control inside this button or link. Return text in every branch or render the conditional content beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{unknown ?? \"fallback\"}",
           "target": "unanalyzable"
@@ -2518,7 +2518,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 76,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render a string or number label, or move the unknown content beside the control.",
+          "message": "Cannot prove what `word` renders inside this button or link. Pass a string or number label and move other content beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{word}",
           "target": "unanalyzable"
@@ -2526,7 +2526,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 77,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render a string or number label, or move the unknown content beside the control.",
+          "message": "Cannot prove what `count` renders inside this button or link. Pass a string or number label and move other content beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{count}",
           "target": "unanalyzable"
@@ -2534,7 +2534,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 78,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render a string or number label, or move the unknown content beside the control.",
+          "message": "Cannot prove what `undefined` renders inside this button or link. Pass a string or number label and move other content beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{undefined}",
           "target": "unanalyzable"
@@ -2791,7 +2791,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "pages/local.tsx",
           "line": 15,
-          "message": "The field used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "message": "The field `this.props.children` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{this.props.children}</button>;",
           "target": "unanalyzable"
@@ -2799,7 +2799,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "pages/local.tsx",
           "line": 9,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -2983,7 +2983,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "pages/local.tsx",
           "line": 15,
-          "message": "The field used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "message": "The field `this.props.children` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{this.props.children}</button>;",
           "target": "unanalyzable"
@@ -2991,7 +2991,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "pages/local.tsx",
           "line": 9,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -3143,7 +3143,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "variants.jsx",
           "line": 31,
-          "message": "A JSX spread may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
+          "message": "The JSX spread `{...props}` may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const spreadSelfClosing = <button type=\"button\" {...props} />;",
           "target": "unanalyzable"
@@ -3175,7 +3175,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "variants.jsx",
           "line": 41,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `translate(\"save\")` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const callExpression = <button type=\"button\">{translate(\"save\")}</button>;",
           "target": "unanalyzable"
@@ -3191,7 +3191,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "variants.jsx",
           "line": 51,
-          "message": "A JSX spread may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
+          "message": "The JSX spread `{...props}` may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const wrapperSpread = <button type=\"button\"><span {...props} /></button>;",
           "target": "unanalyzable"
@@ -3199,7 +3199,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "variants.jsx",
           "line": 52,
-          "message": "A JSX spread may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
+          "message": "The JSX spread `{...props}` may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const wrapperSpreadAfterChildren = <button type=\"button\"><span children=\"Save\" {...props} /></button>;",
           "target": "unanalyzable"
@@ -3207,7 +3207,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "variants.jsx",
           "line": 56,
-          "message": "A JSX spread may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
+          "message": "The JSX spread `{...items}` may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const spreadChild = <button type=\"button\">{...items}</button>;",
           "target": "unanalyzable"
@@ -3434,7 +3434,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "variants.jsx",
           "line": 31,
-          "message": "A JSX spread may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
+          "message": "The JSX spread `{...props}` may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const spreadSelfClosing = <button type=\"button\" {...props} />;",
           "target": "unanalyzable"
@@ -3480,7 +3480,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "variants.jsx",
           "line": 41,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `translate(\"save\")` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const callExpression = <button type=\"button\">{translate(\"save\")}</button>;",
           "target": "unanalyzable"
@@ -3517,7 +3517,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "variants.jsx",
           "line": 51,
-          "message": "A JSX spread may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
+          "message": "The JSX spread `{...props}` may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const wrapperSpread = <button type=\"button\"><span {...props} /></button>;",
           "target": "unanalyzable"
@@ -3525,7 +3525,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "variants.jsx",
           "line": 52,
-          "message": "A JSX spread may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
+          "message": "The JSX spread `{...props}` may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const wrapperSpreadAfterChildren = <button type=\"button\"><span children=\"Save\" {...props} /></button>;",
           "target": "unanalyzable"
@@ -3533,7 +3533,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "variants.jsx",
           "line": 56,
-          "message": "A JSX spread may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
+          "message": "The JSX spread `{...items}` may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const spreadChild = <button type=\"button\">{...items}</button>;",
           "target": "unanalyzable"
@@ -3564,7 +3564,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 105,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render a string or number label, or move the unknown content beside the control.",
+          "message": "Cannot prove what `value` renders inside this button or link. Pass a string or number label and move other content beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{value}</button>;",
           "target": "unanalyzable"
@@ -3572,7 +3572,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 109,
-          "message": "The field used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "message": "The field `row.title` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{row.title}</button>;",
           "target": "unanalyzable"
@@ -3580,7 +3580,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 112,
-          "message": "The field used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "message": "The field `row.title` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return rows.map?.(row => <button>{row.title}</button>);",
           "target": "unanalyzable"
@@ -3588,7 +3588,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 115,
-          "message": "The field used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "message": "The field `row.title` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return rows.map((row, i) => <button>{row.title}</button>);",
           "target": "unanalyzable"
@@ -3596,7 +3596,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 118,
-          "message": "The field used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "message": "The field `row.title` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return iterate(row => <button>{row.title}</button>, rows.map);",
           "target": "unanalyzable"
@@ -3604,7 +3604,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 121,
-          "message": "The field used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "message": "The field `row.title` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return rows.filter(row => <button>{row.title}</button>);",
           "target": "unanalyzable"
@@ -3612,7 +3612,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 124,
-          "message": "The field used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "message": "The field `row.title` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return rows.map((row: unknown) => <button>{row.title}</button>);",
           "target": "unanalyzable"
@@ -3620,7 +3620,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 130,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `rows.map(row => <span>{row.title}</span>)` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{rows.map(row => <span>{row.title}</span>)}</button>;",
           "target": "unanalyzable"
@@ -3628,7 +3628,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 134,
-          "message": "A branch of this button or link label may render a control. Return text in every branch or render the conditional content beside the control.",
+          "message": "A branch of `source.label || getLabel()` may render a control inside this button or link. Return text in every branch or render the conditional content beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{source.label || getLabel()}",
           "target": "unanalyzable"
@@ -3636,7 +3636,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 135,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `identity(props.children)` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{identity(props.children)}",
           "target": "unanalyzable"
@@ -3644,7 +3644,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 136,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `identity(({ text: <button /> }).text)` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{identity(({ text: <button /> }).text)}",
           "target": "unanalyzable"
@@ -3652,7 +3652,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 140,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `local(source.count)` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{local(source.count)}</button>;",
           "target": "unanalyzable"
@@ -3660,7 +3660,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 143,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `identity(props.icon)` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{identity(props.icon)}</button>;",
           "target": "unanalyzable"
@@ -3668,7 +3668,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 150,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `identity(props.icon)` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{identity(props.icon)}",
           "target": "unanalyzable"
@@ -3676,7 +3676,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 151,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `orElse(props.title, props.icon)` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{orElse(props.title, props.icon)}",
           "target": "unanalyzable"
@@ -3684,7 +3684,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 156,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `identity(row.icon)` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return rows.map(row => <button>{identity(row.icon)}</button>);",
           "target": "unanalyzable"
@@ -3692,7 +3692,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 16,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `describe?.()` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{describe?.()}",
           "target": "unanalyzable"
@@ -3700,7 +3700,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 17,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `missing()` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{missing()}",
           "target": "unanalyzable"
@@ -3708,7 +3708,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 18,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `erased()` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{erased()}",
           "target": "unanalyzable"
@@ -3716,7 +3716,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 19,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `mixed()` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{mixed()}",
           "target": "unanalyzable"
@@ -3724,7 +3724,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 20,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `mutable()` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{mutable()}",
           "target": "unanalyzable"
@@ -3732,7 +3732,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 21,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `pending()` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{pending()}",
           "target": "unanalyzable"
@@ -3740,7 +3740,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 22,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `stream()` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{stream()}",
           "target": "unanalyzable"
@@ -3748,7 +3748,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 23,
-          "message": "A branch of this button or link label may render a control. Return text in every branch or render the conditional content beside the control.",
+          "message": "A branch of `ready ? describe() : unknown` may render a control inside this button or link. Return text in every branch or render the conditional content beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{ready ? describe() : unknown}",
           "target": "unanalyzable"
@@ -3756,7 +3756,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 27,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `alias()` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button>{describe()}{alias()}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "page.tsx",
+          "line": 27,
+          "message": "The call `describe()` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{describe()}{alias()}</button>;",
           "target": "unanalyzable"
@@ -3764,7 +3772,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 44,
-          "message": "The field used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "message": "The field `row.title` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{row.title}",
           "target": "unanalyzable"
@@ -3772,7 +3780,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 45,
-          "message": "The field used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "message": "The field `other?.title` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{other?.title}",
           "target": "unanalyzable"
@@ -3780,7 +3788,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 46,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render a string or number label, or move the unknown content beside the control.",
+          "message": "Cannot prove what `title` renders inside this button or link. Pass a string or number label and move other content beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{title}",
           "target": "unanalyzable"
@@ -3788,7 +3796,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 51,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render a string or number label, or move the unknown content beside the control.",
+          "message": "Cannot prove what `value` renders inside this button or link. Pass a string or number label and move other content beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{value}</button>;",
           "target": "unanalyzable"
@@ -3796,7 +3804,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 54,
-          "message": "JSX child expression inside a button or link cannot be proven free of nested controls. Render a string or number label, or move the unknown content beside the control.",
+          "message": "Cannot prove what `value` renders inside this button or link. Pass a string or number label and move other content beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{value}</button>;",
           "target": "unanalyzable"
@@ -3804,7 +3812,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 59,
-          "message": "The field used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "message": "The field `row.title` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{row.title}</button>;",
           "target": "unanalyzable"
@@ -3812,7 +3820,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 68,
-          "message": "The field used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "message": "The field `row.title` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return rows.map(row => <button>{row.title}</button>);",
           "target": "unanalyzable"
@@ -3820,7 +3828,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 72,
-          "message": "The field used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "message": "The field `row.title` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return rows.map(row => <button>{row.title}</button>);",
           "target": "unanalyzable"
@@ -3828,7 +3836,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 77,
-          "message": "The field used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "message": "The field `row.title` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button>{row.title}</button>;",
           "target": "unanalyzable"
@@ -3836,7 +3844,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 80,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `body` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const factory = register(({ children: body }) => <button>{body}</button>);",
           "target": "unanalyzable"
@@ -3852,7 +3860,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 81,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `getText()` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const opaque = <button><Unknown />{getText()} {item?.title}</button>;",
           "target": "unanalyzable"
@@ -3860,7 +3868,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 81,
-          "message": "The field used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "message": "The field `item?.title` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const opaque = <button><Unknown />{getText()} {item?.title}</button>;",
           "target": "unanalyzable"
@@ -3868,7 +3876,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 82,
-          "message": "A JSX spread may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
+          "message": "The JSX spread `{...options}` may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "export const spread = <button {...options} />;",
           "target": "unanalyzable"
@@ -3876,7 +3884,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 90,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `identity(<button /> as any)` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{identity(<button /> as any)}",
           "target": "unanalyzable"
@@ -3884,7 +3892,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 91,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `identity(ready ? \"plain\" : <button />)` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{identity(ready ? \"plain\" : <button />)}",
           "target": "unanalyzable"
@@ -3892,7 +3900,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 92,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `identity(...inputs)` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{identity(...inputs)}",
           "target": "unanalyzable"
@@ -3900,7 +3908,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 93,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `conditional()` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{conditional()}",
           "target": "unanalyzable"
@@ -3908,7 +3916,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 94,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `assigned()` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{assigned()}",
           "target": "unanalyzable"
@@ -3916,7 +3924,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "page.tsx",
           "line": 95,
-          "message": "The call used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "message": "The call `rename()` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "{rename()}",
           "target": "unanalyzable"
@@ -3924,7 +3932,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "shadow.tsx",
           "line": 3,
-          "message": "The field used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "message": "The field `row.title` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return rows.map(row => <button>{row.title}</button>);",
           "target": "unanalyzable"
@@ -3961,7 +3969,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "ui/broken-caller-button.jsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -3969,7 +3977,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "ui/js-button.jsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -3977,7 +3985,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "ui/outside-button.jsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -4006,7 +4014,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "packages/ui/src/action-button.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -4035,7 +4043,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "packages/ui/src/action-button.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"
@@ -4043,7 +4051,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "packages/ui/src/barrel-button.tsx",
           "line": 2,
-          "message": "The callers supplying children to this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
+          "message": "The callers supplying `children` inside this button or link cannot all be checked. Render a string label prop instead of children, or move children beside the control.",
           "rule": "react-no-nested-buttons-and-links",
           "sourceLine": "return <button type=\"button\">{children}</button>;",
           "target": "unanalyzable"

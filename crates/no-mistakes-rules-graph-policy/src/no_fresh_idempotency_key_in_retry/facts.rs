@@ -1,6 +1,6 @@
 //! Compact per-file AST and semantic facts for `no-fresh-idempotency-key-in-retry`.
 
-use no_mistakes_core::fx::FxHashMap;
+use no_mistakes_core::fx::{FxHashMap, FxHashSet};
 
 pub(super) type FnId = usize;
 pub(super) type SymId = u32;
@@ -10,7 +10,7 @@ pub(super) struct FileFacts {
     pub(super) client_requests: Vec<SymId>,
     pub(super) imports: FxHashMap<String, (String, String)>,
     pub(super) exports: FxHashMap<String, Export>,
-    pub(super) call_results: no_mistakes_core::fx::FxHashSet<SymId>,
+    pub(super) call_results: FxHashSet<SymId>,
     pub(super) wrapped: FxHashMap<String, Vec<Target>>,
     pub(super) stars: Vec<String>,
     pub(super) module_aliases: FxHashMap<String, Target>,
@@ -42,7 +42,7 @@ pub(super) enum Target {
     },
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub(super) struct FnFacts {
     pub(super) parent: Option<FnId>,
     pub(super) name: Option<String>,
@@ -57,29 +57,12 @@ pub(super) struct FnFacts {
     pub(super) producer_escapes: Vec<EscapeFact>,
 }
 
-impl Default for FnFacts {
-    fn default() -> Self {
-        Self {
-            parent: None,
-            name: None,
-            line: 1,
-            defaults: Vec::new(),
-            params: Vec::new(),
-            locals: FxHashMap::default(),
-            outer_writes: Vec::new(),
-            calls: Vec::new(),
-            key_writes: Vec::new(),
-            returns: Vec::new(),
-            producer_escapes: Vec::new(),
-        }
-    }
-}
-
 #[derive(Clone, Debug)]
 pub(super) struct Parameter {
     pub(super) index: usize,
     pub(super) symbol: SymId,
     pub(super) projection: Projection,
+    pub(super) rest_exclusions: Option<FxHashSet<String>>,
 }
 
 #[derive(Clone, Debug)]
@@ -112,9 +95,15 @@ pub(super) struct OuterWrite {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum LazyTest {
+    Falsy,
+    Nullish,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum WriteKind {
     Unconditional,
-    Lazy(SymId),
+    Lazy(LazyTest),
     GuardedLazy,
     Conditional,
 }
@@ -189,6 +178,7 @@ pub(super) enum ExprFact {
     FnRef(FnId),
     Undefined,
     Null,
+    Falsy,
     Defined,
     Object(Vec<(String, ExprFact)>),
     Opaque(Vec<ExprFact>),

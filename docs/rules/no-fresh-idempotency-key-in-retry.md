@@ -41,6 +41,14 @@ A definite finding requires all of these resolved through bindings:
   literals, string concatenation or supported string transforms, or helper returns) into a
   configured case-sensitive object field or case-insensitive HTTP header.
 
+An ordinary template produces a fresh key if any interpolation always
+contributes a fresh value, even when another interpolation can reuse a
+stored value. A tag can discard its inputs, so a tagged template with a
+fresh substitution goes through `unanalyzable`. Optional property reads
+such as `ids?.key` follow the same analysis as `ids.key`. Reading a key
+from an object rest binding also goes through `unanalyzable` when the
+remaining properties may carry a fresh value.
+
 A simple assignment yields its right-hand value and a comma expression yields its
 last value. On a fresh receiver, `replace`, `replaceAll`, `slice`, `substring`
 and `substr` can remove the fresh part. They produce an advisory by default
@@ -75,6 +83,9 @@ A lazy guard must test the binding or property it assigns. For example,
 callback. Moving `let key` inside the callback resets it on every attempt,
 so the rule reports the write when the key reaches a configured field.
 The same distinction applies to `??=` and `||=` on a new empty draft.
+When a local key starts each attempt as `""`, `0` or `false`, both
+`if (!key)` and `||=` select the replacement. These values bypass
+`??=` and binding defaults.
 A nested function can close over a new draft or scalar on each attempt.
 An early return such as `if (draft.idempotencyKey) return` reuses a key
 only when the draft survives the retry. Other guards that can skip a write,

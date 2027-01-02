@@ -81,8 +81,10 @@ const nested = <button><Frame><More /></Frame></button>;
 
 Primitive literals, template strings, stable constants derived from them and
 primitive operator results cannot render controls. The check uses explicit
-TypeScript scalar parameter contracts, including nullable unions, local type
-aliases, interfaces and destructured fields with scalar defaults. A field
+TypeScript scalar types for stable parameters and record fields. Strings,
+numbers, `bigint` values, booleans, null, undefined, literals and unions of
+these types cannot supply a nested control. The check follows local type aliases,
+interfaces and destructured fields with scalar defaults. A field
 such as `row.title` can be read more than once when each use of the object
 is a field read. Assigning the field or handing the object to another
 function prevents that proof. The check still follows the caller's `children`.
@@ -101,13 +103,16 @@ function Row({ entry }: { entry: Entry }) {
 }
 ```
 
-A typed array used only for a direct `.map()` can establish the item type
-inside the callback. The result of a call on an arbitrary receiver still
-needs its own proof. The check can follow a JSX constant read once and
-inspect inline arrow returns in `.map()` on
-array literals and single-use local arrays of primitives. Conditional children
-pass when each possible value passes. A proven control in one branch remains
-a finding even if a different branch is unknown.
+A typed array can establish the item type inside a direct `.map()`
+callback. A length comparison before the call preserves the field proof.
+The result of a call on an arbitrary receiver still needs its own proof.
+The check follows JSX constants read once and inline arrow returns in
+`.map()` on array literals and single-use local arrays of primitives.
+Conditional children pass when each possible value passes. A proven control
+in one branch remains a finding even if a different branch is unknown.
+
+When the check cannot prove a child expression is safe, the advisory names
+the expression and suggests a rewrite for that kind of label.
 
 The `unanalyzable` policy (`advise` by default, or `report` / `ignore`) applies
 when the check cannot establish what renders. This includes the following cases.
@@ -276,6 +281,9 @@ elements. Use the surrounding layout for row styling.
   prop if the control only needs text. Otherwise put the content beside it.
 - For an unknown call or field, pass the text as a separate scalar prop or
   use a named helper with proven primitive arguments and return values.
+- For a mapped label, read a field of a typed array item in an inline arrow.
+  The record type can be local or a direct type import. An alias that escapes,
+  a write, an optional map call or a missing module can prevent this proof.
 - For an unresolved component, inline its static markup or place it outside
   the control. For a spread, list the attributes and supply text explicitly.
 - For an uncertain link, use a literal `href` after the last spread.

@@ -62,9 +62,36 @@ impl QueueVisitor<'_> {
         Some((reference, source.clone(), requested))
     }
 
-    /// What `<object>.add(...)` enqueues to when `object` is more than a name:
-    /// `this.queue`, or a member of an import. A local variable that hides the
-    /// import is not one.
+    /// Computed namespace reads have their own job-options diagnostic, gated
+    /// on whether the namespace actually exports any queues.
+    pub(crate) fn policy_receiver(
+        &mut self,
+        object: &Expression<'_>,
+        at: u32,
+    ) -> Option<ProducerBinding> {
+        use no_mistakes_ts_facts::ast::namespace_path::{receiver, COMPUTED};
+        if receiver(object).is_some_and(|(_, _, path)| path == COMPUTED) {
+            return None;
+        }
+        self.member_receiver(object, at)
+    }
+
+    /// An unresolved producer can still have enough module evidence to
+    /// explain why its job options could not be judged.
+    pub(crate) fn check_namespace_policy(&self, binding: Option<&ProducerBinding>) -> bool {
+        use crate::facts::class_fields::Owner;
+        match binding {
+            None => true,
+            Some(ProducerBinding::Local(id)) => matches!(
+                self.facts.class_fields.members.reads.get(id),
+                Some((Owner::Uncertain, _))
+            ),
+            _ => false,
+        }
+    }
+
+    /// Resolve a receiver such as `this.queue`, a class, instance or object
+    /// field, or a member of an import that no local binding hides.
     pub(crate) fn member_receiver(
         &mut self,
         object: &Expression<'_>,
@@ -72,6 +99,9 @@ impl QueueVisitor<'_> {
     ) -> Option<ProducerBinding> {
         if let Some(field) = self.field_binding(object) {
             return Some(field);
+        }
+        if let Some(id) = self.member_field(object) {
+            return Some(ProducerBinding::Local(id));
         }
         if let Some((reference, specifier, imported)) = self.namespace_member(object) {
             // Resolution finds the queue by this name.
@@ -159,27 +189,6 @@ impl QueueVisitor<'_> {
                 self.facts.forwarding.namespace_aliases.push((
                     span,
                     binding.name.to_string(),
-                    source.clone(),
-                ));
-            }
-        }
-    }
-
-    pub(super) fn note_namespace_fields(&mut self, class: &oxc_ast::ast::Class<'_>) {
-        for element in &class.body.body {
-            let oxc_ast::ast::ClassElement::PropertyDefinition(field) = element else {
-                continue;
-            };
-            let Some(Expression::Identifier(id)) = &field.value else {
-                continue;
-            };
-            if let (Some(name), Some(source)) = (
-                field.key.static_name(),
-                self.namespace_imports.get(id.name.as_str()),
-            ) {
-                self.facts.forwarding.namespace_aliases.push((
-                    class.span,
-                    format!("this.{}", name.as_str().unwrap_or_default()),
                     source.clone(),
                 ));
             }

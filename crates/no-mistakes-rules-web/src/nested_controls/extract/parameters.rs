@@ -11,7 +11,7 @@ use oxc_ast::{
 };
 use oxc_semantic::SymbolId;
 
-fn scalar(ty: &TSType<'_>) -> bool {
+pub(super) fn scalar(ty: &TSType<'_>) -> bool {
     match ty {
         TSType::TSNumberKeyword(_)
         | TSType::TSStringKeyword(_)

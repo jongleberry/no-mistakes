@@ -38,9 +38,12 @@ impl ExtractCtx<'_, '_> {
         let value = self.expr_fact(id, init);
         for binding in self.pattern(id, 0, &decl.id, None, Some(&value)) {
             let sources = binding.projection.project(&value);
+            let projected = |source| binding.value(source).into_owned();
             let expr = match sources.as_slice() {
-                [(source, _)] => (*source).clone(),
-                _ => ExprFact::Conditional(sources.into_iter().map(|(v, _)| v.clone()).collect()),
+                [(source, _)] => projected(source),
+                _ => {
+                    ExprFact::Conditional(sources.into_iter().map(|(v, _)| projected(v)).collect())
+                }
             };
             self.facts.functions[id].locals.insert(
                 binding.symbol,
@@ -81,19 +84,36 @@ impl ExtractCtx<'_, '_> {
                     index,
                     symbol: ident.symbol_id().index() as SymId,
                     projection: Projection { path, defaults },
+                    rest_exclusions: None,
                 }),
                 BindingPattern::AssignmentPattern(pair) => {
                     work.push((&pair.left, path, defaults, Some(&pair.right)));
                 }
                 BindingPattern::ObjectPattern(obj) => {
+                    let rest = obj
+                        .rest
+                        .as_ref()
+                        .and_then(|r| r.argument.get_binding_identifier());
+                    let mut excluded = no_mistakes_core::fx::FxHashSet::default();
                     for prop in obj.properties.iter().rev() {
+                        let key = prop
+                            .key
+                            .static_name()
+                            .and_then(|s| s.as_str().map(str::to_owned));
+                        if rest.is_some() {
+                            excluded.extend(key.iter().cloned());
+                        }
                         let mut next = path.clone();
-                        next.push(
-                            prop.key
-                                .static_name()
-                                .and_then(|s| s.as_str().map(str::to_owned)),
-                        );
+                        next.push(key);
                         work.push((&prop.value, next, defaults.clone(), None));
+                    }
+                    if let Some(ident) = rest {
+                        bindings.push(Parameter {
+                            index,
+                            symbol: ident.symbol_id().index() as SymId,
+                            projection: Projection { path, defaults },
+                            rest_exclusions: Some(excluded),
+                        });
                     }
                 }
                 BindingPattern::ArrayPattern(arr) => {

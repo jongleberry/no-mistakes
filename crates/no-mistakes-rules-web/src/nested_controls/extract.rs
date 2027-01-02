@@ -6,6 +6,7 @@ mod escapes;
 mod facts;
 mod formatters;
 mod interactive;
+mod labels;
 mod lines;
 mod loads;
 mod messages;
@@ -36,6 +37,8 @@ struct Owner<'p, 'a> {
 }
 
 struct Collector<'s, 'p, 'a> {
+    labels: labels::Labels,
+    source: &'s str,
     scoping: &'s Scoping,
     nodes: &'s oxc_semantic::AstNodes<'a>,
     child_inputs: FxHashSet<oxc_semantic::SymbolId>,
@@ -86,6 +89,8 @@ pub(super) fn collect(
         return FileControls::default();
     };
     let mut collector = Collector {
+        source,
+        labels: labels::Labels::default(),
         scoping: semantic.scoping(),
         nodes: semantic.nodes(),
         child_inputs: FxHashSet::default(),

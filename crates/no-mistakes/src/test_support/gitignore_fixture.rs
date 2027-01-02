@@ -49,13 +49,20 @@ pub fn materialize_saved_fixture_into(source: &Path, destination: TempDir) -> Te
         .filter(|entry| entry.path() != source)
     {
         let relative = entry.path().strip_prefix(source).unwrap();
-        let target = destination.path().join(relative);
+        let mut target = destination.path().join(relative);
         if entry
             .file_type()
             .is_some_and(|file_type| file_type.is_dir())
         {
             std::fs::create_dir_all(&target).unwrap();
         } else {
+            // Keep dependency manifests invisible to GitHub until the test owns the copy.
+            if target
+                .extension()
+                .is_some_and(|ext| ext == "manifest-fixture")
+            {
+                target.set_extension("");
+            }
             std::fs::create_dir_all(target.parent().unwrap()).unwrap();
             std::fs::copy(entry.path(), &target).unwrap();
             give_distinct_modified_time(&target);

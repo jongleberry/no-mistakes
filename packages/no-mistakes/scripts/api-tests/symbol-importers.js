@@ -1,5 +1,7 @@
 const assert = require("node:assert/strict");
 const test = globalThis.test || require("node:test").test;
+const { cp, mkdtemp, readdir, rename, rm } = require("node:fs/promises");
+const { tmpdir } = require("node:os");
 const { resolve } = require("node:path");
 const compiled = process.env.NO_MISTAKES_TEST_NAPI_ADDON_PATH?.endsWith(".node");
 const folder = resolve(__dirname, "../../../../test-cases/codebase-analysis/symbol-importers");
@@ -136,6 +138,22 @@ test("an unused namespace import reads no exports", { skip: !compiled }, async (
   }
 });
 
+async function withRetainedProject(project, check) {
+  const root = await mkdtemp(resolve(tmpdir(), "retained-exports-"));
+  try {
+    await cp(resolve(retainedExports, project), root, { recursive: true });
+    const suffix = ".manifest-fixture";
+    for (const path of await readdir(root, { recursive: true })) {
+      if (path.endsWith(suffix)) {
+        await rename(resolve(root, path), resolve(root, path.slice(0, -suffix.length)));
+      }
+    }
+    await check(root);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
 // Each project is its own test because one test over every case outgrew the timeout.
 const retainedExports = resolve(__dirname, "../../../../fixtures/retained-exports");
 const retainedCases = new Map();
@@ -146,28 +164,28 @@ for (const [project, cases] of retainedCases) {
   test(
     `compiled retained exports agree in direct and prepared reports for ${project}`,
     { skip: !compiled },
-    async () => {
-      const api = require("../../index.js");
-      const root = resolve(retainedExports, project);
-      for (const [file, name, reason, importerCount, uncertain] of cases) {
-        const options = { file, names: [name] };
-        const direct = await api.deadExports({ root, ...options });
-        const batch = await api.analyzeProject({
-          root,
-          reports: [{ type: "deadExports", ...options }],
-        });
-        assert.deepEqual(batch.reports[0].result.results, direct.results);
-        assert.equal(direct.anyDead, !reason && !uncertain);
-        assert.deepEqual(direct.results, [
-          {
-            name,
-            importerCount,
-            referenced: importerCount > 0,
-            ...(reason && { reason }),
-            ...(uncertain && { uncertain }),
-          },
-        ]);
-      }
-    },
+    () =>
+      withRetainedProject(project, async (root) => {
+        const api = require("../../index.js");
+        for (const [file, name, reason, importerCount, uncertain] of cases) {
+          const options = { file, names: [name] };
+          const direct = await api.deadExports({ root, ...options });
+          const batch = await api.analyzeProject({
+            root,
+            reports: [{ type: "deadExports", ...options }],
+          });
+          assert.deepEqual(batch.reports[0].result.results, direct.results);
+          assert.equal(direct.anyDead, !reason && !uncertain);
+          assert.deepEqual(direct.results, [
+            {
+              name,
+              importerCount,
+              referenced: importerCount > 0,
+              ...(reason && { reason }),
+              ...(uncertain && { uncertain }),
+            },
+          ]);
+        }
+      }),
   );
 }

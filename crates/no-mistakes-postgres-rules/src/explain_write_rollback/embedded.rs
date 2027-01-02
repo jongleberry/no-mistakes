@@ -55,18 +55,12 @@ impl EmitSink<'_> {
                     uncovered_lines: Vec::new(),
                 });
             }
-            EmbeddedSqlExplainOutcome::Unanalyzable(reason) => {
+            EmbeddedSqlExplainOutcome::Unanalyzable { message, reason } => {
                 if !self.reported_unanalyzable {
                     self.reported_unanalyzable = true;
-                    let finding = unanalyzable_finding(self.file, self.line, reason);
-                    match reason {
-                        "SQL query could not be parsed completely" => {
-                            (self.record_gap)(&finding, SqlResidualReason::InvalidSql);
-                        }
-                        "EXPLAIN SQL text could not be statically resolved" => {
-                            (self.record_gap)(&finding, SqlResidualReason::OpaqueSqlTail);
-                        }
-                        _ => {} // Uncertain EXPLAIN options are a separate question.
+                    let finding = unanalyzable_finding(self.file, self.line, message);
+                    if let Some(reason) = reason {
+                        (self.record_gap)(&finding, reason);
                     }
                     self.unanalyzable.push(finding);
                 }

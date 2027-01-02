@@ -49,6 +49,52 @@ test(
         ["incomplete", 0, ["no-statement"]],
       ],
     );
+    const statementsRequest = { ...request, inputs: input("statements.json") };
+    const statements = await cjs.postgresRequireMatches(statementsRequest);
+    assert.deepEqual(await esm.postgresRequireMatches(statementsRequest), statements);
+    const byName = new Map(statements.map((r) => [r.fileName, r]));
+    assert.equal(statements.length, 27);
+    assert.deepEqual(
+      statements.map((r) => [
+        r.fileName,
+        r.status,
+        r.protectedReads,
+        r.matchedReads,
+        r.incompleteReasons,
+      ]),
+      [
+        ["set-local", "noProtectedReads", 0, 0, []],
+        ["set-constraints", "noProtectedReads", 0, 0, []],
+        ["select-then-copy-table", "incomplete", 0, 0, ["incomplete-query"]],
+        ["copy-table-alone", "incomplete", 0, 0, ["incomplete-query"]],
+        ["copy-from", "noProtectedReads", 0, 0, []],
+        ["copy-query-valid", "valid", 1, 1, []],
+        ["execute-alone", "incomplete", 0, 0, ["incomplete-query"]],
+        ["call-alone", "incomplete", 0, 0, ["incomplete-query"]],
+        ["explain-plan-only", "noProtectedReads", 0, 0, []],
+        ["explain-analyze-violation", "violation", 1, 0, []],
+        ["explain-analyse-violation", "violation", 1, 0, []],
+        ["explain-analyze-valid", "valid", 1, 1, []],
+        ["explain-unknown-option", "incomplete", 0, 0, ["incomplete-query"]],
+        ["explain-analyze-execute", "incomplete", 0, 0, ["incomplete-query"]],
+        ["do-empty", "incomplete", 0, 0, ["incomplete-query"]],
+        ["do-perform-read", "incomplete", 0, 0, ["parse-error"]],
+        ["valid-before-copy", "incomplete", 1, 1, ["incomplete-query"]],
+        ["copy-before-valid", "incomplete", 1, 1, ["incomplete-query"]],
+        ["valid-before-execute", "incomplete", 1, 1, ["incomplete-query"]],
+        ["execute-before-valid", "incomplete", 1, 1, ["incomplete-query"]],
+        ["valid-before-call", "incomplete", 1, 1, ["incomplete-query"]],
+        ["call-before-valid", "incomplete", 1, 1, ["incomplete-query"]],
+        ["valid-before-do", "incomplete", 1, 1, ["incomplete-query"]],
+        ["do-before-valid", "incomplete", 1, 1, ["incomplete-query"]],
+        ["violation-before-copy", "violation", 1, 0, ["incomplete-query"]],
+        ["set-before-valid", "valid", 1, 1, []],
+        ["comment-only", "incomplete", 0, 0, ["no-statement"]],
+      ],
+    );
+    assert.deepEqual(byName.get("violation-before-copy").violations, [
+      { line: 1, check: "match:posts.id=eligibility.post_id" },
+    ]);
     const pair = request.requireMatches[0];
     const [both] = await cjs.postgresRequireMatches({
       inputs: request.inputs.slice(0, 1),

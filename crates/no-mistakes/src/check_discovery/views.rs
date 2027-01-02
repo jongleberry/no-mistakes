@@ -91,6 +91,7 @@ pub(super) fn discover_check_file_views_with_absolute_lookup(
         config,
         &[],
         &universe,
+        true,
         &mut inferred_roots,
     );
     let graph = filter_filesystem_view(
@@ -106,6 +107,7 @@ pub(super) fn discover_check_file_views_with_absolute_lookup(
         config,
         skip_directories,
         &graph,
+        false,
         &mut inferred_roots,
     );
     let filesystem = filter_filesystem_view(

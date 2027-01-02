@@ -82,7 +82,7 @@ export interface CompactResolveCheckRow {
 export interface CompactResolveCheckResult extends CompactResolveCheckRow {
   compactVersion: CompactJsonVersion;
   /** Keep an inline message. Otherwise use messages[type], replacing every
-   * `{file}` with the row's file and `line {line}` with `line <line>` when present. */
+   * `{file}` with the warning entry's own `file`. */
   messages?: Record<string, string>;
 }
 
@@ -106,7 +106,7 @@ export interface CompactTestPlan extends Omit<TestPlan, "warnings"> {
   compactVersion: CompactJsonVersion;
   warnings: CompactTestPlanWarning[];
   /** Keep an inline message. Otherwise use messages[type], replacing every
-   * `{file}` with the row's file and `line {line}` with `line <line>` when present. */
+   * `{file}` with the warning entry's own `file` and `line {line}` with `line <line>` when present. */
   messages?: Record<string, string>;
 }
 
@@ -128,6 +128,6 @@ export interface CompactTestsTargetsReport {
   tests: CompactTestTargetRow[];
   warnings: CompactTargetWarning[];
   /** Keep an inline message. Otherwise use messages[type], replacing every
-   * `{file}` with the row's file and `line {line}` with `line <line>` when present. */
+   * `{file}` with the warning entry's own `file` and `line {line}` with `line <line>` when present. */
   messages?: Record<string, string>;
 }

@@ -124,17 +124,16 @@ impl<'a> Evaluation<'a> {
         &self,
         rel: &str,
         file: &EmbeddedSqlFileFacts,
-        mut emit: impl FnMut(RuleFinding),
+        mut emit: impl FnMut(usize, RuleFinding),
     ) {
-        if self.fail_unanalyzable {
-            for call in &file.calls {
-                if call.is_unanalyzable() {
-                    emit(finding(
-                        rel,
-                        call.line.max(1) as usize,
-                        &unrecoverable_sql("executed INSERT SQL is not statically recoverable"),
-                    ));
-                }
+        if !self.fail_unanalyzable {
+            return;
+        }
+        for (index, call) in file.calls.iter().enumerate() {
+            if call.is_unanalyzable() {
+                let message =
+                    unrecoverable_sql("executed INSERT SQL is not statically recoverable");
+                emit(index, finding(rel, call.line.max(1) as usize, &message));
             }
         }
     }

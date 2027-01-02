@@ -24,6 +24,8 @@ mod uncertain_members;
 mod native_entrypoints;
 #[path = "cli_test_plan_dotnet/semantic.rs"]
 mod semantic;
+#[path = "cli_test_plan_dotnet/source_readers.rs"]
+mod source_readers;
 #[path = "cli_test_plan_dotnet/unaccounted.rs"]
 mod unaccounted;
 

@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 mod options;
 mod targets;
-pub use targets::{LiteralSet, Target};
+pub use targets::{ImportedField, LiteralSet, Target};
 
 pub const RULE_ID: &str = "finite-set-consistency";
 pub const TS_CALL_FIRST_STRING_ARGUMENT: &str = "ts-call-first-string-argument";

@@ -17,6 +17,10 @@ pub(super) fn record<'a>(
         return;
     }
     let Some(body) = &function.body else { return };
+    if projector.returns_temp_string(body) {
+        out.temp_getters.insert(function.span.start);
+        return;
+    }
     let [Statement::ReturnStatement(returned)] = body.statements.as_slice() else {
         return;
     };

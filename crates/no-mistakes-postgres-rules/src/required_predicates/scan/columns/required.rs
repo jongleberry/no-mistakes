@@ -1,9 +1,12 @@
-use super::{table_matches, Occurrence, SchemaCatalog, SqlRelationPredicateFact, SqlSelectFact};
-use crate::required_predicates::scan::sql_finding;
+mod joined;
+use super::{
+    table_matches, Occurrence, Proof, SchemaCatalog, SqlRelationPredicateFact, SqlSelectFact,
+};
+use crate::required_predicates::scan::{sql_finding, Finding};
 use crate::required_predicates::CompiledRelation;
+use no_mistakes_postgres_engine::SqlResidualReason;
 use no_mistakes_postgres_sql::required_column::required_column;
 use no_mistakes_postgres_sql::SqlNullColumn;
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeSet;
 
 /// What one statement filters by: its table instances and its predicate text.
@@ -50,13 +53,16 @@ pub(in super::super) fn textual_require(
     configured: &CompiledRelation,
     line: usize,
     catalog: Option<&SchemaCatalog>,
-) -> Vec<RuleFinding> {
+) -> Vec<Finding> {
     configured
         .require
         .iter()
-        .filter(|required| !contains_predicate(read, &configured.table, required, catalog))
-        .map(|required| {
-            sql_finding(
+        .filter_map(|required| {
+            let proof = predicate_proof(read, &configured.table, required, catalog);
+            if proof == Proof::Present {
+                return None;
+            }
+            let finding = sql_finding(
                 file,
                 line.max(1),
                 &format!(
@@ -67,7 +73,16 @@ pub(in super::super) fn textual_require(
                 ),
                 Some(configured.table.as_str()),
                 None,
-            )
+            );
+            Some(Finding {
+                finding,
+                uncertain_subcheck: (proof == Proof::NeedsCatalog).then(|| {
+                    (
+                        format!("relation:{}:predicate:{required}", configured.table),
+                        SqlResidualReason::MissingRelationCatalog,
+                    )
+                }),
+            })
         })
         .collect()
 }
@@ -75,7 +90,7 @@ pub(in super::super) fn textual_require(
 /// For `SELECT` queries, an equality on a column that must be `IS NULL` selects
 /// exactly the non-NULL rows the requirement excludes, so it never satisfies the
 /// requirement. Explain the right fix instead of weakening the rule. (For writes,
-/// `contains_predicate` passes whenever `write_names` contains the column.)
+/// `predicate_proof` passes whenever `write_names` contains the column.)
 fn equality_hint(predicate_sql: &str, required: &str) -> String {
     let required = normalize(required);
     let Some(column) = required.strip_suffix(" is null") else {
@@ -97,43 +112,45 @@ fn normalize(sql: &str) -> String {
         .to_ascii_lowercase()
 }
 
-pub(in super::super) fn contains_predicate(
+pub(in super::super) fn predicate_proof(
     read: &Read<'_>,
     table: &str,
     required: &str,
     catalog: Option<&SchemaCatalog>,
-) -> bool {
+) -> Proof {
     // A write is reported only when it never names the column: claims, restores
     // and purges are right in too many spellings to judge one by one.
     if let (Some(names), Some(column)) = (read.write_names, required_column(required)) {
-        return names.contains(&column);
+        return Proof::known(names.contains(&column));
     }
     let needle = normalize(required);
     if let Some(column) = needle.strip_suffix(" is null").filter(|name| {
         !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
     }) {
-        let mut matches = read
-            .relations
-            .iter()
-            .enumerate()
-            .filter(|(index, r)| {
-                read.occurrence.is_none_or(|i| i == *index) && table_matches(&r.table, table)
-            })
-            .peekable();
-        if matches.peek().is_some() {
-            return matches.all(|(index, relation)| {
-                relation.null_columns.iter().any(|(test, proven)| {
-                    let occurrence = occurrence(read.relations, index, test, catalog);
-                    occurrence.physical_name(&test.name) == Some(column)
-                        && (*proven
-                            || catalog.is_some_and(|catalog| {
-                                owns_column(read.relations, index, test, catalog)
-                            }))
-                })
+        let mut result = None;
+        for (index, relation) in read.relations.iter().enumerate() {
+            if read.occurrence.is_some_and(|i| i != index) || !table_matches(&relation.table, table)
+            {
+                continue;
+            }
+            let direct = relation.null_columns.iter().any(|(test, proven)| {
+                let occurrence = occurrence(read.relations, index, test, catalog);
+                occurrence.physical_name(&test.name) == Some(column)
+                    && (*proven
+                        || catalog.is_some_and(|c| owns_column(read.relations, index, test, c)))
             });
+            let proof = if direct {
+                Proof::Present
+            } else {
+                joined::proof(relation, column, catalog)
+            };
+            result = Some(proof.min(result.unwrap_or(Proof::Present)));
+        }
+        if let Some(proof) = result {
+            return proof;
         }
     }
-    normalize(read.predicate_sql).contains(&needle)
+    Proof::known(normalize(read.predicate_sql).contains(&needle))
 }
 
 fn occurrence<'a>(

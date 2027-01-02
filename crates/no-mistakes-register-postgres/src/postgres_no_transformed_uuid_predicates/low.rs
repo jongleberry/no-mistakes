@@ -69,6 +69,7 @@ pub(super) fn scan(
             .is_some();
             let (evaluation, call_findings) = evaluation::evaluate(
                 &evaluation::EvaluationContext {
+                    facts: &context,
                     root,
                     caller: path,
                     relative: &rel,

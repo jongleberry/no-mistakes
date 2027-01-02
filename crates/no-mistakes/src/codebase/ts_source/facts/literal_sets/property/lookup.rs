@@ -1,4 +1,5 @@
 use super::{ModuleBindings, Result, ARRAY, REQUIRED, VARIANT};
+use no_mistakes_rule_kernel::finite_set::ImportedField;
 use oxc_ast::ast::{PropertyKey, TSSignature, TSType, TSTypeName, TSTypeOperatorOperator};
 
 const UNIQUE: &str = "declare the required property in exactly one intersection member and use only statically known object types";
@@ -15,7 +16,9 @@ pub(super) fn resolve<'a>(
         let TSTypeName::IdentifierReference(id) = &reference.type_name else {
             return Err(REQUIRED);
         };
-        if id.name == "ReadonlyArray" && !bindings.aliases.contains_key("ReadonlyArray") {
+        if matches!(id.name.as_str(), "Array" | "ReadonlyArray")
+            && !bindings.aliases.contains_key(id.name.as_str())
+        {
             return Ok(ty.without_parenthesized());
         }
         if reference.type_arguments.is_some() {
@@ -44,7 +47,7 @@ pub(super) fn element<'a>(
                 _ => Err(ARRAY),
             }
         }
-        // resolve leaves only the unshadowed built-in ReadonlyArray reference.
+        // resolve leaves only unshadowed built-in array references.
         TSType::TSTypeReference(reference) => {
             match reference
                 .type_arguments
@@ -67,11 +70,18 @@ pub(super) fn field<'a>(
     bindings: &ModuleBindings<'a>,
     allow_optional: bool,
     offset: &mut u32,
+    exclusions: &mut Vec<ImportedField>,
 ) -> Result<&'a TSType<'a>> {
     let mut pending = vec![ty];
     let mut seen = std::collections::BTreeSet::new();
     let mut found = None;
     while let Some(item) = pending.pop() {
+        if !seen.is_empty() {
+            if let Some(import) = bindings.imported_member(item, name)? {
+                exclusions.push(import);
+                continue;
+            }
+        }
         match resolve(item, bindings)? {
             TSType::TSTypeLiteral(object) => {
                 members(&object.members, name, allow_optional, offset, &mut found)?;

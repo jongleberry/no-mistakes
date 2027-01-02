@@ -20,8 +20,11 @@ pub(super) fn contract(target: &Target, config: &NoMistakesConfig) -> Option<&'s
             return Some("playwright-config");
         }
     }
-    let manifest = super::next::manifest(target)?;
-    let package = target.sources.parse_json_path(&manifest).ok()?;
+    super::next::manifests(target).find_map(|manifest| script_contract(target, &manifest))
+}
+
+fn script_contract(target: &Target, manifest: &Path) -> Option<&'static str> {
+    let package = target.sources.parse_json_path(manifest).ok()?;
     let root = manifest.parent()?;
     let scripts = package["scripts"].as_object()?;
     for script in scripts.values().filter_map(|value| value.as_str()) {
@@ -37,12 +40,7 @@ pub(super) fn contract(target: &Target, config: &NoMistakesConfig) -> Option<&'s
                     continue;
                 }
             }
-            if let Some(reason) = selected(
-                target,
-                &cwd,
-                words,
-                root == cwd && !package["commitlint"].is_null(),
-            ) {
+            if let Some(reason) = selected(target, &cwd, words) {
                 return Some(reason);
             }
         }
@@ -50,12 +48,7 @@ pub(super) fn contract(target: &Target, config: &NoMistakesConfig) -> Option<&'s
     None
 }
 
-fn selected(
-    target: &Target,
-    cwd: &Path,
-    words: &[Word],
-    inline_commitlint: bool,
-) -> Option<&'static str> {
+fn selected(target: &Target, cwd: &Path, words: &[Word]) -> Option<&'static str> {
     let mut args = words
         .iter()
         .skip_while(|w| w.text.contains('='))
@@ -99,7 +92,13 @@ fn selected(
     } else if tool == "playwright" {
         playwright(target, cwd)?
     } else {
-        if inline_commitlint && directory == cwd {
+        let manifest = directory.join("package.json");
+        if target.visible_files().contains(&manifest)
+            && target
+                .sources
+                .parse_json_path(&manifest)
+                .is_ok_and(|package| !package["commitlint"].is_null())
+        {
             return None;
         }
         COMMITLINT

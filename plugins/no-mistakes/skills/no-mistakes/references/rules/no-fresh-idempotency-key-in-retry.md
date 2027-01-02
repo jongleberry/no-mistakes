@@ -54,9 +54,18 @@ spelling alone.
 
 An ordinary template produces a fresh key if any interpolation always
 contributes a fresh value, even when another interpolation can reuse a
-stored value. A tag can discard its inputs, so a tagged template with a
-fresh substitution goes through `unanalyzable`. Optional property reads
-such as `ids?.key` follow the same analysis as `ids.key`. Reading a key
+stored value. A tagged template whose tag is a configured producer or a
+resolved helper returning a fresh key produces a fresh key; an unresolved tag
+can discard its inputs, so a tagged template with a fresh substitution goes
+through `unanalyzable`. Resolved helpers and template tags that read a `...rest`
+parameter or `arguments` report a definite finding when the argument or
+substitution reaching the key is statically indexed or destructured, and go
+through `unanalyzable` when the rest array or `arguments` object is mutated,
+aliased, spread, or iterated (such as `reduce` or `String.raw(parts, ...values)`).
+Producer references passed uncalled in tag substitutions are recorded as
+escapes through `unanalyzable`. Optional property reads such as `ids?.key` and
+`ids?.key!` follow the same analysis as `ids.key`, while optional calls
+(including `fn?.()!`) keep their unknown alternative. Reading a key
 from an object rest binding also goes through `unanalyzable` when the
 remaining properties may carry a fresh value.
 
@@ -64,6 +73,10 @@ A simple assignment yields its right-hand value and a comma expression yields it
 last value. On a fresh receiver, `replace`, `replaceAll`, `slice`, `substring`
 and `substr` can remove the fresh part. They produce an advisory by default
 through `unanalyzable`, even for `crypto.randomUUID().replace(/-/g, "")`.
+Callbacks returning a fresh value passed to `reduce`, `reduceRight`, `map`,
+`flatMap`, `then`, or `catch` are reported through `unanalyzable` when the
+call result flows into a configured key. `finally` discards its callback's
+return value, so only side effects inside that callback are checked.
 
 A field or header in a binding default counts only when the initializer runs.
 An omitted or `undefined` input selects the default. An unknown input, a fresh

@@ -86,7 +86,8 @@ pub fn merge_sql(
                 ),
                 [
                     advice,
-                    message::format_known_prefix(&rows, true) + &helpers + &input,
+                    message::format_known_prefix(&rows, true) + &helpers,
+                    input,
                 ],
             );
         }

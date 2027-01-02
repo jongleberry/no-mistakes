@@ -158,5 +158,8 @@ fn classify_statement(
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "resolved_explain_analyse_tests.rs"]
+mod resolved_explain_analyse_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "resolved_tests.rs"]
 mod resolved_tests;

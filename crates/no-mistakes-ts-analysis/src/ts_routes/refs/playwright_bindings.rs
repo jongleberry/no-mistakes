@@ -56,10 +56,7 @@ fn insert_pw_namespace<'a>(
     }
 }
 
-fn insert_callback_origin(
-    out: &mut HashMap<u32, (PlaywrightTestOrigin, Vec<(String, PlaywrightFixtureKind)>)>,
-    span: u32, origin: PlaywrightTestOrigin, fixtures: Vec<(String, PlaywrightFixtureKind)>,
-) {
+fn insert_callback_origin(out: &mut HashMap<u32, FixtureCallback>, span: u32, origin: PlaywrightTestOrigin, fixtures: FixtureList) {
     if !matches!(out.get(&span), Some((PlaywrightTestOrigin::Playwright, _))) {
         out.insert(span, (origin, fixtures));
     }
@@ -128,7 +125,7 @@ fn callback_span_start(expr: &Expression<'_>) -> Option<u32> {
 fn mark_playwright_fixture_callbacks(
     call: &CallExpression<'_>,
     bindings: &RouterBindings<'_>,
-    out: &mut HashMap<u32, (PlaywrightTestOrigin, Vec<(String, PlaywrightFixtureKind)>)>,
+    out: &mut HashMap<u32, FixtureCallback>,
 ) {
     if let Some(origin) = playwright_test_origin(&call.callee, bindings)
         .or_else(|| playwright_hook_origin(&call.callee, bindings))

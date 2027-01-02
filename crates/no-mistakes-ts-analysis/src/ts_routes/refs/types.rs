@@ -43,6 +43,9 @@ pub enum PlaywrightFixtureKind {
     Namespace,
 }
 
+type FixtureList = Vec<(String, PlaywrightFixtureKind)>;
+type FixtureCallback = (PlaywrightTestOrigin, FixtureList);
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlaywrightTestExport {
     pub exported: String,

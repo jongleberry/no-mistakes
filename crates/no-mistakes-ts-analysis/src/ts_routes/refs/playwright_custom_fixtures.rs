@@ -1,8 +1,8 @@
-fn collect_type_fixtures<'a>(
+fn collect_type_fixtures(
     ty: &oxc_ast::ast::TSType<'_>,
-    aliases: &HashMap<&'a str, Vec<(String, PlaywrightFixtureKind)>>,
+    aliases: &HashMap<&str, FixtureList>,
     kind_of: &impl Fn(&oxc_ast::ast::TSType<'_>) -> Option<PlaywrightFixtureKind>,
-    out: &mut Vec<(String, PlaywrightFixtureKind)>,
+    out: &mut FixtureList,
 ) {
     use oxc_ast::ast::{TSSignature, TSType, TSTypeName};
     match ty {
@@ -97,11 +97,11 @@ fn collect_fixture_aliases<'a>(
     aliases
 }
 
-fn extract_extend_fixtures_with<'a>(
+fn extract_extend_fixtures_with(
     call: &CallExpression<'_>,
-    aliases: &HashMap<&'a str, Vec<(String, PlaywrightFixtureKind)>>,
+    aliases: &HashMap<&str, FixtureList>,
     kind_of: &impl Fn(&oxc_ast::ast::TSType<'_>) -> Option<PlaywrightFixtureKind>,
-) -> Vec<(String, PlaywrightFixtureKind)> {
+) -> FixtureList {
     let mut out = Vec::new();
     if let Some(type_args) = &call.type_arguments {
         for ty in &type_args.params {

@@ -832,9 +832,13 @@ and mutated maps as explicit static entries.
 Each affected config or imported file gets one `test-config-fallback`
 warning per field with the first unreadable line, count and rewrite advice.
 `--unresolved-config error` exits 2. Otherwise an unreached non-test change
-selects the owning project's tests, or all discovered Vitest tests if the
-owner is unknown, within the remaining global limit. Changes already traced
-through readable entries keep their narrow selection.
+to a JavaScript or TypeScript module, JSON, stylesheet, Vue or Svelte
+component, or Vite-built-in image, media, font, text, PDF, web manifest, or
+WebAssembly asset selects the owning project's tests, or all discovered
+Vitest tests if the owner is unknown, within the remaining global
+limit. Formats Vite cannot import, such as Markdown or YAML, do not widen the
+plan. Changes already traced through readable entries keep their narrow
+selection.
 
 ### Rails mixins
 

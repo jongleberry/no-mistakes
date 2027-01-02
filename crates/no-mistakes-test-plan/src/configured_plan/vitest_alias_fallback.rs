@@ -12,6 +12,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 mod scope;
+mod vite_module_extensions;
 pub(crate) use scope::{apply_configured, is_vite_aliasable_module, ConfiguredSelection};
 
 pub(crate) struct AliasFallback {

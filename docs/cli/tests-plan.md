@@ -81,8 +81,10 @@ explicitly listed package configs.
 
 Vitest aliases connect tests to the files the runner actually loads. When
 part of an alias table is unreadable, the plan warns and widens selection
-for changes it cannot otherwise trace. Readable entries still select their
-own tests, so an unrelated project need not run.
+for source and Vite-importable asset changes it cannot otherwise trace.
+Formats Vite cannot import, such as Markdown or YAML, do not widen the plan.
+Readable entries still select their own tests, so an unrelated project need
+not run.
 
 A Vitest project that calls Storybook’s `storybookTest` plugin runs the
 stories listed by its Storybook main file within the configured `test.dir`.

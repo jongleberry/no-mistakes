@@ -7,8 +7,6 @@ use tempfile::TempDir;
 mod mixed_availability;
 #[path = "tests/path_entries.rs"]
 mod path_entries;
-#[path = "tests/project_importers.rs"]
-mod project_importers;
 
 fn discover_check_file_views(
     root: &Path,

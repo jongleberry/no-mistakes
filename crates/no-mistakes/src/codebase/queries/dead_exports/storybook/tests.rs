@@ -1,6 +1,7 @@
 use super::super::{compute_with_config, render, run_json, DeadExportsArgs};
+use super::{is_declaration_file, StorybookCollector};
 use crate::cli::Format;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 fn retained_fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -109,4 +110,16 @@ fn storybook_human_output_and_reused_parse_count() {
         text.contains("Basic: retained (storybook-story, 0 importers)"),
         "{text}"
     );
+    assert!(is_declaration_file(Path::new("Panel.stories.d.ts")));
+    assert!(!is_declaration_file(Path::new("Panel.stories.ts")));
+    let target = super::super::super::shared::resolve_target_with_config(
+        Path::new("src/Panel.stories.ts"),
+        Some(&root),
+        None,
+        None,
+    )
+    .unwrap();
+    let config = target.config(None).unwrap();
+    let collector = StorybookCollector::for_target(&target, &config).unwrap();
+    assert_eq!(collector.configs().len(), 1);
 }

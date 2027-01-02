@@ -25,7 +25,7 @@ pub(in crate::embedded::walk) fn walk_body<'a>(
         visitor.fixed_loop = None;
     } else {
         visitor.with_append_loop(statement.span.start, |visitor| {
-            walk::walk_for_of_statement(visitor, statement)
+            walk::walk_for_of_statement(visitor, statement);
         });
     }
 }

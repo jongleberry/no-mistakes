@@ -8,9 +8,8 @@ use sqlparser::ast::{GroupByExpr, JoinConstraint, JoinOperator, Query, SelectIte
 use std::collections::{BTreeMap, BTreeSet};
 
 mod columns;
-use columns::{
-    direct_column, expr_col_name, projection_blocks_pushdown, qualifier_key, record_factor,
-};
+use columns::{direct_column, expr_col_name, projection_blocks_pushdown, record_factor};
+use no_mistakes_postgres_sql::sql_names::normalize_identifier;
 
 pub(super) fn pushed_columns_for_item(
     item: &SqlBoundItem,
@@ -28,7 +27,7 @@ pub(super) fn pushed_columns_for_item(
             && pin
                 .qualified_reads
                 .iter()
-                .all(|qr| outer_bounded.contains(&qualifier_key(&qr.qualifier)));
+                .all(|qr| outer_bounded.contains(&normalize_identifier(&qr.qualifier)));
         let has_local_driver = match &pin.source {
             SqlPinSource::Items(sources) => {
                 !sources.is_empty()
@@ -125,9 +124,15 @@ pub(super) fn apply_pushed_keys(
             table_cols.entry(target.clone()).or_default().insert(col);
         }
     }
+    let start = select.select_token.0.span.start;
+    let top_position = (start.line as usize, start.column as usize);
+    if top_position == (0, 0) {
+        return;
+    }
     let mut relations: Vec<&mut SqlRelationPredicateFact> = selects
         .iter_mut()
-        .flat_map(|select| &mut select.relations)
+        .filter(|fact| fact.sql_position == top_position)
+        .flat_map(|fact| &mut fact.relations)
         .collect();
     for ((table_name, explicit_alias), cols) in table_cols {
         let Some(table) = catalog.bounded_relation(&table_name) else {
@@ -140,7 +145,7 @@ pub(super) fn apply_pushed_keys(
             let rel_alias = relation
                 .alias
                 .as_deref()
-                .map(qualifier_key)
+                .map(normalize_identifier)
                 .unwrap_or_default();
             if rel_alias == explicit_alias
                 && catalog

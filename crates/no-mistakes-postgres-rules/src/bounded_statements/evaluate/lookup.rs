@@ -1,6 +1,7 @@
 use super::{keys, ownership, propagation};
 use no_mistakes_postgres_engine::statements::{SqlBoundItem, SqlBoundItemKind, SqlPinSource};
 use no_mistakes_postgres_engine::SchemaCatalog;
+use no_mistakes_postgres_sql::sql_names::normalize_identifier;
 use std::collections::BTreeSet;
 
 pub(in crate::bounded_statements) fn bound(
@@ -87,7 +88,7 @@ fn promote_outer_pins(
             if !pin
                 .qualified_reads
                 .iter()
-                .all(|qr| outer_bounded.contains(&qualifier_key(&qr.qualifier)))
+                .all(|qr| outer_bounded.contains(&normalize_identifier(&qr.qualifier)))
             {
                 continue;
             }
@@ -136,12 +137,4 @@ fn promote_outer_pins(
     });
     bounded.push(true);
     Some(driver)
-}
-
-fn qualifier_key(raw: &str) -> String {
-    if raw.starts_with('"') && raw.ends_with('"') && raw.len() >= 2 {
-        raw[1..raw.len() - 1].replace("\"\"", "\"")
-    } else {
-        raw.to_ascii_lowercase()
-    }
 }

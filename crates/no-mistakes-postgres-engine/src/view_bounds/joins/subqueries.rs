@@ -1,6 +1,7 @@
 use crate::statements::SqlBoundItem;
 use no_mistakes_postgres_sql::erased_visit::VisitErased;
 use no_mistakes_postgres_sql::idents::object_name_identity;
+use no_mistakes_postgres_sql::sql_names::normalize_identifier;
 use sqlparser::ast::{GroupByExpr, Query, Select, TableFactor, Visitor};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow;
@@ -16,7 +17,7 @@ pub(super) fn child_outer_bounded(
     let mut counts = BTreeMap::<String, usize>::new();
     for item in items {
         if let Some(alias) = &item.alias {
-            *counts.entry(qualifier_key(alias)).or_default() += 1;
+            *counts.entry(normalize_identifier(alias)).or_default() += 1;
         }
     }
     let mut child = outer_bounded.clone();
@@ -28,21 +29,13 @@ pub(super) fn child_outer_bounded(
             continue;
         }
         if let Some(alias) = &item.alias {
-            let key = qualifier_key(alias);
+            let key = normalize_identifier(alias);
             if counts.get(&key) == Some(&1) {
                 child.insert(key);
             }
         }
     }
     child
-}
-
-pub(super) fn qualifier_key(raw: &str) -> String {
-    if raw.starts_with('"') && raw.ends_with('"') && raw.len() >= 2 {
-        raw[1..raw.len() - 1].replace("\"\"", "\"")
-    } else {
-        raw.to_ascii_lowercase()
-    }
 }
 
 pub(super) fn group_by_bounded(

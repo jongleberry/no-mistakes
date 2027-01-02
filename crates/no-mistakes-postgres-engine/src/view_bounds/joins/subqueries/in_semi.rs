@@ -74,7 +74,7 @@ fn mark_in_subquery_unique_key(
     occurrences: &Occurrences,
     catalog: &SchemaCatalog,
 ) {
-    if subquery.with.is_some() {
+    if subquery.with.is_some() || subquery.limit_clause.is_some() || subquery.fetch.is_some() {
         return;
     }
     let SetExpr::Select(select) = &*subquery.body else {
@@ -84,19 +84,27 @@ fn mark_in_subquery_unique_key(
         return;
     }
     let TableFactor::Table {
-        name, args: None, ..
+        name,
+        alias,
+        args: None,
+        ..
     } = &select.from[0].relation
     else {
         return;
     };
-    let Some(table) = catalog.bounded_relation(
-        &no_mistakes_postgres_sql::idents::object_name_identity(name),
-    ) else {
+    let table_identity = no_mistakes_postgres_sql::idents::object_name_identity(name);
+    let Some(table) = catalog.bounded_relation(&table_identity) else {
         return;
     };
+    let expected_qualifier = alias.as_ref().map_or_else(
+        || no_mistakes_postgres_sql::idents::relation_suffix_name(&table_identity).to_owned(),
+        |a| ident_key(&a.name),
+    );
     let col = match &select.projection[0] {
         SelectItem::UnnamedExpr(Expr::Identifier(id)) => ident_key(id),
-        SelectItem::UnnamedExpr(Expr::CompoundIdentifier(parts)) if parts.len() == 2 => {
+        SelectItem::UnnamedExpr(Expr::CompoundIdentifier(parts))
+            if parts.len() == 2 && ident_key(&parts[0]) == expected_qualifier =>
+        {
             ident_key(&parts[1])
         }
         _ => return,

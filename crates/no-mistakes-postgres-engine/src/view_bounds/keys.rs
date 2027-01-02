@@ -53,28 +53,15 @@ pub(super) fn unique_key_columns_cover(
         return false;
     }
     let covers = |key: &[String]| !key.is_empty() && key.iter().all(|col| columns.contains(col));
-    if table.primary_key.as_ref().is_some_and(|pk| covers(pk)) {
-        return true;
-    }
-    if table
-        .unique_constraints
-        .iter()
-        .any(|uq| covers(&uq.columns))
-    {
-        return true;
-    }
-    table.indexes.iter().any(|index| {
-        index.unique
-            && index.valid
-            && index.ready
-            && index.live
-            && index.predicate.is_none()
-            && !index.keys.is_empty()
-            && index
-                .keys
-                .iter()
-                .all(|key| key.column.as_deref().is_some_and(|c| columns.contains(c)))
-    })
+    table.primary_key.as_deref().is_some_and(covers)
+        || table
+            .unique_constraints
+            .iter()
+            .any(|uq| covers(&uq.columns))
+        || catalog
+            .unique_keys(&table.name)
+            .iter()
+            .any(|key| covers(key))
 }
 
 fn same_predicate(a: &Expr, b: &Expr) -> bool {

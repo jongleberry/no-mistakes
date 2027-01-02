@@ -106,31 +106,41 @@ pub(super) fn select_from_values(
     Some(result)
 }
 
-pub(super) fn representative(exprs: &[Expr], functions: &[String]) -> Expr {
-    if exprs.len() == 1
-        || exprs
-            .iter()
-            .all(|e| scalar::configured_function(e, functions))
-        || exprs
-            .iter()
-            .all(|e| !scalar::uses_configured_function(e, functions))
-    {
-        return exprs[0].clone();
+#[derive(Clone)]
+pub(super) enum ColumnValue {
+    Single(Expr),
+    Multi(Expr),
+}
+
+impl ColumnValue {
+    #[cfg(test)]
+    pub(super) fn expr(&self) -> &Expr {
+        match self {
+            Self::Single(expr) | Self::Multi(expr) => expr,
+        }
+    }
+}
+
+pub(super) fn representative(exprs: &[Expr], functions: &[String]) -> ColumnValue {
+    if exprs.len() == 1 {
+        return ColumnValue::Single(exprs[0].clone());
     }
     let chosen = exprs
         .iter()
         .find(|e| scalar::uses_configured_function(e, functions))
         .unwrap_or(&exprs[0])
         .clone();
-    if scalar::configured_function(&chosen, functions) {
-        // Mixed configured/plain rows may satisfy a range bound, never bare `=` equality.
+    let all_same = exprs.iter().all(|e| e == &exprs[0]);
+    let value = if all_same {
+        chosen
+    } else {
+        // Differing multi-row values must never match a bare literal/range partial-index predicate.
         Expr::UnaryOp {
             op: UnaryOperator::Plus,
             expr: Box::new(chosen),
         }
-    } else {
-        chosen
-    }
+    };
+    ColumnValue::Multi(value)
 }
 
 fn inferred_name(expr: &Expr, qualifier: &str) -> String {

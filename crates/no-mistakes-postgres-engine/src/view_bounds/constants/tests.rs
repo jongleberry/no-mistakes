@@ -16,7 +16,7 @@ fn a_cte_constant_needs_an_unambiguous_local_projection() {
             };
             let cte = &query.with.as_ref().unwrap().cte_tables[0];
             columns(&cte.query, &[], &cte.alias.columns)
-                .map(|columns| columns["ceiling"].to_string())
+                .map(|columns| columns["ceiling"].expr().to_string())
         })
         .collect::<Vec<_>>();
 

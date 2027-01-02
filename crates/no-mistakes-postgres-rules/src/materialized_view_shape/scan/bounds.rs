@@ -4,6 +4,7 @@ use super::{
 };
 use crate::bounded_statements::bounded_view_analysis;
 use no_mistakes_postgres_engine::view_bounds::BOUNDED_VIEW_MARKER;
+use no_mistakes_postgres_sql::sql_names::normalize_identifier;
 
 #[derive(Default)]
 pub(super) struct Problems {
@@ -48,7 +49,7 @@ fn definition_problems(
                 let alias = relation
                     .alias
                     .as_deref()
-                    .map(qualifier_key)
+                    .map(normalize_identifier)
                     .unwrap_or_default();
                 *ref_counts
                     .entry((child.name.clone(), alias, relation.line))
@@ -62,7 +63,7 @@ fn definition_problems(
                 let alias = relation
                     .alias
                     .as_deref()
-                    .map(qualifier_key)
+                    .map(normalize_identifier)
                     .unwrap_or_default();
                 let key = (child.name.clone(), alias, relation.line);
                 let cols = if ref_counts.get(&key) == Some(&1) {
@@ -83,14 +84,6 @@ fn definition_problems(
         }
     }
     problems
-}
-
-fn qualifier_key(raw: &str) -> String {
-    if raw.starts_with('"') && raw.ends_with('"') && raw.len() >= 2 {
-        raw[1..raw.len() - 1].replace("\"\"", "\"")
-    } else {
-        raw.to_ascii_lowercase()
-    }
 }
 
 #[derive(Default)]

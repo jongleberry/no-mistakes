@@ -186,6 +186,19 @@ fn edges_legacy_indexes_and_view_paths_keep_expected_findings() {
     assert!(lookup_windows.contains("materialized-view:bad_view_pushdown_srf"));
     assert!(lookup_windows.contains("materialized-view:bad_view_pushdown_volatile"));
     assert!(lookup_windows.contains("materialized-view:bad_view_pushdown_cte_reuse_bare"));
+    assert!(lookup_windows.contains("materialized-view:bad_in_subquery_limit"));
+    assert!(lookup_windows.contains("materialized-view:bad_in_subquery_fetch"));
+    assert!(!lookup_windows.contains("materialized-view:good_in_subquery_ordered_pk"));
+    assert!(lookup_windows.contains("materialized-view:bad_in_subquery_outer_qualifier"));
+    assert!(lookup_windows.contains("materialized-view:bad_view_pushdown_subquery_same_table"));
+    assert!(!lookup_windows.contains("materialized-view:good_view_pushdown_subquery_bounded"));
+    assert!(lookup_windows.contains("materialized-view:bad_values_partial_index_eq"));
+    assert!(lookup_windows.contains("materialized-view:bad_values_partial_index_range"));
+    assert!(!lookup_windows.contains("materialized-view:good_values_partial_index_explicit"));
+    assert!(!lookup_windows.contains("materialized-view:good_values_pk_join"));
+    assert!(!lookup_windows.contains("materialized-view:good_select_from_values_pk_join"));
+    assert!(lookup_windows.contains("materialized-view:bad_values_nonunique_join"));
+    assert!(!lookup_windows.contains("materialized-view:good_mixed_values_pk_join"));
 }
 
 #[test]

@@ -146,7 +146,7 @@ impl WalkCtx<'_, '_> {
                     original
                         .alias
                         .as_deref()
-                        .map(subqueries::qualifier_key)
+                        .map(no_mistakes_postgres_sql::sql_names::normalize_identifier)
                         .unwrap_or_default()
                 } else {
                     String::new()

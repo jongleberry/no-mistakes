@@ -125,11 +125,3 @@ pub(super) fn direct_column(expr: &Expr) -> Option<(Option<String>, String)> {
 pub(super) fn expr_col_name(expr: &Expr) -> String {
     direct_column(expr).map_or_else(String::new, |(_, col)| col)
 }
-
-pub(super) fn qualifier_key(raw: &str) -> String {
-    if raw.starts_with('"') && raw.ends_with('"') && raw.len() >= 2 {
-        raw[1..raw.len() - 1].replace("\"\"", "\"")
-    } else {
-        raw.to_ascii_lowercase()
-    }
-}

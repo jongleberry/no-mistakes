@@ -1,0 +1,6 @@
+tests:
+  playwright:
+    configs: call-spread.config.ts
+    projects:
+      obsolete:
+        include: ['spec/**/*.spec.ts']

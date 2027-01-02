@@ -64,6 +64,13 @@ Destructuring the key out of rest props removes it. A rest parameter type
 can also explicitly forbid a key with `"data-testid"?: never`. Leaving it
 out of a structural type alone still allows extra properties.
 
+When a wrapper spreads its props into an unresolved component, the check
+can still rule out the key at the source. For example, if every use of an
+exported wrapper is like `<Tile title="Draft" />`, its rest props cannot
+supply `data-testid`. A single caller with `<Tile {...unknown} />`, a value
+passed to another function or a missing implementation leaves the key
+unproven. An export with no known uses provides no evidence.
+
 ## Counterexample
 
 ```tsx
@@ -128,9 +135,14 @@ or imported helpers. Keep the object local and use direct property reads.
 Mutations, escaping aliases, optional calls and results from outside the
 project can leave the spread unproven.
 
-Caller evidence requires at least one caller and a local binding used only
-as a JSX tag or a direct call with a literal first argument or literal
-default. Exports, callbacks and unknown inputs keep that proof open.
+Caller evidence for local components requires at least one caller and a
+local binding used only as a JSX tag or a direct call with a literal first
+argument or literal default. For an exported wrapper spreading its props
+into an unresolved component, the rule can also rule out the key when every
+same-file and statically imported JSX caller omits it without spreads,
+re-exports, namespace or dynamic imports, globs, or value escapes, and at
+least one caller is visible. Unused exports, callbacks and unknown inputs
+keep that proof open.
 Later attributes or spreads can overwrite a forwarded key.
 Accessor properties, runtime spread sources, opaque component definitions,
 spreads within JSX attribute values, unresolved imports, and selected files

@@ -376,119 +376,25 @@ fn postgres_query_groups_detached_calls_and_overlapping_applications() {
 }
 
 #[test]
-fn postgres_query_groups_preserve_unstamped_advisories_and_baselines() {
-    let report: Value = serde_json::from_str(&check_query_groups(
-        "advisories",
-        "json",
-        &["--config", "explicit-columns.yml"],
-        0,
-    ))
-    .unwrap();
-    let advisories = report["advisories"].as_array().unwrap();
-    assert!(report["rules"].as_array().unwrap().is_empty(), "{report}");
-    assert!(report.get("sqlVerdicts").is_none(), "{report}");
-    assert_eq!(advisories.len(), 1, "{report}");
-    assert_eq!(
-        advisories[0]["message"],
-        "queries.ts:4: SELECT * on `pg_catalog.pg_class` spans 33 to 34 columns depending on PostgreSQL version"
-    );
-
-    let baseline: Value = serde_json::from_str(&check_query_groups(
-        "advisories",
-        "json",
-        &["--config", "explicit-columns-baseline.yml"],
-        0,
-    ))
-    .unwrap();
-    assert_eq!(baseline["advisories"], report["advisories"]);
-
-    let gap = check_query_groups(
-        "advisories",
-        "human",
-        &["--config", "explicit-columns-gap.yml"],
-        1,
-    );
-    assert_eq!(gap.matches("gap.ts:4").count(), 1, "{gap}");
-    let report: Value = serde_json::from_str(&check_query_groups(
-        "advisories",
-        "json",
-        &["--config", "explicit-columns-gap.yml"],
-        1,
-    ))
-    .unwrap();
-    assert_eq!(
-        report["rules"][0]["affectedRules"],
-        serde_json::json!(["postgres-explicit-columns"])
-    );
-    assert!(
-        gap.contains("application \"primary\" (#1): postgres-explicit-columns"),
-        "{gap}"
-    );
-    assert!(
-        gap.contains("application \"secondary\" (#2): postgres-explicit-columns"),
-        "{gap}"
-    );
-
-    let predicates: Value = serde_json::from_str(&check_query_groups(
-        "advisories",
-        "json",
-        &["--config", "generated-predicates.yml"],
-        0,
-    ))
-    .unwrap();
-    let predicate_messages: Vec<_> = predicates["advisories"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|row| row["message"].as_str().unwrap())
+fn postgres_query_groups_preserve_the_test_input_per_application() {
+    let human = check_query_groups("applications", "human", &["--config", "test-input.yml"], 0);
+    let calls: Vec<_> = human
+        .lines()
+        .filter(|line| line.contains("query.ts:4"))
         .collect();
-    assert_eq!(
-        predicate_messages,
-        [
-            "predicates.sql:2: application \"primary\" (#1): search_path leaves predicate target `orders` unresolved when checking `created_at`",
-            "predicates.sql:2: application \"secondary\" (#2): search_path leaves predicate target `orders` unresolved when checking `created_at`",
-        ]
-    );
-    let predicates_baseline: Value = serde_json::from_str(&check_query_groups(
-        "advisories",
-        "json",
-        &["--config", "generated-predicates-baseline.yml"],
-        0,
-    ))
-    .unwrap();
-    assert!(predicates_baseline["advisories"]
-        .as_array()
-        .unwrap()
-        .is_empty());
-
-    let writes: Value = serde_json::from_str(&check_query_groups(
-        "advisories",
-        "json",
-        &["--config", "generated-writes.yml"],
-        0,
-    ))
-    .unwrap();
-    let write_messages: Vec<_> = writes["advisories"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|row| row["message"].as_str().unwrap())
-        .collect();
-    assert_eq!(
-        write_messages,
-        [
-            "writes.sql:7: application \"primary\" (#1): search_path leaves the schema of write target `orders` unresolved",
-            "writes.sql:7: application \"secondary\" (#2): search_path leaves the schema of write target `orders` unresolved",
-        ]
-    );
-    let writes_baseline: Value = serde_json::from_str(&check_query_groups(
-        "advisories",
-        "json",
-        &["--config", "generated-writes-baseline.yml"],
-        0,
-    ))
-    .unwrap();
-    assert_eq!(writes_baseline["advisories"], writes["advisories"]);
+    assert_eq!(calls.len(), 2, "{human}");
+    for (line, call, label, other) in [
+        (calls[0], "query(text)", "Check reads", "Check audits"),
+        (calls[1], "audit(text)", "Check audits", "Check reads"),
+    ] {
+        assert!(
+            line.contains(call) && line.contains(label) && !line.contains(other),
+            "{line}"
+        );
+        assert!(line.contains("postgres-no-offset"), "{line}");
+        assert_eq!(line.matches("(bytes ").count(), 1, "{line}");
+    }
+    insta::assert_snapshot!("test_query_applications", human);
 }
 
 #[path = "cli_postgres_site_identity/query_groups.rs"]

@@ -13,7 +13,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "run.ts",
           "line": 4,
-          "message": "run.ts:4 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-written-rows-only, postgres-no-duplicate-keyed-lookups",
+          "message": "run.ts:4 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `fragment`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-written-rows-only, postgres-no-duplicate-keyed-lookups",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             88,
@@ -29,7 +29,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "run.ts",
           "line": 8,
-          "message": "run.ts:8 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-written-rows-only, postgres-no-duplicate-keyed-lookups",
+          "message": "run.ts:8 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `lookup`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-written-rows-only, postgres-no-duplicate-keyed-lookups",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             234,
@@ -45,7 +45,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "run.ts",
           "line": 9,
-          "message": "run.ts:9 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-written-rows-only, postgres-no-duplicate-keyed-lookups",
+          "message": "run.ts:9 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `text`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-written-rows-only, postgres-no-duplicate-keyed-lookups",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             255,

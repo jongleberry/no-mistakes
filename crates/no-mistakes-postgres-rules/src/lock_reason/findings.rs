@@ -11,6 +11,13 @@ pub const PARSE_GAP: &str = "SQL could not be parsed completely";
 pub const ROUTINE_GAP: &str = "stored routine body could not be resolved";
 pub const ADVISORY_GAP: &str = "advisory lock call could not be matched to its SQL source";
 
+type QueryGap = (
+    (u32, u32),
+    usize,
+    no_mistakes_postgres_engine::SqlResidualReason,
+    String,
+);
+
 #[derive(Default)]
 pub struct FileOutcome {
     pub findings: Vec<RuleFinding>,
@@ -22,11 +29,7 @@ pub struct FileOutcome {
     /// its place there. Equal findings here are one only when both are equal.
     pub placed: Vec<((usize, usize), RuleFinding)>,
     pub unanalyzable: Vec<RuleFinding>,
-    pub query_gaps: Vec<(
-        (u32, u32),
-        usize,
-        no_mistakes_postgres_engine::SqlResidualReason,
-    )>,
+    pub query_gaps: Vec<QueryGap>,
     pub rule_local_gaps: Vec<RuleFinding>,
 }
 
@@ -60,8 +63,19 @@ impl FileOutcome {
         reason: no_mistakes_postgres_engine::SqlResidualReason,
         finding: RuleFinding,
     ) {
+        self.query_gap_with_input(span, reason, finding, String::new());
+    }
+
+    pub(super) fn query_gap_with_input(
+        &mut self,
+        span: (u32, u32),
+        reason: no_mistakes_postgres_engine::SqlResidualReason,
+        mut finding: RuleFinding,
+        input: String,
+    ) {
+        finding.message.push_str(&input);
         self.query_gaps
-            .push((span, self.unanalyzable.len(), reason));
+            .push((span, self.unanalyzable.len(), reason, input));
         self.unanalyzable.push(finding);
     }
 
@@ -134,11 +148,12 @@ impl FileOutcome {
         self.unmarked.extend(other.unmarked);
         self.reported.extend(other.reported);
         self.placed.extend(other.placed);
+        let offset = self.unanalyzable.len();
         self.query_gaps.extend(
             other
                 .query_gaps
                 .into_iter()
-                .map(|(span, index, reason)| (span, self.unanalyzable.len() + index, reason)),
+                .map(|(span, index, reason, input)| (span, offset + index, reason, input)),
         );
         self.unanalyzable.extend(other.unanalyzable);
         self.rule_local_gaps.extend(other.rule_local_gaps);

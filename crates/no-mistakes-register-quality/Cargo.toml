@@ -35,7 +35,7 @@ anyhow = "1"
 globset = "0.4"
 ignore = "0.4"
 # Merman 0.8 requires explicit diagram selection; validation supports every family.
-merman-analysis = { version = "0.13.1", optional = true, features = ["all-diagrams"] }
+merman-analysis = { version = "0.14.0", optional = true, features = ["all-diagrams"] }
 no-mistakes-core.workspace = true
 no-mistakes-invocation.workspace = true
 no-mistakes-lockfile.workspace = true

@@ -3,6 +3,19 @@ use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_repo
 use std::path::Path;
 
 #[test]
+fn postgres_uuid_correlated_keys_check_json_snapshot() {
+    let root = rules_path(
+        "postgres-no-transformed-uuid-predicates",
+        "fixture",
+        "correlated",
+    );
+    assert_saved_fixture(
+        "postgres_uuid_correlated_keys",
+        &[("max", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
 fn postgres_uuid_predicates_on_declared_runtime_tables_snapshot() {
     let root = rules_path(
         "postgres-no-transformed-uuid-predicates",

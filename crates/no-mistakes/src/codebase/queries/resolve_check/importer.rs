@@ -17,6 +17,7 @@ pub(super) struct Importer<'a> {
     pub(super) facts: &'a TsFileFacts,
     pub(super) sources: &'a SourceStore,
     pub(super) ambient: &'a AmbientModulesCache,
+    pub(super) declared_outputs: &'a crate::codebase::generated_sources::DeclaredOutputs,
 }
 
 impl Importer<'_> {

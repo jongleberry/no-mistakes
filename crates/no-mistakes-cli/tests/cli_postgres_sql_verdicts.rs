@@ -414,8 +414,15 @@ fn lookup_branch_keys_check_json_snapshot() {
     let config = root.join(".no-mistakes.yml");
     assert_saved_fixture_with_env_and_args(
         "postgres_lookup_branch_keys",
-        &[("filters", root, config)],
+        &[
+            ("filters", root.clone(), config),
+            ("report", root.clone(), root.join("report.yml")),
+            ("gaps", root.clone(), root.join("gaps.yml")),
+        ],
         &[],
         &["--include-sql-verdicts"],
     );
 }
+
+#[path = "cli_postgres_sql_verdicts/fragments.rs"]
+mod fragments;

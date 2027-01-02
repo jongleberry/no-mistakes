@@ -74,5 +74,38 @@ pub(in crate::integration_tests::test_config::playwright) fn root_options_inner(
         },
     );
     let matchers_known = exported.is_some_and(|root| root.span == object.span);
+    // Stable discovery bindings deliberately retain some written objects for
+    // deadlines. They cannot prove a list, even through another identifier.
+    ctx.bindings
+        .retain(|name, _| !ctx.reassigned.contains(name));
+    options.declaration_unproven = !known_list(object, &ctx.bindings);
     Ok((options, unproved_binding, !matchers_known))
+}
+
+fn known_list<'a>(root: &'a ObjectExpression<'a>, bindings: &super::ExprMap<'a>) -> bool {
+    use crate::playwright::playwright_config::ast_nav::{lookup, Property};
+    use oxc_ast::ast::{ArrayExpressionElement, Expression};
+    let property = match lookup(root, bindings, "projects") {
+        Property::Absent => return true,
+        Property::Value(property, _) => property,
+        _ => return false,
+    };
+    // Empty and absent entries disappear from the discovery projection, so
+    // verify the list itself before relying on the recovered project names.
+    let mut pending = vec![&property.value];
+    let mut seen = BTreeSet::new();
+    while let Some(value) = pending.pop() {
+        let Expression::ArrayExpression(array) =
+            shared::expression_value(value, bindings).get_inner_expression()
+        else {
+            return false;
+        };
+        if seen.insert(array.span.start) {
+            pending.extend(array.elements.iter().filter_map(|element| match element {
+                ArrayExpressionElement::SpreadElement(spread) => Some(&spread.argument),
+                _ => None,
+            }));
+        }
+    }
+    true
 }

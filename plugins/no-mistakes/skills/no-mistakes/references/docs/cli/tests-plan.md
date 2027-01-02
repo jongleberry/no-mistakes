@@ -31,6 +31,19 @@ requested and configured runners. Configure the missing `tests.<runner>`
 section (`tests.rust` for Cargo) or rerun with a configured runner. Paths and commands output print the
 warning to stderr because those formats have no warning field.
 
+For `playwright-project-missing` in `warnings`, a selected command targets an
+explicit `tests.playwright.projects.<name>` mapping that is provably absent
+from the target's own statically read Playwright runner config — or from every
+statically read Playwright runner config when the target names none (including
+a fully read config with no `projects` key). The command is kept unchanged.
+Declare the project in the runner config, or remove or rename the mapping.
+Partial or dynamic project lists (spreads, function calls, environment
+conditions, or opaque names) and unread configs among the checked config(s)
+emit no warning. The warning is advisory (printed on `stderr` for `--format
+commands` and `--format paths`), never triggers full-suite fallback, never
+marks coverage incomplete, never fails `--unresolved-config error`, and never
+changes the exit code.
+
 Run `git sparse-checkout disable` to restore the full tree. For paths marked
 manually, inspect `git ls-files -t` for `S` entries. For each absent path,
 run `git update-index --no-skip-worktree -- <path>` and `git restore -- <path>`.
@@ -1204,9 +1217,13 @@ and mutated maps as explicit static entries.
 Each affected config or imported file gets one `test-config-fallback`
 warning per field with the first unreadable line, count and rewrite advice.
 `--unresolved-config error` exits 2. Otherwise an unreached non-test change
-selects the owning project's tests, or all discovered Vitest tests if the
-owner is unknown, within the remaining global limit. Changes already traced
-through readable entries keep their narrow selection.
+to a JavaScript or TypeScript module, JSON, stylesheet, Vue or Svelte
+component, or Vite-built-in image, media, font, text, PDF, web manifest, or
+WebAssembly asset selects the owning project's tests, or all discovered
+Vitest tests if the owner is unknown, within the remaining global
+limit. Other formats, such as Markdown or YAML, do not widen the plan through
+this fallback, even when imported with `?raw`, `?url` or a plugin. Changes already traced through readable entries keep their narrow
+selection.
 
 ### Vitest barrel tracing
 

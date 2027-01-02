@@ -1,6 +1,7 @@
 mod constants;
 mod factory;
 mod inputs;
+pub use inputs::direct_jsx_reads;
 mod render;
 mod selection;
 mod syntax;
@@ -20,6 +21,7 @@ use oxc_span::GetSpan;
 
 #[derive(Clone, Debug, Default)]
 pub struct FileFacts {
+    pub jsx_reads: FxHashMap<SymbolId, usize>,
     pub roots: FxHashMap<String, SymbolId>,
     pub objects: FxHashMap<SymbolId, Shape>,
     pub inputs: FxHashMap<SymbolId, inputs::Input>,
@@ -80,15 +82,23 @@ pub struct Component {
 
 pub fn collect<'a>(source: &str, program: &'a Program<'a>, semantic: &Semantic<'a>) -> FileFacts {
     let scopes = semantic.scoping();
-    let roots = scopes
+    let roots: FxHashMap<String, SymbolId> = scopes
         .get_bindings(scopes.root_scope_id())
         .iter()
         .map(|(name, symbol)| (name.to_string(), *symbol))
+        .collect();
+    let jsx_reads = roots
+        .values()
+        .filter_map(|&id| {
+            let imported = scopes.symbol_flags(id).is_import();
+            direct_jsx_reads(scopes, semantic.nodes(), id, !imported).map(|count| (id, count))
+        })
         .collect();
     let mut collector = Collector {
         semantic,
         facts: FileFacts {
             roots,
+            jsx_reads,
             ..FileFacts::default()
         },
         line_breaks: source

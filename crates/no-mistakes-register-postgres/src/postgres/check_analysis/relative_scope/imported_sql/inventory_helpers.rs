@@ -19,6 +19,7 @@ struct Batch {
     profile: usize,
     span: (u32, u32),
     line: u32,
+    callee: String,
     calls: Vec<InventoryHelperCall>,
     gaps: Vec<GapPath>,
     unread: Vec<GapPath>,
@@ -49,19 +50,17 @@ pub(super) fn project(
             .postgres_mut()
             .embedded_mut(batch.profile);
         if batch.covered {
-            embedded.inventory_helpers.covered_spans.insert(batch.span);
-            embedded
-                .inventory_helpers
-                .call_lines
-                .insert(batch.span, batch.line);
-            if let Some(range) = batch.result_type {
-                embedded
-                    .inventory_helpers
-                    .result_types
-                    .insert(batch.span, range);
+            let helpers = &mut embedded.inventory_helpers;
+            helpers.covered_spans.insert(batch.span);
+            helpers.call_lines.insert(batch.span, batch.line);
+            if !batch.callee.is_empty() {
+                helpers.call_names.insert(batch.span, batch.callee);
             }
-            embedded.inventory_helpers.gap_paths.extend(batch.gaps);
-            embedded.inventory_helpers.unread_paths.extend(batch.unread);
+            if let Some(range) = batch.result_type {
+                helpers.result_types.insert(batch.span, range);
+            }
+            helpers.gap_paths.extend(batch.gaps);
+            helpers.unread_paths.extend(batch.unread);
             embedded.inventory_helper_calls.extend(batch.calls);
         }
         embedded.inventory_helper_invocations.clear();
@@ -115,6 +114,7 @@ fn collect_batches(
                     profile,
                     span,
                     line: chunk[0].call.line,
+                    callee: chunk[0].call.callee.clone(),
                     calls: if proven || non_library.is_empty() {
                         Vec::new()
                     } else {

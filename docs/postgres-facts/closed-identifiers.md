@@ -54,8 +54,10 @@ non-key column can still be unbounded.
   template counts as a literal value. A type-only union is not this proof.
   Extra statements, an exported, mutated, or escaped record, a shadowed
   `Object`, a getter, an empty or mixed value, a boolean or null argument, or
-  a helper imported from its own file stay opaque. A string record with more
-  than 16 entries stays opaque. A nested object record may hold up to 64
+  a helper imported from its own file stay opaque. An imported single-parameter helper
+  that throws for both non-string and missing keys can enumerate up to 64
+  frozen strings. Same-file helpers and other string records keep the limit
+  of 16 entries. A nested object record may hold up to 64
   entries. A closed key enumerates the entries it selects. An imported helper
   called with a dynamic key enumerates every nested-object entry, up to that
   64-entry record, and does not publish a shorter prefix. A same-file dynamic

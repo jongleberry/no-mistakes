@@ -42,6 +42,7 @@ pub(crate) enum UnanalyzableReason {
     ChildCall(String),
     ChildChoice(String),
     ChildField(String),
+    MockChild(String, String, String),
     InnerHtml,
     ChildSpread(String),
     DynamicLoad,

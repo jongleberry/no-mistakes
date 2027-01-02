@@ -93,13 +93,13 @@ pub fn diagnostics_with_files_sources_and_facts(
             out.unanalyzable.clear();
         } else if policy != no_mistakes_core::config::v2::Unanalyzable::Ignore {
             let application = QueryApplication::direct(config, rule, index, policy);
-            for (span, position, reason) in out.query_gaps.drain(..) {
+            for (span, position, reason, input) in out.query_gaps.drain(..) {
                 facts.record_query_gap(
                     &mut out.unanalyzable[position],
                     span,
                     reason,
                     &application,
-                    String::new(),
+                    input,
                 );
             }
         }

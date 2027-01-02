@@ -120,6 +120,7 @@ fn conditions_fixture_and_prepared_batch_agree_on_roles() {
             explicit_tsconfig: None,
             session: &targets[0].session,
             workspace: &targets[0].session.workspace(&targets[0].root),
+            generated_sources: &[],
         },
     )
     .unwrap();

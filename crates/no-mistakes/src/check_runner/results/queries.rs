@@ -112,7 +112,7 @@ impl<'a> Group<'a> {
     fn add(&mut self, gap: &'a QueryGap, config: &NoMistakesConfig, index: usize) {
         self.members.insert(index);
         self.rules.insert(&gap.rule);
-        self.context.insert(&gap.context);
+        self.context.extend(gap.context.iter().map(String::as_str));
         let applications = config.rule_applications(&gap.rule);
         let rule = applications.get(gap.application.index);
         self.low |= rule.is_some_and(|rule| {
@@ -152,7 +152,18 @@ impl<'a> Group<'a> {
             }
             _ => "The executor SQL could not be resolved. Pass a SQL literal",
         };
-        let mut context = self.context.iter().copied().collect::<String>();
+        let detail = if show_span {
+            format!(" (bytes {}..{})", span.0, span.1)
+        } else {
+            String::new()
+        };
+        // A test SQL excerpt already ends in its call span. When the
+        // location disambiguates calls on one line, print that span once.
+        let mut context = self
+            .context
+            .iter()
+            .map(|part| part.strip_suffix(&detail).unwrap_or(part))
+            .collect::<String>();
         if self.low {
             context.push_str("; ");
             context.push_str(crate::codebase::check_facts::LOW_SQL_REWRITE);
@@ -163,11 +174,6 @@ impl<'a> Group<'a> {
             .map(String::as_str)
             .collect::<Vec<_>>()
             .join(", ");
-        let detail = if show_span {
-            format!(" (bytes {}..{})", span.0, span.1)
-        } else {
-            String::new()
-        };
         (
             RuleFinding {
                 rule: self.rules.first().unwrap().to_string(),

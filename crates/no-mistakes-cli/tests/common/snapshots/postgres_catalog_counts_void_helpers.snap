@@ -12,7 +12,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "escape.ts",
           "line": 19,
-          "message": "escape.ts:19 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT * FROM posts\". Affected rules: postgres-catalog-counts",
+          "message": "escape.ts:19 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `keep`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT * FROM posts\". Affected rules: postgres-catalog-counts",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             452,
@@ -27,7 +27,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "loops.ts",
           "line": 27,
-          "message": "loops.ts:27 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT * FROM posts\". Affected rules: postgres-catalog-counts",
+          "message": "loops.ts:27 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `statement`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT * FROM posts\". Affected rules: postgres-catalog-counts",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             906,

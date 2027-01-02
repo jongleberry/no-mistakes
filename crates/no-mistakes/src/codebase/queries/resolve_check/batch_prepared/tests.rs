@@ -48,6 +48,7 @@ fn derived_resolve_check_propagates_prepared_fact_failures() {
                 explicit_tsconfig: None,
                 session: &target.session,
                 workspace: &target.session.workspace(&target.root),
+                generated_sources: &[],
             },
         )
         .err()
@@ -64,6 +65,7 @@ fn derived_resolve_check_propagates_prepared_fact_failures() {
             explicit_tsconfig: None,
             session: &target.session,
             workspace: &target.session.workspace(&target.root),
+            generated_sources: &[],
         },
     )
     .err()
@@ -104,6 +106,7 @@ fn prepared_batch_reuses_one_resolver_cache_for_one_tsconfig() {
             explicit_tsconfig: None,
             session: &session,
             workspace: &session.workspace(&root),
+            generated_sources: &[],
         },
     )
     .unwrap();
@@ -152,6 +155,7 @@ fn prepared_batch_keeps_distinct_nearest_visible_tsconfig_scopes() {
             explicit_tsconfig: None,
             session: &session,
             workspace: &session.workspace(&root),
+            generated_sources: &[],
         },
     )
     .unwrap();
@@ -267,6 +271,7 @@ fn assert_import_equals(file: &str, missing: &[&str], expected: &[(&str, &str, O
             explicit_tsconfig: None,
             session: &target.session,
             workspace: &target.session.workspace(&root),
+            generated_sources: &[],
         },
     )
     .unwrap();

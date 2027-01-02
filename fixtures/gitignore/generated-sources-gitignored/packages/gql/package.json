@@ -1,0 +1,7 @@
+{
+  "name": "@fixture/gql",
+  "version": "1.0.0",
+  "exports": {
+    ".": "./src/gql/index.ts"
+  }
+}

@@ -78,7 +78,7 @@ pub(crate) fn collect_program(
         {
             return FilePayload::new();
         }
-        let lock_reason_syntax = super::lock_syntax(&embedded_sql, source, program);
+        let lock_reason_syntax = super::lock_syntax::for_plan(&embedded_sql, source, program, plan);
         let (ratchet_profiles, ratchet_calls) = ratchet_facts(
             root,
             path,
@@ -131,7 +131,7 @@ pub(crate) fn recover_program(input: FileInput<'_, '_>, recovery: RecoveryPath) 
         Some(&sql_identifier_syntax),
     );
     PostgresFileFacts {
-        lock_reason_syntax: super::lock_syntax(&embedded_sql, source, program),
+        lock_reason_syntax: super::lock_syntax::for_plan(&embedded_sql, source, program, plan),
         ratchet_profiles,
         ratchet_calls,
         embedded_sql: super::share_profiles(plan, embedded_sql),

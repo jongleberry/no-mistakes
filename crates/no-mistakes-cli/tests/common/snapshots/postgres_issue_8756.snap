@@ -12,7 +12,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/hidden-lists.mts",
           "line": 28,
-          "message": "src/hidden-lists.mts:28 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/hidden-lists.mts:28 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `localList`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             637,
@@ -27,7 +27,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/hidden-lists.mts",
           "line": 32,
-          "message": "src/hidden-lists.mts:32 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/hidden-lists.mts:32 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `localListPassedOn`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             760,
@@ -42,7 +42,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/joined-options.mts",
           "line": 37,
-          "message": "src/joined-options.mts:37 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/joined-options.mts:37 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `buildAfterWords`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1208,
@@ -57,7 +57,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/joined-options.mts",
           "line": 41,
-          "message": "src/joined-options.mts:41 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/joined-options.mts:41 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `afterWords`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1315,
@@ -72,7 +72,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/joined-options.mts",
           "line": 49,
-          "message": "src/joined-options.mts:49 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/joined-options.mts:49 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filteredAfterCsv`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1521,
@@ -87,7 +87,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open-functions.mts",
           "line": 100,
-          "message": "src/open-functions.mts:100 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open-functions.mts:100 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `EXPORTED.map(name => shadow(name)).join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             3100,
@@ -102,7 +102,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open-functions.mts",
           "line": 11,
-          "message": "src/open-functions.mts:11 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open-functions.mts:11 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `OUTER.map(name => outer(name)).join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             331,
@@ -117,7 +117,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open-functions.mts",
           "line": 21,
-          "message": "src/open-functions.mts:21 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open-functions.mts:21 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `CHANGED.map(name => change(name)).join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             583,
@@ -132,7 +132,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open-functions.mts",
           "line": 25,
-          "message": "src/open-functions.mts:25 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open-functions.mts:25 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `CHANGED.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             724,
@@ -147,7 +147,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open-functions.mts",
           "line": 32,
-          "message": "src/open-functions.mts:32 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open-functions.mts:32 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `RECURSIVE.map(name => recursive(name)).join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             952,
@@ -162,7 +162,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open-functions.mts",
           "line": 39,
-          "message": "src/open-functions.mts:39 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open-functions.mts:39 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `ASYNC.map(name => later(name)).join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1161,
@@ -177,7 +177,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open-functions.mts",
           "line": 45,
-          "message": "src/open-functions.mts:45 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open-functions.mts:45 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `IMPORTED.map(name => imported(name)).join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1337,
@@ -192,7 +192,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open-functions.mts",
           "line": 52,
-          "message": "src/open-functions.mts:52 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open-functions.mts:52 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `METHOD.map(name => upper(name)).join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1558,
@@ -207,7 +207,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open-functions.mts",
           "line": 59,
-          "message": "src/open-functions.mts:59 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open-functions.mts:59 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `DEFAULTED.map(name => defaulted(name)).join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1793,
@@ -222,7 +222,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open-functions.mts",
           "line": 70,
-          "message": "src/open-functions.mts:70 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open-functions.mts:70 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `REPLACED.map(name => replaced(name)).join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             2136,
@@ -237,7 +237,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open-functions.mts",
           "line": 77,
-          "message": "src/open-functions.mts:77 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open-functions.mts:77 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `SHADOWED.map(name => shadow(name)).join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             2383,
@@ -252,7 +252,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open-functions.mts",
           "line": 87,
-          "message": "src/open-functions.mts:87 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open-functions.mts:87 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `STATEMENTS.map(name => statements(name)).join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             2646,
@@ -267,7 +267,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open-functions.mts",
           "line": 94,
-          "message": "src/open-functions.mts:94 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open-functions.mts:94 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `FROM_CALLER.map(name => aliased(alias, name)).join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             2912,
@@ -282,7 +282,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open.mts",
           "line": 102,
-          "message": "src/open.mts:102 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open.mts:102 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `aliased`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             2537,
@@ -297,7 +297,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open.mts",
           "line": 26,
-          "message": "src/open.mts:26 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open.mts:26 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `FILTERED`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             425,
@@ -312,7 +312,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open.mts",
           "line": 30,
-          "message": "src/open.mts:30 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open.mts:30 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `FROM_CHANGED`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             525,
@@ -327,7 +327,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open.mts",
           "line": 34,
-          "message": "src/open.mts:34 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open.mts:34 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `FROM_HANDED_ON`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             630,
@@ -342,7 +342,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open.mts",
           "line": 38,
-          "message": "src/open.mts:38 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open.mts:38 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `FROM_UNKNOWN_VALUE`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             735,
@@ -357,7 +357,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open.mts",
           "line": 42,
-          "message": "src/open.mts:42 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open.mts:42 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `FROM_NUMBERS`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             844,
@@ -372,7 +372,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open.mts",
           "line": 46,
-          "message": "src/open.mts:46 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open.mts:46 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `FROM_NUMBER_KEYS`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             945,
@@ -387,7 +387,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open.mts",
           "line": 50,
-          "message": "src/open.mts:50 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open.mts:50 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `extended`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1056,
@@ -402,7 +402,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open.mts",
           "line": 54,
-          "message": "src/open.mts:54 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open.mts:54 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `extendedList`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1162,
@@ -417,7 +417,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open.mts",
           "line": 58,
-          "message": "src/open.mts:58 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open.mts:58 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `keptList`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1270,
@@ -432,7 +432,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open.mts",
           "line": 62,
-          "message": "src/open.mts:62 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open.mts:62 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `argumentsList`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1385,
@@ -447,7 +447,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open.mts",
           "line": 66,
-          "message": "src/open.mts:66 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open.mts:66 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `pushed`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1492,
@@ -462,7 +462,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open.mts",
           "line": 70,
-          "message": "src/open.mts:70 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open.mts:70 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `fromExported`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1594,
@@ -477,7 +477,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open.mts",
           "line": 74,
-          "message": "src/open.mts:74 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open.mts:74 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `callsInCallback`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1704,
@@ -492,7 +492,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open.mts",
           "line": 78,
-          "message": "src/open.mts:78 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open.mts:78 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `withIndex`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1818,
@@ -507,7 +507,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open.mts",
           "line": 82,
-          "message": "src/open.mts:82 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open.mts:82 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `blockBody`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1926,
@@ -522,7 +522,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open.mts",
           "line": 86,
-          "message": "src/open.mts:86 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open.mts:86 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `namedCallback`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             2037,
@@ -537,7 +537,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open.mts",
           "line": 90,
-          "message": "src/open.mts:90 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open.mts:90 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `givenNames`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             2161,
@@ -552,7 +552,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open.mts",
           "line": 94,
-          "message": "src/open.mts:94 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open.mts:94 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `shadowed`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             2274,
@@ -567,7 +567,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/open.mts",
           "line": 98,
-          "message": "src/open.mts:98 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
+          "message": "src/open.mts:98 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `unknownSeparator`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             2403,

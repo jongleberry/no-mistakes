@@ -158,6 +158,7 @@ impl LockSites {
 
 pub struct TsComments<'a> {
     pub path: &'a Path,
+    pub fragments: &'a super::FragmentReasons,
     pub sources: &'a dyn RuleSources,
     pub syntax: Option<&'a LockReasonSyntax>,
     pub marker: &'a str,

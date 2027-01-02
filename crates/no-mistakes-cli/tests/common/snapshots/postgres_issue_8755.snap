@@ -51,7 +51,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/added-open.mts",
           "line": 13,
-          "message": "src/added-open.mts:13 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/added-open.mts:13 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `where`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             383,
@@ -67,7 +67,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/added-open.mts",
           "line": 17,
-          "message": "src/added-open.mts:17 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets LIMIT ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/added-open.mts:17 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `mine`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets LIMIT ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             494,
@@ -99,7 +99,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/added-open.mts",
           "line": 8,
-          "message": "src/added-open.mts:8 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets LIMIT ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/added-open.mts:8 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `all`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets LIMIT ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             180,
@@ -115,7 +115,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/exits-open.mts",
           "line": 12,
-          "message": "src/exits-open.mts:12 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/exits-open.mts:12 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `text`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             280,
@@ -131,7 +131,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/exits-open.mts",
           "line": 28,
-          "message": "src/exits-open.mts:28 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/exits-open.mts:28 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `text`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             595,
@@ -147,7 +147,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/exits-open.mts",
           "line": 40,
-          "message": "src/exits-open.mts:40 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/exits-open.mts:40 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `text`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             830,
@@ -163,7 +163,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/exits-open.mts",
           "line": 52,
-          "message": "src/exits-open.mts:52 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/exits-open.mts:52 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `text`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1083,
@@ -275,7 +275,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/lists-open.mts",
           "line": 100,
-          "message": "src/lists-open.mts:100 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/lists-open.mts:100 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             3422,
@@ -291,7 +291,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/lists-open.mts",
           "line": 105,
-          "message": "src/lists-open.mts:105 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT ${…} FROM widgets\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/lists-open.mts:105 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `columns.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT ${…} FROM widgets\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             3580,
@@ -307,7 +307,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/lists-open.mts",
           "line": 109,
-          "message": "src/lists-open.mts:109 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/lists-open.mts:109 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `sharedFilters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             3683,
@@ -323,7 +323,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/lists-open.mts",
           "line": 120,
-          "message": "src/lists-open.mts:120 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/lists-open.mts:120 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             3983,
@@ -339,7 +339,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/lists-open.mts",
           "line": 126,
-          "message": "src/lists-open.mts:126 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/lists-open.mts:126 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             4207,
@@ -355,7 +355,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/lists-open.mts",
           "line": 13,
-          "message": "src/lists-open.mts:13 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/lists-open.mts:13 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             505,
@@ -371,7 +371,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/lists-open.mts",
           "line": 23,
-          "message": "src/lists-open.mts:23 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/lists-open.mts:23 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             751,
@@ -387,7 +387,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/lists-open.mts",
           "line": 30,
-          "message": "src/lists-open.mts:30 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/lists-open.mts:30 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             950,
@@ -403,7 +403,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/lists-open.mts",
           "line": 35,
-          "message": "src/lists-open.mts:35 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/lists-open.mts:35 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1148,
@@ -419,7 +419,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/lists-open.mts",
           "line": 41,
-          "message": "src/lists-open.mts:41 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/lists-open.mts:41 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1360,
@@ -435,7 +435,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/lists-open.mts",
           "line": 47,
-          "message": "src/lists-open.mts:47 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/lists-open.mts:47 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1562,
@@ -451,7 +451,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/lists-open.mts",
           "line": 53,
-          "message": "src/lists-open.mts:53 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/lists-open.mts:53 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1764,
@@ -467,7 +467,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/lists-open.mts",
           "line": 58,
-          "message": "src/lists-open.mts:58 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/lists-open.mts:58 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1936,
@@ -483,7 +483,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/lists-open.mts",
           "line": 64,
-          "message": "src/lists-open.mts:64 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/lists-open.mts:64 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             2150,
@@ -499,7 +499,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/lists-open.mts",
           "line": 7,
-          "message": "src/lists-open.mts:7 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/lists-open.mts:7 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             263,
@@ -515,7 +515,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/lists-open.mts",
           "line": 70,
-          "message": "src/lists-open.mts:70 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/lists-open.mts:70 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             2336,
@@ -531,7 +531,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/lists-open.mts",
           "line": 76,
-          "message": "src/lists-open.mts:76 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/lists-open.mts:76 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             2520,
@@ -547,7 +547,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/lists-open.mts",
           "line": 82,
-          "message": "src/lists-open.mts:82 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/lists-open.mts:82 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             2729,
@@ -563,7 +563,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/lists-open.mts",
           "line": 87,
-          "message": "src/lists-open.mts:87 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT ${…} FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/lists-open.mts:87 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.push`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT ${…} FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             2906,
@@ -579,7 +579,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/lists-open.mts",
           "line": 94,
-          "message": "src/lists-open.mts:94 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/lists-open.mts:94 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             3142,
@@ -595,7 +595,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/lists-open.mts",
           "line": 95,
-          "message": "src/lists-open.mts:95 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/lists-open.mts:95 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `filters.join`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             3218,
@@ -611,7 +611,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/numbers-open.mts",
           "line": 13,
-          "message": "src/numbers-open.mts:13 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/numbers-open.mts:13 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `position`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             301,
@@ -643,7 +643,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/numbers-open.mts",
           "line": 22,
-          "message": "src/numbers-open.mts:22 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/numbers-open.mts:22 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `queue.push`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             596,
@@ -659,7 +659,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/numbers-open.mts",
           "line": 26,
-          "message": "src/numbers-open.mts:26 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/numbers-open.mts:26 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `queue.length`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             753,
@@ -675,7 +675,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/numbers-open.mts",
           "line": 30,
-          "message": "src/numbers-open.mts:30 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/numbers-open.mts:30 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `values.push`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             923,
@@ -691,7 +691,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/numbers-open.mts",
           "line": 34,
-          "message": "src/numbers-open.mts:34 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/numbers-open.mts:34 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `cursor.values.length`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1079,
@@ -707,7 +707,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/numbers-open.mts",
           "line": 38,
-          "message": "src/numbers-open.mts:38 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/numbers-open.mts:38 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `values?.length`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1250,
@@ -755,7 +755,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/numbers-open.mts",
           "line": 50,
-          "message": "src/numbers-open.mts:50 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE name = $1${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/numbers-open.mts:50 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `values.length`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE name = $1${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1702,
@@ -771,7 +771,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/numbers-open.mts",
           "line": 54,
-          "message": "src/numbers-open.mts:54 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE name = $10\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/numbers-open.mts:54 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `values.length`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE name = $10\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1852,
@@ -787,7 +787,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/numbers-open.mts",
           "line": 58,
-          "message": "src/numbers-open.mts:58 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets_$1\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/numbers-open.mts:58 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `shards.length`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets_$1\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             1995,
@@ -803,7 +803,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/numbers-open.mts",
           "line": 62,
-          "message": "src/numbers-open.mts:62 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE name = '$1'\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/numbers-open.mts:62 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `values.length`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE name = '$1'\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             2116,
@@ -819,7 +819,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ],
           "file": "src/numbers-open.mts",
           "line": 9,
-          "message": "src/numbers-open.mts:9 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
+          "message": "src/numbers-open.mts:9 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `name`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately; known SQL prefix \"SELECT id FROM widgets WHERE name = $1\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
             159,
@@ -3516,7 +3516,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "helpers/callers.mts",
           "line": 42,
-          "message": "helpers/callers.mts:42: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "helpers/callers.mts:42: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `claimUntyped`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await claimUntyped(mine, query)",
           "target": "unanalyzable"
@@ -3524,7 +3524,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "helpers/callers.mts",
           "line": 47,
-          "message": "helpers/callers.mts:47: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "message": "helpers/callers.mts:47: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot follow the executor through `maybeEmptyUntyped`. Pass it directly to a helper with a visible SQL literal",
           "rule": "postgres-lock-reason",
           "sourceLine": "await maybeEmptyUntyped(mine, query)",
           "target": "unanalyzable"

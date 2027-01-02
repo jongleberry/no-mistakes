@@ -1,5 +1,7 @@
 mod baseline;
+mod inputs;
 mod message;
+mod test_input;
 pub(crate) use message::rule_text::unparsed_sql;
 
 use no_mistakes::check_ratchet::advisories::SqlFingerprints;
@@ -47,18 +49,29 @@ pub fn merge_sql(
             .push(verdict);
     }
     let added = !groups.is_empty();
-    let mut rule_counts = BTreeMap::new();
+    let mut inputs = inputs::Index::default();
+    let mut applications = BTreeMap::new();
     // Equal display messages retain the group order used by the baseline digest queue.
     for rows in groups.into_values() {
-        let multiple = *rule_counts
+        let rules = applications
             .entry(rows[0].rule.as_str())
-            .or_insert_with(|| config.rule_applications(&rows[0].rule).len() > 1);
+            .or_insert_with(|| config.rule_applications(&rows[0].rule));
+        let multiple = rules.len() > 1;
         let (mut finding, legacy_message) = finding(root, sources, facts, &rows, multiple);
+        let reason = inputs::query_reason(facts, &finding, &rows);
+        let mut advice = String::new();
+        if reason == Some(SqlResidualReason::OpaqueSqlTail) {
+            advice = inputs.advice(root, facts, rows[0]);
+            finding.message.push_str(&advice);
+        }
+        let input = test_input::describe(root, sources, rows[0]);
+        finding.message.push_str(&input);
         if let Some(baselines) = baselines.as_deref_mut() {
             baseline::record(root, facts, &rows, &finding, &legacy_message, baselines);
         }
-        if let Some(reason) = query_reason(facts, &finding, &rows) {
-            facts.record_query_gap(
+        if let Some(reason) = reason {
+            let helpers = message::format_helpers(&rows);
+            facts.record_query_context(
                 &mut finding,
                 rows[0].span,
                 reason,
@@ -67,17 +80,16 @@ pub fn merge_sql(
                     rows[0]
                         .application
                         .as_ref()
-                        .and_then(|app| {
-                            config
-                                .rule_applications(&rows[0].rule)
-                                .get(app.index)
-                                .copied()
-                        })
+                        .and_then(|app| rules.get(app.index).copied())
                         .map_or_else(String::new, |rule| {
                             rule.with_message(message::application_prefix(rows[0], multiple))
                         }),
                 ),
-                message::format_known_prefix(&rows, true) + &message::format_helpers(&rows),
+                [
+                    advice,
+                    message::format_known_prefix(&rows, true) + &helpers,
+                    input,
+                ],
             );
         }
         advisories.push(finding);
@@ -87,25 +99,6 @@ pub fn merge_sql(
             (&a.file, a.line, &a.rule, &a.message).cmp(&(&b.file, b.line, &b.rule, &b.message))
         });
     }
-}
-
-// Only combine gaps about the query text itself. A proven violation, a
-// catalog question or any additional explanation still needs its own row.
-fn query_reason(
-    facts: &CheckFactMap,
-    finding: &RuleFinding,
-    rows: &[&SqlObligationVerdict],
-) -> Option<SqlResidualReason> {
-    if crate::check_runner::parse_sites::sql_file(finding)
-        || rows.iter().any(|r| r.status != SqlVerdictStatus::Abstain)
-    {
-        return None;
-    }
-    let reason = facts.verdict_gap(rows[0])?;
-    rows[1..]
-        .iter()
-        .all(|row| facts.verdict_gap(row) == Some(reason))
-        .then_some(reason)
 }
 
 fn finding(

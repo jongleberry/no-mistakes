@@ -73,6 +73,7 @@ impl GraphBuildPlan {
         TsFactPlan {
             erased_imports: self.import_roles,
             module_bindings: self.symbol_import_selectors || self.mock_boundaries,
+            vitest_mock_boundaries: self.vitest_mock_boundaries,
             module_reads: self.symbols,
             source: self.symbol_import_selectors,
             imports: self.imports

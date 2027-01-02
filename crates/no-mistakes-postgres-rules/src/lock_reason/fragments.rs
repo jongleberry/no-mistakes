@@ -8,8 +8,10 @@ use no_mistakes_rule_kernel::source_access::{reread_source, RuleSources};
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
+type FragmentReason = (Range<usize>, ReasonStatus);
+
 #[derive(Default)]
-pub struct FragmentReasons(FxHashMap<PathBuf, Vec<(Range<usize>, ReasonStatus)>>);
+pub struct FragmentReasons(FxHashMap<PathBuf, Vec<FragmentReason>>);
 
 impl FragmentReasons {
     pub fn record(

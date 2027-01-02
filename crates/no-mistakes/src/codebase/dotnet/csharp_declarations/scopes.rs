@@ -12,8 +12,9 @@ pub(crate) struct Visibility {
     // None denotes a method type parameter, which may be inferred from an argument.
     pub(crate) factory_returns: Vec<(String, String, bool, Option<String>)>,
     pub(crate) factory_reads: Vec<(String, String, bool, String, Vec<String>)>,
-    pub(crate) fields: Vec<(usize, String, String)>,
-    pub(crate) reads: Vec<(usize, String, String)>,
+    pub(crate) fields: Vec<super::fields::PartialField>,
+    pub(crate) reads: Vec<super::fields::PartialRead>,
+    pub(crate) member_identities: BTreeMap<String, Vec<super::fields::MemberOwner>>,
     pub(crate) inferred: BTreeSet<(String, String)>,
     pub(crate) retained: BTreeSet<(String, String)>,
     pub(crate) contracts: Vec<TypePart>,
@@ -95,7 +96,7 @@ impl Visibility {
 
 // Normalize block and file-scoped namespaces. A generic type and a
 // non-generic type with the same name are distinct containers.
-fn identity(node: Node<'_>, source: &str) -> String {
+pub(super) fn identity(node: Node<'_>, source: &str) -> String {
     let mut parts = Vec::new();
     let mut current = Some(node);
     while let Some(item) = current {

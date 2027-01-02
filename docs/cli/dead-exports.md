@@ -6,12 +6,19 @@ An export with no known consumers may be a removal candidate. The result
 describes references visible within the analyzed repository. External consumers
 can still exist.
 
-A C# receiver inferred from a factory or alternative values and a Swift
-extension's bare property read can point to more than one declaration.
-Native call sites return one row per file. A definite reference takes
-precedence over a possible match in that file. Only a possible match on
-its own carries `possible: true`. If all uses are possible, the dead-exports
-report marks the member with `uncertain: true`.
+A Swift extension property read that is not shadowed and satisfies target,
+import, visibility, and owner boundaries, and a C# call through an
+unambiguously typed field declared in a sibling part of the same partial type
+(including `this.field.M()` and `field?.M()` within the same namespace, nesting,
+and compilation), count each caller file once as a proven reference. Shadowed
+locals or parameters, unrelated types, inaccessible cross-module extensions,
+private members in other files, and mismatched namespaces or projects do not
+match. A C# receiver inferred from a factory or alternative values, conditional
+or ambiguous partial fields, and Swift extension reads whose owner is ambiguous
+within the target remain possible. Native call sites return one row per file.
+A definite reference takes precedence over a possible match in that file. Only
+a possible match on its own carries `possible: true`. If all uses are possible,
+the dead-exports report marks the member with `uncertain: true`.
 
 A Svelte or Vue component can be the only consumer of an export, even when
 nothing imports the component itself. Both Svelte script blocks and Vue's

@@ -99,6 +99,14 @@ pub(crate) enum XCTestClass {
     Final(String),
 }
 
+#[derive(Debug, Clone)]
+pub(crate) struct SwiftPropertyOwner {
+    pub owner: String,
+    pub name: String,
+    pub vis: super::exports::SwiftVis,
+    pub is_static: bool,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct SwiftFileFacts {
     pub(crate) xctest_class: Option<XCTestClass>,
@@ -118,8 +126,8 @@ pub struct SwiftFileFacts {
     pub declaration_lines: Vec<u32>,
     pub declaration_kinds: Vec<&'static str>,
     pub references: Vec<String>,
-    pub(crate) property_owners: Vec<(String, String)>,
-    pub(crate) extension_reads: Vec<(String, Vec<String>)>,
+    pub(crate) property_owners: Vec<SwiftPropertyOwner>,
+    pub(crate) extension_reads: Vec<(String, Vec<(String, bool)>)>,
     pub helper_calls: Vec<String>,
     pub endpoint_paths: Vec<String>,
     #[doc(hidden)]

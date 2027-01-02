@@ -97,7 +97,11 @@ fn build_report(file: &Path, symbol: &str, view: &View) -> Result<SignatureImpac
         &mut warnings,
     );
     if let super::view::Facts::Dotnet(facts) = &view.facts {
-        for path in receivers::candidates(view, symbol) {
+        let (proven, inferred) = receivers::split_candidates(view, symbol);
+        for path in proven {
+            caller_depths.entry(path).or_insert(1);
+        }
+        for path in inferred {
             if let std::collections::btree_map::Entry::Vacant(entry) = caller_depths.entry(path) {
                 possible.insert(entry.key().clone());
                 entry.insert(1);

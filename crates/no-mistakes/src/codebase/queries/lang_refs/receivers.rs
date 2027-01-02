@@ -5,9 +5,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 mod dotnet;
+mod swift;
 
 #[derive(Default)]
 pub(super) struct Index {
+    proven: FxHashMap<String, BTreeSet<PathBuf>>,
     callers: FxHashMap<String, BTreeSet<PathBuf>>,
     retained: FxHashSet<String>,
 }
@@ -17,40 +19,25 @@ impl Index {
         let mut index = Self::default();
         match &view.facts {
             Facts::Dotnet(facts) => dotnet::collect(facts, &view.abs_file, &mut index),
-            Facts::Swift(facts) => {
-                let target = &facts.files[&view.abs_file];
-                if target.property_owners.is_empty() {
-                    return index;
-                }
-                let visible = crate::codebase::dependencies::graph::swift_reference_scope(facts);
-                let module = target.target.as_deref();
-                let mut properties = FxHashMap::<&str, FxHashSet<&str>>::default();
-                for (owner, name) in &target.property_owners {
-                    properties
-                        .entry(local_owner(owner, module))
-                        .or_default()
-                        .insert(name);
-                }
-                // A dotted extension need not declare the simple type name.
-                for (path, file) in &facts.files {
-                    for (ty, reads) in &file.extension_reads {
-                        if let Some(names) = properties.get(local_owner(ty, module)) {
-                            if visible(path, &view.abs_file) {
-                                for name in reads.iter().filter(|n| names.contains(n.as_str())) {
-                                    index
-                                        .callers
-                                        .entry(name.clone())
-                                        .or_default()
-                                        .insert(path.clone());
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            Facts::Swift(facts) => swift::collect(facts, &view.abs_file, &mut index),
             Facts::Lang(..) => {}
         }
         index
+    }
+
+    pub(super) fn proven_files(&self, name: &str) -> BTreeSet<PathBuf> {
+        self.proven.get(name).cloned().unwrap_or_default()
+    }
+
+    pub(super) fn possible_files(&self, name: &str) -> BTreeSet<PathBuf> {
+        let proven = self.proven.get(name);
+        self.callers
+            .get(name)
+            .into_iter()
+            .flatten()
+            .filter(|path| proven.is_none_or(|set| !set.contains(*path)))
+            .cloned()
+            .collect()
     }
 
     pub(super) fn may_be_used(&self, name: &str) -> bool {
@@ -58,11 +45,14 @@ impl Index {
     }
 }
 
-pub(super) fn candidates(view: &View, symbol: &str) -> BTreeSet<PathBuf> {
-    Index::build(view)
-        .callers
-        .remove(symbol)
-        .unwrap_or_default()
+pub(super) fn split_candidates(
+    view: &View,
+    symbol: &str,
+) -> (BTreeSet<PathBuf>, BTreeSet<PathBuf>) {
+    let index = Index::build(view);
+    let proven = index.proven_files(symbol);
+    let possible = index.possible_files(symbol);
+    (proven, possible)
 }
 
 pub(super) fn swift_callers(
@@ -78,13 +68,19 @@ pub(super) fn swift_callers(
     };
     let kind = definition.kind;
     if matches!(kind, "let" | "var") {
-        for path in candidates(view, symbol) {
+        let (proven, inferred) = split_candidates(view, symbol);
+        for path in proven {
+            callers.entry(path).or_insert(1);
+        }
+        let mut saw_possible = false;
+        for path in inferred {
             if let std::collections::btree_map::Entry::Vacant(entry) = callers.entry(path) {
                 possible.insert(entry.key().clone());
                 entry.insert(1);
+                saw_possible = true;
             }
         }
-        if !possible.is_empty() {
+        if saw_possible {
             warnings.push(ImpactWarning {
                 r#type: "implicit-self",
                 message: "A bare name in a Swift extension may read this property through implicit self. A local binding can shadow it.".into(),
@@ -103,12 +99,5 @@ pub(super) fn swift_callers(
                 r#type: "ambiguous-member",
                 message: "Several Swift files declare this name. A name reference alone cannot establish which member the receiver selects.".into(),
             });
-    }
-}
-
-fn local_owner<'a>(owner: &'a str, module: Option<&str>) -> &'a str {
-    match owner.split_once('.') {
-        Some((prefix, rest)) if Some(prefix) == module => rest,
-        _ => owner,
     }
 }

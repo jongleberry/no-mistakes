@@ -3,6 +3,8 @@
 mod contracts;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod contracts_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod native_receiver_tests;
 use super::unread_uses::UnreadUses;
 use super::{load, view, PreparedLangContext};
 use crate::codebase::queries::diagnostics::{QueryDiagnostics, Reason};
@@ -92,6 +94,7 @@ fn build_dead_rows(view: &view::View, names: &[String]) -> Result<DeadExportRows
         .into_iter()
         .map(|name| {
             let mut users = view.reference_files(&name);
+            users.extend(receivers.proven_files(&name));
             let (reason, possible) = if let Some(usage) = extensions.remove(&name) {
                 let proven = !usage.files.is_empty();
                 users.extend(usage.files);

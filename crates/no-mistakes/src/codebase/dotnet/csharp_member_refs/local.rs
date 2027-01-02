@@ -145,7 +145,7 @@ pub(super) fn record_var_decl<'a>(
         }
         if let Some((decl, ty)) = &explicit_type {
             factories.declaration(child, &source[name_node.byte_range()], *decl);
-            super::inferred::field(node, &name, ty, visibility);
+            super::inferred::field(node, *decl, &name, ty, source, visibility);
             bindings.entry(name).or_default().insert(ty.clone());
         } else {
             factories.constructions.bind(child, source, &name);

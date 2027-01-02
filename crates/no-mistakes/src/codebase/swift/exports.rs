@@ -4,7 +4,7 @@ pub mod calls;
 mod helpers;
 mod refs;
 mod retention;
-mod scope;
+pub(in crate::codebase::swift) mod scope;
 
 use crate::codebase::dotnet::csharp_exports::first_tree_error_line;
 pub use calls::{SwiftCall, SwiftLiteral, SwiftParam};

@@ -3,7 +3,7 @@ use super::helpers::text;
 use std::collections::{HashMap, HashSet};
 use tree_sitter::Node;
 
-pub(super) fn is_scope(kind: &str) -> bool {
+pub(in crate::codebase::swift) fn is_scope(kind: &str) -> bool {
     matches!(
         kind,
         "statements"
@@ -24,20 +24,20 @@ pub(super) fn is_scope(kind: &str) -> bool {
 /// The names one lexical scope binds, and where each hides an outer name. A conditional binding
 /// hides it only after its initializer, so a range is a byte span rather than the whole scope.
 #[derive(Default)]
-pub(super) struct Scope {
+pub(in crate::codebase::swift) struct Scope {
     names: HashMap<String, Vec<(usize, usize)>>,
     /// Identifier nodes that declare a name: they are definitions, never uses of an export.
     defs: HashSet<usize>,
 }
 
 impl Scope {
-    pub(super) fn hides(&self, name: &str, at: usize) -> bool {
+    pub(in crate::codebase::swift) fn hides(&self, name: &str, at: usize) -> bool {
         self.names
             .get(name)
             .is_some_and(|spans| spans.iter().any(|&(from, to)| (from..to).contains(&at)))
     }
 
-    pub(super) fn defines(&self, node: Node<'_>) -> bool {
+    pub(in crate::codebase::swift) fn defines(&self, node: Node<'_>) -> bool {
         self.defs.contains(&node.id())
     }
 
@@ -49,7 +49,7 @@ impl Scope {
 const ALL: (usize, usize) = (0, usize::MAX);
 
 /// Names bound directly in `root`'s scope. Swift scopes a binding over its block, so they hoist.
-pub(super) fn collect_binders(root: Node<'_>, src: &str) -> Scope {
+pub(in crate::codebase::swift) fn collect_binders(root: Node<'_>, src: &str) -> Scope {
     let mut out = Scope::default();
     let mut stack = named_children(root);
     while let Some(node) = stack.pop() {
@@ -157,7 +157,7 @@ fn ancestor<'a>(node: Node<'a>, kind: &str) -> Option<Node<'a>> {
 }
 
 /// An argument label or an external parameter name: it names no value.
-pub(super) fn is_label(node: Node<'_>) -> bool {
+pub(in crate::codebase::swift) fn is_label(node: Node<'_>) -> bool {
     let Some(parent) = node.parent() else {
         return false;
     };

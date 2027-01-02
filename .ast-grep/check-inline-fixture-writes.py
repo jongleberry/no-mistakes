@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Gate the inline fixture-write ban.
+"""Gate inline fixture writes and dependency manifest names.
 
 ast-grep scan runs with both fixture-write rules turned off so the shrink-only
 baseline does not fail the raw scan. This script is the gate:
 
+- dependency manifests and lockfiles in retained-exports, or added since --base
+  in either fixture tree, must be saved under inert names
 - findings are the union of the two project rules plus the same calls in test
   files the path globs miss (`#[cfg(test)] mod` targets, child `mod`s of test
   files, and `include!` slices)
@@ -400,6 +402,45 @@ def baseline_at(base: str) -> set[str] | None:
     return set(parse_list(show.stdout))
 
 
+# GitHub discovers real dependency filenames even under Dependabot exclude-paths.
+# Older suites still read their fixtures in place. Ratchet those paths against
+# the same base as inline writes, without a second checked-in baseline.
+MANIFEST_NAMES = {
+    "package.json", "package-lock.json", "npm-shrinkwrap.json", "yarn.lock",
+    "pnpm-lock.yaml", "bun.lock", "bun.lockb", "Cargo.toml", "Cargo.lock",
+    "go.mod", "go.sum", "Package.swift", "Package.resolved", "packages.config",
+    "packages.lock.json", "pom.xml", "build.gradle", "build.gradle.kts",
+    "Gemfile", "Gemfile.lock", "composer.json", "composer.lock", "pyproject.toml",
+    "requirements.txt", "poetry.lock", "uv.lock", "Pipfile", "Pipfile.lock",
+}
+
+
+def is_manifest(path: str) -> bool:
+    return path.rsplit("/", 1)[-1] in MANIFEST_NAMES or path.endswith(
+        (".csproj", ".fsproj", ".vbproj")
+    )
+
+
+def fixture_manifests(command: list[str]) -> set[str]:
+    proc = run(["git", *command, "--", "fixtures", "test-cases"])
+    if proc.returncode != 0:
+        fail(proc.stderr.strip() or "failed to list fixture manifests")
+    return {path for path in proc.stdout.split("\0") if is_manifest(path)}
+
+
+def manifest_errors(base: str | None) -> list[str]:
+    current = fixture_manifests(["ls-files", "-z", "-c", "-o", "--exclude-standard"])
+    unexpected = {path for path in current if path.startswith("fixtures/retained-exports/")}
+    if base:
+        previous = fixture_manifests(["ls-tree", "-rz", "--name-only", base])
+        unexpected.update(current - previous)
+    return [
+        f"{path}: save as {path}.manifest-fixture and restore on copy to keep "
+        "test dependencies out of GitHub's dependency graph"
+        for path in sorted(unexpected)
+    ]
+
+
 def check(base: str | None, print_findings: bool) -> None:
     findings = collect_findings()
     if print_findings:
@@ -410,7 +451,7 @@ def check(base: str | None, print_findings: bool) -> None:
         fail("allowlist and baseline files must both exist")
     allow = parse_allowlist(ALLOWLIST.read_text(encoding="utf-8"))
     baseline = set(parse_list(BASELINE.read_text(encoding="utf-8")))
-    errors: list[str] = []
+    errors = manifest_errors(base)
     for path, (kind, _justification) in sorted(allow.items()):
         classes = findings.get(path)
         if not classes:
@@ -433,10 +474,15 @@ def check(base: str | None, print_findings: bool) -> None:
     else:
         errors.extend(shrink_errors(baseline, baseline_at(base), base))
     if errors:
-        fail("inline fixture-write check failed:\n" + "\n".join(errors))
+        fail("fixture check failed:\n" + "\n".join(errors))
 
 
 def self_test() -> None:
+    assert is_manifest("fixtures/retained-exports/next163/package.json")
+    assert is_manifest("test-cases/nested/app/pnpm-lock.yaml")
+    assert is_manifest("fixtures/dotnet/src/Lib.csproj")
+    assert not is_manifest("fixtures/app/package.json.manifest-fixture")
+    assert not is_manifest("fixtures/app/not-package.json")
     assert CFG_ATTR.search("#[cfg(test)]")
     assert CFG_ATTR.search("#[cfg(all(test, unix))]")
     assert CFG_ATTR.search('#[cfg(all(feature = "test-instrumentation", test))]')

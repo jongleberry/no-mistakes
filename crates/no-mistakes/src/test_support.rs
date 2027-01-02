@@ -20,6 +20,13 @@ pub use js_string::{
 pub use missing_paths::{materialize_missing_paths_fixture, traversal_root_fixture};
 pub use workflow_topology_impact::materialize_workflow_topology_impact_fixture;
 
+pub fn materialize_retained_exports(project: &str) -> tempfile::TempDir {
+    let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/retained-exports")
+        .join(project);
+    materialize_saved_fixture(&source)
+}
+
 pub fn fixture_root(name: &str) -> std::path::PathBuf {
     std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("fixtures")

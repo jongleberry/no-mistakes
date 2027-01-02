@@ -1,19 +1,12 @@
 // no-mistakes-disable-file test-correspondence: child module of dead_exports/tests.rs
 use super::*;
 
-fn retained_fixture(name: &str) -> PathBuf {
-    crate::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../fixtures/retained-exports")
-            .join(name),
-    )
-}
-
 fn dead_report(root_name: &str, file: &str) -> DeadExportsReport {
+    let root = crate::test_support::materialize_retained_exports(root_name);
     compute(&DeadExportsArgs {
         file: PathBuf::from(file),
         names: Vec::new(),
-        root: Some(retained_fixture(root_name)),
+        root: Some(root.path().to_owned()),
         tsconfig: None,
         format: None,
         json: false,

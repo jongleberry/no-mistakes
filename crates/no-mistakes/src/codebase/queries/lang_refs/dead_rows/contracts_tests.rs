@@ -3,9 +3,8 @@ use super::{language_dead_rows, DeadExportRows};
 use std::path::Path;
 
 fn report(file: &str) -> DeadExportRows {
-    let root =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/retained-exports/native-uses");
-    language_dead_rows(Path::new(file), &[], Some(&root), None)
+    let root = crate::test_support::materialize_retained_exports("native-uses");
+    language_dead_rows(Path::new(file), &[], Some(root.path()), None)
         .unwrap()
         .expect("native dead export rows")
 }
@@ -96,10 +95,9 @@ fn swift_overrides_and_protocol_requirements_stay_with_their_owner() {
 
 #[test]
 fn sendable_and_unrelated_names_supply_no_contract_hints() {
-    let root =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/retained-exports/native-uses");
+    let root = crate::test_support::materialize_retained_exports("native-uses");
     for file in ["Plain.cs", "Sources/Harbor/Plain.swift"] {
-        let view = super::load::prepare_file(Path::new(file), Some(&root), None)
+        let view = super::load::prepare_file(Path::new(file), Some(root.path()), None)
             .unwrap()
             .unwrap();
         assert!(collect(&view).is_empty(), "{file}");

@@ -3,7 +3,7 @@ mod converter;
 mod segment;
 mod segment_parse;
 mod uuid;
-pub use certainty::{match_certainty, MatchCertainty};
+pub use certainty::{match_certainty, navigation_suppressed_by_certain_page, MatchCertainty};
 use rustc_hash::FxHashSet;
 pub use segment::{dynamic_route_variant, is_dynamic_definition_segment};
 

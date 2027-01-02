@@ -57,6 +57,7 @@ fn collect_native_to_ts_http_edges(
             method,
             pattern: normalize_route_pattern(&pattern),
             implicit_head,
+            is_page: false,
         })
         .collect();
     let recall = inputs.plan.recall_route_matching;
@@ -101,6 +102,7 @@ fn collect_ts_to_native_http_edges(
                 method: r.method.clone(),
                 pattern: normalize_route_pattern(&r.matching_path(file.routes)),
                 implicit_head: r.implicit_head,
+                is_page: false,
             })
         })
         .collect();

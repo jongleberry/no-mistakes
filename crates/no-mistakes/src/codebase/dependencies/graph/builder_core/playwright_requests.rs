@@ -124,7 +124,13 @@ pub(super) fn project(
                         for pattern in patterns {
                             urls::push_route_ref_once(
                                 &mut output.route_refs,
-                                RouteRef { pattern, file: call.file.clone(), line: call.line, method: call.method.clone() },
+                                RouteRef {
+                                    pattern,
+                                    file: call.file.clone(),
+                                    line: call.line,
+                                    method: call.method.clone(),
+                                    kind: crate::codebase::ts_routes::refs::RouteRefKind::Request,
+                                },
                             );
                         }
                     }

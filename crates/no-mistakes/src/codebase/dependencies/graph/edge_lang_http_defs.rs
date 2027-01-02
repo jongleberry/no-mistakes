@@ -34,6 +34,7 @@ fn collect_native_typed_route_defs(
                     pattern: normalize_route_pattern(&r.matching_path(&file.route_handlers)),
                     method: r.method.clone(),
                     implicit_head: r.implicit_head,
+                    is_page: false,
                 }));
             }
         }
@@ -49,6 +50,7 @@ fn collect_native_typed_route_defs(
                 pattern: normalize_route_pattern(&r.path),
                 method: r.method.clone(),
                 implicit_head: r.implicit_head,
+                is_page: false,
             }));
         }
     }
@@ -64,6 +66,7 @@ fn collect_native_typed_route_defs(
                     pattern: normalize_route_pattern(&r.path),
                     method: r.method.clone(),
                     implicit_head: r.implicit_head,
+                    is_page: false,
                 }));
             }
         }

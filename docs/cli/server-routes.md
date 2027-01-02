@@ -218,13 +218,21 @@ alternatives and compare those fixed parts. For `/posts/:id.md`, a request for
 `/posts/a.json` or `/posts/a` cannot reach the handler. Plans keep
 `/posts/a%2Emd` because a router may decode the dot.
 
-For `dependents`, `server related`, `server edges`, and test plans, a computed
-final value such as `/review/${value}` or `/api/docs/${name}` keeps every
-possible matching route regardless of sibling routes or registration order, and
-never narrows a test plan because a plain sibling exists. Matches whose dynamic interpolation or unknown caller HTTP method cannot prove
-a route's fixed affix, converter, or verb are marked `uncertain: true`. A match
-is reported as certain when any call reaching that edge or shortest-depth node
-is certain. `uncertain: true` covers TypeScript client paths (native `fetch`,
+For `dependents`, `server related`, `server edges`, and test plans, computed
+HTTP requests (`fetch`, `page.request`, configured HTTP clients) such as
+`/review/${value}` or `/api/docs/${name}` keep every possible matching route
+regardless of sibling routes or registration order, and never narrow a test
+plan because a plain sibling exists. For navigations (`href`, `to`,
+`router.push`, `router.replace`, `router.prefetch`, and redirects), when a
+configured page matches the navigation path with certainty, only the page is
+linked—not a suffixed server route that matches only if an unknown dynamic
+value happens to contain the suffix. A navigation with the suffix written out
+(such as `/article/${slug}.md`) or with no certain matching page still links
+the suffixed route (marked `uncertain: true` when dynamic). Matches whose
+dynamic interpolation or unknown caller HTTP method cannot prove a route's
+fixed affix, converter, or verb are marked `uncertain: true`. A match is
+reported as certain when any call reaching that edge or shortest-depth node is
+certain. `uncertain: true` covers TypeScript client paths (native `fetch`,
 configured TypeScript HTTP clients, and Playwright requests). It leaves out
 non-TypeScript client paths: legacy `client_calls` (Python, Ruby, and Elixir)
 and non-TypeScript `HttpCall` emitters (Go, Rust, PHP, Java, Kotlin, C#, Dart,

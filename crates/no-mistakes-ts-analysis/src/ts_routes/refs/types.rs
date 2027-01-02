@@ -1,11 +1,19 @@
 pub const ROUTE_HELPER_REF_PATTERN_MARKER: &str = "{route_helper}";
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum RouteRefKind {
+    Navigation,
+    #[default]
+    Request,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct RouteRef {
     pub pattern: String,
     pub file: String,
     pub line: u32,
     pub method: Option<String>,
+    pub kind: RouteRefKind,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,6 +36,7 @@ pub struct RouteHelperRef {
     pub file: String,
     pub line: u32,
     pub method: Option<String>,
+    pub kind: RouteRefKind,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

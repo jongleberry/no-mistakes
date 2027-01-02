@@ -166,14 +166,19 @@ When tracing a test plan, compare the request against the fixed parts of
 cannot match. Check for a computed tail, an encoded dot or a separate
 catch-all registration if a test is still selected.
 
-For `dependents`, `server related`, `server edges`, and test plans, a
-computed request such as `/posts/${value}` keeps every possible matching route
-regardless of sibling routes or registration order. Check `uncertain: true` in
-JSON output for TypeScript client matches whose dynamic interpolation or
-unknown caller HTTP method cannot prove a route's fixed affix, converter, or
-verb (wildcard/unknown route methods and non-TypeScript clients such as Python,
-Ruby, Elixir, Go, Rust, PHP, Java, Kotlin, C#, Dart, and Swift are not marked
-uncertain).
+For `dependents`, `server related`, `server edges`, and test plans, computed
+requests (`fetch`, `page.request`, configured HTTP clients) such as
+`/posts/${value}` keep every possible matching route regardless of sibling
+routes or registration order. For navigations (`href`, `to`,
+`router.push`/`replace`/`prefetch`, and redirects), when a configured page
+matches with certainty, only the page is linked—not a suffixed server route
+that matches only if an unknown value contains the suffix; navigations with the
+suffix written out or with no certain matching page still link the suffixed
+route. Check `uncertain: true` in JSON output for TypeScript client matches
+whose dynamic interpolation or unknown caller HTTP method cannot prove a
+route's fixed affix, converter, or verb (wildcard/unknown route methods and
+non-TypeScript clients such as Python, Ruby, Elixir, Go, Rust, PHP, Java,
+Kotlin, C#, Dart, and Swift are not marked uncertain).
 
 For Fastify, follow the `@fastify/autoload` registration to check a plugin's
 public path. With `dir: path.join(import.meta.dirname, 'routes')`, a GET on

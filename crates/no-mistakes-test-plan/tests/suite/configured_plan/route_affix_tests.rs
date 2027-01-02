@@ -87,11 +87,8 @@ fn route_affix_computed_tail_keeps_suffixed_sibling() {
 }
 
 #[test]
-fn route_affix_navigation_keeps_suffixed_route_with_configured_page() {
-    assert_eq!(
-        planned("api/guide.ts"),
-        ["src/guide-literal.test.ts", "src/guide.test.ts"]
-    );
+fn route_affix_navigation_prefers_configured_page() {
+    assert_eq!(planned("api/guide.ts"), ["src/guide-literal.test.ts"]);
     assert!(planned("web/app/(group)/guide/[id]/page.tsx")
         .iter()
         .any(|test| test == "src/guide.test.ts"));
@@ -195,4 +192,46 @@ fn route_head_plan_keeps_explicit_handlers_and_get_alternatives() {
     }
     // Without sibling narrowing, the suffixed HEAD handler stays reachable.
     assert_eq!(planned_in(root, "api/hidden.ts"), ["src/other.test.ts"]);
+}
+
+#[test]
+fn route_affix_navigation_stays_narrow_while_requests_stay_wide() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/navigation-page-vs-suffixed-route")
+        .canonicalize()
+        .unwrap();
+    assert_eq!(
+        planned_in(root.clone(), "api/plain.ts"),
+        [
+            "src/explicit-md.test.ts",
+            "src/fetch-article.test.ts",
+            "src/orphan.test.ts",
+            "src/tutorial.test.ts",
+        ]
+    );
+    assert_eq!(
+        planned_in(root.clone(), "web/app/article/[id]/page.tsx"),
+        [
+            "src/card.test.ts",
+            "src/explicit-md.test.ts",
+            "src/fetch-article.test.ts",
+        ]
+    );
+    assert_eq!(
+        planned_in(root, "web/app/guide/[id]/page.tsx"),
+        ["src/guide-card.test.ts"]
+    );
+
+    let fr_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/navigation-page-vs-suffixed-route-frontend-root")
+        .canonicalize()
+        .unwrap();
+    assert_eq!(
+        planned_in(fr_root.clone(), "api/plain.ts"),
+        ["src/fetch-article.test.ts"]
+    );
+    assert_eq!(
+        planned_in(fr_root, "web/app/article/[id]/page.tsx"),
+        ["src/card.test.ts", "src/fetch-article.test.ts"]
+    );
 }

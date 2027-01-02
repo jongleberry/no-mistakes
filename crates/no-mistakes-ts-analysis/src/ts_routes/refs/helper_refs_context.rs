@@ -19,10 +19,13 @@ fn collect_route_context_helper_ref<'a>(
     let Some(expr) = first.as_expression() else {
         return;
     };
-    let method = if is_fetch {
-        crate::fetch_method::extract_fetch_method(&call.arguments, fetch_env)
+    let (method, kind) = if is_fetch {
+        (
+            crate::fetch_method::extract_fetch_method(&call.arguments, fetch_env),
+            RouteRefKind::Request,
+        )
     } else {
-        Some("GET".to_string())
+        (Some("GET".to_string()), RouteRefKind::Navigation)
     };
     push_helper_refs_from_expression(
         expr,
@@ -30,6 +33,7 @@ fn collect_route_context_helper_ref<'a>(
         file,
         call.span.start as usize,
         method,
+        kind,
         helper_bindings,
         local_helpers,
         refs,
@@ -94,6 +98,7 @@ fn push_helper_refs_from_expression(
     file: &str,
     offset: usize,
     method: Option<String>,
+    kind: RouteRefKind,
     helper_bindings: &RouteHelperBindings,
     local_helpers: &HashSet<String>,
     refs: &mut Vec<RouteHelperRef>,
@@ -110,6 +115,7 @@ fn push_helper_refs_from_expression(
         wrapper_pattern: (candidate.wrapper_pattern != ROUTE_HELPER_REF_PATTERN_MARKER)
             .then_some(candidate.wrapper_pattern),
         method: method.clone(),
+        kind,
     }));
 }
 

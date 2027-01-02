@@ -47,6 +47,7 @@ fn check_call_for_route_ref<'a>(
                             file: file.to_string(),
                             line,
                             method: Some("GET".to_string()),
+                            kind: RouteRefKind::Navigation,
                         });
                     }
                 }
@@ -64,6 +65,7 @@ fn check_call_for_route_ref<'a>(
                     file: file.to_string(),
                     line,
                     method: Some("GET".to_string()),
+                    kind: RouteRefKind::Navigation,
                 });
             }
         }
@@ -86,6 +88,7 @@ fn check_call_for_route_ref<'a>(
             method: Some(method),
             file: file.to_string(),
             line: byte_offset_to_line(source, call.span.start as usize),
+            kind: RouteRefKind::Request,
         });
     }
     if is_fetch {
@@ -102,6 +105,7 @@ fn check_call_for_route_ref<'a>(
                     file: file.to_string(),
                     line,
                     method: crate::fetch_method::extract_fetch_method(&call.arguments, fetch_env),
+                    kind: RouteRefKind::Request,
                 });
             }
         }

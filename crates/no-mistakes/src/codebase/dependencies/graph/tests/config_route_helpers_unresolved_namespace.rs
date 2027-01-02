@@ -18,7 +18,7 @@ fn route_helper_ref_patterns_ignore_unresolved_namespace_reexport_barrels() {
             local: "links".to_string(), imported: "links".to_string(), source: "./links".to_string(),
         }],
         route_helper_refs: vec![crate::codebase::ts_routes::refs::RouteHelperRef {
-            callee: "links.entityHref".to_string(), wrapper_pattern: None, file: "src/client.ts".to_string(), line: 1, method: None,
+            callee: "links.entityHref".to_string(), wrapper_pattern: None, file: "src/client.ts".to_string(), line: 1, method: None, kind: crate::codebase::ts_routes::refs::RouteRefKind::Navigation,
         }], ..TsFileFacts::default()
     };
     assert!(route_helper_ref_patterns(&client, &file_facts, &facts, &resolver, &GraphFiles::from_files(

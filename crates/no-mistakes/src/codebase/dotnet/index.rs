@@ -39,6 +39,15 @@ pub(super) fn index_file(facts: &mut DotnetFactMap, mut file: DotnetFileFacts) {
         .iter()
         .map(|declaration| (declaration.start, declaration.identity.clone()))
         .collect();
+    if !file.type_declarations.is_empty() {
+        for (index, part) in file.visibility.contracts.iter().enumerate() {
+            facts
+                .type_parts
+                .entry(part.identity.clone())
+                .or_default()
+                .push((file.path.clone(), index));
+        }
+    }
     for declaration in std::mem::take(&mut file.type_declarations) {
         facts
             .type_declarations
@@ -128,7 +137,7 @@ impl DotnetFactMap {
         }
         let receiver_targets = if types.is_none() {
             source.member_owners.get(name).map(|owners| {
-                super::receiver_resolution::target_identities(self, declaration, owners)
+                super::receiver_resolution::member_targets(self, declaration, name, owners)
             })
         } else {
             None

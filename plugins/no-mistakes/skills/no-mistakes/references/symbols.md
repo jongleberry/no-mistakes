@@ -139,10 +139,15 @@ src/queues.mts:3:withRetry
 - Check `possible` and `warnings` before changing a native member. C# callers
   without `possible` have a receiver type visible in source; a same-named type
   in another namespace does not satisfy that match. For a possible C# caller,
-  verify the factory overload or the conversions on both branches of a
-  conditional or `??` initializer. Framework and package receivers are not
-  callers of same-named source methods, and an array receiver is not its
-  element type.
+  check unresolved bases and interfaces in the declaring project's scope,
+  the factory overload, or conversions on both branches of a conditional or
+  `??` initializer. Follow overrides back to the base signature. A public
+  member with the same parameter list (with or without `new`) or a public
+  property hides it; overloads with different or unreadable parameters and
+  non-public hiding (such as `protected new`) stay possible. Check default
+  methods through the interface receiver.
+  Framework and package receivers are not callers of same-named source methods,
+  and an array receiver is not its element type.
   For Swift, check shadowing in extensions and compare receiver types when
   files declare the same name. Query the type name for Swift construction sites.
 - In signature-impact mode, `--format paths` emits only suggested test files

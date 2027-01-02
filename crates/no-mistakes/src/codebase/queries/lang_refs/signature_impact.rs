@@ -106,7 +106,7 @@ fn build_report(file: &Path, symbol: &str, view: &View) -> Result<SignatureImpac
         if !possible.is_empty() {
             warnings.push(ImpactWarning {
                 r#type: "inferred-receiver",
-                message: "Possible callers use a receiver whose type could not be fully resolved, a factory result, or different types across initializer branches. Shadowing, overloads and conversions can change the binding.".into(),
+                message: "Possible callers use a receiver whose type, base class or interface could not be fully resolved, a factory result, or different types across initializer branches. Shadowing, overloads and conversions can change the binding.".into(),
             });
         }
         for path in crate::codebase::dotnet::csharp_invocations::extension_callers(

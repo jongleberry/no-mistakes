@@ -7,6 +7,10 @@ precedence over a possible match in that file. Only a possible match on
 its own carries `possible: true`. If all uses are possible, the dead-exports
 report marks the member with `uncertain: true`.
 
+C# calls through a subclass or a derived interface follow the
+[inheritance rules for signature impact](symbols.md#native-member-references).
+An unresolved base can leave a possible call site.
+
 A Rust file can define both a free function and a method named `parse`.
 An ambiguous result groups references by declaration. A call through a
 receiver of unknown type can appear under several methods, marked uncertain.

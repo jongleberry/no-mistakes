@@ -152,9 +152,9 @@ fn dotnet_name_files(
         return sources;
     };
     use crate::codebase::dotnet::receiver_resolution::{
-        candidate_files, has_match, target_identities, ReceiverMatch,
+        candidate_files, has_match, member_targets, ReceiverMatch,
     };
-    let receiver_targets = target_identities(facts, declaration, owners);
+    let receiver_targets = member_targets(facts, declaration, name, owners);
     for file in candidate_files(facts, name) {
         if file.path == declaration
             || !has_match(

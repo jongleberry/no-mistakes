@@ -1,5 +1,6 @@
+use super::member_signatures::{extract_signature, is_public_member, MemberDecl};
 use super::type_identity::type_declaration;
-use super::visibility::has_modifier;
+use super::visibility::{has_modifier, is_accessible};
 use crate::codebase::native_contracts::TypePart;
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
@@ -19,6 +20,8 @@ pub(crate) struct Visibility {
     pub(crate) inferred: BTreeSet<(String, String)>,
     pub(crate) retained: BTreeSet<(String, String)>,
     pub(crate) contracts: Vec<TypePart>,
+    // Indices into contracts, so a namesake in a sibling type cannot hide a base.
+    pub(crate) member_decls: BTreeMap<String, Vec<MemberDecl>>,
     pub(crate) overrides: BTreeSet<String>,
     pub(crate) local_uses: BTreeSet<String>,
     // The walk visits a container before its children. Share its qualified
@@ -29,9 +32,10 @@ pub(crate) struct Visibility {
 }
 
 impl Visibility {
-    pub(super) fn part(&mut self, node: Node<'_>, source: &str) {
+    pub(super) fn part(&mut self, node: Node<'_>, source: &str, type_model: bool) {
         let identity = identity(node, source);
-        if has_modifier(node, source, "partial") {
+        let partial = has_modifier(node, source, "partial");
+        if partial {
             self.parts.insert(node.start_byte(), identity.clone());
         }
         let mut part = TypePart {
@@ -50,14 +54,25 @@ impl Visibility {
                 }
                 "declaration_list" => {
                     for member in child.named_children(&mut child.walk()) {
-                        if matches!(member.kind(), "method_declaration" | "property_declaration")
-                            && (part.contract || has_modifier(member, source, "public"))
-                        {
-                            if let Some(name) = member.child_by_field_name("name") {
-                                part.members.push(
-                                    source[name.byte_range()].trim_start_matches('@').to_owned(),
-                                );
-                            }
+                        if !matches!(member.kind(), "method_declaration" | "property_declaration") {
+                            continue;
+                        }
+                        let Some(name) = member.child_by_field_name("name") else {
+                            continue;
+                        };
+                        let name = source[name.byte_range()].trim_start_matches('@');
+                        if type_model && is_accessible(member, source) {
+                            self.member_decls.entry(name.to_owned()).or_default().push(
+                                MemberDecl {
+                                    contract_index: self.contracts.len(),
+                                    public: is_public_member(member, source, part.contract),
+                                    is_override: has_modifier(member, source, "override"),
+                                    signature: extract_signature(member, source),
+                                },
+                            );
+                        }
+                        if part.contract || has_modifier(member, source, "public") {
+                            part.members.push(name.to_owned());
                         }
                     }
                 }

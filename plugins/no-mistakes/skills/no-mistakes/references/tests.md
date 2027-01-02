@@ -836,8 +836,8 @@ to a JavaScript or TypeScript module, JSON, stylesheet, Vue or Svelte
 component, or Vite-built-in image, media, font, text, PDF, web manifest, or
 WebAssembly asset selects the owning project's tests, or all discovered
 Vitest tests if the owner is unknown, within the remaining global
-limit. Formats Vite cannot import, such as Markdown or YAML, do not widen the
-plan. Changes already traced through readable entries keep their narrow
+limit. Other formats, such as Markdown or YAML, do not widen the plan through
+this fallback, even when imported with `?raw`, `?url` or a plugin. Changes already traced through readable entries keep their narrow
 selection.
 
 ### Rails mixins

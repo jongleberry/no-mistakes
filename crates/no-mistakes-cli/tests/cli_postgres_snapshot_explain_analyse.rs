@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: these end-to-end snapshots run the compiled CLI across four PostgreSQL rules and both SQL input paths.
 use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 
 fn sites<'a>(report: &'a serde_json::Value, key: &str) -> Vec<(&'a str, u64, &'a str)> {

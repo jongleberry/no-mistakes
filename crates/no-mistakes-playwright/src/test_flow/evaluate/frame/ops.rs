@@ -1,63 +1,24 @@
 use super::super::calls::is_pending_or_awaited_callback;
 use super::super::expr_ops::{
-    eval_binary, merge_prim, BinResult, Prim, COND_ACTION, COND_EFFECT, COND_VALUE, LOGICAL_EFFECT,
+    eval_binary_value, eval_unary_value, impl_expr_value, merge_branch, ExprValue, COND_ACTION,
+    COND_EFFECT, LOGICAL_EFFECT,
 };
-use super::super::helpers::HelperValue;
 use super::{Effects, Frame, Modules, Runtime};
 use crate::test_flow::{BinaryOp, CallbackKind, LogicalOp, Value};
 
-pub(super) fn as_prim(value: &Runtime<'_>) -> Option<Prim> {
-    match value {
-        Runtime::Text(text) => Some(Prim::Text(text.clone())),
-        Runtime::Number(num) => Some(Prim::Number(*num)),
-        Runtime::Boolean(b) => Some(Prim::Boolean(*b)),
-        Runtime::Absent => Some(Prim::Absent),
+impl_expr_value!(
+    Runtime<'_>,
+    extra: Runtime::Options { callback: CallbackKind::Safe, .. },
+    merge: |left: &Runtime<'_>, right: &Runtime<'_>| match (left, right) {
+        (Runtime::Options { trial: t1, .. }, Runtime::Options { trial: t2, .. }) => {
+            Some(Runtime::Options {
+                trial: (t1 == t2).then_some(*t1).flatten(),
+                callback: CallbackKind::Safe,
+            })
+        }
         _ => None,
     }
-}
-
-fn from_prim<'a>(prim: Prim) -> Runtime<'a> {
-    match prim {
-        Prim::Text(text) => Runtime::Text(text),
-        Prim::Number(num) => Runtime::Number(num),
-        Prim::Boolean(b) => Runtime::Boolean(b),
-        Prim::Absent => Runtime::Absent,
-    }
-}
-
-fn is_plain_branch_value(value: &Runtime<'_>) -> bool {
-    matches!(
-        value,
-        Runtime::Other
-            | Runtime::Absent
-            | Runtime::Text(_)
-            | Runtime::Number(_)
-            | Runtime::Boolean(_)
-            | Runtime::Options {
-                callback: CallbackKind::Safe,
-                ..
-            }
-            | Runtime::Callback(CallbackKind::Safe)
-    )
-}
-
-fn merge_branch<'a>(left: Runtime<'a>, right: Runtime<'a>) -> Result<Runtime<'a>, &'static str> {
-    if !is_plain_branch_value(&left) || !is_plain_branch_value(&right) {
-        return Err(COND_VALUE);
-    }
-    if let (Some(lp), Some(rp)) = (as_prim(&left), as_prim(&right)) {
-        return Ok(merge_prim(lp, rp).map_or(Runtime::Other, from_prim));
-    }
-    if let (Runtime::Options { trial: t1, .. }, Runtime::Options { trial: t2, .. }) =
-        (&left, &right)
-    {
-        return Ok(Runtime::Options {
-            trial: (t1 == t2).then_some(*t1).flatten(),
-            callback: CallbackKind::Safe,
-        });
-    }
-    Ok(Runtime::Other)
-}
+);
 
 fn effects_changed(before: &Effects, after: &Effects) -> Option<&'static str> {
     if after.navigations != before.navigations
@@ -101,7 +62,9 @@ impl<'a> Frame<'a> {
             Value::OptionalMember(owner, name) => {
                 self.eval_optional(owner, name, line, modules, effects)
             }
-            _ => Ok(Runtime::literal(value)),
+            _ => Ok(crate::test_flow::evaluate::helpers::HelperValue::literal(
+                value,
+            )),
         }
     }
 
@@ -117,10 +80,7 @@ impl<'a> Frame<'a> {
         if is_pending_or_awaited_callback(&val) {
             return Err(super::super::handles::INLINE_CALLBACK);
         }
-        Ok(match (negate, val) {
-            (true, Runtime::Boolean(b)) => Runtime::Boolean(!b),
-            _ => Runtime::Other,
-        })
+        Ok(eval_unary_value(negate, &val))
     }
 
     fn eval_binary_op(
@@ -137,11 +97,7 @@ impl<'a> Frame<'a> {
         if is_pending_or_awaited_callback(&lv) || is_pending_or_awaited_callback(&rv) {
             return Err(super::super::handles::INLINE_CALLBACK);
         }
-        Ok(match eval_binary(op, as_prim(&lv), as_prim(&rv))? {
-            BinResult::Text(text) => Runtime::Text(text),
-            BinResult::Boolean(b) => Runtime::Boolean(b),
-            BinResult::Other => Runtime::Other,
-        })
+        eval_binary_value(op, &lv, &rv)
     }
 
     fn eval_conditional(
@@ -186,8 +142,7 @@ impl<'a> Frame<'a> {
         if effects_changed(effects, &right_fx).is_some() {
             return Err(LOGICAL_EFFECT);
         }
-        if op == LogicalOp::Coalesce && matches!(lv, Runtime::Absent) && is_plain_branch_value(&rv)
-        {
+        if op == LogicalOp::Coalesce && matches!(lv, Runtime::Absent) && rv.is_plain_branch() {
             return Ok(rv);
         }
         merge_branch(lv, rv)

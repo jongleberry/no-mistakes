@@ -1,7 +1,6 @@
-use super::super::expr_ops::{COMPUTED_ERR, KEY_HOOK, OPTIONAL_CONTAINER, OPTIONAL_ERR};
+use super::super::expr_ops::{ExprValue, COMPUTED_ERR, KEY_HOOK, OPTIONAL_CONTAINER, OPTIONAL_ERR};
 use super::super::helpers::eval_record;
 use super::expr::{carries_fixture, is_pending_or_awaited_callback};
-use super::ops::as_prim;
 use super::{NavCount, NavFrame, NavPass, NavValue};
 use crate::test_flow::Value;
 
@@ -28,7 +27,7 @@ impl<'a> NavPass<'a, '_, '_> {
         if is_pending_or_awaited_callback(&ov) || is_pending_or_awaited_callback(&kv) {
             return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
         }
-        let kp = as_prim(&kv).ok_or(KEY_HOOK)?;
+        let kp = kv.as_prim().ok_or(KEY_HOOK)?;
         let out = match ov {
             NavValue::Record(rec) if !rec.is_escaped() && !rec.any(carries_fixture) => rec
                 .get(&kp.key_string().ok_or(KEY_HOOK)?)

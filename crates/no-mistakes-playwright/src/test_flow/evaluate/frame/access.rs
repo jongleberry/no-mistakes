@@ -1,7 +1,6 @@
 use super::super::calls::{carries_fixture, is_pending_or_awaited_callback};
-use super::super::expr_ops::{COMPUTED_ERR, KEY_HOOK, OPTIONAL_CONTAINER, OPTIONAL_ERR};
+use super::super::expr_ops::{ExprValue, COMPUTED_ERR, KEY_HOOK, OPTIONAL_CONTAINER, OPTIONAL_ERR};
 use super::super::helpers::eval_record;
-use super::ops::as_prim;
 use super::{Effects, Frame, Modules, Runtime};
 use crate::test_flow::{CallbackKind, Value};
 
@@ -27,7 +26,7 @@ impl<'a> Frame<'a> {
         if is_pending_or_awaited_callback(&ov) || is_pending_or_awaited_callback(&kv) {
             return Err(super::super::handles::INLINE_CALLBACK);
         }
-        let kp = as_prim(&kv).ok_or(KEY_HOOK)?;
+        let kp = kv.as_prim().ok_or(KEY_HOOK)?;
         match ov {
             Runtime::Record(rec) if !rec.is_escaped() && !rec.any(carries_fixture) => {
                 let name = kp.key_string().ok_or(KEY_HOOK)?;

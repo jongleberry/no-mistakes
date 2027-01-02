@@ -1,3 +1,4 @@
+use super::helpers::HelperValue;
 use crate::test_flow::BinaryOp;
 use std::sync::Arc;
 
@@ -80,6 +81,88 @@ pub(super) fn eval_binary(
             (Some(_), Some(_)) => Ok(BinResult::Other),
             _ => Err(BINARY_HOOK),
         },
+    }
+}
+
+pub(super) trait ExprValue: HelperValue {
+    fn as_prim(&self) -> Option<Prim>;
+    fn is_plain_branch(&self) -> bool;
+    fn merge_plain_extra(&self, _other: &Self) -> Option<Self> {
+        None
+    }
+}
+
+macro_rules! impl_expr_value {
+    ($ty:ty $(, extra: $extra:pat, merge: $merge:expr)?) => {
+        impl $crate::test_flow::evaluate::expr_ops::ExprValue for $ty {
+            fn as_prim(&self) -> Option<$crate::test_flow::evaluate::expr_ops::Prim> {
+                match self {
+                    Self::Text(text) => Some($crate::test_flow::evaluate::expr_ops::Prim::Text(text.clone())),
+                    Self::Number(num) => Some($crate::test_flow::evaluate::expr_ops::Prim::Number(*num)),
+                    Self::Boolean(b) => Some($crate::test_flow::evaluate::expr_ops::Prim::Boolean(*b)),
+                    Self::Absent => Some($crate::test_flow::evaluate::expr_ops::Prim::Absent),
+                    _ => None,
+                }
+            }
+
+            fn is_plain_branch(&self) -> bool {
+                matches!(
+                    self,
+                    Self::Other
+                        | Self::Absent
+                        | Self::Text(_)
+                        | Self::Number(_)
+                        | Self::Boolean(_)
+                        | Self::Callback($crate::test_flow::CallbackKind::Safe)
+                        $(| $extra)?
+                )
+            }
+
+            $(
+                fn merge_plain_extra(&self, other: &Self) -> Option<Self> {
+                    ($merge)(self, other)
+                }
+            )?
+        }
+    };
+}
+pub(super) use impl_expr_value;
+
+pub(super) fn from_prim<T: HelperValue>(prim: Prim) -> T {
+    match prim {
+        Prim::Text(text) => T::text(text),
+        Prim::Number(num) => T::number(num),
+        Prim::Boolean(b) => T::boolean(b),
+        Prim::Absent => T::absent(),
+    }
+}
+
+pub(super) fn merge_branch<T: ExprValue>(left: T, right: T) -> Result<T, &'static str> {
+    if !left.is_plain_branch() || !right.is_plain_branch() {
+        return Err(COND_VALUE);
+    }
+    if let (Some(lp), Some(rp)) = (left.as_prim(), right.as_prim()) {
+        return Ok(merge_prim(lp, rp).map_or_else(T::unknown, from_prim));
+    }
+    Ok(left.merge_plain_extra(&right).unwrap_or_else(T::unknown))
+}
+
+pub(super) fn eval_binary_value<T: ExprValue>(
+    op: BinaryOp,
+    left: &T,
+    right: &T,
+) -> Result<T, &'static str> {
+    Ok(match eval_binary(op, left.as_prim(), right.as_prim())? {
+        BinResult::Text(text) => T::text(text),
+        BinResult::Boolean(b) => T::boolean(b),
+        BinResult::Other => T::unknown(),
+    })
+}
+
+pub(super) fn eval_unary_value<T: ExprValue>(negate: bool, value: &T) -> T {
+    match (negate, value.as_prim()) {
+        (true, Some(Prim::Boolean(b))) => T::boolean(!b),
+        _ => T::unknown(),
     }
 }
 

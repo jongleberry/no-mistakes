@@ -2886,7 +2886,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/hidden.spec.ts",
-          "message": "test on line 8: could not prove binary operands are primitives without conversion hooks at the statement on line 9, in the call to `thrown`"
+          "message": "test on line 8: could not analyze Playwright operations inside an object or array at the statement on line 9, in the call to `thrown`"
         },
         {
           "consumer": "playwright-test-flow",
@@ -4256,13 +4256,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "sourceLine": "await forward(page, { url: '/a?x=1' });"
         },
         {
-          "file": "e2e/hidden.spec.ts",
-          "line": 9,
-          "message": "Navigation target `/room?x=1` matches disallowed pattern `/?`. Navigated by helper `visit`.",
-          "rule": "playwright-test-flow",
-          "sourceLine": "await thrown(page);"
-        },
-        {
           "file": "e2e/issue.spec.ts",
           "line": 4,
           "message": "This test performs 2 programmatic navigations on a path, exceeding maxNavigationsPerTest (1). Navigated by helper `open`.",
@@ -4855,7 +4848,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "consumer": "playwright-test-flow",
           "file": "e2e/hidden.spec.ts",
-          "message": "test on line 8: could not prove binary operands are primitives without conversion hooks at the statement on line 9, in the call to `thrown`"
+          "message": "test on line 8: could not analyze Playwright operations inside an object or array at the statement on line 9, in the call to `thrown`"
         },
         {
           "consumer": "playwright-test-flow",

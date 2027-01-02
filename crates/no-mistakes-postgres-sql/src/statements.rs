@@ -18,6 +18,8 @@ mod facts;
 mod fallback;
 mod insert;
 mod insert_source;
+#[doc(hidden)]
+pub mod joined_nulls;
 mod json_writes;
 mod keyed_lookups;
 pub(crate) use keyed_lookups::builtins::catalog_scalar_name;

@@ -57,7 +57,8 @@ impl Timing<'_> {
                 Deferred
             };
         };
-        let mut pending = vec![(root, vec![], Render)];
+        let mut pending = super::reach::Pending::default();
+        pending.push((root, vec![], Render));
         let mut visited = HashSet::new();
         let mut reached = None;
         while let Some((owner, args, when)) = pending.pop() {
@@ -163,6 +164,11 @@ impl Timing<'_> {
         let Some(target) = target else {
             return Deferred;
         };
+        // A proven render already returned above. An unfinished search cannot
+        // establish that the remaining fetch is deferred or unreachable.
+        if pending.incomplete {
+            return Unknown;
+        }
         reached.unwrap_or_else(|| {
             // Reached class values already propagated their timing to both methods.
             let nested = self

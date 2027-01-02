@@ -4,6 +4,10 @@ use super::{reach::Pending, resolve::Arguments, Timing, When};
 use oxc_ast::ast::{CallExpression, Expression};
 use oxc_span::{GetSpan, Span};
 
+// Two self-writes can double the number of distinct paths at each level.
+// Count queued alternatives as well as visited ones, including factory returns.
+const MAX_CHOICES: usize = 1024;
+
 impl Timing<'_> {
     pub(super) fn binding_source(
         &self,
@@ -34,9 +38,31 @@ impl Timing<'_> {
         path: Vec<Option<&'a str>>,
         pending: &mut Pending,
     ) {
+        if self
+            .walk_choices(expr, owner, args, path, pending)
+            .is_none()
+        {
+            pending.incomplete = true;
+        }
+    }
+
+    fn walk_choices<'a>(
+        &'a self,
+        expr: &'a Expression<'a>,
+        owner: Span,
+        args: &Arguments,
+        path: Vec<Option<&'a str>>,
+        pending: &mut Pending,
+    ) -> Option<()> {
         let mut choices = vec![(expr, owner, path, args.clone())];
+        let mut remaining = MAX_CHOICES - 1;
         let mut seen = crate::fx::fx_set();
         while let Some((expr, owner, mut path, args)) = choices.pop() {
+            let mut schedule = |choice| {
+                remaining = remaining.checked_sub(1)?;
+                choices.push(choice);
+                Some(())
+            };
             let expr = expr.get_inner_expression();
             // A self-write like h = h.next grows a different path each time.
             // Use the same depth bound as value resolution.
@@ -45,7 +71,7 @@ impl Timing<'_> {
             }
             for old in self.ambiguous.get(&expr.span()).into_iter().flatten() {
                 if let Some(init) = self.initializers.get(old) {
-                    choices.push((init, owner, path.clone(), args.clone()));
+                    schedule((init, owner, path.clone(), args.clone()))?;
                 }
             }
             let mut captured = args.clone();
@@ -55,7 +81,7 @@ impl Timing<'_> {
             }
             if let Some(member) = expr.as_member_expression() {
                 path.push(member.static_property_name().and_then(|key| key.as_str()));
-                choices.push((member.object(), owner, path, args));
+                schedule((member.object(), owner, path, args))?;
                 continue;
             }
             match expr {
@@ -64,27 +90,28 @@ impl Timing<'_> {
                         .binding(id.name.as_str(), id.span, owner, &args)
                         .and_then(|span| self.binding_source(span, owner))
                     {
-                        choices.push((source, scope, path, args));
+                        schedule((source, scope, path, args))?;
                     }
                 }
                 Expression::ConditionalExpression(choice) => {
-                    choices.push((&choice.consequent, owner, path.clone(), args.clone()));
-                    choices.push((&choice.alternate, owner, path, args));
+                    schedule((&choice.consequent, owner, path.clone(), args.clone()))?;
+                    schedule((&choice.alternate, owner, path, args))?;
                 }
                 Expression::LogicalExpression(choice) => {
-                    choices.push((&choice.left, owner, path.clone(), args.clone()));
-                    choices.push((&choice.right, owner, path, args));
+                    schedule((&choice.left, owner, path.clone(), args.clone()))?;
+                    schedule((&choice.right, owner, path, args))?;
                 }
                 Expression::CallExpression(call) => {
                     if let Some((factory, bound)) = self.factory_scope(call, owner, args) {
                         for result in &self.returns[&factory] {
-                            choices.push((result, factory, path.clone(), bound.clone()));
+                            schedule((result, factory, path.clone(), bound.clone()))?;
                         }
                     }
                 }
                 _ => {}
             }
         }
+        Some(())
     }
 
     fn factory_scope(

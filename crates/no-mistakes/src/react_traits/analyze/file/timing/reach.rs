@@ -5,7 +5,21 @@ use crate::react_traits::analyze::jsx_resolve::element_root_and_suffix;
 use oxc_ast::ast::{Expression, JSXOpeningElement};
 use oxc_span::Span;
 
-pub(super) type Pending = Vec<(Span, Arguments, When)>;
+#[derive(Default)]
+pub(super) struct Pending {
+    calls: Vec<(Span, Arguments, When)>,
+    pub(super) incomplete: bool,
+}
+
+impl Pending {
+    pub(super) fn push(&mut self, call: (Span, Arguments, When)) {
+        self.calls.push(call);
+    }
+
+    pub(super) fn pop(&mut self) -> Option<(Span, Arguments, When)> {
+        self.calls.pop()
+    }
+}
 
 impl Timing<'_> {
     // A new expression constructs an instance without invoking its render method.

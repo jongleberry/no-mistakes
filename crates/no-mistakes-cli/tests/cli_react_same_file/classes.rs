@@ -355,3 +355,25 @@ fn render_choices_keep_distinct_arguments_and_selected_members() {
         );
     }
 }
+
+#[test]
+fn branching_self_writes_finish_and_preserve_known_fetches() {
+    // The CLI watchdog bounds execution separately from waiting for the shared lock.
+    let rows = report(&[
+        "analyze",
+        "BranchingTree.tsx",
+        "--lock-timeout",
+        "0",
+        "--timeout",
+        "2",
+        "--json",
+    ]);
+    assert_eq!(rows[0]["name"], "BranchingTree", "{rows}");
+    let row = &rows[0];
+    assert_eq!(row["fetches"].as_array().unwrap().len(), 1, "{row}");
+    assert_eq!(row["fetches"][0]["shape"], "GET /root", "{row}");
+    assert_eq!(
+        row["inheritedFromChildren"]["incompleteFiles"][0]["reason"], "missing-facts",
+        "{row}"
+    );
+}

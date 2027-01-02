@@ -229,3 +229,51 @@ fn generated_sources_gitignored_outputs_cli_end_to_end() {
         .collect();
     assert_eq!(pw_tests, ["e2e/router.spec.ts"], "{pw_json}");
 }
+
+#[test]
+fn resolve_check_tolerates_invalid_default_config_with_warning() {
+    let root = generated_root("invalid-config");
+    let output = run(&[
+        "resolve-check",
+        "index.ts",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let report = json(&output);
+    assert_eq!(report["allResolve"], true, "{report}");
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(
+        stderr.contains("warning: ignoring invalid .no-mistakes.yml")
+            && stderr.contains("generatedSources[0].inputs must list at least one"),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn generated_sources_gitignored_boundary_reports_forbidden_dependency() {
+    let fixture = no_mistakes_core::test_support::materialize_gitignore_fixture(
+        "generated-sources-gitignored-boundary",
+    );
+    no_mistakes_core::test_support::git_init(fixture.path());
+    no_mistakes_core::test_support::git_add_all(fixture.path());
+    let output = run(&[
+        "check",
+        "--root",
+        fixture.path().to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let report = json(&output);
+    let rules = report["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 1, "{report}");
+    assert_eq!(rules[0]["rule"], "forbidden-dependencies");
+    assert_eq!(rules[0]["file"], "view.ts");
+    assert_eq!(rules[0]["target"], "schema.json");
+    assert_eq!(rules[0]["import"], "generated-source");
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(!stderr.contains("generatedSources["), "{stderr}");
+}

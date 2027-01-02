@@ -10,9 +10,9 @@ When an input changes, `dependents` and `tests plan` follow the declared
 downstream importers and tests. When a declared output is Git-ignored or has not
 been generated yet on a fresh checkout, visible files whose unresolved imports
 resolve to a path matching `outputs` link directly to the matching `inputs` so
-`dependents` and `tests plan` still reach downstream consumers and tests, and
-`resolve-check` reports matching Git-ignored imports as `ignored` instead of
-`unresolved`. `dead-exports` marks exports in declared generated outputs—and in
+`dependents`, `tests plan`, and `check` (`forbidden-dependencies`) still reach
+downstream consumers, tests, and forbidden generator inputs, and `resolve-check`
+reports matching Git-ignored imports as `ignored` instead of `unresolved`. `dead-exports` marks exports in declared generated outputs—and in
 files carrying a recognized generator header marker—as `generated: true` while
 keeping the same `anyDead` flag and exit status, so callers know to edit the
 generator inputs and regenerate instead of editing generated output.

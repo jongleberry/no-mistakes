@@ -28,8 +28,9 @@ enum IgnoredCandidate {
 }
 
 /// The files that would have satisfied the emitted load and that Git might be
-/// hiding, in resolver order (existing files and declaration siblings first,
-/// then declared `generatedSources[].outputs` candidates).
+/// hiding: existing files and declaration siblings first, then declared
+/// `generatedSources[].outputs` candidates with an extension, then extensionless
+/// ones. Each group keeps resolver order.
 #[expect(clippy::too_many_arguments, reason = "borrowed resolve-check inputs")]
 pub(super) fn import_candidates(
     resolver: &ImportResolver,

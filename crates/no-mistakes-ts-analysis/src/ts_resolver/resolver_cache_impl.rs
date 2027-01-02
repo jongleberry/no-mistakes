@@ -28,24 +28,27 @@ impl ImportResolver<'_> {
         cache: Option<&ImportResolutionCache>,
     ) -> ImportClassification {
         if kind == ImportKind::RequireResolve && self.module_suffixes.is_some() {
-            return self.clone().with_module_suffix_list(None)
-                .classify_with_cache(specifier, importing_file, workspace, visible_files, kind, cache);
+            return self
+                .clone()
+                .with_module_suffix_list(None)
+                .classify_with_cache(
+                    specifier,
+                    importing_file,
+                    workspace,
+                    visible_files,
+                    kind,
+                    cache,
+                );
         }
-        let emitted = if kind == ImportKind::Static
-            && matches!(
-                self.module_resolution,
-                crate::workspace_resolution::TypeScriptResolutionMode::Node16
-                    | crate::workspace_resolution::TypeScriptResolutionMode::NodeNext
-            )
-        {
-            crate::ts_resolver::node_static_import_kind(workspace, importing_file)
-        } else {
-            kind
-        };
-        let load = crate::workspace_resolution::WorkspaceLoadKind::from(emitted);
+        let load = self.emitted_workspace_load(importing_file, workspace, kind);
         let classify = || {
             self.classify_uncached(
-                specifier, importing_file, workspace, visible_files, load, kind,
+                specifier,
+                importing_file,
+                workspace,
+                visible_files,
+                load,
+                kind,
             )
         };
 
@@ -55,7 +58,13 @@ impl ImportResolver<'_> {
         // A static declaration import can share the package operation
         // with require while reading a different local file.
         let local = facade::local_load(importing_file, kind);
-        let key = self.classification_key(specifier, importing_file, workspace, load, local == ImportKind::Type);
+        let key = self.classification_key(
+            specifier,
+            importing_file,
+            workspace,
+            load,
+            local == ImportKind::Type,
+        );
         self.increment("resolver.classification_requests", 1);
         cache
             .requests
@@ -93,56 +102,6 @@ impl ImportResolver<'_> {
             }
         }
         self.resolve_cached(&self.cache, key, specifier)
-    }
-
-    fn resolve_key(&self, specifier: &str, importing_file: &Path) -> ResolveKey {
-        let importing_file = match &self.interner {
-            Some(interner) => interner.intern_path(importing_file),
-            None => Arc::<Path>::from(normalize_path(importing_file)),
-        };
-        let specifier = match &self.interner {
-            Some(interner) => interner.intern_str(specifier),
-            None => Arc::from(specifier),
-        };
-        ResolveKey {
-            module_suffixes: self.module_suffixes.clone(),
-            importing_file,
-            specifier,
-        }
-    }
-
-    fn classification_key(
-        &self,
-        specifier: &str,
-        importing_file: &Path,
-        workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
-        load: crate::workspace_resolution::WorkspaceLoadKind,
-        local_types: bool,
-    ) -> ClassificationKey {
-        let ResolveKey {
-            module_suffixes,
-            importing_file,
-            specifier,
-        } = self.resolve_key(specifier, importing_file);
-        let policy = match self.policy {
-            ImportResolutionPolicy::Standard => ClassificationPolicy::Standard,
-            ImportResolutionPolicy::QueueCompatibility { root } => ClassificationPolicy::Queue {
-                root: match &self.interner {
-                    Some(interner) => interner.intern_path(root),
-                    None => Arc::from(normalize_path(root)),
-                },
-            },
-        };
-        ClassificationKey {
-            module_suffixes,
-            importing_file,
-            specifier,
-            policy,
-            load,
-            local_types,
-            conditions: self.custom_conditions.clone(),
-            workspace: workspace.projection_key(),
-        }
     }
 
     fn resolve_cached(

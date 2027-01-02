@@ -183,10 +183,10 @@ matching declared generator input file (`output -> input`) from
 or absent on a fresh checkout, visible files whose unresolved imports have a
 candidate path matching `outputs` link directly to each matching input
 (`importer -> input`). Third-party generator configuration files (such as
-`redocly.yaml` or `buf.gen.yaml`) are never parsed. Reverse queries
-(`dependents`, `related`) and `tests plan` follow a change from an input through
-the generated output or its unresolved importers to downstream consumers and
-tests.
+`redocly.yaml` or `buf.gen.yaml`) are never parsed. Reverse queries (`dependents`, `related`), `tests plan`, and `check` rules that
+follow `generated-source` (such as `forbidden-dependencies`) follow a change
+from an input through the generated output or its unresolved importers to
+downstream consumers, tests, and forbidden inputs.
 
 ## Component imports
 

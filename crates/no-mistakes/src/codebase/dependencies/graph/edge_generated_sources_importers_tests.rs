@@ -126,3 +126,48 @@ fn gitignored_declared_outputs_link_unresolved_importers_and_skip_near_misses() 
         );
     }
 }
+
+#[test]
+fn node16_commonjs_workspace_exports_follow_require_condition_for_gitignored_outputs() {
+    let fixture =
+        crate::test_support::materialize_gitignore_fixture("generated-sources-node16-cjs");
+    crate::test_support::git_init(fixture.path());
+    crate::test_support::git_add_all(fixture.path());
+    let root = crate::codebase::ts_resolver::normalize_path(fixture.path());
+
+    let cjs_deps = crate::codebase::dependencies::run_json(
+        crate::codebase::dependencies::TraverseArgs {
+            files: vec![PathBuf::from("packages/dual/cjs.schema")],
+            root: Some(root.clone()),
+            ..Default::default()
+        },
+        crate::codebase::dependencies::Direction::Dependents,
+    )
+    .unwrap();
+    let cjs_val: serde_json::Value = serde_json::from_str(&cjs_deps).unwrap();
+    let cjs_paths: Vec<&str> = cjs_val["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|entry| entry["path"].as_str())
+        .collect();
+    assert_eq!(cjs_paths, ["src/cjs-reader.ts"], "{cjs_val}");
+
+    let esm_deps = crate::codebase::dependencies::run_json(
+        crate::codebase::dependencies::TraverseArgs {
+            files: vec![PathBuf::from("packages/dual/esm.schema")],
+            root: Some(root),
+            ..Default::default()
+        },
+        crate::codebase::dependencies::Direction::Dependents,
+    )
+    .unwrap();
+    let esm_val: serde_json::Value = serde_json::from_str(&esm_deps).unwrap();
+    let esm_paths: Vec<&str> = esm_val["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|entry| entry["path"].as_str())
+        .collect();
+    assert_eq!(esm_paths, ["src/esm-reader.mts"], "{esm_val}");
+}

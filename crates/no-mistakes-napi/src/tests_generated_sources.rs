@@ -173,3 +173,27 @@ fn gitignored_generated_sources_napi_parity() {
         .collect();
     assert_eq!(pw_files, ["e2e/router.spec.ts"], "{pw}");
 }
+
+#[test]
+fn resolve_check_napi_tolerates_invalid_default_config_and_rejects_explicit() {
+    let invalid = generated_fixture("invalid-config");
+    let out = crate::queries::resolve_check_json_impl(crate::options::test_json_arg(
+        json!({ "root": invalid, "file": "index.ts" }).to_string(),
+    ))
+    .unwrap();
+    let report: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(report["allResolve"], true, "{report}");
+
+    let explicit_cfg = PathBuf::from(&invalid).join(".no-mistakes.yml");
+    let err = crate::queries::resolve_check_json_impl_with_config(
+        crate::options::test_json_arg(json!({ "root": invalid, "file": "index.ts" }).to_string()),
+        Some(explicit_cfg.as_path()),
+    )
+    .unwrap_err();
+    assert!(
+        err.reason
+            .contains("generatedSources[0].inputs must list at least one"),
+        "{}",
+        err.reason
+    );
+}

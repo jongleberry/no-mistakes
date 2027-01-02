@@ -54,10 +54,18 @@ pub(super) fn compute_many_with_config(
     let facts = super::super::reverse::collect_target_import_facts(&targets[0], &targets);
     let workspace = targets[0].session.workspace(&targets[0].root);
     let first = &targets[0];
-    let v2_config = first.config(first.explicit_config.as_deref())?;
-    let declared_outputs = crate::codebase::generated_sources::DeclaredOutputs::from_declarations(
-        &v2_config.generated_sources,
-    );
+    let declared_outputs = match first.config(first.explicit_config.as_deref()) {
+        Ok(config) => crate::codebase::generated_sources::DeclaredOutputs::from_declarations(
+            &config.generated_sources,
+        ),
+        Err(error) => {
+            anyhow::ensure!(first.explicit_config.is_none(), "{error:#}");
+            eprintln!(
+                "warning: ignoring invalid .no-mistakes.yml for resolve-check generatedSources: {error:#}"
+            );
+            crate::codebase::generated_sources::DeclaredOutputs::default()
+        }
+    };
     use crate::codebase::ts_resolver::VisiblePathLookup;
     use std::sync::Arc;
     let ordinary = first.session.prepared_visible(first.visible_scope());

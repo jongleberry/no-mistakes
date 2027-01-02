@@ -72,65 +72,29 @@ fn build_combined_output_globset(
     (!owners.is_empty()).then(|| builder.build().ok().map(|set| (set, owners)))?
 }
 
-fn unresolved_output_matches_for_file(
+fn unresolved_output_matches_for_file<'a>(
     root: &Path,
     importer: &Path,
-    facts: &TsFileFacts,
+    facts: &'a TsFileFacts,
     reachable: &HashSet<crate::codebase::dependencies::extract::CallableId>,
     graph_files: &GraphFiles,
     lookup: &GeneratedSourceLookup<'_>,
     combined_set: &GlobSet,
 ) -> Vec<usize> {
-    let mut matched = Vec::new();
-    let mut scratch = Vec::new();
-    let mut check = |specifier: &str, kind: ImportKind| {
-        if is_import_resolved_to_visible(importer, specifier, kind, graph_files, lookup) {
-            return;
-        }
-        let mut probe = |candidate: &Path| {
-            if candidate.strip_prefix(root).is_ok() {
-                let rel = no_mistakes_rule_kernel::paths::relative_slash_path(root, candidate);
-                combined_set.matches_into(&rel, &mut scratch);
-                matched.extend(scratch.iter().copied());
-            }
-        };
-        for candidate in lookup.resolver.resolution_candidates(specifier, importer) {
-            probe(&candidate);
-        }
-        if !lookup.resolver.matches_paths_alias(specifier, importer)
-            && lookup
-                .workspace
-                .recognizes_specifier_from(specifier, importer)
-        {
-            let conditions = lookup.resolver.custom_conditions(importer);
-            lookup.workspace.visit_candidates_before_target(
-                specifier,
-                (importer, conditions),
-                None,
-                graph_files,
-                kind.into(),
-                &mut probe,
-            );
-            let possible = lookup.resolver.possible_custom_conditions(importer);
-            if !possible.is_empty() {
-                lookup.workspace.visit_candidates_before_target(
-                    specifier,
-                    (importer, possible),
-                    None,
-                    graph_files,
-                    kind.into(),
-                    &mut probe,
-                );
-            }
+    let mut unresolved: Vec<(&'a str, ImportKind)> = Vec::new();
+    let mut push_if_unresolved = |specifier: &'a str, kind: ImportKind| {
+        if !is_import_resolved_to_visible(importer, specifier, kind, graph_files, lookup) {
+            unresolved.push((specifier, kind));
         }
     };
     for extracted in graph_module_references(facts, lookup.jsdoc_imports) {
+        let specifier = extracted.specifier.as_str();
         for_each_import_operation(extracted, |imp| {
-            if imp.computed || graph_edge_kind_for_extracted_import(imp, facts, reachable).is_none()
+            if !imp.computed
+                && graph_edge_kind_for_extracted_import(imp, facts, reachable).is_some()
             {
-                return;
+                push_if_unresolved(specifier, imp.kind);
             }
-            check(&imp.specifier, imp.kind);
         });
     }
     for call in vitest_import_calls(facts) {
@@ -138,9 +102,27 @@ fn unresolved_output_matches_for_file(
             && call.receiver == VitestReceiver::Direct
             && import_scope_is_reachable(call.caller, call.caller_id, facts, reachable)
         {
-            check(call.specifier, ImportKind::Dynamic);
+            push_if_unresolved(call.specifier, ImportKind::Dynamic);
         }
     }
+    if unresolved.is_empty() {
+        return Vec::new();
+    }
+    let mut matched = Vec::new();
+    let mut scratch = Vec::new();
+    lookup.resolver.visit_unresolved_candidates(
+        importer,
+        &unresolved,
+        lookup.workspace,
+        graph_files,
+        &mut |candidate| {
+            if candidate.strip_prefix(root).is_ok() {
+                let rel = no_mistakes_rule_kernel::paths::relative_slash_path(root, candidate);
+                combined_set.matches_into(&rel, &mut scratch);
+                matched.extend(scratch.iter().copied());
+            }
+        },
+    );
     matched.sort_unstable();
     matched.dedup();
     matched

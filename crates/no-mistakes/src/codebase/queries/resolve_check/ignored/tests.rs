@@ -361,3 +361,26 @@ fn declared_generated_outputs_stay_unresolved_outside_a_git_repository() {
     assert_eq!(service["allResolve"], false, "{service}");
     assert!(rows(service).iter().all(|row| row.ends_with(" unresolved")));
 }
+
+#[test]
+fn node16_commonjs_declared_outputs_probe_require_export_branch() {
+    let fixture = materialize_gitignore_fixture("generated-sources-node16-cjs");
+    git_init(fixture.path());
+    git_add_all(fixture.path());
+    let value =
+        assert_prepared_matches(fixture.path(), &["src/cjs-reader.ts", "src/esm-reader.mts"]);
+    let cjs = &value["results"][0];
+    let esm = &value["results"][1];
+    assert_eq!(cjs["file"], "src/cjs-reader.ts");
+    assert_eq!(cjs["allResolve"], true, "{cjs}");
+    assert_eq!(
+        rows(cjs),
+        ["@fixture/dual ignored packages/dual/src/gql/cjs.cjs .gitignore:1 packages/dual/src/gql/"]
+    );
+    assert_eq!(esm["file"], "src/esm-reader.mts");
+    assert_eq!(esm["allResolve"], true, "{esm}");
+    assert_eq!(
+        rows(esm),
+        ["@fixture/dual ignored packages/dual/src/gql/esm.mjs .gitignore:1 packages/dual/src/gql/"]
+    );
+}

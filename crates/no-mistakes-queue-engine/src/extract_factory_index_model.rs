@@ -193,8 +193,7 @@ impl Index {
     // Only a prefilter. The queue pass verifies each binding against its scope.
     pub fn note_require(&mut self, call: &oxc_ast::ast::CallExpression<'_>) {
         if !self.queue_require && call.callee.is_specific_id("require") {
-            self.queue_require = no_mistakes_ts_facts::commonjs::static_source(call)
-                .is_some_and(|source| crate::extract_helpers::is_queue_package(&source));
+            self.queue_require = no_mistakes_ts_facts::commonjs::static_source(call).is_some();
         }
     }
 }

@@ -25,29 +25,14 @@ impl WorkerOwners {
             }
         }
         for pending in &mut facts.publishers.workers {
-            self.settle_dispatch(&pending.start, &mut pending.worker);
+            (pending.local_all_jobs, pending.imported) =
+                self.settle_dispatch(&pending.start, &mut pending.worker);
         }
         for (start, &index) in recorded {
-            let worker = &mut facts.workers[index];
-            if !self.settle_dispatch(start, worker) {
-                continue;
+            let (all, imported) = self.settle_dispatch(start, &mut facts.workers[index]);
+            if all {
+                facts.local_all_jobs.insert(index);
             }
-            // The union of literal matches is exhaustive only when each
-            // possible local body contributed its own filter.
-            let mut open = self.fallback.contains(start);
-            for body in self.alternatives.get(start).into_iter().flatten() {
-                if !self.entered.contains(body) {
-                    worker.dispatch_uncertain = true;
-                } else if !self.filtered.contains(body) && !self.uncertain_bodies.contains(body) {
-                    facts.local_all_jobs.insert(index);
-                    open = true;
-                }
-            }
-            let imported = self.imported.remove(start);
-            // Resolving a pending name must not close another arm's fallback.
-            worker.dynamic_dispatch = worker.dispatch_uncertain || open;
-            worker.wildcard =
-                worker.dynamic_dispatch || (worker.jobs.is_empty() && imported.is_none());
             if let Some(modules) = imported {
                 facts.processor_alternatives.insert(index, modules);
             }
@@ -58,11 +43,11 @@ impl WorkerOwners {
         &mut self,
         start: &u32,
         worker: &mut crate::extract_model::WorkerSite,
-    ) -> bool {
+    ) -> (bool, Option<Vec<crate::extract_model::ProcessorModule>>) {
         // A wrapper proven to discard its callback leaves the worker a
         // wildcard with no jobs. What it registers instead is unknown.
         if self.discarded_callbacks.contains(start) {
-            return false;
+            return (false, None);
         }
         worker.jobs = self.jobs.remove(start).unwrap_or_default();
         worker.jobs.sort();
@@ -73,8 +58,22 @@ impl WorkerOwners {
         worker.dispatch_read = worker.local_processor && self.read.contains(start);
         worker.dispatch_uncertain = self.dynamic.contains(start) || self.unread.contains(start);
 
-        worker.dynamic_dispatch = worker.dispatch_uncertain || self.fallback.contains(start);
-        worker.wildcard = worker.dynamic_dispatch || worker.jobs.is_empty();
-        true
+        let mut all = false;
+        // The union of literal matches is exhaustive only when each
+        // possible local body contributed its own filter.
+        let mut open = self.fallback.contains(start);
+        for body in self.alternatives.get(start).into_iter().flatten() {
+            if !self.entered.contains(body) {
+                worker.dispatch_uncertain = true;
+            } else if !self.filtered.contains(body) && !self.uncertain_bodies.contains(body) {
+                all = true;
+                open = true;
+            }
+        }
+        let imported = self.imported.remove(start);
+        // Resolving a pending name must not close another arm's fallback.
+        worker.dynamic_dispatch = worker.dispatch_uncertain || open;
+        worker.wildcard = worker.dynamic_dispatch || (worker.jobs.is_empty() && imported.is_none());
+        (all, imported)
     }
 }

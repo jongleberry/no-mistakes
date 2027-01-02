@@ -138,7 +138,13 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
             let Some(site) = kind.worker(&pending.worker) else {
                 continue;
             };
-            workers.push((path.clone(), site, pending.factory.clone()));
+            workers.push((
+                path.clone(),
+                site,
+                pending.factory.clone(),
+                pending.local_all_jobs,
+                pending.imported.clone(),
+            ));
         }
     }
     for (path, id, binding, stream) in streams {
@@ -160,10 +166,16 @@ pub(crate) fn resolve<R: ImportResolverFacade>(
                 .insert(id, LocalQueue::Known(stream));
         }
     }
-    for (path, worker, factory) in workers {
+    for (path, worker, factory, all, imported) in workers {
         let file = facts.get_mut(&path).unwrap();
         let index = file.workers.len();
         file.workers.push(worker);
+        if all {
+            file.local_all_jobs.insert(index);
+        }
+        if let Some(modules) = imported {
+            file.processor_alternatives.insert(index, modules);
+        }
         if let Some(factory) = factory {
             factory.record(file, index);
         }

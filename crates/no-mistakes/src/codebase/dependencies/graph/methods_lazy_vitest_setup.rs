@@ -10,7 +10,13 @@ impl DepGraph {
     }
 
     fn materialize_vitest_setup_edges(&self, previous: Option<&std::collections::BTreeSet<PathBuf>>) -> Vec<CanonicalEdge<NodeId, EdgeKind>> {
+        self.materialize_vitest_setup_with_provenance(previous).edges
+    }
+
+    fn materialize_vitest_setup_with_provenance(&self, previous: Option<&std::collections::BTreeSet<PathBuf>>) -> SetupMaterialization {
         let mut edges = Vec::new();
+        let mut setup_targets = vec![FxHashSet::default(); self.vitest_setup_projects.len()];
+        let mut emitted_aliases = vec![FxHashSet::default(); self.vitest_setup_projects.len()];
 
         let mut known_files = crate::fx::PathSet::default();
         let mut tests = self
@@ -35,7 +41,7 @@ impl DepGraph {
         }
         let candidates = setup_owner_candidates(&self.vitest_setup_projects, &overrides);
         if candidates.is_empty() {
-            return edges;
+            return SetupMaterialization { edges, setup_targets, emitted_aliases };
         }
         tests.extend(self.vitest_setup_projects.iter().flat_map(|project| project.tests.iter().cloned()));
         let mut owners = vec![Vec::new(); self.vitest_setup_projects.len()];
@@ -60,6 +66,7 @@ impl DepGraph {
                 }
                 let setup_rel = project.linked_tests.get(&test).map_or(relative.as_str(), |(a, _)| a.as_str());
                 edges.extend(project.setups_for(setup_rel).map(|(setup, field)| {
+                    setup_targets[project_idx].insert(crate::codebase::ts_resolver::normalize_path(setup));
                     CanonicalEdge::new(
                         NodeId::file(test.clone()),
                         NodeId::file(setup.clone()),
@@ -77,15 +84,15 @@ impl DepGraph {
         }
         self.append_playwright_setup_edges(&owners, &mut edges);
         self.append_linked_discovery_edges(&mut edges);
-        for ((project, tests), paths) in self.vitest_setup_projects.iter().zip(owners).zip(overrides) {
+        for (project_idx, ((project, tests), paths)) in self.vitest_setup_projects.iter().zip(owners).zip(overrides).enumerate() {
             if tests.is_empty() || project.module_name_mapper.is_empty() { continue; }
             let paths = paths.as_deref();
             if paths.is_some_and(|p| p.is_empty()) && project.module_name_mapper.len() == 1 {
                 continue;
             }
-            self.emit_mapped_imports(&tests, project, &known_files, paths, &mut edges);
+            emitted_aliases[project_idx] = self.emit_mapped_imports(&tests, project, &known_files, paths, &mut edges);
         }
-        edges
+        SetupMaterialization { edges, setup_targets, emitted_aliases }
     }
 
     fn emit_mapped_imports(
@@ -95,7 +102,7 @@ impl DepGraph {
         known_files: &crate::fx::PathSet,
         overrides: Option<&VitestOverrides<'_>>,
         edges: &mut Vec<CanonicalEdge<NodeId, EdgeKind>>,
-    ) {
+    ) -> EmittedAliases {
         // Walk each source once per project. Propagate each mapped target
         // back to all its importers, including cycles and shared setup chains.
         let mut pending = tests.to_vec();
@@ -137,7 +144,7 @@ impl DepGraph {
                 for (specifier, load) in &extras.manual_mocks {
                     for mock in project.mapped_manual_mocks(specifier, *load, known_files) {
                         follow(&mock);
-                        mappings.push((source.clone(), mock, EdgeKind::Resource));
+                        mappings.push((source.clone(), mock, EdgeKind::Resource, None));
                     }
                 }
             }
@@ -154,11 +161,11 @@ impl DepGraph {
                 if let Some(paths) = overrides.and_then(|map| map.get(&(source.as_path(), specifier.as_ref()))) {
                     for path in paths {
                         follow(path);
-                        mappings.push((source.clone(), path.clone(), EdgeKind::Import));
+                        mappings.push((source.clone(), path.clone(), EdgeKind::Import, None));
                     }
                 }
                 for mapper in &project.module_name_mapper {
-                    if let Some(resolved) = mapper.resolve_visible(
+                    if let Some((index, resolved)) = mapper.resolve_visible_mapping(
                         specifier,
                         records.keys_by_kind().map(|kind| targets.emitted_load(kind)),
                         |candidate| known_files.contains(candidate),
@@ -169,12 +176,12 @@ impl DepGraph {
                             continue;
                         }
                         follow(&resolved);
-                        mappings.push((source.clone(), resolved, EdgeKind::Import));
+                        mappings.push((source.clone(), resolved, EdgeKind::Import, Some(index)));
                     }
                 }
             }
         }
-        self.emit_reachable_mappings(tests, &parents, mappings, edges);
+        self.emit_reachable_mappings(tests, &parents, mappings, edges)
     }
 }
 

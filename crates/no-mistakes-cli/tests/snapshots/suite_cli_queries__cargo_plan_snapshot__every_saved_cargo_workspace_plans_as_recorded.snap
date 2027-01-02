@@ -805,6 +805,51 @@ disabled-reader shared/tests/disabled.rs
   --manifest-path a/Cargo.toml -p reader --test smoke
 disabled-reader shared/tests/smoke.rs
   --manifest-path a/Cargo.toml -p reader --test smoke
+dispatch-features Cargo.toml
+  --manifest-path app/Cargo.toml -p app --features extra --test suite
+  --manifest-path app/Cargo.toml -p app --lib
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  reason: `Cargo.toml` affects Cargo workspace dependencies
+dispatch-features app/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --features extra --test suite
+  --manifest-path app/Cargo.toml -p app --lib
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  reason: `app/Cargo.toml` manifest changed
+dispatch-features app/src/lib.rs
+  --manifest-path app/Cargo.toml -p app --features extra --test suite
+  --manifest-path app/Cargo.toml -p app --lib
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  reason: `app/src/preview.rs` contains a macro invocation Cargo cannot judge statically at line 2
+dispatch-features app/src/preview.rs
+  --manifest-path app/Cargo.toml -p app --features extra --test suite
+  --manifest-path app/Cargo.toml -p app --lib
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  reason: `app/src/preview.rs` contains a macro invocation Cargo cannot judge statically at line 2
+dispatch-features app/tests/suite/extra.rs
+  --manifest-path app/Cargo.toml -p app --features extra --test suite
+  --manifest-path app/Cargo.toml -p app --lib
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  reason: `app/src/preview.rs` contains a macro invocation Cargo cannot judge statically at line 2
+dispatch-features app/tests/suite/main.rs
+  --manifest-path app/Cargo.toml -p app --features extra --test suite
+  --manifest-path app/Cargo.toml -p app --lib
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  reason: `app/src/preview.rs` contains a macro invocation Cargo cannot judge statically at line 2
+dispatch-features app/tests/suite/render.rs
+  --manifest-path app/Cargo.toml -p app --features extra --test suite
+  --manifest-path app/Cargo.toml -p app --lib
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  reason: `app/tests/suite/render.rs` contains a macro invocation Cargo cannot judge statically at line 3
+dispatch-features consumer/Cargo.toml
+  --manifest-path app/Cargo.toml -p app --features extra --test suite
+  --manifest-path app/Cargo.toml -p app --lib
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  reason: `app/src/preview.rs` contains a macro invocation Cargo cannot judge statically at line 2; `consumer/Cargo.toml` manifest changed
+dispatch-features consumer/src/lib.rs
+  --manifest-path app/Cargo.toml -p app --features extra --test suite
+  --manifest-path app/Cargo.toml -p app --lib
+  --manifest-path consumer/Cargo.toml -p consumer --lib
+  reason: `app/src/preview.rs` contains a macro invocation Cargo cannot judge statically at line 2; `consumer/src/lib.rs` did not trace to any specific Cargo test
 dynamic-root Cargo.toml
   --manifest-path Cargo.toml -p subject --test exact
   --manifest-path Cargo.toml -p subject --test opaque

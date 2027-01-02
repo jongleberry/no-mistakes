@@ -39,7 +39,15 @@ fn imported_object_options_from(
         .and_then(|options| options),
     };
     ctx.seen.remove(&path);
-    result
+    // A re-export can retain a writable alias in the intermediate module.
+    // Only a direct import has both ends of the binding checked here.
+    let mut options = result?;
+    if base_path != ctx.path {
+        if let Some(project) = &mut options {
+            project.declaration_unproven = true;
+        }
+    }
+    Ok(options)
 }
 
 fn exported_object_options(
@@ -81,7 +89,10 @@ fn exported_object_options(
             reassigned,
         };
         return match super::project_object_options(object, &mut child) {
-            Ok(options) => Ok(Some(options)),
+            Ok(mut options) => {
+                options.declaration_unproven |= !plain_export(program, exported, &child.bindings);
+                Ok(Some(options))
+            }
             Err(_) => Ok(None),
         };
     }
@@ -118,4 +129,22 @@ fn exported_object_options(
         resolved = Some(options);
     }
     Ok(resolved)
+}
+
+// Discovery unwraps a call to its first argument. Reuse the same export
+// lookup with plain objects only when proving a name for the advisory.
+fn plain_export<'a>(
+    program: &'a oxc_ast::ast::Program<'a>,
+    exported: &str,
+    bindings: &super::ExprMap<'a>,
+) -> bool {
+    use crate::integration_tests::test_config::shared_project_arrays;
+    use crate::playwright::playwright_config::ast_nav::matcher_export;
+    if exported == "default" && matcher_export(program, bindings, |_| false).is_some() {
+        return true;
+    }
+    shared_project_arrays::named_export_object(program, exported, bindings, |value, bindings| {
+        shared::plain_config_object(value, bindings, &mut BTreeSet::new())
+    })
+    .is_some()
 }

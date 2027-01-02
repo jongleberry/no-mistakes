@@ -184,7 +184,43 @@ fn repro_warns_and_keeps_commands_in_impacted_checks_and_tests_plan() {
 fn dynamic_project_lists_emit_no_warning() {
     let root = fixture_dir("dynamic-list");
     let root_str = root.to_str().unwrap();
-    for cfg in ["spread.yml", "call.yml", "env.yml", "mutated-project.yml"] {
+    let mut unexpected = Vec::new();
+    for cfg in [
+        "spread.yml",
+        "call.yml",
+        "env.yml",
+        "mutated-project.yml",
+        "bound-call.yml",
+        "call-alias.yml",
+        "call-spread.yml",
+        "assign.yml",
+        "import-call.yml",
+        "import-spread.yml",
+        "factory.yml",
+        "list-factory.yml",
+        "empty-factory.yml",
+        "project-alias.yml",
+        "alias-spread.yml",
+        "import-alias.yml",
+        "member-call.yml",
+        "root-call.yml",
+        "direct-call.yml",
+        "write-through-alias.yml",
+        "import-write.yml",
+        "import-write-alias.yml",
+        "double-import.yml",
+        "reexport.yml",
+        "import-stable.yml",
+        "import-default.yml",
+        "root-factory.yml",
+        "array-spread.yml",
+        "stable-list.yml",
+        "stable.yml",
+    ] {
+        let expected = usize::from(matches!(
+            cfg,
+            "stable.yml" | "import-stable.yml" | "stable-list.yml"
+        ));
         let (plan, _) = run_json(&[
             "tests",
             "plan",
@@ -200,7 +236,9 @@ fn dynamic_project_lists_emit_no_warning() {
             "--format",
             "json",
         ]);
-        assert!(missing_warnings(&plan).is_empty(), "{cfg}: {plan}");
+        if missing_warnings(&plan).len() != expected {
+            unexpected.push((cfg, "plan"));
+        }
         assert!(
             plan["selected_tests"][0]["targets"]
                 .as_array()
@@ -220,7 +258,9 @@ fn dynamic_project_lists_emit_no_warning() {
             "json",
             "spec/basic.spec.ts",
         ]);
-        assert!(missing_warnings(&impacted).is_empty(), "{cfg}: {impacted}");
+        if missing_warnings(&impacted).len() != expected {
+            unexpected.push((cfg, "impacted"));
+        }
         assert!(
             impacted["checks"]
                 .as_array()
@@ -233,6 +273,10 @@ fn dynamic_project_lists_emit_no_warning() {
             "{cfg}: {impacted}"
         );
     }
+    assert!(
+        unexpected.is_empty(),
+        "incorrect warning counts: {unexpected:?}"
+    );
 }
 
 #[test]

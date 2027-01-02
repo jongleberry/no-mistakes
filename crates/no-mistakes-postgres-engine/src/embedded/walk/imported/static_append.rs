@@ -23,7 +23,7 @@ impl FragmentUses {
 }
 
 impl ScopeVisitor<'_> {
-    fn template_strings(&self, template: &TaggedTemplateExpression<'_>) -> bool {
+    pub(super) fn template_strings(&self, template: &TaggedTemplateExpression<'_>) -> bool {
         matches!(&template.tag, Expression::Identifier(id)
             if self.functions.imported_sql_tags().parameterizes_all(&template.tag)
                 && !tag_shadowed(id.name.as_str(), self))
@@ -170,7 +170,7 @@ impl ScopeVisitor<'_> {
     }
 }
 
-fn append<'e, 'a>(
+pub(super) fn append<'e, 'a>(
     call: &'e CallExpression<'a>,
 ) -> Option<(&'e Expression<'a>, &'e Expression<'a>)> {
     let Expression::StaticMemberExpression(member) = &call.callee else {

@@ -55,6 +55,17 @@ Helpers also compose with the rest of a builder:
   `SQLStatement`-parameter helper appends that helper's fixed fragments to
   `query`, exactly like `query.append(...)`. The argument must be a tracked
   local builder; the other arguments must be literals or plain identifiers.
+  A helper can also take a structurally typed builder when its entire body
+  appends one parameterized SQL tag, optionally guarded by a parameter.
+  This works because the caller supplies the builder and the helper never
+  aliases it or reads its contents.
+- **Fresh fragments.** A helper can copy a single inline SQL tag followed
+  by literal or parameterized tag appends. An append on an existing local
+  also changes the caller's state, so it cannot use this proof.
+- **Local fragment values.** A helper returning `pages[key]` from a private,
+  read-only string record can supply a fragment such as
+  `const end = page('later')`. A missing or unknown key keeps the statement
+  unresolved, as does a record that escapes to another binding.
 - **IIFE-local builders.** ``const built = (() => { const query = sql`...`; ...;
   return query; })();`` gives `built` the final state of `query`, including its
   finite alternatives and any holes. The function must be a directly invoked,
@@ -210,7 +221,7 @@ the SQL tag, any helper the walk could not lower, a path through `while`, `do`,
 `for`, `for...in`, a `switch` without a proven throwing `default`, `try`,
 assignment, a closure or a spread of a
 non-object, more than 16 alternatives, helpers more than 8 deep, a cycle, a
-caller's builder handed to a parameter that is not annotated `SQLStatement` or
+caller's builder handed to a parameter without a proven builder use or
 to a function whose body is unknown, a helper that reads the builder it was
 given, and an IIFE outside the exact shape above (parameters, arguments,
 `async`, generators, `this`, `arguments`, several returns, returning an outer or

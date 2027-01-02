@@ -1,0 +1,400 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "builder-pieces": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "parts.mts",
+          "line": 16,
+          "message": "parts.mts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "target.append(sql` OFFSET 3`)",
+          "target": "offset#3"
+        },
+        {
+          "file": "parts.mts",
+          "line": 7,
+          "message": "parts.mts:7: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "const pages = { first: ' LIMIT 4', later: ' OFFSET 2' }",
+          "target": "offset#2"
+        },
+        {
+          "file": "read.mts",
+          "line": 27,
+          "message": "read.mts:27: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(wrap(sql`WHERE id > ${3} OFFSET 8`))",
+          "target": "offset#4"
+        },
+        {
+          "file": "read.mts",
+          "line": 5,
+          "message": "read.mts:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(wrap(sql`WHERE id > ${1}`.append(' OFFSET 1')))",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "builder-pieces-controls": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "read.mts",
+          "line": 10,
+          "message": "read.mts:10: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `wrap`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(wrap(sql`WHERE id > 0`.append(key)))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "read.mts",
+          "line": 10,
+          "message": "read.mts:10: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(wrap(sql`WHERE id > 0`.append(key)))",
+          "target": "offset"
+        },
+        {
+          "file": "read.mts",
+          "line": 11,
+          "message": "read.mts:11: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `wrap`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(wrap(sql`WHERE id > 0`.append(flag ? ' LIMIT 2' : key)))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "read.mts",
+          "line": 11,
+          "message": "read.mts:11: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(wrap(sql`WHERE id > 0`.append(flag ? ' LIMIT 2' : key)))",
+          "target": "offset"
+        },
+        {
+          "file": "read.mts",
+          "line": 12,
+          "message": "read.mts:12: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `wrap`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(wrap(sql`WHERE id > 0`.append?.(' OFFSET 1')))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "read.mts",
+          "line": 12,
+          "message": "read.mts:12: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(wrap(sql`WHERE id > 0`.append?.(' OFFSET 1')))",
+          "target": "offset"
+        },
+        {
+          "file": "read.mts",
+          "line": 13,
+          "message": "read.mts:13: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(wrap?.(sql`WHERE id > 0`.append(' OFFSET 1')))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "read.mts",
+          "line": 13,
+          "message": "read.mts:13: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(wrap?.(sql`WHERE id > 0`.append(' OFFSET 1')))",
+          "target": "offset"
+        },
+        {
+          "file": "read.mts",
+          "line": 14,
+          "message": "read.mts:14: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `missing`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(missing(sql`WHERE id > 0`.append(' OFFSET 1')))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "read.mts",
+          "line": 14,
+          "message": "read.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(missing(sql`WHERE id > 0`.append(' OFFSET 1')))",
+          "target": "offset"
+        },
+        {
+          "file": "read.mts",
+          "line": 15,
+          "message": "read.mts:15: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `page`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(sql`SELECT id FROM books`.append(page(key)))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "read.mts",
+          "line": 15,
+          "message": "read.mts:15: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM books${…}\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(sql`SELECT id FROM books`.append(page(key)))",
+          "target": "offset"
+        },
+        {
+          "file": "read.mts",
+          "line": 16,
+          "message": "read.mts:16: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `page`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(sql`SELECT id FROM books`.append(page('missing')))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "read.mts",
+          "line": 16,
+          "message": "read.mts:16: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM books${…}\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(sql`SELECT id FROM books`.append(page('missing')))",
+          "target": "offset"
+        },
+        {
+          "file": "read.mts",
+          "line": 19,
+          "message": "read.mts:19: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `wrap`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(wrap(part.append(' OFFSET 1')))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "read.mts",
+          "line": 19,
+          "message": "read.mts:19: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(wrap(part.append(' OFFSET 1')))",
+          "target": "offset"
+        },
+        {
+          "file": "read.mts",
+          "line": 23,
+          "message": "read.mts:23: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `wrap`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(wrap(sql`WHERE id > 0`.append(' OFFSET 1')))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "read.mts",
+          "line": 23,
+          "message": "read.mts:23: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(wrap(sql`WHERE id > 0`.append(' OFFSET 1')))",
+          "target": "offset"
+        },
+        {
+          "file": "read.mts",
+          "line": 27,
+          "message": "read.mts:27: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `wrap`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(wrap(sql`WHERE id > 0`.append(' OFFSET 1')))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "read.mts",
+          "line": 27,
+          "message": "read.mts:27: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(wrap(sql`WHERE id > 0`.append(' OFFSET 1')))",
+          "target": "offset"
+        },
+        {
+          "file": "read.mts",
+          "line": 47,
+          "message": "read.mts:47: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `a`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(a)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "read.mts",
+          "line": 47,
+          "message": "read.mts:47: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM books\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(a)",
+          "target": "offset"
+        },
+        {
+          "file": "read.mts",
+          "line": 50,
+          "message": "read.mts:50: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `b`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(b)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "read.mts",
+          "line": 50,
+          "message": "read.mts:50: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM books\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(b)",
+          "target": "offset"
+        },
+        {
+          "file": "read.mts",
+          "line": 53,
+          "message": "read.mts:53: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `c`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(c)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "read.mts",
+          "line": 53,
+          "message": "read.mts:53: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM books\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(c)",
+          "target": "offset"
+        },
+        {
+          "file": "read.mts",
+          "line": 61,
+          "message": "read.mts:61: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `mutated`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(sql`SELECT id FROM books`.append(mutated('first')))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "read.mts",
+          "line": 61,
+          "message": "read.mts:61: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM books\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(sql`SELECT id FROM books`.append(mutated('first')))",
+          "target": "offset"
+        },
+        {
+          "file": "read.mts",
+          "line": 71,
+          "message": "read.mts:71: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `d`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(d)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "read.mts",
+          "line": 71,
+          "message": "read.mts:71: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM books\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(d)",
+          "target": "offset"
+        },
+        {
+          "file": "read.mts",
+          "line": 78,
+          "message": "read.mts:78: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `shadowRecord`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(sql`SELECT id FROM books`.append(shadowRecord('first')))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "read.mts",
+          "line": 78,
+          "message": "read.mts:78: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM books\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(sql`SELECT id FROM books`.append(shadowRecord('first')))",
+          "target": "offset"
+        },
+        {
+          "file": "read.mts",
+          "line": 83,
+          "message": "read.mts:83: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `defaultKey`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(sql`SELECT id FROM books`.append(defaultKey()))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "read.mts",
+          "line": 83,
+          "message": "read.mts:83: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM books\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(sql`SELECT id FROM books`.append(defaultKey()))",
+          "target": "offset"
+        },
+        {
+          "file": "read.mts",
+          "line": 86,
+          "message": "read.mts:86: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `wrap`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(wrap(sql`WHERE id > 0`.append(sql` OFFSET 10`)))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "read.mts",
+          "line": 86,
+          "message": "read.mts:86: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(wrap(sql`WHERE id > 0`.append(sql` OFFSET 10`)))",
+          "target": "offset"
+        },
+        {
+          "file": "read.mts",
+          "line": 9,
+          "message": "read.mts:9: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `wrap`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(wrap(alias.append(' OFFSET 1')))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "read.mts",
+          "line": 9,
+          "message": "read.mts:9: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(wrap(alias.append(' OFFSET 1')))",
+          "target": "offset"
+        },
+        {
+          "file": "read.mts",
+          "line": 93,
+          "message": "read.mts:93: cannot verify postgres-lock-reason (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore; cannot determine SQL from `page`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
+          "rule": "postgres-lock-reason",
+          "sourceLine": "query(sql`SELECT id FROM books`.append(end))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "read.mts",
+          "line": 93,
+          "message": "read.mts:93: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT id FROM books${…}\"",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(sql`SELECT id FROM books`.append(end))",
+          "target": "offset"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-reason",
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

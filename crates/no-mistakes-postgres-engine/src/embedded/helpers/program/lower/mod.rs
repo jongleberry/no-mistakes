@@ -16,7 +16,7 @@ pub(crate) use template::membership_receiver;
 
 pub(crate) use switch::names as throwing_names;
 
-use super::{Mark, Program, Stmt};
+use super::{Expr, Mark, Param, Program, Stmt};
 use crate::embedded::tags::SqlTagNames;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use oxc_ast::ast::{CallExpression, FormalParameters, FunctionBody};
@@ -95,7 +95,7 @@ pub(crate) fn lower(
         declared: Vec::new(),
         hoisted: false,
     };
-    let lowered = params::lower(&mut scope, params)?;
+    let mut lowered = params::lower(&mut scope, params)?;
     let mut body = match body {
         Body::Statements(body) => {
             let mut stmts = stmt::block(&mut scope, &body.statements)?;
@@ -114,6 +114,9 @@ pub(crate) fn lower(
         // Runs first, so a hoisted function is never silently skipped.
         body.insert(0, Stmt::Opaque);
     }
+    if let Some(index) = append_receiver(&lowered, &body) {
+        lowered[index].builder = true;
+    }
     Some(Program {
         top_level: true,
         ..Program::new(lowered, body)
@@ -130,4 +133,38 @@ impl Program {
     pub(crate) fn returns_join(&self) -> bool {
         !self.params.iter().any(|param| param.builder) && columns::returned(&self.body)
     }
+}
+
+/// A tracked builder can also be passed through a structural type. Only
+/// accept a discarded append of a bind-only tag. This flag allows binding
+/// an actual builder argument; it never turns a scalar into one.
+fn append_receiver(params: &[Param], body: &[Stmt]) -> Option<usize> {
+    if params
+        .iter()
+        .any(|param| param.fields.is_some() || param.default.is_some())
+    {
+        return None;
+    }
+    let (body, guard) = match body {
+        [Stmt::If(Expr::Ident(test), yes, no)] if no.is_empty() => (yes.as_slice(), Some(test)),
+        body => (body, None),
+    };
+    let [Stmt::Expr(Expr::Append(target, argument, _))] = body else {
+        return None;
+    };
+    let (Expr::Ident(receiver), Expr::Sql(_, holes, true)) = (target.as_ref(), argument.as_ref())
+    else {
+        return None;
+    };
+    let input = |id: &String| id != receiver && params.iter().any(|p| p.name == *id);
+    if !guard.is_none_or(input)
+        || !holes
+            .iter()
+            .all(|(value, _)| matches!(value, Expr::Ident(id) if input(id)))
+    {
+        return None;
+    }
+    params
+        .iter()
+        .position(|p| p.name == *receiver && !p.scalar && !p.array)
 }

@@ -109,7 +109,7 @@ impl ScopeVisitor<'_> {
         let mut choice = Choice::known(None);
         choice.evidence = configured;
         request.reason = Some(reason);
-        choice.reads.insert(offset, request);
+        choice.reads.insert((offset, None), request);
         Some(choice)
     }
 

@@ -48,10 +48,17 @@ impl Candidates {
             return;
         }
         let mut chain = Chain::default();
+        let optional = links.iter().any(|link| link.optional || matches!(
+            unwrap_ts_wrappers(&link.callee), Expression::StaticMemberExpression(m) if m.optional
+        ));
         chain.template(bindings, &base.quasi, source);
         for link in links.into_iter().rev() {
             let Some(expr) = argument(link) else { return };
-            if let Some(path) = member_path(expr) {
+            if let Some(path) = if optional {
+                super::identifiers::member_path(expr)
+            } else {
+                bindings.relation_path(expr)
+            } {
                 chain.member(path, line(source, expr.span().start as usize));
             } else if let Some((text, _)) = bindings.literal(expr) {
                 chain.text.push_str(&text);
@@ -94,7 +101,18 @@ impl Candidates {
                 Expression::TaggedTemplateExpression(tag) => return Some((tag, links)),
                 receiver => {
                     let base = self.continued.record(bindings, receiver, &links)?;
-                    return Some((base, Vec::new()));
+                    // A named base is normally read alone. Include its first chain
+                    // only for a configured identifier with a proven receiver.
+                    if !base.quasi.expressions.is_empty()
+                        || !bindings.identifier_chain(receiver, &links)
+                    {
+                        links.clear();
+                    } else {
+                        // We parse this first use as part of the base itself.
+                        // Only a later append can extend its final identifier.
+                        self.continued.extended.remove(&base.quasi.span.start);
+                    }
+                    return Some((base, links));
                 }
             }
         }
@@ -154,7 +172,7 @@ impl Chain {
             let Some(expr) = template.expressions.get(index) else {
                 continue;
             };
-            if let Some(path) = member_path(expr) {
+            if let Some(path) = bindings.relation_path(expr) {
                 self.member(path, line(source, expr.span().start as usize));
             } else {
                 self.quasis.push(std::mem::take(&mut self.text));
@@ -173,22 +191,4 @@ pub(super) fn argument<'a>(call: &'a CallExpression<'a>) -> Option<&'a Expressio
         return None;
     };
     arg.as_expression()
-}
-
-pub(super) fn member_path(mut expr: &Expression<'_>) -> Option<String> {
-    let mut parts = Vec::new();
-    loop {
-        match unwrap_ts_wrappers(expr) {
-            Expression::StaticMemberExpression(member) => {
-                parts.push(member.property.name.as_str());
-                expr = &member.object;
-            }
-            Expression::Identifier(root) if !parts.is_empty() => {
-                parts.push(root.name.as_str());
-                parts.reverse();
-                return Some(parts.join("."));
-            }
-            _ => return None,
-        }
-    }
 }

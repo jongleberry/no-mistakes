@@ -358,6 +358,9 @@ file and name. Existing exports without a qualifying literal are ignored.
 Rows point to the source of the SQL even when
 another file executes it. A declaration alone gives no evidence of execution.
 
+Configured identifier helpers can preserve a member path through an import
+alias. The resulting access still carries its unresolved SQL diagnostic.
+
 Both `sqlRelations()` and the batched report expose `dynamicRelations` when
 a trusted append chain identifies a runtime relation position. Each
 `SqlDynamicRelation` gives the source file, line, member path and access.
@@ -409,9 +412,15 @@ Each extracted statement says whether it reads or writes, so a consumer does not
 need its own SQL classifier, including for statements it cannot parse.
 
 With `sqlOutputs`, the same request also identifies returned, exported,
-pushed and executed SQL values and the configured imports that contributed to
+pushed, appended and executed SQL values and the configured imports that contributed to
 them. [SQL output facts](node-api/postgres-extraction.md#sql-output-facts)
 distinguish a discarded call from a fragment that reaches an output.
+
+The asynchronous `postgresRequireMatches` API applies
+[`requireMatches`](rules/postgres-required-predicates.md) to caller-selected SQL
+variants in input order. Each source keeps its identity. A valid read has a
+proven match, while a statement with no protected read has a separate status.
+Missing matches and incomplete proofs stay visible even in the same input.
 
 The asynchronous `postgresIdempotentInsert` API runs `postgres-idempotent-insert`
 over ordered `{ fileName, sql }` inputs and a catalog typed as

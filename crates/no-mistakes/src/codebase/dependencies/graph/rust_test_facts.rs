@@ -48,6 +48,8 @@ pub struct RustTestFacts {
     explicit_tests: PathSet,
     test_only_modules: PathSet,
     test_helpers: PathSet,
+    /// Unparsed files compiled only by a test target or test-only code.
+    unparsed_test_readers: PathSet,
     files_with_tests: PathSet,
     test_only_files: PathSet,
     bench_only_files: PathSet,

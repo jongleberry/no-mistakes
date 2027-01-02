@@ -56,6 +56,12 @@ const HELPER_READER: Outcome = Outcome {
     ..TARGET_READER
 };
 
+const TEST_BUILD_READER: Outcome = Outcome {
+    test_target: false,
+    test_helper: false,
+    ..TARGET_READER
+};
+
 const PRODUCT_READER: Outcome = Outcome {
     test_target: false,
     product: true,
@@ -161,7 +167,37 @@ fn unparsed_cfg_test_include_keeps_bench_files_in_scope() {
         "bench-unparsed-test-include",
         "includeparse/benches/input.rs",
         "includeparse/src/broken_include.rs",
-        TARGET_READER,
+        TEST_BUILD_READER,
+    );
+}
+
+#[test]
+fn unparsed_nested_cfg_test_include_keeps_bench_files_in_scope() {
+    assert_outcome(
+        "bench-unparsed-test-include-nested",
+        "nestedparse/benches/input.rs",
+        "nestedparse/src/broken_nested.rs",
+        TEST_BUILD_READER,
+    );
+}
+
+#[test]
+fn unparsed_tested_bench_helper_keeps_bench_files_in_scope() {
+    assert_outcome(
+        "bench-unparsed-tested-target-helper",
+        "benchhelper/benches/input.rs",
+        "benchhelper/benches/tested/broken_helper.rs",
+        TEST_BUILD_READER,
+    );
+}
+
+#[test]
+fn unparsed_tested_example_helper_keeps_bench_files_in_scope() {
+    assert_outcome(
+        "bench-unparsed-tested-target-helper",
+        "examplehelper/benches/input.rs",
+        "examplehelper/examples/tested/broken_helper.rs",
+        TEST_BUILD_READER,
     );
 }
 

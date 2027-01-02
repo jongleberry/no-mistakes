@@ -24,6 +24,7 @@ struct TargetWalkOut<'a> {
     disabled: &'a mut FxHashMap<PathBuf, String>,
     harness_containers: &'a mut PathSet,
     test_module_targets: &'a mut FxHashMap<PathBuf, Vec<RustTestModuleTarget>>,
+    unparsed_test_readers: &'a mut PathSet,
 }
 
 pub(super) fn collect_dep_aliases<'a>(
@@ -142,6 +143,7 @@ fn collect_test_module_targets(
             disabled: &mut facts.disabled_features,
             harness_containers: &mut facts.harness_containers,
             test_module_targets: &mut facts.test_module_targets,
+            unparsed_test_readers: &mut facts.unparsed_test_readers,
         };
         for (entry, flag, name) in &seeds {
             let seed = TargetWalkSeed {

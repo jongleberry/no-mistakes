@@ -467,6 +467,21 @@ fn unparsed_test_readers_keep_bench_files_in_scope() {
             "includeparse/benches/input.rs",
             "includeparse/tests/smoke.rs",
         ),
+        (
+            "bench-unparsed-test-include-nested",
+            "nestedparse/benches/input.rs",
+            "nestedparse/tests/smoke.rs",
+        ),
+        (
+            "bench-unparsed-tested-target-helper",
+            "benchhelper/benches/input.rs",
+            "benchhelper/tests/smoke.rs",
+        ),
+        (
+            "bench-unparsed-tested-target-helper",
+            "examplehelper/benches/input.rs",
+            "examplehelper/tests/smoke.rs",
+        ),
     ] {
         let root = bench_fixture(fixture);
         let plan = plan_cargo(&root, &["--changed-file", bench]);

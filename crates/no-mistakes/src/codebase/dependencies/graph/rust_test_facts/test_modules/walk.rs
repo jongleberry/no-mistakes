@@ -60,10 +60,12 @@ pub(super) fn walk_target(
             next_ancestors.push(child);
             let mut next_segs = segs.clone();
             next_segs.extend(scope.iter().cloned());
+            let unparsed_test_include =
+                *test_only && !*expr_position && !modules.inventory.contains_key(child);
             queue.push_back((
                 child,
                 next_segs,
-                !*expr_position && (in_test_mod || *test_only),
+                in_test_mod || unparsed_test_include,
                 next_ancestors,
                 gates.clone(),
             ));

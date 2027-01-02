@@ -1,6 +1,8 @@
 //! Track storage and value together at each write, relative to retry entry.
 use super::flow::Freshness;
-use crate::no_fresh_idempotency_key_in_retry::facts::{CallFact, ExprFact, SymId, WriteKind};
+use crate::no_fresh_idempotency_key_in_retry::facts::{
+    CallFact, ExprFact, LazyTest, SymId, WriteKind,
+};
 use no_mistakes_core::fx::FxHashMap;
 
 #[derive(Default)]
@@ -19,6 +21,7 @@ struct State {
 pub(super) enum Storage {
     Undefined,
     Null,
+    Falsy,
     Defined,
     Captured,
     Object(Vec<String>),
@@ -37,7 +40,18 @@ impl Env {
         match expr {
             ExprFact::Undefined => Storage::Undefined,
             ExprFact::Null => Storage::Null,
+            ExprFact::Falsy => Storage::Falsy,
             ExprFact::Defined | ExprFact::FnRef(_) => Storage::Defined,
+            ExprFact::Conditional(parts)
+                if parts.iter().all(|part| matches!(part, ExprFact::Falsy)) =>
+            {
+                Storage::Falsy
+            }
+            ExprFact::Conditional(parts)
+                if parts.iter().all(|part| matches!(part, ExprFact::Defined)) =>
+            {
+                Storage::Defined
+            }
             ExprFact::Object(props) => {
                 Storage::Object(props.iter().map(|(name, _)| name.clone()).collect())
             }
@@ -54,16 +68,19 @@ impl Env {
 
     // The environment starts empty at retry entry. Only bindings allocated
     // during this attempt (including a caller's locals) can prove a reset.
-    pub(super) fn lazy_kind(&self, symbol: SymId, field: Option<&str>, offset: u32) -> WriteKind {
-        let Some(state) = self.at(symbol, offset) else {
-            return WriteKind::GuardedLazy;
-        };
-        match (&state.storage, field) {
-            (Storage::Captured, Some(_)) | (Storage::Defined | Storage::Object(_), None) => {
-                WriteKind::GuardedLazy
-            }
-            (Storage::Undefined | Storage::Null, None) => WriteKind::Unconditional,
-            (Storage::Object(keys), Some(name)) if !keys.iter().any(|key| key == name) => {
+    pub(super) fn lazy_scalar(&self, symbol: SymId, offset: u32, test: LazyTest) -> WriteKind {
+        match self.at(symbol, offset).map(|state| &state.storage) {
+            Some(Storage::Undefined | Storage::Null) => WriteKind::Unconditional,
+            Some(Storage::Falsy) if test == LazyTest::Falsy => WriteKind::Unconditional,
+            Some(Storage::Unknown | Storage::Captured) => WriteKind::Conditional,
+            _ => WriteKind::GuardedLazy,
+        }
+    }
+
+    pub(super) fn lazy_field(&self, symbol: SymId, name: &str, offset: u32) -> WriteKind {
+        match self.at(symbol, offset).map(|state| &state.storage) {
+            None | Some(Storage::Captured) => WriteKind::GuardedLazy,
+            Some(Storage::Object(keys)) if !keys.iter().any(|key| key == name) => {
                 WriteKind::Unconditional
             }
             _ => WriteKind::Conditional,

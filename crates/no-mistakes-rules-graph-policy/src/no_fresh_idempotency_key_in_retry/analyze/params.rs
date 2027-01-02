@@ -55,10 +55,11 @@ pub(super) fn bind(
             } else {
                 (file, env, depth)
             };
+            let value = param.value(value);
             if sources.len() == 1 {
-                storage = scope.storage(value);
+                storage = scope.storage(&value);
             }
-            eval_expr(link, source, value, scope, level, active)
+            eval_expr(link, source, &value, scope, level, active)
         }));
         inner.bind(sym, result, storage);
     }
@@ -85,7 +86,7 @@ pub(super) fn bind_unknown(
                 .projection
                 .project(&ExprFact::Unknown)
                 .into_iter()
-                .map(|(value, _)| eval_expr(link, file, value, env, depth, active)),
+                .map(|(value, _)| eval_expr(link, file, &param.value(value), env, depth, active)),
         );
         env.bind(param.symbol, result, Storage::Unknown);
     }

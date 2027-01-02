@@ -1,5 +1,5 @@
 //! OXC owns descent. Fact builders only describe a node, never visit its children.
-use super::super::facts::{ExprFact, FileFacts, FnId, SymId, Target};
+use super::super::facts::{ExprFact, FileFacts, FnId, LazyTest, SymId, Target};
 use super::guards::Place;
 use no_mistakes_core::fx::{FxHashMap, FxHashSet};
 use oxc_ast::{
@@ -20,7 +20,7 @@ pub(super) struct Frame {
     pub(super) id: FnId,
     pub(super) exits: usize,
     pub(super) conditional: usize,
-    pub(super) guard: Option<Place>,
+    pub(super) guard: Option<(Place, LazyTest)>,
     pub(super) sink: Option<String>,
 }
 

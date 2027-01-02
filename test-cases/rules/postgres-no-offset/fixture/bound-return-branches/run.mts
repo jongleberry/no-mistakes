@@ -27,3 +27,9 @@ export function search(flag: boolean, id: number, tail: string) {
   if (flag) escaped.append(sql` WHERE active`)
   query(escaped)
 }
+
+export function existing() {
+  const statement = start().append(sql` OFFSET 4`)
+  query(statement)
+  query(start().append(sql` OFFSET 5`))
+}

@@ -144,3 +144,36 @@ fn imported_helper_receiver_uses_identity_at_argument_evaluation() {
         preserved.call
     );
 }
+
+#[test]
+fn fixed_loop_marks_only_repeated_transaction_helpers() {
+    let name = "transaction-fixed-loop.ts";
+    let source = super::tests::read_fixture(name);
+    let mut options = EmbeddedSqlOptions::configured("@example/db", &["query".into()])
+        .with_scoped_executors(&["beginTransaction".into()], &[]);
+    options.track_transaction_helpers = true;
+    let facts = extract_embedded_sql_from_source(&super::tests::fixture(name), &source, &options);
+    let [inside, after, conditional, optional, shadowed] = facts.imported_lock_helpers.as_slice()
+    else {
+        panic!(
+            "unexpected helper lines: {:?}",
+            facts
+                .imported_lock_helpers
+                .iter()
+                .map(|h| h.call.line)
+                .collect::<Vec<_>>()
+        );
+    };
+    for helper in [conditional, optional, shadowed] {
+        assert!(helper.call.execution_loop.is_some());
+        assert!(!helper.resolve_helper);
+    }
+    assert!(!inside.resolve_helper);
+    assert!(inside.call.executor_transaction_known);
+    assert!(!inside.call.execution_awaited);
+    assert_eq!(after.call.execution_loop, None);
+    assert_eq!(
+        inside.call.execution_loop,
+        Some(u32::try_from(source.find("for (").unwrap()).unwrap())
+    );
+}

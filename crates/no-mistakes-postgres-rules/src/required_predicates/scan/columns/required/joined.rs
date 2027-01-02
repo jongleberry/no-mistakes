@@ -10,19 +10,17 @@ pub(super) fn proof(
     column: &str,
     catalog: Option<&SchemaCatalog>,
 ) -> Proof {
-    let Some(guard) = &relation.joined_guard else {
-        return Proof::Missing;
-    };
-    match catalog {
-        Some(catalog) if proves(guard, relation, column, catalog) => Proof::Present,
-        None if guard
-            .conditions
-            .iter()
-            .any(|arms| needs_catalog(arms, column)) =>
-        {
-            Proof::NeedsCatalog
-        }
-        _ => Proof::Missing,
+    let mut guards = relation.joined_guards.iter();
+    if let Some(catalog) = catalog {
+        return Proof::known(guards.any(|guard| proves(guard, relation, column, catalog)));
+    }
+    if guards
+        .flat_map(|guard| &guard.conditions)
+        .any(|arms| needs_catalog(arms, column))
+    {
+        Proof::NeedsCatalog
+    } else {
+        Proof::Missing
     }
 }
 

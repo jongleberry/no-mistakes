@@ -139,7 +139,7 @@ fn relations_for(
         .iter()
         .zip(constrained)
         .map(|(instance, projected)| SqlRelationPredicateFact {
-            joined_guard: None,
+            joined_guards: Vec::new(),
             index_filter: index_filter.clone(),
             line: instance.line,
             table: instance.table.clone(),

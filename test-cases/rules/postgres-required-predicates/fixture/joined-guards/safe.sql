@@ -25,3 +25,17 @@ WHERE (EXISTS (SELECT 1 FROM books x WHERE x.id = l.book AND x.withdrawn IS NULL
 SELECT b.id FROM loans l LEFT JOIN books b ON b.id = l.book
   AND EXISTS (SELECT 1 FROM books x WHERE x.id = b.id AND x.replaced_by IS NULL)
   AND EXISTS (SELECT 1 FROM books x WHERE x.id = b.id AND x.withdrawn IS NULL);
+
+-- The primary key can appear on either side of another join equality.
+SELECT b.id FROM loans l LEFT JOIN books b ON b.book = l.other AND b.id = l.book
+WHERE EXISTS (SELECT 1 FROM books x WHERE x.id = b.id AND x.withdrawn IS NULL)
+  AND b.replaced_by IS NULL;
+
+SELECT b.id FROM loans l LEFT JOIN books b ON b.id = l.book AND b.book = l.other
+WHERE EXISTS (SELECT 1 FROM books x WHERE x.id = b.id AND x.withdrawn IS NULL)
+  AND b.replaced_by IS NULL;
+
+-- Both equalities match the lookup, but only id is unique.
+SELECT b.id FROM loans l LEFT JOIN books b ON b.id = l.book AND b.book = l.other
+WHERE EXISTS (SELECT 1 FROM books x WHERE x.id = b.id AND x.book = b.book AND x.withdrawn IS NULL)
+  AND b.replaced_by IS NULL;

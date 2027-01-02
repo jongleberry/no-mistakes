@@ -57,7 +57,7 @@ pub(super) fn attach(
         .iter()
         .flat_map(|e| parts(e, Op::And))
         .collect::<Vec<_>>();
-    let mut lookups = BTreeMap::new();
+    let mut lookups: BTreeMap<_, Vec<_>> = BTreeMap::new();
     for (join, fact) in from.joins.iter().zip(&mut facts[1..]) {
         let (JoinOperator::Left(JoinConstraint::On(on))
         | JoinOperator::LeftOuter(JoinConstraint::On(on))) = &join.join_operator
@@ -68,34 +68,23 @@ pub(super) fn attach(
             continue;
         };
         let on = parts(on, Op::And);
-        let Some((joined_column, foreign_column)) =
-            on.iter().find_map(|term| equality(term, &alias, &outer))
-        else {
-            continue;
-        };
-        let mut key = Key {
-            outer: &outer,
-            alias: &alias,
-            target: &target,
-            joined: &joined_column,
-            foreign: &foreign_column,
-            share_source: true,
-            ctes,
-        };
-        let mut positions = Vec::new();
-        let mut conditions: Vec<_> = on
-            .iter()
-            .filter_map(|term| key.condition(term, &mut positions))
-            .collect();
-        // Extra ON filters can null-extend the joined alias while a WHERE
-        // lookup through the source key still reads the rejected row.
-        key.share_source = on.len() == 1;
-        conditions.extend(
-            filters
-                .iter()
-                .filter_map(|term| key.condition(term, &mut positions)),
-        );
-        if !conditions.is_empty() {
+        for (joined_column, foreign_column) in
+            on.iter().filter_map(|term| equality(term, &alias, &outer))
+        {
+            let key = Key {
+                outer: &outer,
+                alias: &alias,
+                target: &target,
+                joined: &joined_column,
+                foreign: &foreign_column,
+                share_source: true,
+                ctes,
+            };
+            let mut positions = Vec::new();
+            let conditions = key.conditions(&on, &filters, &mut positions);
+            if conditions.is_empty() {
+                continue;
+            }
             let guard = Arc::new(JoinedGuard {
                 source: source.clone(),
                 foreign_column,
@@ -109,19 +98,22 @@ pub(super) fn attach(
                 conditions,
             });
             for position in positions {
-                lookups.insert(position, Arc::clone(&guard));
+                lookups
+                    .entry(position)
+                    .or_default()
+                    .push(Arc::clone(&guard));
             }
-            fact.joined_guard = Some(guard);
+            fact.joined_guards.push(guard);
         }
     }
     // Nested SELECTs are checked independently. Only the participating
     // lookups can use the joined row's proof, subject to catalog validation.
     for child in nested {
-        if let (Some(guard), [relation]) = (
+        if let (Some(guards), [relation]) = (
             lookups.remove(&child.sql_position),
             child.relations.as_mut_slice(),
         ) {
-            relation.joined_guard = Some(guard);
+            relation.joined_guards = guards;
         }
     }
 }

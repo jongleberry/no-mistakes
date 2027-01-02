@@ -12,6 +12,9 @@ use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
 
+mod batches;
+use batches::Output;
+
 pub(super) fn application_diagnostics(
     root: &Path,
     config: &NoMistakesConfig,
@@ -45,9 +48,6 @@ pub(super) fn application_diagnostics(
             rule,
             &mut inferred,
         )?;
-    let mut findings = Vec::new();
-    let mut uncertain = Vec::new();
-    let mut undecided_use = false;
     let gaps = undecided::gaps_by_source(graph, allowed.as_ref());
     let deps = |path: &Path| {
         let node = [NodeId::file(path)];
@@ -58,91 +58,103 @@ pub(super) fn application_diagnostics(
             None => graph.deps_of(&node, None, allowed.as_ref()),
         }
     };
-    // Roots share undecided targets, so what lies behind one is walked once.
-    let walked = std::cell::RefCell::new(no_mistakes_core::fx::fx_map());
-    let behind = |path: &Path| -> std::rc::Rc<[_]> {
-        let mut walked = walked.borrow_mut();
-        let entry = walked.entry(path.to_path_buf());
-        std::rc::Rc::clone(entry.or_insert_with(|| deps(path).into()))
-    };
-    let mut checked = Vec::new();
-    let mut reached_files = no_mistakes_core::fx::fx_set();
-    let mut first_import = first_import::FirstImport::new(graph, scope.facts, allowed.as_ref());
-    for (resolved_path, root_str) in selectors.select(graph, scope.file_universe) {
-        if !source_filter.is_match(&resolved_path) {
-            continue;
-        }
-        checked.push(resolved_path.clone());
-        reached_files.insert(resolved_path.clone());
-        let file = no_mistakes_invocation::RepoPath::slash_portable_display(
-            resolved_path.strip_prefix(root).unwrap_or(&resolved_path),
-        );
-        let entries = deps(&resolved_path);
-        let forbidden = undecided::Forbidden {
-            root,
-            origin: &resolved_path,
-            module_matcher: module_matcher.as_ref(),
-            file_matcher: file_matcher.as_ref(),
-            selectors: &selectors,
+
+    let roots: Vec<_> = selectors
+        .select(graph, scope.file_universe)
+        .into_iter()
+        .filter(|(path, _)| source_filter.is_match(path))
+        .collect();
+    let Output {
+        mut findings,
+        mut uncertain,
+        mut undecided_use,
+        reached_files,
+    } = batches::collect(&roots, &gaps, |batch| {
+        let mut output = Output::default();
+        // Roots share undecided targets, so what lies behind one is walked once.
+        let walked = std::cell::RefCell::new(no_mistakes_core::fx::fx_map());
+        let behind = |path: &Path| -> std::rc::Rc<[_]> {
+            let mut walked = walked.borrow_mut();
+            let entry = walked.entry(path.to_path_buf());
+            std::rc::Rc::clone(entry.or_insert_with(|| deps(path).into()))
         };
-        for entry in &entries {
-            if let Some(path) = entry.node.as_file() {
-                reached_files.insert(path.to_path_buf());
-            }
-            let Some(matched_via) = forbidden.matched_via(&entry.node, &entry.via) else {
-                continue;
-            };
-            let target_name = no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(
-                &entry.node.display_name(root),
-            ));
-            let via: Vec<String> = matched_via.iter().map(edge_kind_str).collect();
-            let kind = match &entry.node {
-                NodeId::Module(_) => "module",
-                _ => "file",
-            };
-            let repro = repro_command(&file, &target_name, &entry.node, &opts.relationships);
-            findings.push(RuleFinding {
-                causes: Vec::new(),
-                uncovered_lines: Vec::new(),
-                rule: RULE_ID.to_string(),
-                file: file.clone(),
-                line: 1,
-                message: format!(
-                    "{root_str} reaches forbidden {kind} '{target_name}' via {}{}. \
-                     Reproduce: {repro}",
-                    via.join(","),
-                    first_import.describe(&resolved_path, &entry.node),
-                ),
-                import: Some(via.join(",")),
-                target: Some(target_name),
-            });
-        }
-        supplemental::collect_supplemental_findings(
-            graph,
-            &entries,
-            &supplemental::OriginSupplementalContext {
+
+        let mut first_import = first_import::FirstImport::new(graph, scope.facts, allowed.as_ref());
+        for (resolved_path, root_str) in batch {
+            output.reached_files.insert(resolved_path.clone());
+            let file = no_mistakes_invocation::RepoPath::slash_portable_display(
+                resolved_path.strip_prefix(root).unwrap_or(resolved_path),
+            );
+            let entries = deps(resolved_path);
+            let forbidden = undecided::Forbidden {
                 root,
-                resolved_path: &resolved_path,
-                root_str,
-                file: &file,
-                allowed: allowed.as_ref(),
+                origin: resolved_path,
                 module_matcher: module_matcher.as_ref(),
                 file_matcher: file_matcher.as_ref(),
                 selectors: &selectors,
-            },
-            &mut first_import,
-            &mut findings,
-        );
-        let walk = undecided::Walk {
-            gaps: &gaps,
-            deps: &behind,
-            root_str,
-            file: &file,
-        };
-        let (unread, leads_to_forbidden) = undecided::findings(&walk, &forbidden, &entries);
-        uncertain.extend(unread);
-        undecided_use |= leads_to_forbidden;
-    }
+            };
+            for entry in &entries {
+                if let Some(path) = entry.node.as_file() {
+                    output.reached_files.insert(path.to_path_buf());
+                }
+                let Some(matched_via) = forbidden.matched_via(&entry.node, &entry.via) else {
+                    continue;
+                };
+                let target_name = no_mistakes_invocation::RepoPath::slash_portable_display(
+                    Path::new(&entry.node.display_name(root)),
+                );
+                let via: Vec<String> = matched_via.iter().map(edge_kind_str).collect();
+                let kind = match &entry.node {
+                    NodeId::Module(_) => "module",
+                    _ => "file",
+                };
+                let repro = repro_command(&file, &target_name, &entry.node, &opts.relationships);
+                output.findings.push(RuleFinding {
+                    causes: Vec::new(),
+                    uncovered_lines: Vec::new(),
+                    rule: RULE_ID.to_string(),
+                    file: file.clone(),
+                    line: 1,
+                    message: format!(
+                        "{root_str} reaches forbidden {kind} '{target_name}' via {}{}. \
+                         Reproduce: {repro}",
+                        via.join(","),
+                        first_import.describe(resolved_path, &entry.node),
+                    ),
+                    import: Some(via.join(",")),
+                    target: Some(target_name),
+                });
+            }
+            supplemental::collect_supplemental_findings(
+                graph,
+                &entries,
+                &supplemental::OriginSupplementalContext {
+                    root,
+                    resolved_path,
+                    root_str,
+                    file: &file,
+                    allowed: allowed.as_ref(),
+                    module_matcher: module_matcher.as_ref(),
+                    file_matcher: file_matcher.as_ref(),
+                    selectors: &selectors,
+                },
+                &mut first_import,
+                &mut output.findings,
+            );
+            let walk = undecided::Walk {
+                gaps: &gaps,
+                deps: &behind,
+                root_str,
+                file: &file,
+            };
+            let (unread, leads_to_forbidden) = undecided::findings(&walk, &forbidden, &entries);
+            output.uncertain.extend(unread);
+            output.undecided_use |= leads_to_forbidden;
+        }
+
+        output
+    });
+    let checked: Vec<_> = roots.into_iter().map(|(path, _)| path).collect();
     let component_gaps = helpers::component_gaps(root, graph, &reached_files, allowed.as_ref());
     undecided_use |= !component_gaps.is_empty();
     uncertain.extend(component_gaps);

@@ -1,11 +1,14 @@
 //! A Vitest table can be shared with SQL lookups when no callback receives
 //! a binding for the row or the list. A filtered copy still shares its rows.
-use super::direct_call;
+use super::{super::reads::row_symbol, direct_call};
 use no_mistakes_core::ast::js_literal;
-use oxc_ast::ast::{Argument, BinaryOperator, BindingPattern, Expression, Statement};
+use oxc_ast::ast::{Argument, BindingPattern, Expression, Statement};
 use oxc_ast::AstKind;
 use oxc_semantic::{NodeId, Semantic, SymbolId};
 use oxc_span::GetSpan;
+
+#[path = "each/filter.rs"]
+mod filter;
 
 pub(in super::super) fn only_each(semantic: &Semantic<'_>, list: SymbolId) -> bool {
     semantic
@@ -26,14 +29,32 @@ fn table(semantic: &Semantic<'_>, reference: NodeId) -> bool {
             || member.property.name != "filter"
             || call.optional
             || call.callee.span() != member.span
-            || !comparison(semantic, &call.arguments)
+            || !filter::reads_field(semantic, &call.arguments)
         {
             return false;
         }
-        nodes.parent_id(filter)
+        let result = nodes.parent_id(filter);
+        if let Some(symbol) = row_symbol(semantic, result) {
+            // The copy shares every row with the source. No other access
+            // may leak it, including a write via an alias in a later test.
+            let mut uses = semantic
+                .scoping()
+                .get_resolved_references(symbol)
+                .filter(|r| !r.is_type())
+                .peekable();
+            return !semantic.scoping().root_scope_flags().contains_direct_eval()
+                && uses.peek().is_some()
+                && uses.all(|r| registration(semantic, r.node_id()));
+        }
+        result
     } else {
         reference
     };
+    registration(semantic, argument)
+}
+
+fn registration(semantic: &Semantic<'_>, argument: NodeId) -> bool {
+    let nodes = semantic.nodes();
     let each = nodes.parent_id(argument);
     let AstKind::CallExpression(call) = nodes.kind(each) else {
         return false;
@@ -75,45 +96,6 @@ fn table(semantic: &Semantic<'_>, reference: NodeId) -> bool {
             .get_reference(receiver.reference_id())
             .symbol_id()
             .is_some_and(|id| runner(semantic, id))
-}
-
-// A direct primitive comparison cannot mutate the row or capture the array
-// supplied as the third filter argument.
-fn comparison(semantic: &Semantic<'_>, args: &[Argument<'_>]) -> bool {
-    let [Argument::ArrowFunctionExpression(predicate)] = args else {
-        return false;
-    };
-    let [param] = predicate.params.items.as_slice() else {
-        return false;
-    };
-    let BindingPattern::BindingIdentifier(binding) = &param.pattern else {
-        return false;
-    };
-    let Some(Expression::BinaryExpression(test)) = predicate.body.as_expression() else {
-        return false;
-    };
-    let Expression::StaticMemberExpression(field) = &test.left else {
-        return false;
-    };
-    let Expression::Identifier(row) = &field.object else {
-        return false;
-    };
-    !predicate.r#async
-        && predicate.params.rest.is_none()
-        && param.initializer.is_none()
-        && !field.optional
-        && matches!(test.right, Expression::StringLiteral(_))
-        && matches!(
-            test.operator,
-            BinaryOperator::StrictEquality | BinaryOperator::StrictInequality
-        )
-        && binding.symbol_id.get().is_some_and(|symbol| {
-            semantic
-                .scoping()
-                .get_reference(row.reference_id())
-                .symbol_id()
-                == Some(symbol)
-        })
 }
 
 fn runner(semantic: &Semantic<'_>, id: SymbolId) -> bool {

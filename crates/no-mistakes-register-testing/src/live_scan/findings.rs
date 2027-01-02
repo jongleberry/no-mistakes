@@ -93,7 +93,8 @@ pub(super) fn unresolved(
         .and_then(|s| s.get(site.offset as usize..)?.lines().next())
     {
         let excerpt = &line[..line.floor_char_boundary(160)];
-        format!("a directory at `{excerpt}`")
+        let dots = if line.len() > 160 { "…" } else { "" };
+        format!("a directory at `{excerpt}{dots}`")
     } else {
         "a directory".to_owned()
     };
@@ -166,11 +167,9 @@ pub(super) fn unresolved_dispatch(
         rule: RULE_ID.to_string(),
         file: relative_slash_path(root, &site.file),
         line: site.line as usize,
-        message: application.with_message({
-            format!(
-                "unresolved root: `{expression}` dispatches a registry that holds a scanning function, but the key is not a static string, so the scanner cannot be named. Fix: call the helper directly and pass an owned root from the caller. As a last option, add `no-mistakes-disable-next-line {RULE_ID}` with a reason."
-            )
-        }),
+        message: application.with_message(format!(
+            "unresolved root: `{expression}` dispatches a registry that holds a scanning function, but the key is not a static string, so the scanner cannot be named. Fix: call the helper directly and pass an owned root from the caller. As a last option, add `no-mistakes-disable-next-line {RULE_ID}` with a reason."
+        )),
         import: Some(expression.to_string()),
         target: Some("unresolved root".to_string()),
     }

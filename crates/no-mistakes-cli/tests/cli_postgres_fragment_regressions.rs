@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: These integration tests exercise check and sql-relations through the compiled CLI.
 use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 use serde_json::{json, Value};
 use std::process::Command;

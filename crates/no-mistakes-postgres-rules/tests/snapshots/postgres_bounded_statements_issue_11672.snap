@@ -184,7 +184,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "missing.ts",
           "line": 6,
-          "reason": "object is not a configured executor",
+          "reason": "object is not a configured executor; annotate the receiver or its query property with a configured executor type",
           "receiver": "r",
           "sourceLine": "return r.query(sql`SELECT ${k}`)"
         }

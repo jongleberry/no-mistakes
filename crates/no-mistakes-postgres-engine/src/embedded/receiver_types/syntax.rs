@@ -70,6 +70,7 @@ impl Module {
                     let source = js_literal(&import.source);
                     for item in import.specifiers.iter().flatten() {
                         let ImportDeclarationSpecifier::ImportSpecifier(spec) = item else {
+                            self.shadowed_types.insert(item.local().name.to_string());
                             continue;
                         };
                         let name = module_export_name(&spec.imported).to_string();
@@ -168,7 +169,14 @@ impl Module {
                     class_object(class),
                 )
             }
-            _ => return,
+            _ => {
+                if !matches!(declaration, Declaration::FunctionDeclaration(_)) {
+                    if let Some(id) = declaration.id() {
+                        self.shadowed_types.insert(id.name.to_string());
+                    }
+                }
+                return;
+            }
         };
         self.names.insert(name.to_string(), ty);
         if exported {

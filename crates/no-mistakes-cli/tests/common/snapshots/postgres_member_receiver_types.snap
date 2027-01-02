@@ -253,6 +253,140 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "disposable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "caller.mts",
+          "line": 13,
+          "message": "caller.mts:13: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await appClient.query('TRUNCATE extends_async_disposable')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.mts",
+          "line": 18,
+          "message": "caller.mts:18: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await revClient.query('TRUNCATE extends_disposable_first')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.mts",
+          "line": 23,
+          "message": "caller.mts:23: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await aliasClient.query('TRUNCATE extends_aliased_disposable')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.mts",
+          "line": 28,
+          "message": "caller.mts:28: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await intDispClient.query('TRUNCATE intersection_disposable')",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "caller.mts",
+          "line": 33,
+          "message": "caller.mts:33: executed SQL must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "await intAsyncClient.query('TRUNCATE intersection_async_disposable')",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "caller.mts",
+          "line": 38,
+          "reason": "unresolved type UnknownBase",
+          "receiver": "unkClient",
+          "sourceLine": "await unkClient.query('TRUNCATE unknown_parent')"
+        },
+        {
+          "file": "caller.mts",
+          "line": 43,
+          "reason": "no declaration of MissingBase from ./missing.mjs",
+          "receiver": "missClient",
+          "sourceLine": "await missClient.query('TRUNCATE missing_parent')"
+        },
+        {
+          "file": "caller.mts",
+          "line": 48,
+          "reason": "unresolved type UnknownBase",
+          "receiver": "unkIntClient",
+          "sourceLine": "await unkIntClient.query('TRUNCATE unknown_intersection')"
+        },
+        {
+          "file": "caller.mts",
+          "line": 53,
+          "reason": "intersection member: generic or shadowed type",
+          "receiver": "paramClient",
+          "sourceLine": "await paramClient.query('TRUNCATE shadowed_type_param')"
+        },
+        {
+          "file": "caller.mts",
+          "line": 58,
+          "reason": "missing method connect for this argument count; declare a matching executor return type",
+          "receiver": "bareClient",
+          "sourceLine": "await bareClient.query('TRUNCATE bare_disposable')"
+        },
+        {
+          "file": "shadowed-generic.mts",
+          "line": 13,
+          "reason": "unresolved type Disposable",
+          "receiver": "genClient",
+          "sourceLine": "await genClient.query('TRUNCATE shadowed_generic')"
+        },
+        {
+          "file": "shadowed-generic.mts",
+          "line": 18,
+          "reason": "unresolved type AsyncDisposable",
+          "receiver": "defClient",
+          "sourceLine": "await defClient.query('TRUNCATE shadowed_default_import')"
+        },
+        {
+          "file": "shadowed.mts",
+          "line": 13,
+          "reason": "connect() overload returns: unknown; narrow the call or declare an executor return on every matching overload",
+          "receiver": "ifaceClient",
+          "sourceLine": "await ifaceClient.query('TRUNCATE shadowed_interface')"
+        },
+        {
+          "file": "shadowed.mts",
+          "line": 18,
+          "reason": "connect() overload returns: unknown; narrow the call or declare an executor return on every matching overload",
+          "receiver": "shIntClient",
+          "sourceLine": "await shIntClient.query('TRUNCATE shadowed_intersection')"
+        },
+        {
+          "file": "shadowed.mts",
+          "line": 23,
+          "reason": "unresolved type UnknownBase",
+          "receiver": "shAliasClient",
+          "sourceLine": "await shAliasClient.query('TRUNCATE shadowed_alias')"
+        }
+      ],
+      "unprovenMemberQuerySql": 10,
+      "warnings": []
+    }
+  },
   "edges": {
     "exitCode": 1,
     "report": {

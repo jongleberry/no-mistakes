@@ -2,11 +2,11 @@ use no_mistakes_invocation::RepoPath;
 use std::path::{Path, PathBuf};
 
 /// Legacy zero-signal fallback: no `type: nextjs` project is configured and
-/// none could be inferred at all, so there is no [`FrontendApp`] to derive a
-/// route root from. Retained unchanged (still only probes `<nextjs_root>/app`,
-/// not `<nextjs_root>/src/app`) because this deepest fallback tier is not the
-/// path #625 reported — that case always has a resolvable [`FrontendApp`],
-/// which already applies the `src/app`-preferred probe.
+/// none could be inferred, so there is no [`FrontendApp`] to derive a route
+/// root from. Probes `<nextjs_root>/app` (not `<nextjs_root>/src/app`, which
+/// [`FrontendApp`] resolution already prefers). Without it, a single detected
+/// SvelteKit app supplies its routes directory, or its package root when the
+/// routes are unreadable.
 pub(super) fn default_frontend_root(
     root: &Path,
     nextjs_root: &str,

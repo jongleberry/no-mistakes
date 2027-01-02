@@ -107,7 +107,10 @@ pub(super) fn with_layouts(
     frontend_root: &Path,
     all_files: &HashSet<PathBuf>,
     by_owner: &InterceptedByOwner<'_>,
-    kit: Option<&crate::playwright::sveltekit::DetectedSvelteKitApp>,
+    kit: Option<(
+        &crate::playwright::sveltekit::DetectedSvelteKitApp,
+        &no_mistakes_playwright::sveltekit::SvelteKitLayoutIndex,
+    )>,
 ) -> Arc<Vec<PathBuf>> {
     let mut extras: Vec<PathBuf> = pages
         .iter()
@@ -142,7 +145,10 @@ pub(super) fn route_and_layout_edges(
     all_files: &HashSet<PathBuf>,
     by_owner: &InterceptedByOwner<'_>,
     interner: &PathInterner,
-    kit: Option<&crate::playwright::sveltekit::DetectedSvelteKitApp>,
+    kit: Option<(
+        &crate::playwright::sveltekit::DetectedSvelteKitApp,
+        &no_mistakes_playwright::sveltekit::SvelteKitLayoutIndex,
+    )>,
 ) -> Vec<Edge> {
     let node = |file: &Path| NodeId::file_in(interner, file);
     let mut edges: Vec<_> = opened

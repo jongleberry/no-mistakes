@@ -5,10 +5,19 @@ use oxc_span::SourceType;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
-fn parse_cfg(source: &str) -> SvelteKitConfig {
+pub(super) fn parse_cfg_ty(source: &str, cjs: bool) -> SvelteKitConfig {
     let allocator = Allocator::default();
-    let parsed = Parser::new(&allocator, source, SourceType::mjs()).parse();
+    let ty = if cjs {
+        SourceType::cjs()
+    } else {
+        SourceType::mjs()
+    };
+    let parsed = Parser::new(&allocator, source, ty).parse();
     parse_config_from_program(&parsed.program, source)
+}
+
+fn parse_cfg(source: &str) -> SvelteKitConfig {
+    parse_cfg_ty(source, false)
 }
 
 #[test]

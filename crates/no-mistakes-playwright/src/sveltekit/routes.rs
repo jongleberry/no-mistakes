@@ -46,12 +46,7 @@ pub fn classify_route_file(
     file_name: &str,
     config: &SvelteKitConfig,
 ) -> Option<SvelteRouteFileKind> {
-    if !file_name.starts_with('+')
-        || file_name.contains(".test.")
-        || file_name.contains(".spec.")
-        || file_name.contains(".stories.")
-        || file_name.ends_with(".d.ts")
-    {
+    if !file_name.starts_with('+') || is_ignored_route_artifact(file_name) {
         return None;
     }
     if let Some(ext) = config
@@ -96,10 +91,10 @@ pub fn classify_route_file(
             _ => None,
         };
     }
-    None
+    collect::classify_unreadable_extension(file_name, config)
 }
 
-fn valid_reset_name(reset: &str) -> bool {
+pub(super) fn valid_reset_name(reset: &str) -> bool {
     reset.is_empty() || !reset.contains('/')
 }
 
@@ -173,7 +168,7 @@ pub fn collect_routes(
 #[path = "routes_collect.rs"]
 mod collect;
 pub use collect::collect_all_route_files_under_root;
-use collect::has_dot_dir;
+pub(in crate::sveltekit) use collect::{has_dot_dir, is_ignored_route_artifact};
 
 #[path = "routes_segment.rs"]
 mod segment;

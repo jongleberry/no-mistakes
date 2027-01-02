@@ -1,87 +1,150 @@
 use super::super::config::{ConfigValue, SvelteKitConfig};
-use super::super::routes::route_matchers;
-use std::collections::HashSet;
+use super::super::routes::{has_dot_dir, route_matchers};
+use no_mistakes_ts_facts::path_norm::normalize_path;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-pub(super) fn collect_param_matchers(
-    relative_dir: &Path,
-    package_root: &Path,
-    config: &SvelteKitConfig,
-    all_files: &HashSet<PathBuf>,
-    out: &mut Vec<PathBuf>,
-) {
-    let matchers = route_matchers(relative_dir);
-    if matchers.is_empty() {
-        return;
-    }
-    let ConfigValue::Known(rel_params) = config.effective_params_dir() else {
-        return;
-    };
-    let params_dir = package_root.join(rel_params);
-    let module_exts = config.module_extensions();
-    if let Some(kit3) = resolve_entry(&params_dir, &module_exts, all_files) {
-        out.push(kit3);
-    }
-    for name in matchers {
-        if let Some(kit2) = resolve_entry(&params_dir.join(name), &module_exts, all_files) {
-            out.push(kit2);
-        }
-    }
+#[path = "layouts_entries.rs"]
+mod entries;
+use entries::index_matcher_file;
+pub(super) use entries::{is_params_entry, module_stem, resolve_entry};
+
+#[derive(Default)]
+pub(super) struct ParamIndex {
+    unreadable_dir: bool,
+    known_dir: Option<PathBuf>,
+    params_entries: Vec<PathBuf>,
+    by_stem: HashMap<String, Vec<PathBuf>>,
 }
 
-pub(super) fn is_params_entry(params_dir: &Path, file: &Path, module_exts: &[&str]) -> bool {
-    let Some(name) = params_dir.file_name().and_then(|n| n.to_str()) else {
-        return false;
-    };
-    if module_exts.iter().any(|ext| name.ends_with(ext)) && file == params_dir {
-        return true;
+impl ParamIndex {
+    pub(super) fn build(
+        package_root: &Path,
+        config: &SvelteKitConfig,
+        all_files: &HashSet<PathBuf>,
+    ) -> Self {
+        let module_exts = config.module_extensions();
+        let mod_unreadable = config.module_extensions_unreadable();
+        let mut index = Self::default();
+        match config.effective_params_dir() {
+            ConfigValue::Known(rel) => {
+                let params_dir = normalize_path(&package_root.join(rel));
+                if mod_unreadable {
+                    let parent = params_dir.parent().map(Path::to_path_buf);
+                    for file in all_files {
+                        let norm = normalize_path(file);
+                        if !(norm.starts_with(&params_dir) || parent.as_deref() == norm.parent()) {
+                            continue;
+                        }
+                        if is_params_entry(&params_dir, &norm, &module_exts, true) {
+                            index.params_entries.push(norm);
+                        } else if let Ok(rel_file) = norm.strip_prefix(&params_dir) {
+                            index_matcher_file(
+                                &mut index.by_stem,
+                                rel_file,
+                                &norm,
+                                &module_exts,
+                                true,
+                            );
+                        }
+                    }
+                    index.params_entries.sort();
+                }
+                index.known_dir = Some(params_dir);
+            }
+            ConfigValue::Unreadable(_) => {
+                index.unreadable_dir = true;
+                for file in all_files {
+                    let norm = normalize_path(file);
+                    let Ok(rel) = norm.strip_prefix(package_root) else {
+                        continue;
+                    };
+                    if has_dot_dir(rel) {
+                        continue;
+                    }
+                    let Some(stem) = module_stem(&norm, &module_exts, mod_unreadable) else {
+                        continue;
+                    };
+                    if stem == "params"
+                        || rel
+                            .parent()
+                            .is_some_and(|p| p.components().any(|c| c.as_os_str() == "params"))
+                    {
+                        index.params_entries.push(norm.clone());
+                    }
+                    index_matcher_file(
+                        &mut index.by_stem,
+                        rel,
+                        &norm,
+                        &module_exts,
+                        mod_unreadable,
+                    );
+                }
+                index.params_entries.sort();
+                for files in index.by_stem.values_mut() {
+                    files.sort();
+                }
+            }
+            ConfigValue::Absent => {}
+        }
+        index
     }
-    module_exts.iter().any(|ext| {
-        let direct = PathBuf::from(format!("{}{ext}", params_dir.display()));
-        file == direct || file == params_dir.join(format!("index{ext}"))
-    })
-}
 
-pub(super) fn find_reset_target(
-    dir: &Path,
-    prefix: &str,
-    comp_exts: &[&str],
-    all_files: &HashSet<PathBuf>,
-) -> Option<String> {
-    let mut matches: Vec<_> = all_files
-        .iter()
-        .filter(|file| file.parent() == Some(dir))
-        .filter_map(|file| {
-            let name = file.file_name()?.to_str()?;
-            let ext = comp_exts.iter().find(|ext| name.ends_with(**ext))?;
-            let stem = &name[..name.len() - ext.len()];
-            stem.strip_prefix(prefix).map(str::to_string)
-        })
-        .collect();
-    matches.sort();
-    matches.into_iter().next()
-}
-
-pub(super) fn resolve_entry(
-    base: &Path,
-    module_exts: &[&str],
-    all_files: &HashSet<PathBuf>,
-) -> Option<PathBuf> {
-    let name = base.file_name()?.to_str()?;
-    if module_exts.iter().any(|ext| name.ends_with(ext)) && all_files.contains(base) {
-        return Some(base.to_path_buf());
-    }
-    for ext in module_exts {
-        let direct = PathBuf::from(format!("{}{ext}", base.display()));
-        if all_files.contains(&direct) {
-            return Some(direct);
+    pub(super) fn collect_for_route(
+        &self,
+        relative_dir: &Path,
+        config: &SvelteKitConfig,
+        all_files: &HashSet<PathBuf>,
+        out: &mut Vec<PathBuf>,
+    ) {
+        let matchers = route_matchers(relative_dir);
+        if matchers.is_empty() {
+            return;
+        }
+        if self.unreadable_dir || config.module_extensions_unreadable() {
+            if self.unreadable_dir || self.known_dir.is_some() {
+                out.extend(self.params_entries.iter().cloned());
+                for name in matchers {
+                    if let Some(files) = self.by_stem.get(&name) {
+                        out.extend(files.iter().cloned());
+                    }
+                }
+            }
+            return;
+        }
+        let Some(params_dir) = &self.known_dir else {
+            return;
+        };
+        let module_exts = config.module_extensions();
+        if let Some(kit3) = resolve_entry(params_dir, &module_exts, all_files) {
+            out.push(kit3);
+        }
+        for name in matchers {
+            if let Some(kit2) = resolve_entry(&params_dir.join(name), &module_exts, all_files) {
+                out.push(kit2);
+            }
         }
     }
-    for ext in module_exts {
-        let index = base.join(format!("index{ext}"));
-        if all_files.contains(&index) {
-            return Some(index);
+
+    pub(super) fn collect_all_for_root(
+        &self,
+        package_root: &Path,
+        all_files: &HashSet<PathBuf>,
+        out: &mut Vec<PathBuf>,
+    ) {
+        out.extend(self.params_entries.iter().cloned());
+        if !self.unreadable_dir {
+            return;
+        }
+        for file in all_files {
+            let norm = normalize_path(file);
+            if let Ok(rel) = norm.strip_prefix(package_root) {
+                for name in route_matchers(rel.parent().unwrap_or_else(|| Path::new(""))) {
+                    if let Some(files) = self.by_stem.get(&name) {
+                        out.extend(files.iter().cloned());
+                    }
+                }
+            }
         }
     }
-    None
 }

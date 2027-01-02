@@ -24,6 +24,16 @@ fn collect_playwright_route_edges_for_settings(
     );
     let intercepted =
         std::cell::LazyCell::new(|| collect_intercepted_pages(&frontend_root, &all_file_set));
+    let kit_layouts = std::cell::LazyCell::new(|| {
+        kit_app.as_ref().map(|kit| {
+            no_mistakes_playwright::sveltekit::SvelteKitLayoutIndex::build(
+                &kit.routes_dir,
+                &kit.package_root,
+                &kit.config,
+                &all_file_set,
+            )
+        })
+    });
     let mut test_edges = Vec::new();
     let mut navigations = Default::default();
     let mut config_edges = Vec::new();
@@ -89,7 +99,7 @@ fn collect_playwright_route_edges_for_settings(
                         &frontend_root,
                         &all_file_set,
                         &intercepted,
-                        kit_app.as_ref(),
+                        kit_app.as_ref().zip(kit_layouts.as_ref()),
                     )
                 };
                 let reached = specs.collect(&test_files, &routes, pages);
@@ -114,7 +124,7 @@ fn collect_playwright_route_edges_for_settings(
         &frontend_root,
         &all_file_set,
         &intercepted,
-        kit_app.as_ref(),
+        kit_app.as_ref().zip(kit_layouts.as_ref()),
         &test_edges,
         &navigations,
         interner,

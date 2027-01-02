@@ -1,7 +1,7 @@
 #[path = "inline.rs"]
 mod inline;
 pub use inline::has_inline_param;
-pub(in crate::matcher) use inline::{inline_segment_matches, literal_eq};
+pub(in crate::matcher) use inline::{inline_segment_can_match, inline_segment_matches, literal_eq};
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct MatchSpecificity {
@@ -117,7 +117,7 @@ fn dfs_spec<S: AsRef<str>>(
         let score = if def_seg.starts_with(':') {
             Some(2)
         } else if has_inline_param(def_seg) {
-            (ref_seg.contains("${") || inline_segment_matches(ref_seg, def_seg)).then_some(3)
+            inline_segment_matches(ref_seg, def_seg).then_some(3)
         } else {
             (!ref_seg.contains("${") && literal_eq(ref_seg, def_seg)).then_some(4)
         };
@@ -159,19 +159,29 @@ pub(super) fn can_match_general<S: AsRef<str>>(
             || can_match_general(reference, pattern, ri + 1, pi + 1);
     }
     let ref_seg = reference[ri];
-    let dynamic = def_seg.starts_with(':') || has_inline_param(def_seg);
+    let is_param = def_seg.starts_with(':');
+    let is_inline = has_inline_param(def_seg);
     match ref_seg.split_once("${") {
         Some(("", rest)) if rest.ends_with('}') && !rest.contains("${") => {
             can_match_general(reference, pattern, ri + 1, pi + 1)
         }
         Some((known, _)) => {
-            dynamic || def_seg.starts_with(known) || inline_segment_matches(ref_seg, def_seg)
+            if is_param {
+                true
+            } else if is_inline {
+                (inline_segment_can_match(ref_seg, def_seg)
+                    && can_match_general(reference, pattern, ri + 1, pi + 1))
+                    || (pi + 1 < pattern.len()
+                        && inline_segment_can_match(&format!("{known}${{}}"), def_seg))
+            } else {
+                def_seg.starts_with(known)
+            }
         }
         None => {
-            let matched = if has_inline_param(def_seg) {
+            let matched = if is_inline {
                 inline_segment_matches(ref_seg, def_seg)
             } else {
-                def_seg.starts_with(':') || literal_eq(ref_seg, def_seg)
+                is_param || literal_eq(ref_seg, def_seg)
             };
             matched && can_match_general(reference, pattern, ri + 1, pi + 1)
         }

@@ -1,3 +1,6 @@
+#[path = "inline_atoms.rs"]
+mod atoms;
+
 #[derive(Clone, Copy)]
 enum InlinePart<'a> {
     Lit(&'a str),
@@ -57,9 +60,11 @@ pub(in crate::matcher) fn literal_eq(reference: &str, pattern: &str) -> bool {
 }
 
 pub(in crate::matcher) fn inline_segment_matches(reference: &str, pattern: &str) -> bool {
-    let parts = tokenize_inline(pattern);
-    let mut dead = vec![false; (reference.len() + 1) * (parts.len() + 1)];
-    inline_dp(reference, &parts, 0, 0, &mut dead)
+    atoms::inline_match(reference, pattern, false)
+}
+
+pub(in crate::matcher) fn inline_segment_can_match(reference: &str, pattern: &str) -> bool {
+    atoms::inline_match(reference, pattern, true)
 }
 
 fn tokenize_inline(pattern: &str) -> Vec<InlinePart<'_>> {
@@ -112,46 +117,4 @@ fn parse_inline_param(content: &str) -> Option<(bool, bool)> {
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-'))
     .then_some((optional, is_rest))
-}
-
-fn inline_dp(
-    reference: &str,
-    parts: &[InlinePart<'_>],
-    rp: usize,
-    pi: usize,
-    dead: &mut [bool],
-) -> bool {
-    if pi == parts.len() {
-        return rp == reference.len();
-    }
-    let key = rp * (parts.len() + 1) + pi;
-    if dead[key] {
-        return false;
-    }
-    let matched = match parts[pi] {
-        InlinePart::Lit(lit) => {
-            let rem = &reference[rp..];
-            if let Some(rest) = rem.strip_prefix(lit) {
-                inline_dp(reference, parts, reference.len() - rest.len(), pi + 1, dead)
-            } else if lit.contains('%') || rem.contains('%') {
-                (1..=rem.len()).any(|len| {
-                    rem.is_char_boundary(len)
-                        && literal_eq(&rem[..len], lit)
-                        && inline_dp(reference, parts, rp + len, pi + 1, dead)
-                })
-            } else {
-                false
-            }
-        }
-        InlinePart::Param { optional, rest } => {
-            let min = usize::from(!optional && !rest);
-            ((rp + min)..=reference.len()).any(|end| {
-                reference.is_char_boundary(end) && inline_dp(reference, parts, end, pi + 1, dead)
-            })
-        }
-    };
-    if !matched {
-        dead[key] = true;
-    }
-    matched
 }

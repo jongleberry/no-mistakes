@@ -13,7 +13,7 @@ pub(super) fn finish_route_edges(
     frontend_root: &Path,
     all_files: &HashSet<PathBuf>,
     intercepted: &super::playwright_route_layouts::InterceptedByOwner<'_>,
-    kit_app: Option<&DetectedSvelteKitApp>,
+    kit: Option<(&DetectedSvelteKitApp, &sveltekit::SvelteKitLayoutIndex)>,
     test_edges: &[PlaywrightEdge],
     navigations: &PlaywrightNavigations,
     interner: &PathInterner,
@@ -25,12 +25,12 @@ pub(super) fn finish_route_edges(
         all_files,
         intercepted,
         interner,
-        kit_app,
+        kit,
     );
-    if let Some(kit) = kit_app {
+    if let Some((kit_app, _)) = kit {
         edges.extend(extra_edges(
             root,
-            kit,
+            kit_app,
             all_files,
             &opened,
             test_edges,
@@ -170,16 +170,10 @@ pub(super) fn layout_files(
     page_file: &Path,
     frontend_root: &Path,
     all_files: &HashSet<PathBuf>,
-    kit: Option<&DetectedSvelteKitApp>,
+    kit: Option<(&DetectedSvelteKitApp, &sveltekit::SvelteKitLayoutIndex)>,
 ) -> Vec<PathBuf> {
     match kit {
-        Some(kit) => sveltekit::collect_layout_and_hook_files(
-            page_file,
-            &kit.routes_dir,
-            &kit.package_root,
-            &kit.config,
-            all_files,
-        ),
+        Some((kit, index)) => index.collect_for_route(page_file, &kit.config, all_files),
         None => {
             super::collect_layout_chain_files_from_file_set(page_file, frontend_root, all_files)
         }

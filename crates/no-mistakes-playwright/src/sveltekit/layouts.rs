@@ -1,12 +1,161 @@
-use super::config::{ConfigValue, SvelteKitConfig};
+use super::config::SvelteKitConfig;
 use super::routes::{classify_route_file, SvelteRouteFileKind};
 use no_mistakes_ts_facts::path_norm::normalize_path;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
+#[path = "layouts_hooks.rs"]
+mod hooks;
+pub use hooks::{collect_hook_files, collect_root_hooks_and_params};
 #[path = "layouts_resolve.rs"]
 mod resolve;
-use resolve::{collect_param_matchers, find_reset_target, is_params_entry, resolve_entry};
+use resolve::ParamIndex;
+
+#[derive(Default)]
+struct DirLayouts {
+    layouts: Vec<PathBuf>,
+    errors: Vec<PathBuf>,
+    reset_layouts: Vec<(PathBuf, String)>,
+    page_reset: Option<String>,
+}
+
+/// Per-app index of SvelteKit layout, error boundary, reset, hook, and param
+/// matcher files so route expansion avoids rescanning `all_files` per route.
+pub struct SvelteKitLayoutIndex {
+    routes_dir: PathBuf,
+    by_dir: HashMap<PathBuf, DirLayouts>,
+    page_hooks: Vec<PathBuf>,
+    endpoint_hooks: Vec<PathBuf>,
+    params: ParamIndex,
+}
+
+impl SvelteKitLayoutIndex {
+    pub fn build(
+        routes_dir: &Path,
+        package_root: &Path,
+        config: &SvelteKitConfig,
+        all_files: &HashSet<PathBuf>,
+    ) -> Self {
+        let routes_dir = normalize_path(routes_dir);
+        let package_root = normalize_path(package_root);
+        let mut by_dir: HashMap<PathBuf, DirLayouts> = HashMap::new();
+        for file in all_files {
+            if !file.starts_with(&routes_dir) {
+                continue;
+            }
+            let (Some(dir), Some(name)) =
+                (file.parent(), file.file_name().and_then(|n| n.to_str()))
+            else {
+                continue;
+            };
+            let Some(kind) = classify_route_file(name, config) else {
+                continue;
+            };
+            let entry = by_dir.entry(dir.to_path_buf()).or_default();
+            match kind {
+                SvelteRouteFileKind::PageComponent { reset: Some(r) } => {
+                    if entry.page_reset.as_ref().is_none_or(|cur| r < *cur) {
+                        entry.page_reset = Some(r);
+                    }
+                }
+                SvelteRouteFileKind::LayoutComponent { reset: Some(r) } => {
+                    entry.reset_layouts.push((file.clone(), r));
+                }
+                SvelteRouteFileKind::LayoutComponent { reset: None }
+                | SvelteRouteFileKind::LayoutUniversal
+                | SvelteRouteFileKind::LayoutServer => entry.layouts.push(file.clone()),
+                SvelteRouteFileKind::Error => entry.errors.push(file.clone()),
+                _ => {}
+            }
+        }
+        for entry in by_dir.values_mut() {
+            entry.layouts.sort();
+            entry.errors.sort();
+            entry.reset_layouts.sort();
+        }
+        let page_hooks = collect_hook_files(&package_root, config, all_files, true);
+        let endpoint_hooks = collect_hook_files(&package_root, config, all_files, false);
+        let params = ParamIndex::build(&package_root, config, all_files);
+        Self {
+            routes_dir,
+            by_dir,
+            page_hooks,
+            endpoint_hooks,
+            params,
+        }
+    }
+
+    pub fn collect_for_route(
+        &self,
+        route_file: &Path,
+        config: &SvelteKitConfig,
+        all_files: &HashSet<PathBuf>,
+    ) -> Vec<PathBuf> {
+        let route_file = normalize_path(route_file);
+        let kind = route_file
+            .file_name()
+            .and_then(|n| n.to_str())
+            .and_then(|name| classify_route_file(name, config));
+        let is_page = kind.as_ref().is_some_and(SvelteRouteFileKind::is_page);
+        let mut out = Vec::new();
+        if is_page {
+            self.collect_page_layouts(&route_file, &mut out);
+            out.extend(self.page_hooks.iter().cloned());
+        } else {
+            out.extend(self.endpoint_hooks.iter().cloned());
+        }
+        if let Ok(rel) = route_file.strip_prefix(&self.routes_dir) {
+            let dir = rel.parent().unwrap_or_else(|| Path::new(""));
+            self.params
+                .collect_for_route(dir, config, all_files, &mut out);
+        }
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    fn collect_page_layouts(&self, route_file: &Path, out: &mut Vec<PathBuf>) {
+        let Some(start_dir) = route_file.parent() else {
+            return;
+        };
+        let mut target_segment = self
+            .by_dir
+            .get(start_dir)
+            .and_then(|d| d.page_reset.clone());
+        let mut current = Some(start_dir);
+        while let Some(dir) = current {
+            if !dir.starts_with(&self.routes_dir) {
+                break;
+            }
+            let dir_segment = if dir == self.routes_dir {
+                ""
+            } else {
+                dir.file_name().and_then(|n| n.to_str()).unwrap_or("")
+            };
+            if target_segment.is_none() || target_segment.as_deref() == Some(dir_segment) {
+                let mut has_layout = false;
+                let mut next_reset = None;
+                if let Some(entry) = self.by_dir.get(dir) {
+                    out.extend(entry.errors.iter().cloned());
+                    if !entry.layouts.is_empty() {
+                        has_layout = true;
+                        out.extend(entry.layouts.iter().cloned());
+                    }
+                    for (file, reset) in &entry.reset_layouts {
+                        has_layout = true;
+                        out.push(file.clone());
+                        next_reset = Some(reset.clone());
+                    }
+                }
+                target_segment = if has_layout { next_reset } else { None };
+            }
+            if dir == self.routes_dir {
+                break;
+            }
+            current = dir.parent();
+        }
+    }
+}
 
 /// Collect all SvelteKit layouts, error boundaries, hooks, and param matchers
 /// that apply to `route_file`.
@@ -17,168 +166,6 @@ pub fn collect_layout_and_hook_files(
     config: &SvelteKitConfig,
     all_files: &HashSet<PathBuf>,
 ) -> Vec<PathBuf> {
-    let route_file = normalize_path(route_file);
-    let routes_dir = normalize_path(routes_dir);
-    let package_root = normalize_path(package_root);
-    let kind = route_file
-        .file_name()
-        .and_then(|n| n.to_str())
-        .and_then(|name| classify_route_file(name, config));
-    let is_page = kind.as_ref().is_some_and(SvelteRouteFileKind::is_page);
-    let mut out = Vec::new();
-    if is_page {
-        collect_page_layouts(&route_file, &routes_dir, config, all_files, &mut out);
-    }
-    out.extend(collect_hook_files(
-        &package_root,
-        config,
-        all_files,
-        is_page,
-    ));
-    if let Ok(rel) = route_file.strip_prefix(&routes_dir) {
-        let dir = rel.parent().unwrap_or_else(|| Path::new(""));
-        collect_param_matchers(dir, &package_root, config, all_files, &mut out);
-    }
-    out.sort();
-    out.dedup();
-    out
-}
-
-pub fn collect_hook_files(
-    package_root: &Path,
-    config: &SvelteKitConfig,
-    all_files: &HashSet<PathBuf>,
-    include_client: bool,
-) -> Vec<PathBuf> {
-    let (server, client, universal) = config.effective_hooks();
-    let module_exts = config.module_extensions();
-    let mut out = Vec::new();
-    let mut any_unreadable = false;
-    let mut add = |val: ConfigValue<String>| match val {
-        ConfigValue::Known(rel) => {
-            if let Some(found) = resolve_entry(&package_root.join(rel), &module_exts, all_files) {
-                out.push(found);
-            }
-        }
-        ConfigValue::Unreadable(_) => any_unreadable = true,
-        ConfigValue::Absent => {}
-    };
-    add(server);
-    add(universal);
-    if include_client {
-        add(client);
-    }
-    if any_unreadable {
-        for file in all_files {
-            if !file.starts_with(package_root) {
-                continue;
-            }
-            let Some(stem) = file.file_stem().and_then(|s| s.to_str()) else {
-                continue;
-            };
-            let Some(ext) = file.extension().and_then(|e| e.to_str()) else {
-                continue;
-            };
-            let dot_ext = format!(".{ext}");
-            if module_exts.contains(&dot_ext.as_str())
-                && (stem == "hooks.server"
-                    || stem == "hooks"
-                    || (include_client && stem == "hooks.client"))
-            {
-                out.push(file.clone());
-            }
-        }
-    }
-    out.sort();
-    out.dedup();
-    out
-}
-
-pub fn collect_root_hooks_and_params(
-    package_root: &Path,
-    config: &SvelteKitConfig,
-    all_files: &HashSet<PathBuf>,
-) -> Vec<PathBuf> {
-    let mut out = collect_hook_files(package_root, config, all_files, true);
-    let module_exts = config.module_extensions();
-    if let ConfigValue::Known(rel) = config.effective_params_dir() {
-        let params_dir = package_root.join(rel);
-        for file in all_files {
-            if file.starts_with(&params_dir) || is_params_entry(&params_dir, file, &module_exts) {
-                out.push(file.clone());
-            }
-        }
-    }
-    out.sort();
-    out.dedup();
-    out
-}
-
-fn collect_page_layouts(
-    route_file: &Path,
-    routes_dir: &Path,
-    config: &SvelteKitConfig,
-    all_files: &HashSet<PathBuf>,
-    out: &mut Vec<PathBuf>,
-) {
-    let Some(start_dir) = route_file.parent() else {
-        return;
-    };
-    let comp_exts = config.component_extensions();
-    let mod_exts = config.module_extensions();
-    let mut target_segment = find_reset_target(start_dir, "+page@", &comp_exts, all_files);
-    let mut current = Some(start_dir);
-    while let Some(dir) = current {
-        if !dir.starts_with(routes_dir) {
-            break;
-        }
-        let dir_segment = if dir == routes_dir {
-            ""
-        } else {
-            dir.file_name().and_then(|n| n.to_str()).unwrap_or("")
-        };
-        if target_segment.is_none() || target_segment.as_deref() == Some(dir_segment) {
-            let mut has_layout = false;
-            for ext in &comp_exts {
-                for base in ["+layout", "+error"] {
-                    let candidate = dir.join(format!("{base}{ext}"));
-                    if all_files.contains(&candidate) {
-                        has_layout |= base == "+layout";
-                        out.push(candidate);
-                    }
-                }
-            }
-            for ext in &mod_exts {
-                for base in ["+layout", "+layout.server"] {
-                    let candidate = dir.join(format!("{base}{ext}"));
-                    if all_files.contains(&candidate) {
-                        has_layout = true;
-                        out.push(candidate);
-                    }
-                }
-            }
-            let mut next_reset = None;
-            for file in all_files {
-                if file.parent() != Some(dir) {
-                    continue;
-                }
-                if let Some(name) = file.file_name().and_then(|n| n.to_str()) {
-                    if let Some(SvelteRouteFileKind::LayoutComponent { reset }) =
-                        classify_route_file(name, config)
-                    {
-                        if reset.is_some() {
-                            has_layout = true;
-                            out.push(file.clone());
-                            next_reset = reset;
-                        }
-                    }
-                }
-            }
-            target_segment = if has_layout { next_reset } else { None };
-        }
-        if dir == routes_dir {
-            break;
-        }
-        current = dir.parent();
-    }
+    SvelteKitLayoutIndex::build(routes_dir, package_root, config, all_files)
+        .collect_for_route(route_file, config, all_files)
 }

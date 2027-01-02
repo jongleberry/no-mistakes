@@ -84,6 +84,9 @@ pub(super) fn config_warning(
     index: &super::context::RouteIndex,
     tests: &TestFileAnalysis,
 ) -> Option<String> {
+    if index.sveltekit_base_unreadable {
+        return index.config_warning.clone();
+    }
     if tests.uncertain_next_visit {
         let file =
             crate::codebase::ts_source::relative_slash_path(root, index.next_config.as_ref()?);

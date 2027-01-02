@@ -165,6 +165,12 @@ fn collect_route_entries_and_boundaries(
         );
     }
     if let Some(kit) = kit_workspace.app_for_frontend_root(route_dir) {
+        let layout_index = no_mistakes_playwright::sveltekit::SvelteKitLayoutIndex::build(
+            &kit.routes_dir,
+            &kit.package_root,
+            &kit.config,
+            discovery_std_set,
+        );
         for route in no_mistakes_playwright::sveltekit::collect_routes(
             &kit.routes_dir,
             &kit.config,
@@ -173,15 +179,11 @@ fn collect_route_entries_and_boundaries(
         ) {
             let normalized = normalize_path(&route.file);
             scoped.push(normalized.clone());
-            scoped.extend(
-                no_mistakes_playwright::sveltekit::collect_layout_and_hook_files(
-                    &normalized,
-                    &kit.routes_dir,
-                    &kit.package_root,
-                    &kit.config,
-                    discovery_std_set,
-                ),
-            );
+            scoped.extend(layout_index.collect_for_route(
+                &normalized,
+                &kit.config,
+                discovery_std_set,
+            ));
         }
     }
 }

@@ -1,4 +1,7 @@
-use crate::playwright_config::{ast_nav, literals, writes::exclude_config_writes};
+use crate::playwright_config::{
+    ast_nav, literals,
+    writes::{exclude_config_writes_for_keys, MountWrites},
+};
 use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectExpression, Program};
 use oxc_span::GetSpan;
 use std::collections::{BTreeMap, BTreeSet};
@@ -55,7 +58,7 @@ pub struct SvelteKitConfig {
 impl SvelteKitConfig {
     pub fn unreadable_parse(line: u32) -> Self {
         Self {
-            has_kit: true,
+            has_kit: false,
             unreadable_config: Some(line),
             ..Self::default()
         }
@@ -155,7 +158,7 @@ mod summary;
 
 pub fn parse_config_from_program(program: &Program<'_>, source: &str) -> SvelteKitConfig {
     let mut bindings = ast_nav::mount_bindings(program);
-    let written = exclude_config_writes(program, &mut bindings);
+    let written = exclude_config_writes_for_keys(program, &mut bindings, &["kit", "extensions"]);
     let mut evidence = None;
     let Some((root, shadowed)) = ast_nav::mount_object(program, &bindings, &written, &mut evidence)
     else {
@@ -171,7 +174,7 @@ pub fn parse_config_from_program(program: &Program<'_>, source: &str) -> SvelteK
     if shadowed {
         bindings.clear();
     }
-    parse_root_object(root, &bindings, source)
+    parse_root_object(root, &bindings, &written, source)
 }
 
 #[path = "config_read.rs"]

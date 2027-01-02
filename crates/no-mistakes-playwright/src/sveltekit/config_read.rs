@@ -1,35 +1,46 @@
 use super::{
     ast_nav, literals, ArrayExpressionElement, BTreeMap, BTreeSet, ConfigValue, Expression,
-    ObjectExpression, SvelteKitConfig,
+    MountWrites, ObjectExpression, SvelteKitConfig,
 };
+
+struct Ctx<'a, 'b> {
+    bindings: &'b BTreeMap<String, &'a Expression<'a>>,
+    written: &'b MountWrites,
+    source: &'b str,
+}
 
 fn unwrap_object<'a>(
     obj: &'a ObjectExpression<'a>,
-    bindings: &BTreeMap<String, &'a Expression<'a>>,
+    ctx: &Ctx<'a, '_>,
     key: &str,
-    source: &str,
 ) -> Result<Option<&'a ObjectExpression<'a>>, u32> {
-    match ast_nav::lookup(obj, bindings, key) {
+    match ast_nav::lookup(obj, ctx.bindings, key) {
         ast_nav::Property::Absent => Ok(None),
         ast_nav::Property::Unknown(span) | ast_nav::Property::Accessor(span) => {
-            Err(ast_nav::source_line(source, span.start))
+            Err(ast_nav::source_line(ctx.source, span.start))
         }
-        ast_nav::Property::Value(prop, _) => follow_object(&prop.value, bindings)
+        ast_nav::Property::Value(prop, _) => follow_object(&prop.value, ctx)
             .map(Some)
-            .ok_or_else(|| ast_nav::source_line(source, prop.span.start)),
+            .ok_or_else(|| ast_nav::source_line(ctx.source, prop.span.start)),
     }
 }
 
-pub(super) fn parse_root_object(
-    root: &ObjectExpression<'_>,
-    bindings: &BTreeMap<String, &Expression<'_>>,
+pub(super) fn parse_root_object<'a>(
+    root: &'a ObjectExpression<'a>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+    written: &MountWrites,
     source: &str,
 ) -> SvelteKitConfig {
+    let ctx = Ctx {
+        bindings,
+        written,
+        source,
+    };
     let mut cfg = SvelteKitConfig {
-        extensions: read_string_array_prop(root, bindings, "extensions", source),
+        extensions: read_string_array_prop(root, &ctx, "extensions"),
         ..SvelteKitConfig::default()
     };
-    let kit_obj = match unwrap_object(root, bindings, "kit", source) {
+    let kit_obj = match unwrap_object(root, &ctx, "kit") {
         Ok(None) => return cfg,
         Ok(Some(obj)) => {
             cfg.has_kit = true;
@@ -41,8 +52,8 @@ pub(super) fn parse_root_object(
             return cfg;
         }
     };
-    cfg.module_extensions = read_string_array_prop(kit_obj, bindings, "moduleExtensions", source);
-    match unwrap_object(kit_obj, bindings, "files", source) {
+    cfg.module_extensions = read_string_array_prop(kit_obj, &ctx, "moduleExtensions");
+    match unwrap_object(kit_obj, &ctx, "files") {
         Ok(None) => {}
         Err(line) => {
             cfg.routes_dir = ConfigValue::Unreadable(line);
@@ -50,31 +61,31 @@ pub(super) fn parse_root_object(
             mark_hooks_unreadable(&mut cfg, line);
         }
         Ok(Some(files)) => {
-            cfg.src_dir = read_rel_dir_prop(files, bindings, "src", source);
-            cfg.routes_dir = read_rel_dir_prop(files, bindings, "routes", source);
-            cfg.params_dir = read_rel_dir_prop(files, bindings, "params", source);
-            match unwrap_object(files, bindings, "hooks", source) {
+            cfg.src_dir = read_rel_dir_prop(files, &ctx, "src");
+            cfg.routes_dir = read_rel_dir_prop(files, &ctx, "routes");
+            cfg.params_dir = read_rel_dir_prop(files, &ctx, "params");
+            match unwrap_object(files, &ctx, "hooks") {
                 Ok(None) => {}
                 Err(line) => mark_hooks_unreadable(&mut cfg, line),
                 Ok(Some(hooks)) => {
-                    cfg.hooks_server = read_rel_dir_prop(hooks, bindings, "server", source);
-                    cfg.hooks_client = read_rel_dir_prop(hooks, bindings, "client", source);
-                    cfg.hooks_universal = read_rel_dir_prop(hooks, bindings, "universal", source);
+                    cfg.hooks_server = read_rel_dir_prop(hooks, &ctx, "server");
+                    cfg.hooks_client = read_rel_dir_prop(hooks, &ctx, "client");
+                    cfg.hooks_universal = read_rel_dir_prop(hooks, &ctx, "universal");
                 }
             }
         }
     }
-    cfg.base_path = match unwrap_object(kit_obj, bindings, "paths", source) {
+    cfg.base_path = match unwrap_object(kit_obj, &ctx, "paths") {
         Ok(None) => ConfigValue::Absent,
         Err(line) => ConfigValue::Unreadable(line),
-        Ok(Some(paths)) => match ast_nav::lookup(paths, bindings, "base") {
+        Ok(Some(paths)) => match ast_nav::lookup(paths, ctx.bindings, "base") {
             ast_nav::Property::Absent => ConfigValue::Absent,
             ast_nav::Property::Unknown(span) | ast_nav::Property::Accessor(span) => {
-                ConfigValue::Unreadable(ast_nav::source_line(source, span.start))
+                ConfigValue::Unreadable(ast_nav::source_line(ctx.source, span.start))
             }
             ast_nav::Property::Value(prop, _) => {
-                let line = ast_nav::source_line(source, prop.span.start);
-                match read_string_expr(&prop.value, bindings, source) {
+                let line = ast_nav::source_line(ctx.source, prop.span.start);
+                match read_string_expr(&prop.value, &ctx) {
                     Some(path) if path.is_empty() => ConfigValue::Absent,
                     Some(path) if path.starts_with('/') && !path.ends_with('/') => {
                         ConfigValue::Known(path)
@@ -95,17 +106,18 @@ fn mark_hooks_unreadable(cfg: &mut SvelteKitConfig, line: u32) {
 
 fn follow_alias<'a>(
     mut value: &'a Expression<'a>,
-    bindings: &BTreeMap<String, &'a Expression<'a>>,
+    ctx: &Ctx<'a, '_>,
 ) -> Option<&'a Expression<'a>> {
     let mut seen = BTreeSet::new();
     loop {
         let inner = value.get_inner_expression();
         match inner {
             Expression::Identifier(id) => {
-                if !seen.insert(id.name.as_str()) {
+                let name = id.name.as_str();
+                if ctx.written.has_any_write(name) || !seen.insert(name) {
                     return None;
                 }
-                value = bindings.get(id.name.as_str())?;
+                value = ctx.bindings.get(name)?;
             }
             _ => return Some(inner),
         }
@@ -114,36 +126,31 @@ fn follow_alias<'a>(
 
 fn follow_object<'a>(
     value: &'a Expression<'a>,
-    bindings: &BTreeMap<String, &'a Expression<'a>>,
+    ctx: &Ctx<'a, '_>,
 ) -> Option<&'a ObjectExpression<'a>> {
-    match follow_alias(value, bindings)? {
+    match follow_alias(value, ctx)? {
         Expression::ObjectExpression(obj) => Some(obj),
         _ => None,
     }
 }
 
-fn read_string_expr(
-    value: &Expression<'_>,
-    bindings: &BTreeMap<String, &Expression<'_>>,
-    source: &str,
-) -> Option<String> {
-    literals::optional_string(follow_alias(value, bindings)?, source)
+fn read_string_expr(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> Option<String> {
+    literals::optional_string(follow_alias(value, ctx)?, ctx.source)
 }
 
 fn read_rel_dir_prop(
     obj: &ObjectExpression<'_>,
-    bindings: &BTreeMap<String, &Expression<'_>>,
+    ctx: &Ctx<'_, '_>,
     key: &str,
-    source: &str,
 ) -> ConfigValue<String> {
-    match ast_nav::lookup(obj, bindings, key) {
+    match ast_nav::lookup(obj, ctx.bindings, key) {
         ast_nav::Property::Absent => ConfigValue::Absent,
         ast_nav::Property::Unknown(span) | ast_nav::Property::Accessor(span) => {
-            ConfigValue::Unreadable(ast_nav::source_line(source, span.start))
+            ConfigValue::Unreadable(ast_nav::source_line(ctx.source, span.start))
         }
         ast_nav::Property::Value(prop, _) => {
-            let line = ast_nav::source_line(source, prop.span.start);
-            read_string_expr(&prop.value, bindings, source)
+            let line = ast_nav::source_line(ctx.source, prop.span.start);
+            read_string_expr(&prop.value, ctx)
                 .map(|raw| {
                     no_mistakes_invocation::RepoPath::slash_portable_display(std::path::Path::new(
                         &raw,
@@ -160,18 +167,17 @@ fn read_rel_dir_prop(
 
 fn read_string_array_prop(
     obj: &ObjectExpression<'_>,
-    bindings: &BTreeMap<String, &Expression<'_>>,
+    ctx: &Ctx<'_, '_>,
     key: &str,
-    source: &str,
 ) -> ConfigValue<Vec<String>> {
-    match ast_nav::lookup(obj, bindings, key) {
+    match ast_nav::lookup(obj, ctx.bindings, key) {
         ast_nav::Property::Absent => ConfigValue::Absent,
         ast_nav::Property::Unknown(span) | ast_nav::Property::Accessor(span) => {
-            ConfigValue::Unreadable(ast_nav::source_line(source, span.start))
+            ConfigValue::Unreadable(ast_nav::source_line(ctx.source, span.start))
         }
         ast_nav::Property::Value(prop, _) => {
-            let line = ast_nav::source_line(source, prop.span.start);
-            let Some(Expression::ArrayExpression(arr)) = follow_alias(&prop.value, bindings) else {
+            let line = ast_nav::source_line(ctx.source, prop.span.start);
+            let Some(Expression::ArrayExpression(arr)) = follow_alias(&prop.value, ctx) else {
                 return ConfigValue::Unreadable(line);
             };
             let mut out = Vec::with_capacity(arr.elements.len());
@@ -179,10 +185,7 @@ fn read_string_array_prop(
                 if matches!(elem, ArrayExpressionElement::SpreadElement(_)) {
                     return ConfigValue::Unreadable(line);
                 }
-                let Some(s) = elem
-                    .as_expression()
-                    .and_then(|e| read_string_expr(e, bindings, source))
-                else {
+                let Some(s) = elem.as_expression().and_then(|e| read_string_expr(e, ctx)) else {
                     return ConfigValue::Unreadable(line);
                 };
                 out.push(s);

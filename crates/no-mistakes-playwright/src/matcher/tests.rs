@@ -154,6 +154,15 @@ fn sveltekit_optional_rest_inline_and_escaped_matching_and_specificity() {
     assert!(can_match("/archive-${}", "/archive-[year]"));
     assert!(can_match("/archive-2026", "/archive-[year]"));
     assert!(!can_match("/other-2026", "/archive-[year]"));
+    assert!(!matches("/other-${id}", "/archive-[year]"));
+    assert!(!can_match("/other-${id}", "/archive-[year]"));
+    assert!(!matches("/${id}", "/archive-[year]"));
+    assert!(can_match("/${id}", "/archive-[year]"));
+    assert!(matches("/archive-${year}", "/archive-[year]"));
+    assert!(!matches("/pre-${a}-other", "/pre-[id]-post"));
+    assert!(!can_match("/pre-${a}-other", "/pre-[id]-post"));
+    assert!(matches("/pre-${a}-post", "/pre-[id]-post"));
+    assert!(!matches("/archive-${a-b}", "/archive-[x]-[y]"));
     assert!(matches("/pre-foo-post", "/pre-[[opt]]-post"));
     assert!(matches("/pre--post", "/pre-[[opt]]-post"));
     assert!(matches("/pre-a-b-post", "/pre-[...rest]-post"));

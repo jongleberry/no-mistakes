@@ -481,3 +481,6 @@ mod imported_ids;
 
 #[path = "cli_test_plan_scope_playwright/sveltekit.rs"]
 mod sveltekit;
+
+#[path = "cli_test_plan_scope_playwright/sveltekit_fixes.rs"]
+mod sveltekit_fixes;

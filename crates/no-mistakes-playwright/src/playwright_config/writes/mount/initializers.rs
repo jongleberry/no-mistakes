@@ -59,7 +59,7 @@ impl MountWrites {
             .is_some_and(|(symbol, prefix)| {
                 let mut selected = keys.to_vec();
                 selected.extend(prefix.iter().rev().cloned());
-                self.origins.changed(*symbol, &selected)
+                self.origins.changed(*symbol, &selected, self.tracked_keys)
             })
     }
 }

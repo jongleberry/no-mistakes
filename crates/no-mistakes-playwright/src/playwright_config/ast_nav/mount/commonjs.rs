@@ -1,24 +1,30 @@
 use oxc_ast::ast::{
     CallExpression, Expression, MemberExpression, Program, SimpleAssignmentTarget, Statement,
-    VariableDeclarator,
+    UnaryExpression, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
 use std::collections::BTreeSet;
 
-#[derive(Default)]
 struct Export {
+    keys: &'static [&'static str],
     aliases: BTreeSet<String>,
+    sub_aliases: BTreeSet<String>,
     written: Option<u32>,
 }
 
-pub(super) fn written(program: &Program<'_>) -> Option<u32> {
+pub(super) fn written(program: &Program<'_>, keys: &'static [&'static str]) -> Option<u32> {
     // A later assignment of the entire export replaces earlier properties.
     let last = program
         .body
         .iter()
         .rposition(|stmt| super::super::commonjs_config_expression(stmt).is_some());
-    let mut export = Export::default();
+    let mut export = Export {
+        keys,
+        aliases: BTreeSet::new(),
+        sub_aliases: BTreeSet::new(),
+        written: None,
+    };
     if last.is_none() {
         export.aliases.insert("exports".to_owned());
     }
@@ -43,13 +49,50 @@ impl Export {
         })
     }
 
+    fn owned_first_key<'a>(&self, member: &'a MemberExpression<'a>) -> Option<Option<&'a str>> {
+        let mut current = member;
+        loop {
+            if self.owns(current.object()) {
+                return Some(
+                    current
+                        .static_property_name()
+                        .and_then(|name| name.as_str()),
+                );
+            }
+            current = current
+                .object()
+                .get_inner_expression()
+                .as_member_expression()?;
+        }
+    }
+
+    fn owns_sub(&self, value: &Expression<'_>) -> bool {
+        let mut current = value.get_inner_expression();
+        loop {
+            match current {
+                Expression::Identifier(id) => return self.sub_aliases.contains(id.name.as_str()),
+                _ => {
+                    let Some(member) = current.as_member_expression() else {
+                        return false;
+                    };
+                    if self.owns(member.object()) {
+                        return member
+                            .static_property_name()
+                            .and_then(|name| name.as_str())
+                            .is_none_or(|name| self.keys.contains(&name));
+                    }
+                    current = member.object().get_inner_expression();
+                }
+            }
+        }
+    }
+
     fn property(&mut self, member: &MemberExpression<'_>) {
-        if self.owns(member.object())
-            && member
-                .static_property_name()
-                .and_then(|name| name.as_str())
-                .is_none_or(|name| name == "basePath")
-        {
+        let tracks_member = self
+            .owned_first_key(member)
+            .is_some_and(|key| key.is_none_or(|name| self.keys.contains(&name)))
+            || self.owns_sub(member.object());
+        if tracks_member {
             self.written.get_or_insert(member.span().start);
         }
     }
@@ -65,6 +108,8 @@ impl<'a> Visit<'a> for Export {
         {
             if self.owns(init) {
                 self.aliases.insert(name.to_owned());
+            } else if self.owns_sub(init) {
+                self.sub_aliases.insert(name.to_owned());
             }
         }
         walk::walk_variable_declarator(self, node);
@@ -77,15 +122,50 @@ impl<'a> Visit<'a> for Export {
         walk::walk_simple_assignment_target(self, target);
     }
 
+    fn visit_unary_expression(&mut self, expression: &UnaryExpression<'a>) {
+        if expression.operator.is_delete() {
+            if let Some(member) = expression.argument.get_member_expr() {
+                self.property(member);
+            }
+        }
+        walk::walk_unary_expression(self, expression);
+    }
+
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        if crate::property_writes::mutates(call, "basePath")
-            && call
-                .arguments
-                .first()
-                .and_then(|arg| arg.as_expression())
-                .is_some_and(|value| self.owns(value))
-        {
-            self.written.get_or_insert(call.span.start);
+        if let Some(target) = call.arguments.first().and_then(|arg| arg.as_expression()) {
+            let mutates_root = self.owns(target)
+                && self
+                    .keys
+                    .iter()
+                    .any(|key| crate::property_writes::mutates(call, key));
+            let mut mutates_sub = false;
+            if self.owns_sub(target) {
+                crate::property_writes::written_keys(call, |_| mutates_sub = true);
+            }
+            if mutates_root || mutates_sub {
+                self.written.get_or_insert(call.span.start);
+            }
+        }
+        if let Some(method) = call.callee.get_inner_expression().as_member_expression() {
+            const MUTATORS: &[&str] = &[
+                "push",
+                "pop",
+                "shift",
+                "unshift",
+                "splice",
+                "reverse",
+                "sort",
+                "copyWithin",
+                "fill",
+            ];
+            if method
+                .static_property_name()
+                .and_then(|key| key.as_str())
+                .is_some_and(|name| MUTATORS.contains(&name))
+                && self.owns_sub(method.object())
+            {
+                self.written.get_or_insert(call.span.start);
+            }
         }
         walk::walk_call_expression(self, call);
     }

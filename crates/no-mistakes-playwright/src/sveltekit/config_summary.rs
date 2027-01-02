@@ -19,6 +19,15 @@ impl SvelteKitConfig {
             || !matches!(self.module_extensions, ConfigValue::Absent)
     }
 
+    pub fn component_extensions_unreadable(&self) -> bool {
+        self.unreadable_config.is_some() || matches!(self.extensions, ConfigValue::Unreadable(_))
+    }
+
+    pub fn module_extensions_unreadable(&self) -> bool {
+        self.unreadable_config.is_some()
+            || matches!(self.module_extensions, ConfigValue::Unreadable(_))
+    }
+
     pub fn warning_summary(&self, rel_config_path: &str) -> Option<String> {
         let line = self
             .unreadable_config

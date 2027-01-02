@@ -94,15 +94,7 @@ fn detect_unreadable_config_requires_routes_and_preserves_read_error() {
         &[PathBuf::from("/"), missing.join("svelte.config.js")],
     );
     let ws = detect_sveltekit_workspace(&missing, &with_root, None);
-    assert_eq!(ws.apps.len(), 1);
-    let app = &ws.apps[0];
-    assert!(app.routes_unreadable);
-    assert_eq!(app.config.unreadable_config, Some(1));
-    assert!(app
-        .config
-        .unreadable_reason
-        .as_deref()
-        .is_some_and(|r| r.contains("failed to read")));
+    assert!(ws.apps.is_empty());
 
     let with_routes = VisiblePathSnapshot::from_paths(
         &missing,
@@ -113,7 +105,14 @@ fn detect_unreadable_config_requires_routes_and_preserves_read_error() {
     );
     let ws_routes = detect_sveltekit_workspace(&missing, &with_routes, None);
     assert_eq!(ws_routes.apps.len(), 1);
-    assert!(ws_routes.apps[0].routes_unreadable);
+    let app = &ws_routes.apps[0];
+    assert!(app.routes_unreadable);
+    assert_eq!(app.config.unreadable_config, Some(1));
+    assert!(app
+        .config
+        .unreadable_reason
+        .as_deref()
+        .is_some_and(|r| r.contains("failed to read")));
 }
 
 #[test]

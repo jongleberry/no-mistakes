@@ -127,6 +127,9 @@ pub(crate) fn component_route_seeds_for_workspace(
             let Some(name) = file.file_name().and_then(|n| n.to_str()) else {
                 continue;
             };
+            if !crate::codebase::ts_source::is_component(file) {
+                continue;
+            }
             if classify_route_file(name, &app.config).is_some_and(|k| k.is_component()) {
                 seeds.push(file.clone());
             }
@@ -139,7 +142,7 @@ pub(crate) fn component_route_seeds_for_workspace(
 
 fn has_plus_svelte(all_files: &[PathBuf]) -> bool {
     all_files.iter().any(|path| {
-        path.extension().and_then(|e| e.to_str()) == Some("svelte")
+        crate::codebase::ts_source::is_component(path)
             && path
                 .file_name()
                 .and_then(|n| n.to_str())

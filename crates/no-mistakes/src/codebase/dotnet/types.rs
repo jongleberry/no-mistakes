@@ -138,6 +138,9 @@ pub struct FeatureProject {
     pub own_steps: bool,
 }
 
+pub(crate) type FactoryReturnKey = (String, String, bool);
+pub(crate) type FactoryReturnTargets = Vec<(PathBuf, Option<String>)>;
+
 #[derive(Debug, Clone, Default)]
 pub struct DotnetFactMap {
     pub projects: BTreeMap<PathBuf, DotnetProjectFacts>,
@@ -157,7 +160,7 @@ pub struct DotnetFactMap {
     pub(crate) shared_file_scopes: DashMap<BTreeSet<PathBuf>, Arc<BTreeSet<PathBuf>>>,
     pub(crate) member_refs_by_member: HashMap<String, BTreeSet<PathBuf>>,
     pub(crate) receiver_refs_by_member: HashMap<String, BTreeSet<PathBuf>>,
-    pub(crate) factory_returns: HashMap<(String, String, bool), Vec<(PathBuf, Option<String>)>>,
+    pub(crate) factory_returns: HashMap<FactoryReturnKey, FactoryReturnTargets>,
     pub methods: HashMap<String, BTreeSet<PathBuf>>,
     pub files_by_project: HashMap<PathBuf, BTreeSet<PathBuf>>,
     pub feature_projects: BTreeMap<PathBuf, FeatureProject>,

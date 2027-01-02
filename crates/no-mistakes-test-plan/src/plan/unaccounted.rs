@@ -30,6 +30,12 @@ pub(super) fn apply(
     if let Some(view) = cargo.filter(|_| enabled) {
         let graph = prepared.graph()?;
         let facts = graph.rust_test_facts();
+        if facts.failed_manifests.is_empty() {
+            accounted.extend(plan.changed_files.iter().filter(|file| {
+                let path = no_mistakes_core::config::resolve(&prepared.root, Path::new(file));
+                facts.is_bench_only(&path)
+            }));
+        }
         if !view.disabled_changes.is_empty()
             && facts.unresolved_fixture_readers.is_empty()
             && facts.unjudgeable_test_macro_files.is_empty()

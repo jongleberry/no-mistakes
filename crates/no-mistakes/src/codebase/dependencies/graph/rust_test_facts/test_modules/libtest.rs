@@ -106,8 +106,9 @@ impl<'a> Filters<'a> {
     pub(super) fn finish(mut self, out: &mut TargetWalkOut<'_>, meta: &super::RustPackageMeta) {
         self.gates
             .retain(|_, declarations| declarations.iter().any(|gates| !gates.is_empty()));
+        let mut whole_target = None;
         for mut candidate in self.pending {
-            if !candidate.apply_gates(&self.gates, meta, out) {
+            if !candidate.apply_gates(&self.gates, meta, out, &mut whole_target) {
                 continue;
             }
             candidate.target.features.sort();

@@ -268,6 +268,19 @@ fn shared_modules_keep_existing_selection_and_bench_only_sibling_skips() {
 }
 
 #[test]
+fn shared_helper_keeps_benchmark_input_in_scope() {
+    let root = bench_fixture("bench-shared");
+    let file = "app/benches/data.rs";
+    let plan = plan_cargo(&root, &["--changed-file", file]);
+    assert!(!has_bench_skipped(&plan, file), "{plan}");
+    assert_eq!(
+        selected_files(&plan),
+        ["app/tests/it.rs", "other/tests/cross.rs"],
+        "{plan}"
+    );
+}
+
+#[test]
 fn bench_targets_with_test_true_keep_existing_behavior() {
     let root = bench_fixture("bench-test-true");
     for (file, name) in [("benches/fast.rs", "fast"), ("custom/perf.rs", "custom")] {

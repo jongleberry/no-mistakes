@@ -86,6 +86,22 @@ pub(super) fn populate(
     } else {
         benches::finish(facts, missing, &edges[resources..]);
     }
+    for (parent, child) in modules.test_only_attachments() {
+        let edge = (
+            super::NodeId::file_in(interner, child),
+            super::NodeId::file_in(interner, parent),
+            super::EdgeKind::RustUse,
+        );
+        // Only names link a testless replacement to the product. Deferred
+        // dispatch can still widen its filter to run the whole target.
+        if facts.stands_in(child) && facts.runs_no_test(child) {
+            if let Some(deferred) = &mut facts.deferred_fixture_readers {
+                deferred.stand_ins.push(edge);
+            }
+        } else {
+            edges.push(edge);
+        }
+    }
 }
 
 fn collect_test_module_targets(

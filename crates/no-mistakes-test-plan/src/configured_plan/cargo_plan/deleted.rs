@@ -43,14 +43,13 @@ pub fn cargo_deleted_files(
     out
 }
 
-/// Records fallback triggers for packages whose Rust files, excluding bench-only
-/// readers, still reference a deletion through an include macro or manifest-relative
-/// fixture path. Canonical graph edges identify the readers. Configured transitive
-/// dependents and workspace binaries bound the fallback for unlisted readers.
-pub fn classify_deleted_include(
+/// Deleted inputs and readers shared by multiple packages have no single
+/// module path to trace. Keep each compiling package in fallback scope.
+pub fn classify_include_readers(
     ctx: &CargoTriggerContext<'_>,
     path: &Path,
     rel: &str,
+    deleted: bool,
     full_suite_reasons: &mut Vec<String>,
     pkg_triggers: &mut BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
 ) {
@@ -59,14 +58,27 @@ pub fn classify_deleted_include(
     };
     let readers: BTreeSet<&Path> = neighbors
         .iter()
-        .filter(|(_, kind)| matches!(kind, EdgeKind::Resource | EdgeKind::RustUse))
+        .filter(|(_, kind)| {
+            **kind == EdgeKind::Resource || (deleted && **kind == EdgeKind::RustUse)
+        })
         .filter_map(|(neighbor, _)| neighbor.as_file())
+        .filter(|reader| {
+            deleted
+                || ctx
+                    .facts
+                    .owners_of(reader)
+                    .is_some_and(|dirs| dirs.len() > 1)
+        })
         .filter(|reader| reader.extension().is_some_and(|ext| ext == "rs"))
         .filter(|reader| !ctx.facts.is_bench_only(reader))
         .collect();
     for reader in readers {
         let reader_rel = relative_path(ctx.root, reader);
-        let reason = format!("`{rel}` was deleted while still included by `{reader_rel}`");
+        let reason = if deleted {
+            format!("`{rel}` was deleted while still included by `{reader_rel}`")
+        } else {
+            format!("`{rel}` is read by `{reader_rel}`, which several Cargo packages compile")
+        };
         let owners = unfiltered_owner_pkg_dirs(ctx.facts, reader);
         if owners.is_empty() {
             full_suite_reasons.push(reason);

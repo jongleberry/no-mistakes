@@ -186,9 +186,7 @@ impl super::super::RustTestFacts {
                 .into_iter()
                 .flatten()
             {
-                target.unjudgeable_macro = true;
-                target.module_path = None;
-                target.exact_tests.clear();
+                target.widen_for_dispatch();
             }
             self.unresolved_fixture_readers.insert(file.clone());
             self.unjudgeable_test_macro_files.insert(file);

@@ -9,7 +9,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/many-sites.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: symbol consumers of `loneExport` include an unknown import selector: src/many-sites.mts:1 `./single.mjs` (dynamic or require selector), src/many-sites.mts:2 `./single.mjs` (dynamic or require selector), src/many-sites.mts:3 `./single.mjs` (dynamic or require selector), src/many-sites.mts:4 `./single.mjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: symbol consumers of `loneExport` include an unknown import selector: src/many-sites.mts:1 `./single.mjs` (dynamic or require selector), src/many-sites.mts:2 `./single.mjs` (dynamic or require selector), src/many-sites.mts:3 `./single.mjs` (dynamic or require selector), src/many-sites.mts:4 `./single.mjs` (dynamic or require selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "await import('./single.mjs');",
           "target": "unanalyzable"
@@ -17,7 +17,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/shared-consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `first`, `second`, `third` include unknown import selectors: src/shared-consumer.mts:1 `./shared.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `first`, `second`, `third` include unknown import selectors: src/shared-consumer.mts:1 `./shared.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as values from './shared.mjs';",
           "target": "unanalyzable"
@@ -25,7 +25,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/tied-consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `tiedFirst`, `tiedSecond` include unknown import selectors: src/tied-consumer.mts:1 `./tied.mjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `tiedFirst`, `tiedSecond` include unknown import selectors: src/tied-consumer.mts:1 `./tied.mjs` (dynamic or require selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "await import('./tied.mjs');",
           "target": "unanalyzable"
@@ -33,7 +33,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/tied-consumer.mts",
           "line": 2,
-          "message": "cannot analyze production export importers: production export consumers for `tiedFirst`, `tiedSecond` include unknown import selectors: src/tied-consumer.mts:2 `./tied.mjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `tiedFirst`, `tiedSecond` include unknown import selectors: src/tied-consumer.mts:2 `./tied.mjs` (dynamic or require selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "await import('./tied.mjs');",
           "target": "unanalyzable"
@@ -41,7 +41,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unique-consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: symbol consumers of `first` include an unknown import selector: src/unique-consumer.mts:1 `./shared-a.mjs` (dynamic or require selector), src/unique-consumer.mts:2 `./shared-a.mjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: symbol consumers of `first` include an unknown import selector: src/unique-consumer.mts:1 `./shared-a.mjs` (dynamic or require selector), src/unique-consumer.mts:2 `./shared-a.mjs` (dynamic or require selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "await import('./shared-a.mjs');",
           "target": "unanalyzable"
@@ -133,7 +133,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/many-sites.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: symbol consumers of `loneExport` include an unknown import selector: src/many-sites.mts:1 `./single.mjs` (dynamic or require selector), src/many-sites.mts:2 `./single.mjs` (dynamic or require selector), src/many-sites.mts:3 `./single.mjs` (dynamic or require selector), src/many-sites.mts:4 `./single.mjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: symbol consumers of `loneExport` include an unknown import selector: src/many-sites.mts:1 `./single.mjs` (dynamic or require selector), src/many-sites.mts:2 `./single.mjs` (dynamic or require selector), src/many-sites.mts:3 `./single.mjs` (dynamic or require selector), src/many-sites.mts:4 `./single.mjs` (dynamic or require selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "await import('./single.mjs');",
           "target": "unanalyzable"
@@ -141,7 +141,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/shared-consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `first`, `second`, `third` include unknown import selectors: src/shared-consumer.mts:1 `./shared.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `first`, `second`, `third` include unknown import selectors: src/shared-consumer.mts:1 `./shared.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as values from './shared.mjs';",
           "target": "unanalyzable"
@@ -149,7 +149,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/tied-consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `tiedFirst`, `tiedSecond` include unknown import selectors: src/tied-consumer.mts:1 `./tied.mjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `tiedFirst`, `tiedSecond` include unknown import selectors: src/tied-consumer.mts:1 `./tied.mjs` (dynamic or require selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "await import('./tied.mjs');",
           "target": "unanalyzable"
@@ -157,7 +157,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/tied-consumer.mts",
           "line": 2,
-          "message": "cannot analyze production export importers: production export consumers for `tiedFirst`, `tiedSecond` include unknown import selectors: src/tied-consumer.mts:2 `./tied.mjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `tiedFirst`, `tiedSecond` include unknown import selectors: src/tied-consumer.mts:2 `./tied.mjs` (dynamic or require selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "await import('./tied.mjs');",
           "target": "unanalyzable"
@@ -165,7 +165,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unique-consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: symbol consumers of `first` include an unknown import selector: src/unique-consumer.mts:1 `./shared-a.mjs` (dynamic or require selector), src/unique-consumer.mts:2 `./shared-a.mjs` (dynamic or require selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: symbol consumers of `first` include an unknown import selector: src/unique-consumer.mts:1 `./shared-a.mjs` (dynamic or require selector), src/unique-consumer.mts:2 `./shared-a.mjs` (dynamic or require selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "await import('./shared-a.mjs');",
           "target": "unanalyzable"

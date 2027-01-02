@@ -176,7 +176,7 @@ For Go workspace membership and target filtering, see [Go scope](references/docs
 - [Portable shortcuts and async throw assertions](references/portable-assertions.md) for opt-in ESLint and Oxlint settings.
 - [playwright.md](references/playwright.md): selector, route, and assertion
   coverage commands. For mixed Bun and Vitest V8 reports, configure `lcovProviders` in
-  [coverage-patch](references/rules/coverage-patch.md) and [crap](references/rules/crap.md).
+  [coverage-patch](references/rules/coverage-patch.md) (which also accepts `lcovProviderMode: executable-lines`) and [crap](references/rules/crap.md).
 - [postgres-lock-inventory.md](references/rules/postgres-lock-inventory.md): review
   added lock sites and tighten an opt-in baseline.
 - [postgres-lock-reason.md](references/rules/postgres-lock-reason.md): require

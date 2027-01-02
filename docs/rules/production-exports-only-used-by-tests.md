@@ -44,6 +44,11 @@ serialization attribute leaves the enum and its variants available. For example,
 `#[cfg_attr(feature = "serde", derive(Serialize))]` keeps the glob readable,
 while `#[cfg_attr(feature = "lite", cfg(test))]` can remove its enum.
 
+Selecting this rule alone keeps the import paths through directories that
+other configured rules explicitly include. For example, a test can import a
+fixture that re-exports a production symbol under an alias. Losing that fixture
+would hide the test use. A missing module still leaves the import unresolved.
+
 A consumer counts only when it names the declaration:
 a local, parameter or member that shares an export's name, an argument label, code
 in an inactive `#if` branch, and a test-runner function (`#[test]`) in a production

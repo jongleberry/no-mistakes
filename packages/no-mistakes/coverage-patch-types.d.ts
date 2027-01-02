@@ -3,6 +3,7 @@ import type { Unanalyzable } from "./traversal-types";
 
 export type LcovProvider = "bun" | "vitest-v8";
 export type LcovProviders = Record<string, LcovProvider>;
+export type LcovProviderMode = "preserve-hits" | "executable-lines";
 
 export type CoveragePatchAggregate = "diff" | "file";
 
@@ -19,6 +20,8 @@ export interface CoveragePatchRuleOptions {
   lcovFiles: string[];
   /** Repository-relative report globs mapped to the tool that wrote each report. */
   lcovProviders?: LcovProviders;
+  /** How Bun LCOV reconciliation handles specifier re-exports (`preserve-hits` by default). */
+  lcovProviderMode?: LcovProviderMode;
   /** Fail the entry when its reports together hold no SF: record, even if the diff changes none of its files. Defaults to false. */
   requireRecords?: boolean;
   /** Pool instrumented changed lines per rule entry (default) or require each file to pass. */

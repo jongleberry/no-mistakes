@@ -101,9 +101,14 @@ pub(super) fn scan(
             |check, _, statement| evaluator::judge(check, statement, plan_finding),
         );
         if policy.fail_unanalyzable {
-            for call in &embedded.calls {
+            for (index, call) in embedded.calls.iter().enumerate() {
                 if call.is_unanalyzable() {
-                    findings.push(evaluator::unanalyzable(&rel, call.line.max(1) as usize));
+                    findings.push(crate::query_gap::unread(
+                        facts,
+                        embedded,
+                        index,
+                        evaluator::unanalyzable(&rel, call.line.max(1) as usize),
+                    ));
                 }
             }
         }

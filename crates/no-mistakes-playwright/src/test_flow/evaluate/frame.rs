@@ -1,8 +1,6 @@
-use super::{helpers::MAX_DEPTH, Effects, Frame, Modules, Object, Runtime, MAX_OBJECT_EXPANSIONS};
+use super::{Effects, Frame, Modules, Object, Runtime};
 use crate::test_flow::evaluate::helpers::HelperValue;
 use crate::test_flow::{ContainerFacts, Statement, Value};
-use no_mistakes_ts_facts::fx::FxHashMap;
-use std::rc::Rc;
 mod args;
 mod control_flow;
 mod member;
@@ -56,6 +54,17 @@ impl<'a> Frame<'a> {
                 }
                 return self.value(right, line, modules, effects);
             }
+            Value::UrlPredicate(page, import) => {
+                if !modules.expect(self.file, import)
+                    || !matches!(self.bindings.get(page), Some(Runtime::Page(_)))
+                {
+                    return Err("could not establish a Playwright page URL assertion");
+                }
+                Runtime::Other
+            }
+            Value::NavigationStatus(page, reply) => {
+                super::helpers::navigation_status(&self.bindings, *page, *reply)?
+            }
             Value::RestItem(id, index) => super::helpers::rest_item(self.bindings.get(id), *index)?,
             Value::Binding(id) => self.bindings.get(id).cloned().unwrap_or(Runtime::Other),
             Value::Import(import) => self.import_value(import, modules),
@@ -95,7 +104,7 @@ impl<'a> Frame<'a> {
                     line,
                     modules,
                     effects,
-                )
+                );
             }
             Value::Call(callee, args, awaited) => {
                 self.call(callee, args, (*awaited, None), line, modules, effects)?
@@ -169,28 +178,5 @@ impl<'a> Frame<'a> {
             );
         }
         Ok(Runtime::Sequence(values.into()))
-    }
-
-    pub(super) fn in_object(
-        &self,
-        object: Rc<Object<'a>>,
-        line: Option<u32>,
-        effects: &mut Effects,
-    ) -> Result<Self, &'static str> {
-        if self.depth >= MAX_DEPTH {
-            return Err("exceeded the page-object nesting limit");
-        }
-        if effects.object_expansions >= MAX_OBJECT_EXPANSIONS {
-            return Err("exceeded the page-object expansion limit");
-        }
-        effects.object_expansions += 1;
-        Ok(Self {
-            file: object.file,
-            bindings: FxHashMap::default(),
-            object: Some(object),
-            call_line: line,
-            depth: self.depth + 1,
-            helper: self.helper.clone(),
-        })
     }
 }

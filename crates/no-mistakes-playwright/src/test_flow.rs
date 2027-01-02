@@ -2,7 +2,6 @@ use crate::schema::ImportRef;
 use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_semantic::SymbolId;
 use std::sync::Arc;
-
 mod classes;
 mod containers;
 pub mod evaluate;
@@ -168,6 +167,8 @@ pub struct CallbackParamUse {
 
 pub enum Value {
     Navigation(Box<NavigationCall>),
+    UrlPredicate(SymbolId, ImportRef),
+    NavigationStatus(SymbolId, SymbolId),
     RestItem(SymbolId, usize),
     Binding(SymbolId),
     Import(ImportRef),
@@ -190,7 +191,6 @@ pub enum Value {
     OpaqueFixture,
     Other,
 }
-
 pub struct NavigationCall {
     name: Arc<str>,
     pub callee: Value,

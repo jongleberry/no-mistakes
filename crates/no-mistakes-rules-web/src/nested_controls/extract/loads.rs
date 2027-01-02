@@ -4,7 +4,7 @@ mod specifier;
 
 use super::bindings::symbol;
 use super::facts::{DynamicLoad, Loaded};
-use super::props::{Kind, UnanalyzableReason};
+use super::props::{Kind, ReportMode, UnanalyzableReason};
 use super::Collector;
 use no_mistakes_core::ast::property_key_name;
 use oxc_ast::ast::{
@@ -37,6 +37,7 @@ impl Collector<'_, '_, '_> {
         self.matches.push((
             span_start,
             Kind::Unanalyzable(UnanalyzableReason::DynamicLoad),
+            ReportMode::Always,
         ));
     }
 

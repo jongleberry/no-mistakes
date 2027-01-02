@@ -43,18 +43,29 @@ impl BoundMapper {
     pub(crate) fn resolve_visible(
         &self,
         specifier: &str,
+        kinds: impl Iterator<Item = ImportKind>,
+        exists: impl FnMut(&Path) -> bool,
+    ) -> Option<PathBuf> {
+        self.resolve_visible_mapping(specifier, kinds, exists).map(|(_, path)| path)
+    }
+
+    pub(crate) fn resolve_visible_mapping(
+        &self,
+        specifier: &str,
         mut kinds: impl Iterator<Item = ImportKind>,
         mut exists: impl FnMut(&Path) -> bool,
-    ) -> Option<PathBuf> {
+    ) -> Option<(usize, PathBuf)> {
         let Self::Replacements { mappings, .. } = self else {
             return None;
         };
         if !kinds.any(|kind| self.accepts(kind)) {
             return None;
         }
-        apply_compiled_mapper(mappings, specifier)
-            .into_iter()
-            .find_map(|mapped| resolve_path_with_extensions(Path::new(&mapped), &mut exists))
+        let (index, captures) = first_mapping(mappings, specifier)?;
+        mappings[index].replacements.iter().find_map(|template| {
+            let mapped = replace_js_captures(template, specifier, &captures);
+            resolve_path_with_extensions(Path::new(&mapped), &mut exists).map(|path| (index, path))
+        })
     }
 
     fn accepts(&self, kind: ImportKind) -> bool {

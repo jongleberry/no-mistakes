@@ -36,14 +36,12 @@ fn selected(plan: &Value) -> Vec<&str> {
         .collect()
 }
 
-/// A page that reads the barrel as a whole can render any of its components.
-const WHOLE_BARREL: [&str; 2] = ["lazy", "namespace"];
-
 #[test]
 fn a_component_behind_a_barrel_selects_the_tests_of_the_pages_that_use_it() {
     let cases: &[(&str, &[&str])] = &[
-        ("src/ui/button.tsx", &["button", "relative", "value"]),
-        ("src/ui/modal.tsx", &["modal", "value"]),
+        // The lazy page imports Button statically and reads only Modal in then().
+        ("src/ui/button.tsx", &["button", "lazy", "relative", "value"]),
+        ("src/ui/modal.tsx", &["lazy", "modal", "value"]),
         // `export { Toast as Notice }`
         ("src/ui/toast.tsx", &["notice"]),
         // `export { default as Avatar }`
@@ -56,7 +54,9 @@ fn a_component_behind_a_barrel_selects_the_tests_of_the_pages_that_use_it() {
     ];
     for (changed, pages) in cases {
         let plan = plan("vitest", changed, &[]);
-        let mut expected = [pages, &WHOLE_BARREL[..]].concat();
+        // A namespace import keeps the file-level dependency.
+        let mut expected = pages.to_vec();
+        expected.push("namespace");
         expected.sort_unstable();
         assert_eq!(selected(&plan), expected, "{changed}: {plan:#}");
     }

@@ -1,0 +1,18 @@
+rules:
+  - rule: postgres-catalog-counts
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      baselineFile: counts.json
+      importSpecifier: '@data-stores/psql'
+      executorNames: [read]
+      unanalyzableSql: advise
+      shapes:
+        - {name: materialized, select: {kind: sql-shape, shape: materialized}}
+        - {name: lateral, select: {kind: sql-shape, shape: lateral}}
+  - rule: postgres-lock-inventory
+    scope: repository
+    options:
+      importSpecifier: '@data-stores/psql'
+      executorNames: [read]
+      baselineFile: locks.json

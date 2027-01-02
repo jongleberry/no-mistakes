@@ -161,3 +161,75 @@ fn check_and_project_share_lcov_providers() {
         assert!(check.get("incomplete").is_none(), "{check}");
     }
 }
+
+#[test]
+fn check_and_project_share_bun_reexport_executable_lines_mode() {
+    use no_mistakes::test_support::{git_commit_all, git_init, materialize_saved_fixture};
+
+    let saved = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/coverage-patch/fixture/bun-reexports/repro");
+    let repository = materialize_saved_fixture(&saved.join("base"));
+    let root = repository.path();
+    git_init(root);
+    git_commit_all(root, "base");
+    std::fs::copy(
+        saved.join("change/backend/index.mts"),
+        root.join("backend/index.mts"),
+    )
+    .unwrap();
+    std::fs::copy(
+        saved.join("change/backend/branch.mts"),
+        root.join("backend/branch.mts"),
+    )
+    .unwrap();
+    git_commit_all(root, "change");
+    for file in [
+        "uncovered.info",
+        "covered.info",
+        "default-head.yml",
+        "executable-head-miss.yml",
+        "executable-head-pass.yml",
+        "invalid-mode.yml",
+    ] {
+        std::fs::copy(saved.join(file), root.join(file)).unwrap();
+    }
+
+    let run = |config: &str| {
+        let mut options = json!({"root": root, "config": root.join(config)});
+        let check: serde_json::Value = serde_json::from_str(
+            &check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
+        )
+        .unwrap();
+        options["reports"] = json!([{"type": "check"}]);
+        let project: serde_json::Value = serde_json::from_str(
+            &crate::analyze_project::analyze_project_json_impl(crate::options::test_json_arg(
+                options.to_string(),
+            ))
+            .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(project["reports"][0]["result"], check);
+        check
+    };
+
+    assert!(run("default-head.yml")["rules"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    let miss = run("executable-head-miss.yml");
+    let rules = miss["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 1, "{miss}");
+    assert_eq!(rules[0]["file"], "backend/branch.mts");
+    assert_eq!(rules[0]["line"], 2);
+    assert_eq!(rules[0]["uncoveredLines"], json!([2]));
+    assert!(run("executable-head-pass.yml")["rules"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+
+    let invalid = json!({"root": root, "config": root.join("invalid-mode.yml")});
+    let err = check_json_impl(crate::options::test_json_arg(invalid.to_string()))
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("options.lcovProviderMode"), "{err}");
+}

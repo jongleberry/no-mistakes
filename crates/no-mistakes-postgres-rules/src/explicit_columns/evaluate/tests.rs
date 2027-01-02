@@ -133,6 +133,7 @@ fn recovered_executor_version_dependent_width_obeys_fail_advise_and_ignore() {
             &opts,
             &[&embedded],
             "executed SQL is not statically recoverable for explicit columns",
+            |_, _, finding| finding,
         );
         let mut advisories = Vec::new();
         let statements = embedded_call_facts_with_locations(&embedded, false, false, true);

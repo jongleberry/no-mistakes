@@ -112,15 +112,6 @@ pub(super) enum ColumnValue {
     Multi(Expr),
 }
 
-impl ColumnValue {
-    #[cfg(test)]
-    pub(super) fn expr(&self) -> &Expr {
-        match self {
-            Self::Single(expr) | Self::Multi(expr) => expr,
-        }
-    }
-}
-
 pub(super) fn representative(exprs: &[Expr], functions: &[String]) -> ColumnValue {
     if exprs.len() == 1 {
         return ColumnValue::Single(exprs[0].clone());

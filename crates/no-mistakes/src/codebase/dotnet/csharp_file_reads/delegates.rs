@@ -10,14 +10,17 @@ pub(super) fn resolve_local_delegates(helpers: &mut [CSharpPathHelper]) {
             }
             if let Some((resolved, reader)) = helper.delegate.as_ref().and_then(|d| {
                 resolve_delegate(d, &|call| {
-                    snapshot.iter().find(|candidate| {
-                        candidate.name == call.name
-                            && candidate.template.is_some()
-                            && call
-                                .receiver
-                                .as_ref()
-                                .is_none_or(|r| candidate.owner.as_ref() == Some(r))
-                    })
+                    snapshot
+                        .iter()
+                        .filter(|candidate| {
+                            candidate.name == call.name
+                                && candidate.template.is_some()
+                                && call
+                                    .receiver
+                                    .as_ref()
+                                    .is_none_or(|r| candidate.owner.as_ref() == Some(r))
+                        })
+                        .collect()
                 })
             }) {
                 helper.template = Some(resolved);
@@ -33,16 +36,18 @@ pub(super) fn resolve_local_delegates(helpers: &mut [CSharpPathHelper]) {
 
 pub(crate) fn resolve_delegate<'a>(
     delegate: &HelperDelegate,
-    lookup: &impl Fn(&HelperDelegate) -> Option<&'a CSharpPathHelper>,
+    lookup: &impl Fn(&HelperDelegate) -> Vec<&'a CSharpPathHelper>,
 ) -> Option<(PathTemplate, bool)> {
-    lookup(delegate)?.apply(delegate, lookup)
+    lookup(delegate)
+        .into_iter()
+        .find_map(|helper| helper.apply(delegate, lookup))
 }
 
 impl CSharpPathHelper {
     pub(crate) fn apply<'a>(
         &self,
         delegate: &HelperDelegate,
-        lookup: &impl Fn(&HelperDelegate) -> Option<&'a CSharpPathHelper>,
+        lookup: &impl Fn(&HelperDelegate) -> Vec<&'a CSharpPathHelper>,
     ) -> Option<(PathTemplate, bool)> {
         let template = self.template.as_ref()?;
         let mut reader = self.is_reader;

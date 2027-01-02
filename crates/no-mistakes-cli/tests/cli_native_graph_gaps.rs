@@ -338,3 +338,76 @@ fn swift_versioned_manifest_toolchain_version_controls_targets_and_local_deps() 
     );
     assert_eq!(v6_report["warnings"].as_array().unwrap().len(), 0);
 }
+
+fn native_reader_edges(relationships: &[&str]) -> std::collections::BTreeSet<(String, String)> {
+    let root = analysis_fixture("native-reader-paths");
+    let mut args = vec![
+        "dependencies",
+        "Checks/ReaderTests.cs",
+        "ui/Tests/UITests/ThemeTests.swift",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ];
+    for kind in relationships {
+        args.extend(["--relationship", *kind]);
+    }
+    let out = run(&args);
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let report: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let mut edges = std::collections::BTreeSet::new();
+    for file in report["files"].as_array().unwrap() {
+        for via in file["via"].as_array().unwrap() {
+            edges.insert((
+                normalize(file["path"].as_str().unwrap()),
+                via.as_str().unwrap().to_owned(),
+            ));
+        }
+    }
+    edges
+}
+
+#[test]
+fn native_reader_paths_follow_nested_sinks_ordered_lists_and_overloads() {
+    let paths = [
+        "data/direct.json",
+        "data/doc.xml",
+        "data/local.json",
+        "data/one/two.json",
+        "data/remote.json",
+        "data/stream.json",
+        "data/theme.json",
+    ];
+    assert_eq!(
+        native_reader_edges(&["resource"]),
+        paths
+            .into_iter()
+            .map(|path| (path.to_owned(), "resource".to_owned()))
+            .collect()
+    );
+}
+
+#[test]
+fn native_reader_paths_preserve_both_languages_in_mixed_relationships() {
+    let resources = native_reader_edges(&["resource"]);
+    for (kind, via, target) in [
+        ("swift", "swift-import", "ui/Sources/UI/Theme.swift"),
+        ("dotnet", "dotnet-using", "Checks/Paths.cs"),
+    ] {
+        let native = native_reader_edges(&[kind]);
+        assert!(
+            native.contains(&(target.to_owned(), via.to_owned())),
+            "{native:?}"
+        );
+        assert_eq!(
+            native_reader_edges(&["resource", kind]),
+            resources.union(&native).cloned().collect(),
+            "{kind}"
+        );
+    }
+}

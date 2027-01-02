@@ -24,7 +24,11 @@ pub(super) fn summarize_method(
     let mut delegate = None;
     let mut calls = Vec::new();
     collect_method_calls(method, &mut calls);
-    let path = calls.into_iter().find_map(|n| sink_arg(n, source));
+    // Calls are in preorder. A wrapping reader consumes a stream, not its path.
+    let path = calls
+        .into_iter()
+        .filter_map(|n| sink_arg(n, source))
+        .find(|arg| !is_sink_call(*arg, source));
     let is_reader = path.is_some();
     let target_expr = path.or_else(|| return_expression(method));
     if let Some(expr) = target_expr.filter(|e| !is_temp_path(*e, source)) {

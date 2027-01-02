@@ -64,7 +64,7 @@ fn resolve_cross_file_dotnet_helpers(
                 continue;
             };
             let lookup = |call: &crate::codebase::dotnet::csharp_file_reads::HelperDelegate| {
-                lookup_dotnet_helper(visibility, *caller_scope, &snapshot, by_name, caller_path, call)
+                lookup_dotnet_helpers(visibility, *caller_scope, &snapshot, by_name, caller_path, call)
             };
             if let Some((template, reader)) = resolve_delegate(delegate, &lookup) {
                 helper.template = Some(template);
@@ -109,7 +109,7 @@ fn emit_dotnet_file_read_edges(
             for idx in chosen {
                 let helper = &resolved[idx].2;
                 let Some((template, reader)) = helper.apply(call, &|nested| {
-                    lookup_dotnet_helper(visibility, caller_scope, resolved, by_name, &file.path, nested)
+                    lookup_dotnet_helpers(visibility, caller_scope, resolved, by_name, &file.path, nested)
                 }) else { continue };
                 if reader || entry.inside_sink {
                     if let Some(segments) = template.as_literals() {
@@ -140,17 +140,18 @@ fn push_resolved_reads(
     }
 }
 
-fn lookup_dotnet_helper<'a>(
+fn lookup_dotnet_helpers<'a>(
     visibility: &DotnetEdgeVisibility<'_>,
     caller_scope: usize,
     resolved: &'a [DotnetHelperEntry<'_>],
     by_name: &FxHashMap<String, Vec<usize>>,
     caller: &Path,
     call: &crate::codebase::dotnet::csharp_file_reads::HelperDelegate,
-) -> Option<&'a crate::codebase::dotnet::csharp_file_reads::CSharpPathHelper> {
+) -> Vec<&'a crate::codebase::dotnet::csharp_file_reads::CSharpPathHelper> {
+    let candidates = by_name.get(&call.name).map_or(&[][..], Vec::as_slice);
     select_dotnet_helpers(
-        visibility, caller_scope, resolved, by_name.get(&call.name)?, caller, call.receiver.as_deref(),
-    ).into_iter().map(|idx| &resolved[idx].2).find(|h| h.template.is_some())
+        visibility, caller_scope, resolved, candidates, caller, call.receiver.as_deref(),
+    ).into_iter().map(|idx| &resolved[idx].2).filter(|h| h.template.is_some()).collect()
 }
 
 fn select_dotnet_helpers(

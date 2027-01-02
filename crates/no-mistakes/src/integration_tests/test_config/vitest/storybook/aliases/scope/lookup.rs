@@ -37,14 +37,14 @@ impl<'a, 'b, 'c> Scope<'a, 'b, 'c> {
             if let Some(value) = frame.locals.get(name) {
                 return Some(match value {
                     LocalValue::Here(e) => Resolved::Expr(
-                        *e,
+                        e,
                         Self {
                             ctx: self.ctx,
                             frame: Some(Rc::clone(frame)),
                         },
                     ),
                     LocalValue::Bound(e, bound) => Resolved::Expr(
-                        *e,
+                        e,
                         Self {
                             ctx: self.ctx,
                             frame: bound.clone(),

@@ -415,6 +415,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "anchors.mts",
           "line": 10,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "run",
           "sourceLine": "run.query('SELECT id FROM books OFFSET 1')"
         }

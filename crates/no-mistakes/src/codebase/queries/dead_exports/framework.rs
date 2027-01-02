@@ -93,35 +93,28 @@ fn collect(
     use crate::codebase::check_facts::{
         collect_check_facts_with_graph_files_playwright_sources_and_session, CheckFactPlan,
     };
-    use crate::codebase::ts_source::facts::{
-        collect_ts_facts_with_context_sources_and_session, TsFactContext, TsFactMap, TsFactPlan,
-    };
+    use crate::codebase::ts_source::facts::{TsFactContext, TsFactMap, TsFactPlan};
     let graph = TsFactPlan {
         module_reads: true,
         ..TsFactPlan::imports_and_symbols()
     };
-    let graph_context = TsFactContext {
-        storybook_dead_exports: storybook,
-        ..Default::default()
-    };
-    let Some(prepared) = prepared.filter(|p| !selected && !p.specs.is_empty()) else {
-        let facts = collect_ts_facts_with_context_sources_and_session(
-            &target.session,
-            files,
-            graph,
-            &graph_context,
-            &target.sources,
-        );
+    let runner_configs = prepared
+        .filter(|p| !selected && !p.specs.is_empty())
+        .map(Arc::new);
+    if runner_configs.is_none() && storybook.is_none() {
         return (
-            facts,
+            super::super::reverse::collect_reverse_facts(target, files, graph),
             if selected {
                 Selection::Active
             } else {
                 Selection::Inactive
             },
         );
+    }
+    let graph_context = TsFactContext {
+        storybook_dead_exports: storybook,
+        ..Default::default()
     };
-    let prepared = Arc::new(prepared);
     let shared = collect_check_facts_with_graph_files_playwright_sources_and_session(
         &target.session,
         &target.root,
@@ -129,7 +122,7 @@ fn collect(
         CheckFactPlan {
             graph,
             graph_context,
-            integration_runner_configs: Some(Arc::clone(&prepared)),
+            integration_runner_configs: runner_configs.clone(),
             ..Default::default()
         },
         None,
@@ -142,20 +135,26 @@ fn collect(
             .map(|(path, file)| (path.clone(), Arc::clone(&file.ts))),
         graph,
     );
-    let parsed = ParsedRunnerConfigs::with_files(shared.integration_runner_configs);
-    let selection = match parsed.projects_for(&prepared, Framework::Vitest) {
-        Ok(projects)
-            if projects.iter().any(|project| {
-                project
-                    .additional_config()
-                    .is_some_and(|path| resolve_config_path(&target.root, path) == target.abs_file)
-            }) =>
-        {
-            Selection::Active
+    let selection = match runner_configs {
+        None if selected => Selection::Active,
+        None => Selection::Inactive,
+        Some(prepared) => {
+            let parsed = ParsedRunnerConfigs::with_files(shared.integration_runner_configs);
+            match parsed.projects_for(&prepared, Framework::Vitest) {
+                Ok(projects)
+                    if projects.iter().any(|project| {
+                        project.additional_config().is_some_and(|path| {
+                            resolve_config_path(&target.root, path) == target.abs_file
+                        })
+                    }) =>
+                {
+                    Selection::Active
+                }
+                Ok(_) if parsed.unread_vitest(&prepared).is_empty() => Selection::Inactive,
+                _ if vitest::project_config_name(&target.abs_file) => Selection::Unknown,
+                _ => Selection::Inactive,
+            }
         }
-        Ok(_) if parsed.unread_vitest(&prepared).is_empty() => Selection::Inactive,
-        _ if vitest::project_config_name(&target.abs_file) => Selection::Unknown,
-        _ => Selection::Inactive,
     };
     (facts, selection)
 }

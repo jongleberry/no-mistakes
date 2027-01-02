@@ -33,13 +33,8 @@ pub fn collect_with_postgres(
         &crate::codebase::ts_source::facts::TsFileFacts,
     ) -> postgres_analysis::FilePayload,
 ) -> CheckFileFacts {
-    let postgres_analysis::FileInput {
-        root,
-        path,
-        source,
-        program,
-        plan,
-    } = input;
+    let (root, path, source) = (input.root, input.path, input.source);
+    let (program, plan) = (input.program, input.plan);
     let playwright = variant.playwright;
     let flow_test =
         plan.playwright_test_flow && playwright.is_some_and(|p| p.flow_tests().contains(path));

@@ -1,4 +1,5 @@
 use super::scopes::{selector_skipped_paths, FileCommentScope};
+use super::selector_exclusions::SelectorExclusions;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -43,4 +44,46 @@ fn owns_one_copy_of_each_distinct_nonempty_selector_set() {
     assert!(!Arc::ptr_eq(rules, different));
     assert!(different.contains("postgres-lock-reason"));
     assert!(!different.contains("postgres-explicit-columns"));
+}
+
+#[test]
+fn filtered_repository_only_audits_reopened_paths_outside_its_normal_scope() {
+    use crate::config::v2::schema::{NoMistakesConfig, RuleDef, RuleScope};
+    let root = super::tests::root();
+    let paths = [
+        root.join("a.ts"),
+        root.join("b.ts"),
+        root.join("missing.ts"),
+    ];
+    let config = NoMistakesConfig {
+        rules: vec![RuleDef {
+            rule: "postgres-no-offset".into(),
+            scope: Some(RuleScope::Repository),
+            enabled: false,
+            selector_skipped: true,
+            include: vec!["*.ts".into()],
+            exclude: vec!["b.ts".into()],
+            ..RuleDef::default()
+        }],
+        ..NoMistakesConfig::default()
+    };
+    let mut exclusions = SelectorExclusions::default();
+    exclusions.rules.insert("postgres-no-offset");
+    let scopes = super::scopes::comment_scopes(
+        &root,
+        &config,
+        &paths[..2],
+        &paths,
+        crate::codebase::rules::selected_rule_files,
+        None,
+        &exclusions,
+    )
+    .unwrap();
+    assert_eq!(scopes.len(), 2);
+    assert!(scopes[&paths[0]]
+        .selector_skipped
+        .contains("postgres-no-offset"));
+    assert!(!scopes[&paths[0]].unknown_only);
+    assert!(scopes[&paths[2]].unknown_only);
+    assert!(scopes[&paths[2]].selector_skipped.is_empty());
 }

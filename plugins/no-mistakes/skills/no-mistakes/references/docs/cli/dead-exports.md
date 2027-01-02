@@ -72,18 +72,20 @@ or contributes a name to paths output.
     `generateViewport`. Only Next 15 reads `experimental_ppr`. Next 16.3 adds
     `instant` and `prefetch`, and 16.4 adds `ensureStatic`. These page and
     layout options do not protect names in route handlers or helper files.
-  - Templates, loading and error boundaries, root global errors, not-found
-    components and parallel route defaults supply only the default export
-    (`next-component`). Next 15.1 adds the `forbidden` and `unauthorized`
+  - Since Next 13, templates, loading and error boundaries and not-found
+    components supply only the default export (`next-component`). Next 13.1
+    adds root global errors and 13.3 adds parallel route defaults.
+    Next 15.1 adds the `forbidden` and `unauthorized`
     defaults in any segment. Next 15.4 adds the `global-not-found` default
     at the active app root only.
   - Since Next 13.2, route handlers (`next-route`) supply named exports
     `GET`, `HEAD`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`,
     `generateStaticParams` and segment settings. A default function named
     `GET` still needs a consumer.
-  - Metadata routes (`next-metadata`) supply a default and segment settings.
+  - Since Next 13.3, metadata routes (`next-metadata`) supply a default and
+    segment settings.
     These include root robots and manifest files, sitemaps (also
-    `generateSitemaps`), icons, apple icons, Open Graph images and Twitter
+    `generateSitemaps` since 13.3.2), icons, apple icons, Open Graph images and Twitter
     images. Images can supply `size`, `contentType` and `generateImageMetadata`.
     Only Open Graph and Twitter images also supply `alt`.
   - Shared segment settings are `dynamic`, `dynamicParams`, `revalidate`,
@@ -104,6 +106,8 @@ or contributes a name to paths output.
 - Playwright and commitlint can consume a config default without an import
   (`playwright-config`, `commitlint-config`). An explicit Playwright test
   configuration or a package script selecting a config supplies that evidence.
+  Scripts in any ancestor package up to the analysis root can select a nested
+  config. Each script starts in its own package directory.
   A script using default discovery protects the first matching config.
   A shadowed file, an unselected config and a named helper remain removable.
   Declare Playwright paths or globs in `tests.playwright.configs`. Package

@@ -12,7 +12,7 @@ type Factory<'a> = (&'a Path, &'a str, &'a str, bool);
 
 pub(super) fn collect(facts: &DotnetFactMap, declaration: &Path, index: &mut Index) {
     use crate::codebase::dotnet::receiver_resolution::{
-        match_type_name_with_targets, target_identities, ReceiverMatch,
+        match_type_name_with_targets, member_targets, ReceiverMatch,
     };
 
     let Some(target) = facts.files.get(declaration) else {
@@ -27,7 +27,7 @@ pub(super) fn collect(facts: &DotnetFactMap, declaration: &Path, index: &mut Ind
         .map(|(name, owners)| {
             (
                 name.as_str(),
-                target_identities(facts, &target.path, owners),
+                member_targets(facts, &target.path, name, owners),
             )
         })
         .collect();
@@ -54,7 +54,7 @@ pub(super) fn collect(facts: &DotnetFactMap, declaration: &Path, index: &mut Ind
         let mut in_scope = None;
         let mut record = |ty: &str, name: &str, retained: bool| {
             let receiver_matches = target.member_owners.get(name).is_some_and(|owners| {
-                owners.contains(ty)
+                (owners.contains(ty) || facts.type_declarations.contains_key(ty))
                     && target_types.get(name).is_some_and(|targets| {
                         match_type_name_with_targets(facts, targets, ty, file) != ReceiverMatch::No
                     })
@@ -112,7 +112,7 @@ pub(super) fn collect(facts: &DotnetFactMap, declaration: &Path, index: &mut Ind
 fn collect_receiver_refs(facts: &DotnetFactMap, target: &DotnetFileFacts, index: &mut Index) {
     use crate::codebase::dotnet::receiver_resolution::{
         cached_file_scope, match_receiver_with_targets, match_type_name_with_targets,
-        target_identities, ReceiverMatch,
+        member_targets, ReceiverMatch,
     };
     let instance_names: BTreeSet<&str> = target
         .invocations
@@ -132,7 +132,7 @@ fn collect_receiver_refs(facts: &DotnetFactMap, target: &DotnetFileFacts, index:
         if extension_names.contains(name.as_str()) && !instance_names.contains(name.as_str()) {
             continue;
         }
-        let targets = target_identities(facts, &target.path, owners);
+        let targets = member_targets(facts, &target.path, name, owners);
         let direct_paths = facts.member_refs_by_member.get(name);
         let receiver_paths = facts.receiver_refs_by_member.get(name);
         let paths = direct_paths.into_iter().flatten().chain(

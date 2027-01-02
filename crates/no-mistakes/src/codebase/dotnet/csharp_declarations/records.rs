@@ -49,7 +49,7 @@ pub(super) fn record_named(
     let line = name_node.start_position().row as u32 + 1;
     let key = (name.to_string(), kind);
     if priority == 0 {
-        sink.visibility.part(node, source);
+        sink.visibility.part(node, source, sink.type_model);
         if sink.type_model {
             if let Some(declaration) = type_declaration(node, source) {
                 sink.type_declarations.push(declaration);

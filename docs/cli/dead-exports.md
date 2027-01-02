@@ -14,6 +14,10 @@ definite reference takes precedence over a possible match in that file. Only
 a possible match on its own carries `possible: true`. If all uses are
 possible, the dead-exports report marks the member with `uncertain: true`.
 
+An inherited C# call can keep a base method live even if no caller names
+the base class. The [same lookup](symbols.md#native-member-references)
+distinguishes overrides from members that hide the base method.
+
 A Svelte or Vue component can be the only consumer of an export, even when
 nothing imports the component itself. Both Svelte script blocks and Vue's
 regular and setup scripts count. A renamed import counts for its original

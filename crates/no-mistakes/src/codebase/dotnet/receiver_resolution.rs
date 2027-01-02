@@ -1,8 +1,10 @@
 mod chain;
+mod inheritance;
 mod type_name;
 
 use super::type_model::DotnetReceiver;
 use super::{DotnetFactMap, DotnetFileFacts};
+use inheritance::match_resolution;
 use std::collections::BTreeSet;
 use std::path::Path;
 pub(crate) use type_name::cached_file_scope;
@@ -23,31 +25,31 @@ pub(crate) struct TypeResolution {
 
 pub(crate) fn match_type_name_with_targets(
     facts: &DotnetFactMap,
-    targets: &BTreeSet<String>,
+    targets: &MemberTargets<'_>,
     type_name: &str,
     source: &DotnetFileFacts,
 ) -> ReceiverMatch {
-    if targets.is_empty() {
+    if targets.identities.is_empty() {
         return ReceiverMatch::Possible;
     }
     let resolved = resolve_type_name(facts, source, type_name);
-    match_resolution(targets, &resolved)
+    match_resolution(facts, source, targets, &resolved)
 }
 
 pub(crate) fn match_receiver_with_targets(
     facts: &DotnetFactMap,
-    targets: &BTreeSet<String>,
+    targets: &MemberTargets<'_>,
     receiver: &DotnetReceiver,
     source: &DotnetFileFacts,
 ) -> ReceiverMatch {
-    if targets.is_empty() {
+    if targets.identities.is_empty() {
         return ReceiverMatch::Possible;
     }
     match receiver {
         DotnetReceiver::Unknown => ReceiverMatch::Possible,
         DotnetReceiver::Chain { root, path } => {
             let resolved = chain::resolve(facts, source, root, path);
-            match_resolution(targets, &resolved)
+            match_resolution(facts, source, targets, &resolved)
         }
         DotnetReceiver::Member {
             owner,
@@ -60,10 +62,10 @@ pub(crate) fn match_receiver_with_targets(
                 owner_identity.and_then(|owner| resolve_member_type(facts, owner, member))
             {
                 if path.is_empty() {
-                    return match_resolution(targets, &initial);
+                    return match_resolution(facts, source, targets, &initial);
                 }
                 let resolved = chain::resolve_path(facts, initial.as_ref().clone(), path);
-                return match_resolution(targets, &resolved);
+                return match_resolution(facts, source, targets, &resolved);
             }
             let initial = if *type_fallback {
                 owner_identity.map_or_else(
@@ -80,28 +82,23 @@ pub(crate) fn match_receiver_with_targets(
                 }
             };
             let resolved = chain::resolve_path(facts, initial, path);
-            match_resolution(targets, &resolved)
+            match_resolution(facts, source, targets, &resolved)
         }
     }
 }
 
-fn match_resolution(targets: &BTreeSet<String>, resolved: &TypeResolution) -> ReceiverMatch {
-    let hits = resolved.identities.intersection(targets).count();
-    if hits == 1 && resolved.identities.len() == 1 && !resolved.unknown {
-        return ReceiverMatch::Definite;
-    }
-    if hits != 0 || resolved.unknown || resolved.identities.is_empty() {
-        return ReceiverMatch::Possible;
-    }
-    ReceiverMatch::No
+pub(crate) struct MemberTargets<'a> {
+    member: &'a str,
+    identities: BTreeSet<String>,
 }
 
-pub(crate) fn target_identities(
+pub(crate) fn member_targets<'a>(
     facts: &DotnetFactMap,
     declaration: &Path,
+    member: &'a str,
     owners: &BTreeSet<String>,
-) -> BTreeSet<String> {
-    owners
+) -> MemberTargets<'a> {
+    let identities = owners
         .iter()
         .flat_map(|owner| {
             facts
@@ -112,7 +109,8 @@ pub(crate) fn target_identities(
                 .filter(|(path, _)| path == declaration)
                 .map(|(_, declaration)| declaration.identity.clone())
         })
-        .collect()
+        .collect();
+    MemberTargets { member, identities }
 }
 
 pub(super) fn resolve_member_type(

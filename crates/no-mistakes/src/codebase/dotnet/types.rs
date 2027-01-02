@@ -150,6 +150,8 @@ pub struct DotnetFactMap {
     pub declarations: HashMap<String, BTreeSet<PathBuf>>,
     pub symbol_declarations: HashMap<String, BTreeSet<PathBuf>>,
     pub(crate) type_declarations: HashMap<String, super::type_model::TypeDeclarationIndex>,
+    // Qualified identity to the partial declarations in each file's contract list.
+    pub(crate) type_parts: HashMap<String, Vec<(PathBuf, usize)>>,
     pub(crate) member_types: HashMap<String, HashMap<String, super::type_model::MemberTypeIndex>>,
     pub(crate) resolved_member_types:
         DashMap<String, DashMap<String, Option<Arc<super::receiver_resolution::TypeResolution>>>>,

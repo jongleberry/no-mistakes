@@ -150,8 +150,8 @@ fn dotnet_name_files(
     else {
         return sources;
     };
-    let receiver_targets = crate::codebase::dotnet::receiver_resolution::target_identities(
-        facts, declaration, owners,
+    let receiver_targets = crate::codebase::dotnet::receiver_resolution::member_targets(
+        facts, declaration, name, owners,
     );
     let direct_paths = facts.member_refs_by_member.get(name);
     let receiver_paths = facts.receiver_refs_by_member.get(name);

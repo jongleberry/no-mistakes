@@ -1,0 +1,15 @@
+tests:
+  dotnet:
+    projects:
+      shop:
+        project: Shop/Shop.csproj
+      checks:
+        project: Checks/Checks.csproj
+        test: true
+testPlan:
+  dotnet:
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies

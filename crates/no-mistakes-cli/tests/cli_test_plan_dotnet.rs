@@ -16,6 +16,8 @@ mod duplicate_imports;
 mod helper_files;
 #[path = "cli_test_plan_dotnet/implicit_support.rs"]
 mod implicit_support;
+#[path = "cli_test_plan_dotnet/inherited_callers.rs"]
+mod inherited_callers;
 #[path = "cli_test_plan_dotnet/multi_framework.rs"]
 mod multi_framework;
 #[path = "cli_test_plan_dotnet/uncertain_members.rs"]

@@ -1,6 +1,6 @@
 //! Expression freshness evaluation and producer escape checks.
 
-use super::call_eval::{eval_call, eval_callback_arg, CallArgs};
+use super::call_eval::{eval_call, eval_callback_arg, CallArgs, CallbackArg};
 use super::env::Env;
 use super::flow::{Freshness, RetryContext};
 use super::{Issue, IssueKind};
@@ -61,7 +61,17 @@ pub(super) fn evaluate(
             value,
             line,
         } => eval_callback_arg(
-            link, file, callee, value, *line, env, depth, nesting, active,
+            link,
+            file,
+            CallbackArg {
+                callee,
+                value,
+                line: *line,
+            },
+            env,
+            depth,
+            nesting,
+            active,
         ),
         ExprFact::Binding {
             symbol,

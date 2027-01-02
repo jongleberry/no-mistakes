@@ -86,20 +86,24 @@ pub(super) fn eval_call(
     value
 }
 
+pub(super) struct CallbackArg<'a> {
+    pub(super) callee: &'a Target,
+    pub(super) value: &'a ExprFact,
+    pub(super) line: usize,
+}
+
 pub(super) fn eval_callback_arg(
     link: &Link<'_>,
     file: &Path,
-    callee: &Target,
-    value: &ExprFact,
-    line: usize,
+    arg: CallbackArg<'_>,
     env: &Env,
     depth: usize,
     nesting: usize,
     active: &mut FxHashSet<(PathBuf, FnId)>,
 ) -> Freshness {
-    let is_callable = matches!(callee, Target::Immediate(_))
-        || link.match_producer(file, callee).is_some()
-        || link.resolve_fn(file, callee).is_some();
+    let is_callable = matches!(arg.callee, Target::Immediate(_))
+        || link.match_producer(file, arg.callee).is_some()
+        || link.resolve_fn(file, arg.callee).is_some();
     if is_callable {
         let unknown = [
             ExprFact::Unknown,
@@ -111,10 +115,10 @@ pub(super) fn eval_callback_arg(
             link,
             file,
             CallArgs {
-                callee,
+                callee: arg.callee,
                 args: &unknown,
                 spread: None,
-                line,
+                line: arg.line,
             },
             env,
             depth,
@@ -122,6 +126,6 @@ pub(super) fn eval_callback_arg(
             active,
         )
     } else {
-        evaluate(link, file, value, env, depth, nesting, active)
+        evaluate(link, file, arg.value, env, depth, nesting, active)
     }
 }

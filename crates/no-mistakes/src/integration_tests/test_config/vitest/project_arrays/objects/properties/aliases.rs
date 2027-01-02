@@ -129,7 +129,7 @@ pub(super) fn read_value(
             state.readable.extend(map_readable);
         }
         Expression::Identifier(id) => {
-            lookup::read_ident(id.name.as_str(), offset, kind, ctx, state)
+            lookup::read_ident(id.name.as_str(), offset, kind, ctx, state);
         }
         Expression::StaticMemberExpression(member) => {
             lookup::read_member(member, offset, kind, ctx, state);

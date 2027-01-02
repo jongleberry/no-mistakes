@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "typeRoots": ["./linked-roots"],
+    "types": ["*"],
+    "noEmit": true
+  },
+  "files": ["src/root-index.ts"]
+}

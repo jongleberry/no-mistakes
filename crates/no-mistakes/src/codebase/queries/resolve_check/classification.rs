@@ -1,12 +1,17 @@
 use super::alias_fallthrough::is_provided_without_alias;
 use super::ignored::import_candidates;
 use super::roles::{resolve_target_roles, RoleRequest};
-use super::{ImportRow, Status};
+use super::{ImportRow, ResolveCheckWarning, Status};
 use crate::codebase::dependencies::extract::{ExtractedImport, ImportKind};
 use crate::codebase::ts_resolver::{ImportResolver, VisiblePathLookup};
 use crate::codebase::ts_source::{facts::TsFileFacts, SourceStore};
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use std::path::Path;
+
+#[path = "ambient.rs"]
+mod ambient;
+pub(super) use ambient::AmbientModulesCache;
+use ambient::{to_report_warnings, AmbientCheck};
 
 include!("importer.rs");
 
@@ -19,9 +24,9 @@ pub(super) fn classify(
     resolver: &ImportResolver,
     workspace: &IndexedWorkspaceMap,
     visible: &dyn VisiblePathLookup,
-) -> ImportRow {
+) -> (ImportRow, Vec<ResolveCheckWarning>) {
     if imp.computed {
-        return computed(source, imp.kind);
+        return (computed(source, imp.kind), Vec::new());
     }
     let specifier = imp.specifier.as_str();
     let equals_index = index
@@ -61,6 +66,9 @@ pub(super) fn classify(
     let target_path = selected_target(&classification, imp.kind, erased);
     let ambiguous_export = importer.ambiguous_export(imp, erased, ambient)
         && target_path.is_some_and(is_declaration_file);
+    let require_load = matches!(imp.kind, ImportKind::Require | ImportKind::RequireResolve)
+        || matches!(operation, ImportKind::Require | ImportKind::RequireResolve);
+    let mut warnings = Vec::new();
     let status = if ambiguous_export {
         Status::UnknownAlias
     } else if target_path.is_some() {
@@ -87,10 +95,22 @@ pub(super) fn classify(
         } else {
             Status::Unresolved
         }
-    } else if (!erased
-        && resolver.rejects_runtime_subpath(specifier, importer.file, importer.sources))
-        || (resolver.matches_alias(specifier)
-            && !is_provided_without_alias(specifier, importer.file, workspace, importer.sources))
+    } else if resolver.rejects_installed_subpath(
+        specifier,
+        erased,
+        require_load,
+        importer.file,
+        importer.sources,
+    ) {
+        classify_missing_subpath(specifier, importer, workspace, &mut warnings)
+    } else if resolver.matches_alias(specifier)
+        && !is_provided_without_alias(
+            specifier,
+            importer.file,
+            workspace,
+            importer.sources,
+            resolver.disk_probe_options(require_load),
+        )
     {
         Status::Unresolved
     } else {
@@ -126,19 +146,22 @@ pub(super) fn classify(
         target_path,
         visible,
     });
-    ImportRow {
-        specifier: source.to_owned(),
-        kind: kind_str(imp.kind),
-        status,
-        resolved: target_path
-            .filter(|_| !ambiguous_export)
-            .map(|path| super::super::shared::rel_str(path, importer.root)),
-        compiler_target: roles.compiler,
-        runtime_target: roles.runtime,
-        computed: false,
-        ignored_by: None,
-        candidates,
-    }
+    (
+        ImportRow {
+            specifier: source.to_owned(),
+            kind: kind_str(imp.kind),
+            status,
+            resolved: target_path
+                .filter(|_| !ambiguous_export)
+                .map(|path| super::super::shared::rel_str(path, importer.root)),
+            compiler_target: roles.compiler,
+            runtime_target: roles.runtime,
+            computed: false,
+            ignored_by: None,
+            candidates,
+        },
+        warnings,
+    )
 }
 
 /// Keep the declaration form separate from its reported kind. An ordinary
@@ -148,15 +171,18 @@ pub(super) fn import_rows(
     resolver: &ImportResolver,
     workspace: &IndexedWorkspaceMap,
     visible: &dyn VisiblePathLookup,
-) -> Vec<ImportRow> {
-    let row = |imp: &ExtractedImport, source: &str, index| {
-        classify(imp, index, source, importer, resolver, workspace, visible)
-    };
+) -> (Vec<ImportRow>, Vec<ResolveCheckWarning>) {
     let mut rows = Vec::new();
+    let mut warnings = Vec::new();
+    let mut push = |imp: &ExtractedImport, source: &str, index| {
+        let (row, extra) = classify(imp, index, source, importer, resolver, workspace, visible);
+        rows.push(row);
+        warnings.extend(extra);
+    };
     for (index, (imp, source)) in importer.facts.imports_with_source().enumerate() {
-        rows.push(row(imp, source, index));
+        push(imp, source, index);
         if let Some(type_import) = imp.mixed_type_operation() {
-            rows.push(row(&type_import, source, index));
+            push(&type_import, source, index);
         }
     }
     for (index, imp) in importer
@@ -167,11 +193,7 @@ pub(super) fn import_rows(
         .chain(&importer.facts.jsdoc.imports)
         .enumerate()
     {
-        rows.push(row(
-            imp,
-            &imp.specifier,
-            importer.facts.imports.len() + index,
-        ));
+        push(imp, &imp.specifier, importer.facts.imports.len() + index);
     }
-    rows
+    (rows, warnings)
 }

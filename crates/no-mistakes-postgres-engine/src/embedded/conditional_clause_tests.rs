@@ -167,7 +167,11 @@ fn variant_cap_keeps_sixteen_and_abstains_past_it() {
 #[test]
 fn numeric_ternaries_recover_with_javascript_coercion_and_truthiness() {
     let calls = read_calls("numeric-ternary.ts");
-    assert_eq!(calls.len(), 10, "{calls:?}");
+    assert_eq!(calls.len(), 11, "{calls:?}");
+    assert_eq!(
+        sql_of(&calls[10]),
+        ["SELECT 16 LIMIT 0", "SELECT 16 LIMIT 16"]
+    );
     assert_eq!(sql_of(&calls[0]), sql_of(&calls[1]));
     assert_eq!(
         sql_of(&calls[0]),

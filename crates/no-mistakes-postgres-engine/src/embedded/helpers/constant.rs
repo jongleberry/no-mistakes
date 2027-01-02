@@ -17,4 +17,7 @@ pub struct ExportedConstant {
     /// with an empty `sql` no importer may splice.
     #[doc(hidden)]
     pub fragment: bool,
+    /// A numeric export can fill a scalar hole but cannot be a statement.
+    #[doc(hidden)]
+    pub numeric: bool,
 }

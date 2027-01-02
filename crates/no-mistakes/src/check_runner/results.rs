@@ -1,4 +1,3 @@
-use anyhow::Result;
 use no_mistakes::codebase::dotnet::msbuild_failures;
 use no_mistakes::codebase::rules::{allow_audit, RuleFinding, SuppressedFinding};
 use no_mistakes::config::v2::DisableDirectivePolicy;
@@ -16,7 +15,7 @@ pub mod suppression;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod suppression_tests;
 mod warnings;
-pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> {
+pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> anyhow::Result<CheckResults> {
     let FinalizeInput {
         root,
         facts,
@@ -183,6 +182,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         analysis_warning_count,
         analysis_fallbacks: config.analysis_fallbacks.clone(),
         advisories,
+        query_gaps: facts.take_query_gaps(),
         template_hints: directive_audit.template_hints,
         unprefixed_advisories,
         postgres_lock_inventory_configured_once: config.postgres_lock_inventory_configured_once,

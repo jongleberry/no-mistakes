@@ -1,4 +1,4 @@
-use super::{Edge, EdgeKind, GraphEdgeBuildInputs, GraphFactDiagnostics, NodeId};
+use super::{Edge, EdgeKind, GraphEdgeBuildInputs, NodeId};
 use crate::fx::FxHashSet;
 use std::hash::Hash;
 use std::path::{Path, PathBuf};
@@ -6,20 +6,21 @@ use std::path::{Path, PathBuf};
 // Nested asset loaders share one traversal shape while keeping their own seed,
 // resolution, and recursion policy. Context distinguishes different resolution
 // scopes for the same file (Sass include roots); loaders without one use `()`.
-pub(super) fn expand<Context, Facts, Target, LoadFacts, Resolve, Follow>(
+pub(super) fn expand<Context, Facts, Target, Gap, LoadFacts, Resolve, Follow, OnGaps>(
     inputs: &GraphEdgeBuildInputs<'_>,
     assets: &mut Vec<Edge>,
-    diagnostics: &mut GraphFactDiagnostics,
     mut pending: Vec<(PathBuf, Context)>,
     mut load_facts: LoadFacts,
     mut resolve: Resolve,
     follow: Follow,
+    mut on_gaps: OnGaps,
 ) where
     Context: Clone + Eq + Hash,
     Target: AsRef<Path>,
     LoadFacts: FnMut(&Path) -> Facts,
-    Resolve: FnMut(&Path, &Context, Facts) -> (Vec<Target>, Vec<String>),
+    Resolve: FnMut(&Path, &Context, Facts) -> (Vec<Target>, Vec<Gap>),
     Follow: Fn(&Path) -> bool,
+    OnGaps: FnMut(PathBuf, Vec<Gap>),
 {
     let mut visited = FxHashSet::default();
     while let Some((path, context)) = pending.pop() {
@@ -40,12 +41,17 @@ pub(super) fn expand<Context, Facts, Target, LoadFacts, Resolve, Follow>(
             }
         }
         if !gaps.is_empty() {
-            diagnostics
-                .component_resource_gaps
-                .entry(path)
-                .or_insert_with(|| gaps.join("; "));
+            on_gaps(path, gaps);
         }
     }
+}
+
+pub(super) fn record_string_gaps(
+    diagnostics: &mut std::collections::HashMap<PathBuf, String>,
+    path: PathBuf,
+    gaps: Vec<String>,
+) {
+    diagnostics.entry(path).or_insert_with(|| gaps.join("; "));
 }
 
 pub(super) fn sorted_gaps<'a>(

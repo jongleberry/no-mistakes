@@ -3,6 +3,7 @@ pub(super) mod catalog;
 mod check;
 pub(super) mod columns;
 mod keys;
+pub use keys::batch::{evaluate_matches, MatchBatch, MatchReport};
 mod probes;
 mod verdicts;
 pub use catalog::catalog_findings;

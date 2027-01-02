@@ -71,7 +71,7 @@ impl<'a> Bindings<'_, 'a> {
             .any(|q| q.to_ascii_lowercase().contains("sql_placeholder_"))
         {
             for (index, expr) in quasi.expressions.iter().enumerate() {
-                if let Some(path) = super::dynamic::member_path(expr) {
+                if let Some(path) = self.relation_path(expr) {
                     members.insert(index + 1, (line(source, expr.span().start as usize), path));
                 }
             }

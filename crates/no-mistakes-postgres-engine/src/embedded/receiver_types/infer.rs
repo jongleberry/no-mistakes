@@ -181,6 +181,8 @@ impl super::Parameters {
                 ty,
                 path: Vec::new(),
                 reason: None,
+                absent_ok: false,
+                configured_executor_key: false,
             }]),
         ))
     }

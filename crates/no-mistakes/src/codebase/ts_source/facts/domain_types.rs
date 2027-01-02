@@ -54,7 +54,9 @@ pub struct BackendRouteExtractor {
 pub struct BackendRouteFact {
     pub register_object: String,
     pub route: String,
+    pub method: String,
     pub line: u32,
+    pub implicit_head: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

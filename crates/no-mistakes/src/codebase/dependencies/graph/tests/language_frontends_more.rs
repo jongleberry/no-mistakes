@@ -158,7 +158,7 @@ fn dart_http_calls_match_configured_ts_backend_routes() {
     let store = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
         crate::codebase::ts_source::FileInventory::from_paths(&files),
     ));
-    let edges = super::collect_http_call_edges(
+    let edges = collect_http_call_edges(
         &root,
         None,
         &[],

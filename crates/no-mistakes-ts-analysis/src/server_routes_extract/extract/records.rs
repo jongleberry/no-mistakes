@@ -1,5 +1,6 @@
 mod chain;
 mod express;
+mod loops;
 use super::{
     helpers::{method_name, mounted_binding, object_identifier},
     ServerRouteVisitor, VERBS,
@@ -33,7 +34,6 @@ impl ServerRouteVisitor<'_> {
             self.record_verb(call, object, method.as_ref());
         }
     }
-
     fn record_verb(&mut self, call: &CallExpression<'_>, object: &Expression<'_>, method: &str) {
         if self.client_http_from_expr(object) {
             return;
@@ -55,6 +55,9 @@ impl ServerRouteVisitor<'_> {
         let framework = registered.map_or(Framework::Heuristic, |b| b.framework);
         let prefixed = registered.is_some_and(|b| !b.prefixes.is_empty());
         if self.const_strings.is_non_router(&binding) {
+            return;
+        }
+        if self.direct_iteration(call, &binding, method, framework) {
             return;
         }
         if framework == Framework::Express && self.express_routes(call, &binding, method) {
@@ -99,7 +102,6 @@ impl ServerRouteVisitor<'_> {
             self.push_route(call, &binding, method, &path);
         }
     }
-
     fn record_hono_on(&mut self, call: &CallExpression<'_>, object: &Expression<'_>) {
         let (Some(binding), [methods, paths, ..]) =
             (object_identifier(object), call.arguments.as_slice())
@@ -113,7 +115,6 @@ impl ServerRouteVisitor<'_> {
             }
         }
     }
-
     fn record_mount_or_api_route(
         &mut self,
         call: &CallExpression<'_>,
@@ -138,7 +139,6 @@ impl ServerRouteVisitor<'_> {
             self.facts.record_mount(&parent, child, &prefix, line);
         }
     }
-
     fn record_prefix(&mut self, call: &CallExpression<'_>, object: &Expression<'_>) {
         let Some(binding) = object_identifier(object) else {
             return;
@@ -153,7 +153,6 @@ impl ServerRouteVisitor<'_> {
             .prefixes
             .push(prefix);
     }
-
     pub(super) fn push_route(
         &mut self,
         call: &CallExpression<'_>,
@@ -174,7 +173,6 @@ impl ServerRouteVisitor<'_> {
         self.facts.route_bindings.insert(binding.to_owned());
         self.facts.routes.push(site);
     }
-
     pub(super) fn route_site(
         &self,
         call: &CallExpression<'_>,
@@ -193,7 +191,7 @@ impl ServerRouteVisitor<'_> {
             path: path.to_string(),
             query_params,
             framework,
-            implicit_head: false,
+            implicit_head: framework == Framework::Heuristic && method_name(method) == "get",
         }
     }
 }

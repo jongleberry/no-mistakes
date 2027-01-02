@@ -212,7 +212,8 @@ fn module_gap_messages_cover_symbol_reexport_and_binding_sites() {
     let found = incomplete_sources(
         &from_typed_maps(path("."), forward, Default::default()),
         &facts,
-    );
+    )
+    .rows;
 
     assert!(found.iter().all(|row| row.0 != quiet), "{found:?}");
     assert_gap(&found, &named_file, 3, "unresolved symbol `absent`");

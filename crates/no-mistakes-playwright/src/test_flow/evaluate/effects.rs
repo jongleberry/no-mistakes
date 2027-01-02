@@ -145,3 +145,10 @@ impl Effects {
 
 pub(super) const UNKNOWN_CONFIRMATION: &str =
     "could not establish whether the navigation helper confirms the destination";
+impl Effects {
+    pub(super) fn new_page<'a>(&mut self) -> super::Runtime<'a> {
+        let id = self.next_page;
+        self.next_page += 1;
+        super::Runtime::Page(id)
+    }
+}

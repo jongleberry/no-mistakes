@@ -21,7 +21,12 @@ impl<'a> NavPass<'a, '_, '_> {
         mut args: ExpandedArgs<'_, NavValue<'a>>,
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
-        let (name, target) = helpers::resolve(self.modules, frame.file, callee);
+        let (name, target) = helpers::resolve(self.modules, frame.file, callee, |id| {
+            match frame.bindings.get(&id) {
+                Some(NavValue::Imported(file, name)) => Some((*file, *name)),
+                _ => None,
+            }
+        });
         let result = match (name.clone(), target) {
             (Some(name), Some(target)) => target.and_then(|target| {
                 if args.opaque_spread {

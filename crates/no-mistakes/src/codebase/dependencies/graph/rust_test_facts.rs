@@ -79,21 +79,16 @@ pub struct RustTestFacts {
     unread_includes: Vec<UnreadInclude>,
 }
 
-impl RustTestFacts {
-    pub fn owner<'a>(&'a self, path: &'a Path) -> Option<&'a Path> {
-        owners::find_owner(path, &self.target_owners, &self.crates)
-    }
-}
-
 pub(super) fn collect(
     root: &Path,
-    files: &[PathBuf],
+    files: &std::sync::Arc<Vec<PathBuf>>,
     sources: &SourceStore,
     interner: &PathInterner,
     plan_mode: bool,
     defer_fixtures: bool,
-    links: Option<&super::LinkedInputs>,
+    shared_links: Option<&std::sync::Arc<super::LinkedInputs>>,
 ) -> (RustTestFacts, Vec<Edge>) {
+    let links = shared_links.map(AsRef::as_ref);
     let mut facts = RustTestFacts::default();
     let mut prep = manifest_files::prepare(root, files, sources, plan_mode, &mut facts);
     let workspace_deps = prep.dependencies(root, sources);
@@ -184,7 +179,7 @@ pub(super) fn collect(
         root,
         files,
         fragments: &proven,
-        links,
+        links: shared_links,
     };
     facts.workspace_deps = workspace_deps;
     test_modules::populate(

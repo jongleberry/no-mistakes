@@ -1,4 +1,5 @@
 mod key;
+mod names;
 mod walk;
 
 use crate::postgres::embedded::{
@@ -24,7 +25,7 @@ fn group_profiles(
     input: FileInput<'_, '_>,
 ) -> BTreeMap<PreWalkKey, Vec<GroupRep>> {
     let names = imported_names(input.program);
-    let no_escapes = !source.contains('\\');
+    let present = names::ProfileNames::new(profiles, source, input.program);
     let mut key_to_group: BTreeMap<PreWalkKey, (PreWalkKey, usize)> = BTreeMap::new();
     let mut families: BTreeMap<PreWalkKey, Vec<GroupRep>> = BTreeMap::new();
     for (index, options) in profiles.iter().enumerate() {
@@ -33,8 +34,7 @@ fn group_profiles(
             options,
             head_calls_only,
             &names,
-            source,
-            no_escapes,
+            &present,
             input.plan.postgres_grouping,
         );
         if let Some((family, pos)) = key_to_group.get(&key) {

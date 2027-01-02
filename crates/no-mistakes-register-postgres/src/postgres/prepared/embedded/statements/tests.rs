@@ -127,7 +127,7 @@ fn a_profile_keeps_only_the_facts_its_rules_read() {
             postgres_fragments: true,
             embedded_sql: true,
             embedded_sql_options: vec![profile.clone()],
-            embedded_sql_rule_ids: [(profile.clone(), vec![scan])].into(),
+            embedded_sql_rule_ids: [(profile.clone().into(), vec![scan])].into(),
             ..Default::default()
         });
         let statement = &facts.postgres_statements(&path, Some(&profile)).unwrap()[0];
@@ -173,8 +173,8 @@ fn only_locally_indistinguishable_executor_types_share_a_walk() {
         ],
         embedded_sql_head_calls_only: vec![head],
         embedded_sql_rule_ids: [
-            (first, scan("postgres-required-predicates")),
-            (second, scan("postgres-no-offset")),
+            (first.into(), scan("postgres-required-predicates")),
+            (second.into(), scan("postgres-no-offset")),
         ]
         .into(),
         ..Default::default()
@@ -240,17 +240,25 @@ fn equal_embedded_facts_share_storage_across_rule_profiles() {
     let plain = profile("@db/a");
     let appends = appends_profile();
     let other = profile("@db/b");
+    let plain_key = Arc::new(plain.clone());
+    let appends_key = Arc::new(appends.clone());
     let scan = |id| vec![EmbeddedSqlRuleScan::new(id, &[], &[]).unwrap()];
     let facts = collect(CheckFactPlan {
         embedded_sql: true,
         embedded_sql_options: vec![plain.clone(), appends.clone(), other.clone()],
         embedded_sql_rule_ids: [
-            (plain.clone(), scan("postgres-no-offset")),
-            (appends.clone(), scan("postgres-sql-shape-policy")),
+            (Arc::clone(&plain_key), scan("postgres-no-offset")),
+            (Arc::clone(&appends_key), scan("postgres-sql-shape-policy")),
         ]
         .into(),
         ..Default::default()
     });
+    let shared = &facts.ts.get(&path).unwrap().postgres().embedded_sql;
+    for key in [&plain_key, &appends_key] {
+        assert!(shared
+            .iter()
+            .any(|(candidate, _)| Arc::ptr_eq(candidate, key)));
+    }
     let embedded = |options| facts.embedded_sql(&path, options).unwrap();
     assert_eq!(embedded(&plain).calls.len(), 1);
     assert!(embedded(&other).calls.is_empty());
@@ -375,8 +383,8 @@ fn profiles_differing_only_in_released_fields_reshare_storage() {
         embedded_sql: true,
         embedded_sql_options: vec![included.clone(), excluded.clone()],
         embedded_sql_rule_ids: [
-            (included.clone(), vec![scan_included]),
-            (excluded.clone(), vec![scan_excluded]),
+            (included.clone().into(), vec![scan_included]),
+            (excluded.clone().into(), vec![scan_excluded]),
         ]
         .into(),
         ..Default::default()

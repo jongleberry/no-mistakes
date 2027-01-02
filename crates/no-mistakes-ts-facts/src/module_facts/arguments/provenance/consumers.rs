@@ -97,6 +97,7 @@ pub(super) fn from_facts(
     out: &mut PathProvenance,
 ) {
     let source = semantic.source_text();
+    let mut stable = None;
     for import in &facts.imports {
         let unsafe_binding = import.bindings.iter().any(|binding| {
             !binding.type_only
@@ -124,7 +125,14 @@ pub(super) fn from_facts(
                 if kind == RouteKind::Namespace {
                     // The graph also records qualified types. Only value reads
                     // can pass a runtime argument to a scan helper.
-                    if let Some(names) = value_members(semantic, &binding.local) {
+                    let selected = value_members(semantic, &binding.local).or_else(|| {
+                        let names = facts.spy_members.get(&binding.binding_id)?;
+                        // A spy can call through with the namespace as receiver.
+                        // Require the same receiver proof as a method call.
+                        (*stable.get_or_insert_with(|| stable_spies(semantic, facts)))
+                            .then(|| (names.clone(), names.iter().cloned().collect()))
+                    });
+                    if let Some(names) = selected {
                         out.namespace_selectors.insert(binding.span.start, names);
                     }
                 }
@@ -151,4 +159,30 @@ pub(super) fn from_facts(
             ));
         }
     }
+}
+
+// spy_members already proved the Vitest import and literal member keys.
+// Only trust direct, non-optional calls on an unmodified helper.
+fn stable_spies(
+    semantic: &Semantic<'_>,
+    facts: &super::super::super::TypeScriptModuleFacts,
+) -> bool {
+    use oxc_ast::AstKind;
+    use oxc_span::GetSpan;
+    let scope = semantic.scoping();
+    let nodes = semantic.nodes();
+    facts.imports.iter().filter(|import| import.specifier == "vitest")
+        .flat_map(|import| &import.bindings)
+        .filter(|binding| matches!(binding.imported.as_str(), "vi" | "vitest"))
+        .all(|binding| {
+            let Some(symbol) = scope.get_binding(scope.root_scope_id(), binding.local.as_str().into()) else {
+                return false;
+            };
+            scope.get_resolved_references(symbol).all(|usage| {
+                let access = nodes.parent_node(usage.node_id());
+                matches!(access.kind(), AstKind::StaticMemberExpression(member)
+                    if !member.optional && matches!(nodes.parent_kind(access.id()),
+                        AstKind::CallExpression(call) if !call.optional && call.callee.span() == member.span))
+            })
+        })
 }

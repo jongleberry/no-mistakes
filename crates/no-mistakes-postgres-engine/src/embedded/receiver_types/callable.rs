@@ -74,32 +74,50 @@ fn follow(
             let (value, at, home) = project(env, inner, prior, file, module)?;
             follow(env, &value, step, &at, &home, false)
         }
+        Type::Optional(inner)
+            if matches!(step, Step::Parameter(_))
+                || (env.absent_ok() && matches!(step, Step::Callable(_))) =>
+        {
+            follow(env, inner, step, file, module, value_name)
+        }
         Type::Object(_, _, _, true) if matches!(step, Step::Callable(true)) => {
             Ok((base.clone(), file.to_path_buf(), module.clone()))
         }
         Type::Function(args, result) => {
-            let ty = match step {
-                Step::Callable(true) => base,
-                Step::Callable(false) => return Err("unconfigured callable".into()),
-                Step::Parameter(index) => args
-                    .get(*index)
-                    .ok_or_else(|| format!("missing parameter {}", index + 1))?,
-                Step::Invoke(true) => {
-                    if let Some(declared) = promise(env, result, file, module)? {
-                        return Ok(declared);
-                    }
-                    result.as_ref()
-                }
-                Step::Invoke(false) => result.as_ref(),
-            };
-            if let Type::Gap(reason) = ty {
-                return Err(reason.to_string());
-            }
-            Ok((ty.clone(), file.to_path_buf(), module.clone()))
+            project_function(env, base, args, result, step, file, module)
         }
         Type::Gap(reason) | Type::Generic(reason) => Err(reason.to_string()),
         _ => Err("missing callable type".into()),
     }
+}
+
+fn project_function(
+    env: &Env<'_>,
+    base: &Type,
+    args: &[Type],
+    result: &Type,
+    step: &Step,
+    file: &Path,
+    module: &Module,
+) -> Result<Declared, String> {
+    let ty = match step {
+        Step::Callable(true) => base,
+        Step::Callable(false) => return Err("unconfigured callable".into()),
+        Step::Parameter(index) => args
+            .get(*index)
+            .ok_or_else(|| format!("missing parameter {}", index + 1))?,
+        Step::Invoke(true) => {
+            if let Some(declared) = promise(env, result, file, module)? {
+                return Ok(declared);
+            }
+            result
+        }
+        Step::Invoke(false) => result,
+    };
+    if let Type::Gap(reason) = ty {
+        return Err(reason.to_string());
+    }
+    Ok((ty.clone(), file.to_path_buf(), module.clone()))
 }
 
 // Callable identity must be on this alias chain, never a nested property.

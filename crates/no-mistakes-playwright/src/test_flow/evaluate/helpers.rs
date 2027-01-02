@@ -104,7 +104,7 @@ macro_rules! impl_helper_value {
                 $has_awaited_callback(self)
             }
             fn allow_event(&mut self, kind: $crate::test_flow::CallbackKind) {
-                if matches!(self, Self::Callback(actual) if *actual == kind) {
+                if matches!(self, Self::Callback(actual) if actual.accepts_event(kind)) {
                     *self = Self::Callback($crate::test_flow::CallbackKind::Safe);
                 }
             }
@@ -157,43 +157,5 @@ macro_rules! impl_helper_value {
 }
 pub(super) use impl_helper_value;
 
-pub(super) type Followable<'a> = Result<(&'a Path, &'a Function), &'static str>;
-
-/// The name of a called identifier or import, and the function it resolves to.
-/// No function means the call is not one the check can follow at all.
-pub(super) fn resolve<'a>(
-    modules: &dyn Modules<'a>,
-    file: &'a Path,
-    callee: &Value,
-) -> (Option<Arc<str>>, Option<Followable<'a>>) {
-    let function = |file: &'a Path, local: &str| {
-        let lowered = modules.file_facts(file)?.functions.get(local)?;
-        Some(match lowered {
-            Ok(function) => Ok((file, function)),
-            Err(reason) => Err(*reason),
-        })
-    };
-    match callee {
-        Value::Binding(symbol) => {
-            let binding = modules
-                .file_facts(file)
-                .and_then(|facts| facts.names.get(symbol));
-            let target = binding
-                .filter(|(_, top_level)| *top_level)
-                .and_then(|(name, _)| function(file, name));
-            (binding.map(|(name, _)| name.clone()), target)
-        }
-        Value::Import(import) => {
-            let target = modules
-                .export(file, import)
-                .and_then(|(file, local)| function(file, local));
-            let name = if import.name.as_ref() == "default" {
-                format!("default import of {}", import.specifier)
-            } else {
-                import.name.to_string()
-            };
-            (Some(name.into()), target)
-        }
-        _ => (None, None),
-    }
-}
+mod resolve;
+pub(super) use resolve::resolve;

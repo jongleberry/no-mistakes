@@ -204,3 +204,36 @@ fn navigation_links_stay_narrow_when_page_matches_certainly() {
         .iter()
         .any(|p| p == "src/fetch-article.ts"));
 }
+
+#[test]
+fn non_ts_client_calls_are_not_marked_uncertain_in_server_edges_or_related() {
+    let root = root_fixture("non-ts-client-certainty");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    let related = related::related(
+        &report,
+        &["api/notes.ts".to_string()],
+        RelatedDirection::Both,
+    );
+    let edge_uncertain = |edges: &[Edge], from: &str, to: &str| {
+        edges
+            .iter()
+            .find(|e| e.kind == EdgeKind::ClientCall && e.from == from && e.to == to)
+            .map(|e| e.uncertain)
+    };
+    assert_eq!(
+        edge_uncertain(&report.edges, "src/ts-client.ts", "/api/notes/*"),
+        Some(true)
+    );
+    assert_eq!(
+        edge_uncertain(&report.edges, "go-client/client.go", "/api/notes/*"),
+        Some(false)
+    );
+    assert_eq!(
+        edge_uncertain(&related, "src/ts-client.ts", "/api/notes/*"),
+        Some(true)
+    );
+    assert_eq!(
+        edge_uncertain(&related, "go-client/client.go", "/api/notes/*"),
+        Some(false)
+    );
+}

@@ -6,8 +6,7 @@ fn add_page_siblings(
     files: &[PathBuf],
     facts: Option<&dyn TsFactLookup>,
 ) {
-    use crate::codebase::ts_routes::{defs_frontend, matcher::dynamic_route_variant};
-    use crate::server_routes::{next_metadata::metadata_mount, normalize::join_paths_for_matching};
+    use crate::codebase::ts_routes::matcher::dynamic_route_variant;
 
     let stems: rustc_hash::FxHashSet<_> = defs
         .iter()
@@ -18,28 +17,16 @@ fn add_page_siblings(
     if stems.is_empty() {
         return;
     }
-    for app in apps {
-        let Ok(mount) = metadata_mount(app, files, &|config| {
+    for (file, pattern) in
+        crate::server_routes::next_metadata::collect_metadata_app_pages(apps, files, &|config| {
             let file = facts?.get_ts_facts(config)?;
             file.parse_error.is_none().then(|| file.next_mount.clone())
-        }) else {
-            continue;
-        };
-        for (file, route) in
-            defs_frontend::collect_frontend_routes_from_files(&app.route_root, files)
+        })
+    {
+        if dynamic_route_variant(&pattern)
+            .is_some_and(|(stem, suffix)| suffix.is_empty() && stems.contains(stem))
         {
-            let pattern = join_paths_for_matching(&mount, &route);
-            if dynamic_route_variant(&pattern)
-                .is_some_and(|(stem, suffix)| suffix.is_empty() && stems.contains(stem))
-                && file.strip_prefix(&app.route_root).is_ok_and(|relative| {
-                    !relative
-                        .iter()
-                        .any(|part| part.as_encoded_bytes().starts_with(b"_"))
-                        && defs_frontend::intercepting_owner_dir(relative).is_none()
-                })
-            {
-                defs.push(RouteDef::page(file, pattern));
-            }
+            defs.push(RouteDef::page(file, pattern));
         }
     }
 }

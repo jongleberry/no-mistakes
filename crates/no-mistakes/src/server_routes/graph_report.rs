@@ -130,7 +130,7 @@ fn build_report_and_relationships(
         configured_clients(&inputs, &routes, &mut diagnostics, &mut relationships, &mut calls, &mut uncertain_edges);
         relationships.extend(client_call_relationships(inputs, &routes, &mut diagnostics, &mut uncertain_edges));
     }
-    relationships.extend(stored_client_call_relationships(facts, native_calls, &routes, &mut uncertain_edges));
+    relationships.extend(stored_client_call_relationships(facts, native_calls, &routes));
     relationships.sort();
     relationships.dedup();
     let mut edges = relationships

@@ -77,10 +77,9 @@ fn stored_client_call_relationships(
     facts: &FileFactsMap,
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
     routes: &[ServerRoute],
-    uncertain_edges: &mut std::collections::BTreeMap<RelationshipEdge, bool>,
 ) -> Vec<RelationshipEdge> {
-    use crate::codebase::lang_frontends::{call_method_matches_route, is_method_match_uncertain, normalize_route_pattern};
-    use crate::codebase::ts_routes::matcher::{self, MatchCertainty};
+    use crate::codebase::lang_frontends::{call_method_matches_route, normalize_route_pattern};
+    use crate::codebase::ts_routes::matcher;
 
     let has_legacy = facts.values().any(|file| !file.client_calls.is_empty());
     let has_native = native_calls.values().any(|calls| !calls.is_empty());
@@ -135,14 +134,15 @@ fn stored_client_call_relationships(
                             method,
                             *implicit_head,
                             explicit_head,
-                        ) {
+                        ) || !matcher::matches(&call.path, pattern)
+                        {
                             return None;
                         }
-                        let certainty = matcher::match_certainty(&call.path, pattern)?;
-                        let is_uncertain = certainty == MatchCertainty::Uncertain || is_method_match_uncertain(Some(&call.method), method);
-                        let edge = RelationshipEdge { from: RelationshipNode::File(path.clone()), to: RelationshipNode::Route((*route).clone()), kind: EdgeKind::ClientCall };
-                        uncertain_edges.entry(edge.clone()).and_modify(|u| *u &= is_uncertain).or_insert(is_uncertain);
-                        Some(edge)
+                        Some(RelationshipEdge {
+                            from: RelationshipNode::File(path.clone()),
+                            to: RelationshipNode::Route((*route).clone()),
+                            kind: EdgeKind::ClientCall,
+                        })
                     }),
             );
         }

@@ -247,3 +247,69 @@ fn config_graph_dependents_reports_config_gaps_for_configs_only() {
     let source_report = config_graph_in("config-links-gaps", "dependents", "app/main.ts", "1");
     assert_eq!(source_report["diagnostics"], serde_json::json!([]));
 }
+
+fn config_graph_default_depth(fixture: &str, command: &str, path: &str) -> serde_json::Value {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../no-mistakes/fixtures/ts-resolver")
+        .join(fixture);
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([command, path, "--format", "json", "--lock-timeout", "0"])
+        .arg("--root")
+        .arg(root)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+#[test]
+fn config_graph_dependents_on_workspace_entry_skips_unrelated_config_gaps() {
+    let fixture = "config-links-workspace-entry";
+    let expected_files =
+        serde_json::json!([{"path": "packages/app/package.json", "depth": 1, "via": ["package"]}]);
+    for command in ["dependents", "related"] {
+        let report = config_graph_default_depth(fixture, command, "packages/ui/src/index.ts");
+        assert_eq!(report["files"], expected_files, "{command}: {report}");
+        assert_eq!(
+            report["diagnostics"],
+            serde_json::json!([]),
+            "{command}: {report}"
+        );
+    }
+
+    let config_report = config_graph_default_depth(fixture, "dependents", "base/tsconfig.json");
+    let config_diagnostics = config_report["diagnostics"].as_array().unwrap();
+    assert!(
+        config_diagnostics
+            .iter()
+            .any(|d| d["kind"] == "invalid-extends"
+                && d["config"] == "missing-base/tsconfig.build.json"),
+        "{config_report}"
+    );
+
+    let app_deps = config_graph_default_depth(fixture, "dependencies", "packages/app/package.json");
+    assert!(
+        app_deps["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|f| f["path"] == "packages/ui/src/index.ts"),
+        "{app_deps}"
+    );
+    assert_eq!(app_deps["diagnostics"], serde_json::json!([]), "{app_deps}");
+
+    let missing_deps =
+        config_graph_default_depth(fixture, "dependencies", "missing-base/tsconfig.build.json");
+    let missing_diagnostics = missing_deps["diagnostics"].as_array().unwrap();
+    assert!(
+        missing_diagnostics
+            .iter()
+            .any(|d| d["kind"] == "invalid-extends"
+                && d["config"] == "missing-base/tsconfig.build.json"),
+        "{missing_deps}"
+    );
+}

@@ -110,23 +110,23 @@ fn source_parse_error_diagnostic(
     }
 }
 
-fn is_json_file(file: &Path) -> bool {
-    file.extension().is_some_and(|ext| ext == "json")
-}
-
 fn asset_gaps(
     args: &TraverseArgs,
     shared: &SharedTraversalContext,
     allowed: Option<&std::collections::HashSet<EdgeKind>>,
     direction: Direction,
-    expanded: &[&NodeId],
+    (roots, expanded): (&[NodeId], &[&NodeId]),
     existing: &[crate::codebase::ts_resolver::TsConfigDiagnostic],
 ) -> Result<Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>> {
     if allowed.is_some_and(|kinds| !kinds.contains(&EdgeKind::AssetImport)) {
         return Ok(Vec::new());
     }
     let sources = shared.dataset.sources_for(&shared.root);
-    let configs = expanded.iter().filter_map(|n| n.as_file()).any(is_json_file);
+    let json = |n: &NodeId| n.as_file().and_then(Path::extension).is_some_and(|e| e == "json");
+    let configs = match direction {
+        Direction::Dependents => roots.iter().any(json),
+        Direction::Deps => expanded.iter().copied().any(json),
+    };
     if !configs && !sources.has_sass_loads() && !sources.has_graphql_imports() {
         return Ok(Vec::new());
     }

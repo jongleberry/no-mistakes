@@ -1,13 +1,13 @@
 use super::render::{render, resolve_format, to_json};
-use super::reverse::{direct_importer_paths, export_importer_paths, find_export};
+use super::reverse::{direct_importer_paths, export_importer_paths};
 use super::shared::{rel_str, resolve_target_with_config};
-use crate::codebase::ts_symbols::Export;
 use anyhow::{Context, Result};
 use is_terminal::IsTerminal;
 use std::{io, path::Path, process::ExitCode};
 
 mod angular;
 mod args;
+mod entries;
 mod extensions;
 mod framework;
 mod language;
@@ -64,24 +64,12 @@ fn compute_with_config(args: &DeadExportsArgs, config: Option<&Path>) -> Result<
     if let Some(ctx) = &storybook {
         ctx.apply_gaps(&mut diagnostics, &target.root);
     }
-    // Each entry pairs the display name with the matching export (when one
-    // exists), so default and `export *` rows are looked up correctly even when
-    // names are passed explicitly.
-    let entries: Vec<(String, Option<&Export>)> = if args.names.is_empty() {
-        symbols
-            .listed_exports()
-            .map(|export| (export.name.clone(), Some(export)))
-            .collect()
-    } else {
-        args.names
-            .iter()
-            .map(|name| (name.clone(), find_export(&symbols, name)))
-            .collect()
-    };
+    let entries = entries::collect(&symbols, &args.names);
+    let tool_contract = std::sync::OnceLock::new();
     let extension = extensions::classify(&target, &analysis.catalog, &entries);
     let mut results: Vec<DeadResult> = entries
         .iter()
-        .map(|(name, export)| {
+        .map(|(name, export, commonjs)| {
             let direct = match export {
                 Some(e) => {
                     export_importer_paths(&analysis.index, &target.abs_file, e, &target.root)
@@ -109,17 +97,25 @@ fn compute_with_config(args: &DeadExportsArgs, config: Option<&Path>) -> Result<
                     rel_str(&target.abs_file, &target.root)
                 );
             }
-            let (reason, tanstack_uncertain) =
-                match angular::row_reason(via_rep, &angular, &target, *export, &v2_config, &vitest)
-                {
-                    Some(reason) => (Some(reason), false),
-                    None => match (*export, &tanstack) {
-                        (Some(export), Some(ctx)) => {
-                            ctx.evaluate(&target, export, &mut diagnostics)
-                        }
-                        _ => (None, false),
-                    },
-                };
+            let angular_reason =
+                angular::row_reason(via_rep, &angular, &target, *export, &v2_config);
+            let reason = angular_reason.or_else(|| {
+                framework::contract(
+                    &target,
+                    (*export)?,
+                    &v2_config,
+                    vitest == framework::Selection::Active,
+                    *commonjs,
+                    &tool_contract,
+                )
+            });
+            let (reason, tanstack_uncertain) = match reason {
+                Some(reason) => (Some(reason), false),
+                None => match (*export, &tanstack) {
+                    (Some(export), Some(ctx)) => ctx.evaluate(&target, export, &mut diagnostics),
+                    _ => (None, false),
+                },
+            };
             let (reason, storybook_uncertain) = match (reason, *export, &storybook) {
                 (None, Some(export), Some(ctx)) => ctx.evaluate(export),
                 (reason, _, _) => (reason, false),

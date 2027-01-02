@@ -47,12 +47,16 @@ impl Extension {
 pub(super) fn classify(
     target: &Target,
     catalog: &TsConfigCatalog,
-    entries: &[(String, Option<&Export>)],
+    entries: &[(String, Option<&Export>, bool)],
 ) -> Extension {
     let mut result = Extension::default();
     let file = &target.abs_file;
     let mut background = background_source_root(file);
-    if background.is_none() && !entries.iter().any(|(_, item)| item.is_some_and(lifecycle)) {
+    if background.is_none()
+        && !entries
+            .iter()
+            .any(|(_, item, _)| item.is_some_and(lifecycle))
+    {
         return result;
     }
     // An extension can compile a client subpackage with its own package.json.

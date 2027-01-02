@@ -103,16 +103,21 @@ or contributes a name to paths output.
       default or named `proxy` function and `config` (`next-proxy`).
     - `mdx-components` supplies `useMDXComponents` since 13.1.2
       (`next-mdx-components`).
-- Playwright and commitlint can consume a config default without an import
-  (`playwright-config`, `commitlint-config`). An explicit Playwright test
-  configuration or a package script selecting a config supplies that evidence.
-  Scripts in any ancestor package up to the analysis root can select a nested
-  config. Each script starts in its own package directory.
-  A script using default discovery protects the first matching config.
-  A shadowed file, an unselected config and a named helper remain removable.
+- Playwright, commitlint and dependency-cruiser can consume a config without
+  an import (`playwright-config`, `commitlint-config`,
+  `dependency-cruiser-config`). An explicit Playwright test configuration or a
+  package script selecting a config with the tool's config flag supplies that
+  evidence. Scripts in any ancestor package up to the analysis root can select
+  a nested config. Each script starts in its own package directory. In a
+  CommonJS config, properties written through `module.exports` or `exports`
+  are part of the object the tool loads. In an ES module config, only the
+  default config has this evidence. A Playwright or commitlint script using
+  default discovery protects the first matching config. A shadowed file, an
+  unselected config and a named ES module helper remain removable.
   Declare Playwright paths or globs in `tests.playwright.configs`. Package
-  scripts can run `playwright test` or `commitlint` with `--config` (short
-  forms `-c` and `-g` respectively). Use literal paths for custom configs.
+  scripts can run `playwright test`, `depcruise` or `commitlint` with
+  `--config` (short form `-c`, or `-g` for commitlint). Use literal paths for
+  custom configs.
 - React Router framework mode and Remix consume registered route exports
   (`react-router-route`), root exports including `Layout` (`react-router-root`)
   and the server entry default and hooks (`react-router-server-entry`).

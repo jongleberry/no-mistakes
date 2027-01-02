@@ -139,21 +139,25 @@ fn symbols_from_facts(
 }
 /// Find an export by its public name, also accepting `default` for the default
 /// export (whose stored name is the local declaration name).
-pub(crate) fn find_export<'a>(symbols: &'a FileSymbols, name: &str) -> Option<&'a Export> {
+pub(crate) fn find_export_index(symbols: &FileSymbols, name: &str) -> Option<usize> {
     symbols
         .exports
         .iter()
-        .find(|export| export.name == name)
+        .position(|export| export.name == name)
         .or_else(|| {
             (name == "default")
                 .then(|| {
                     symbols
                         .exports
                         .iter()
-                        .find(|export| export.kind == ExportKind::Default)
+                        .position(|export| export.kind == ExportKind::Default)
                 })
                 .flatten()
         })
+}
+
+pub(crate) fn find_export<'a>(symbols: &'a FileSymbols, name: &str) -> Option<&'a Export> {
+    find_export_index(symbols, name).map(|index| &symbols.exports[index])
 }
 
 pub(crate) fn export_kind_str(kind: &ExportKind) -> &'static str {

@@ -85,6 +85,25 @@ fn dead_exports_exit_status_matches_any_dead() {
         );
         assert_eq!(json(&output)["anyDead"], dead, "{project} {file} {name}");
     }
+    for (project, file, dead) in [
+        ("depcruise-tools", "rules.cjs", false),
+        ("depcruise-tools", "unused.cjs", true),
+    ] {
+        let root = base.join(project);
+        let output = run(&[
+            "dead-exports",
+            file,
+            "--root",
+            root.to_str().unwrap(),
+            "--json",
+        ]);
+        assert_eq!(
+            output.status.code(),
+            Some(i32::from(dead)),
+            "{project} {file}: {output:?}"
+        );
+        assert_eq!(json(&output)["anyDead"], dead, "{project} {file}");
+    }
 }
 
 #[test]

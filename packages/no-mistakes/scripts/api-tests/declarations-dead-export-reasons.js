@@ -19,6 +19,7 @@ test("dead export reasons are named and optional", () => {
     "next-mdx-components",
     "playwright-config",
     "commitlint-config",
+    "dependency-cruiser-config",
     "tanstack-route",
     "tanstack-start-entry",
     "sveltekit-route",

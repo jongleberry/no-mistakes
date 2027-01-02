@@ -1,4 +1,5 @@
 mod binding_scope;
+mod expression;
 mod inferred;
 mod initializer;
 mod legacy;

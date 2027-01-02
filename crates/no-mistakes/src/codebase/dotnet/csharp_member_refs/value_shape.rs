@@ -22,12 +22,6 @@ fn value_shapes<'a>(
     bindings: &TypedBindings<'a>,
 ) -> (BTreeSet<CSharpTypeShape>, bool) {
     match node.kind() {
-        "object_creation_expression" | "cast_expression" | "default_expression" => single(
-            node.child_by_field_name("type")
-                .and_then(|ty| bindings.type_shape(ty, source))
-                .map(|shape| (*shape).clone()),
-        ),
-        "implicit_object_creation_expression" => (BTreeSet::new(), true),
         "identifier" => match bindings.resolve(ident(node, source), node.start_byte(), source) {
             Some(Some(shape)) => single(Some((*shape).clone())),
             _ => (BTreeSet::new(), true),
@@ -42,11 +36,6 @@ fn value_shapes<'a>(
                 .map(|child| value_shapes(child, source, bindings))
                 .unwrap_or_default()
         }
-        "as_expression" => single(
-            node.child_by_field_name("right")
-                .and_then(|ty| bindings.type_shape(ty, source))
-                .map(|shape| (*shape).clone()),
-        ),
         "conditional_expression" => merge(
             node.child_by_field_name("consequence"),
             node.child_by_field_name("alternative"),
@@ -67,7 +56,9 @@ fn value_shapes<'a>(
         }
         "switch_expression" => switch_values(node, source, bindings),
         "null_literal" | "throw_expression" => (BTreeSet::new(), false),
-        _ => (BTreeSet::new(), true),
+        _ => single(
+            super::expression::expression_shape(node, source, bindings).map(Rc::unwrap_or_clone),
+        ),
     }
 }
 

@@ -58,11 +58,6 @@ pub(super) fn receiver_shape<'a>(
                 path: Vec::new(),
             }
         }
-        "object_creation_expression" | "cast_expression" => expr
-            .child_by_field_name("type")
-            .and_then(|ty| bindings.type_shape(ty, source))
-            .map(ReceiverShape::Direct)
-            .unwrap_or(ReceiverShape::Unknown),
         "element_access_expression" => {
             let Some(base) = first_named(expr) else {
                 return ReceiverShape::Unknown;
@@ -82,7 +77,9 @@ pub(super) fn receiver_shape<'a>(
         "parenthesized_expression" | "checked_expression" => first_named(expr)
             .map(|child| receiver_shape(child, source, bindings, types))
             .unwrap_or(ReceiverShape::Unknown),
-        _ => ReceiverShape::Unknown,
+        _ => super::expression::expression_shape(expr, source, bindings)
+            .map(ReceiverShape::Direct)
+            .unwrap_or(ReceiverShape::Unknown),
     }
 }
 

@@ -36,6 +36,11 @@ pub(super) fn resolve_identifier(
             return resolve_static_path(facts, source, resolved, rest);
         }
         let Some((next, tail)) = rest.split_first() else {
+            // Source lookup above wins. A fully qualified framework type is
+            // readable even when there is no declaration in the source index.
+            if super::super::csharp_invocations::framework_type(&prefix) {
+                return resolved;
+            }
             // A bare type such as Console can be external. An unresolved
             // dotted prefix can also be a value chain with unreadable type.
             resolved.unknown |=

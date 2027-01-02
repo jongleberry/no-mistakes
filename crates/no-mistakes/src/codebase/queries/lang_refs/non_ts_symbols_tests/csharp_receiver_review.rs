@@ -155,5 +155,6 @@ fn csharp_self_referencing_tuple_field_does_not_abort_analysis() {
     assert_eq!(report["definition"]["file"], "Shop/Jar.cs", "{report}");
 }
 
+mod framework_tests;
 mod regression_tests;
 mod typed_declaration_tests;

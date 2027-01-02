@@ -225,3 +225,12 @@ fn vitest_table_row_proofs() {
     });
     assert_saved_fixture("postgres_vitest_table_rows", &cases);
 }
+
+#[test]
+fn postgres_filtered_row_readers() {
+    let cases = ["example", "controls"].map(|name| {
+        let root = fixture().join("filtered-rows").join(name);
+        (name, root.clone(), root.join(".no-mistakes.yml"))
+    });
+    super::check_json_batch::assert_saved_fixture_batched("postgres_filtered_row_readers", &cases);
+}

@@ -373,10 +373,15 @@ For Rust at max effort, set `importSpecifier: sqlx`, list the SQLx functions in 
 
 Keep the list as an exported literal array of flat records with `as const`.
 Use a named Vitest import and an inline arrow that destructures the fields
-it needs. A direct `.filter(row => row.kind !== "skip")` can precede the
-registration. Passing the row itself, aliasing the array or replacing
-`.each` can invalidate the proof for other importers.
+it needs. Filter with a strict string comparison such as
+`.filter(({ kind }) => kind !== "skip")` or a membership test such as
+`.filter(({ kind }) => !hidden.includes(kind))`. Pass the result directly
+to `.each` or keep it in a private `const` used only for those registrations.
+Passing the row itself, aliasing the array or replacing `.each` can
+invalidate the proof for other importers.
 
 For unproven test SQL, inspect the reported call and byte range. Pass a
 complete SQL literal or a trusted tagged template and bind runtime values
 as parameters. Keep identifier alternatives in a closed literal list.
+A wrapper that forwards a runtime statement still needs evidence of the
+SQL it can receive. A string annotation alone cannot supply that evidence.

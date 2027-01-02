@@ -125,6 +125,7 @@ pub struct SwiftFileFacts {
     #[doc(hidden)]
     pub routes: Vec<NativeRouteFact>,
     pub http_call_facts: Vec<NativeHttpCallFact>,
+    pub(crate) file_reads: super::source::file_reads::SwiftFileReadFacts,
     pub(crate) invocations: super::source::invocations::SwiftFileInvocations,
     pub exports: super::exports::SwiftExportFacts,
 }

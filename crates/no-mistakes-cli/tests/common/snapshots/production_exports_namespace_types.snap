@@ -9,7 +9,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.ts",
           "line": 1,
-          "message": "cannot analyze production export importers: symbol consumers of `Shade` include an unknown import selector: src/consumer.ts:1 `./loom` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: symbol consumers of `Shade` include an unknown import selector: src/consumer.ts:1 `./loom` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as loom from \"./loom\";",
           "target": "unanalyzable"

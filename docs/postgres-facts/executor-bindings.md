@@ -128,15 +128,18 @@ property is a configured executor type. A nullish fallback may use an optional
 property, a property read through an optional chain on an optional parameter,
 or a property whose type includes `null` or `undefined`, because the fallback
 covers the absent case; in a chained fallback, the final fallback covers every
-earlier property. A
-conditional may use such a property only when its own truthiness test guards
-that branch. A direct member call uses the non-absent type because an absent
+earlier property. A conditional can cover absence through a truthiness guard
+on the property or a proven executor in the other arm, as in
+`flag ? options?.query : write`. A direct member call uses the non-absent type because an absent
 receiver cannot execute the call. Every
 other arm must also prove; reads through copied or spread objects, opaque or
 unrelated types, destructured bindings, and properties replaced by an unproven
 write do not. A later write keeps the proof only when the replacement is a
 proven executor or its declared type proves the replaced path; assertions and
-opaque replacements do not.
+opaque replacements do not. When one write replaces an object, every property
+read from it needs its own proof. A nullable `any` or `unknown` intersection
+member still prevents proof. A property fallback with an unproven arm can
+appear in `unprovenMemberQuerySites`.
 The four SQL structure low rules also support
 [bounded helper and builder recovery](low-helper-recovery.md): a helper transport
 is cleared only after its executor uses are analyzed. Opaque helpers and

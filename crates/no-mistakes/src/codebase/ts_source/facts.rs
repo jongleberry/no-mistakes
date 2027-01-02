@@ -71,6 +71,7 @@ pub struct TsFileFacts {
     #[doc(hidden)]
     pub jsdoc: collect::JsdocFacts,
     #[doc(hidden)]
+    pub literal_shapes: Option<Arc<literal_sets::imports::Shapes>>,
     pub literal_sets: Option<Arc<literal_sets::Sets>>,
     /// Call start offsets whose receiver is a provable built-in value.
     pub builtin_receiver_calls: FxHashSet<u32>,

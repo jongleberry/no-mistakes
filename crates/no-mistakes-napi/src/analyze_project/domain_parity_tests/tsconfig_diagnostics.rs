@@ -184,3 +184,37 @@ fn a_dependents_report_names_a_test_in_an_undecided_folder_after_another_report(
     assert_eq!(kinds(&together[0]), ["invalid-config"]);
     assert_eq!(together[1..], [expected.clone(), expected]);
 }
+
+#[test]
+fn workspace_entry_dependents_skip_unrelated_config_gaps_in_standalone_and_batch() {
+    let root = repo_fixture(&[
+        "crates",
+        "no-mistakes",
+        "fixtures",
+        "ts-resolver",
+        "config-links-workspace-entry",
+    ]);
+    let reports = [
+        json!({"type": "dependents", "files": ["packages/ui/src/index.ts"]}),
+        json!({"type": "related", "files": ["packages/ui/src/index.ts"]}),
+        json!({"type": "dependencies", "files": ["packages/app/package.json"]}),
+        json!({"type": "dependents", "files": ["base/tsconfig.json"]}),
+        json!({"type": "dependencies", "files": ["missing-base/tsconfig.build.json"]}),
+    ];
+    let standalone: Vec<Value> = reports.iter().map(|r| separate(&root, r)).collect();
+    let batched = batch(&root, &reports);
+    assert_eq!(batched, standalone);
+
+    for index in 0..3 {
+        assert_eq!(standalone[index], json!([]), "report {}", reports[index]);
+    }
+    for index in 3..5 {
+        let diags = standalone[index].as_array().unwrap();
+        assert!(
+            diags.iter().any(|d| d["kind"] == "invalid-extends"
+                && d["config"] == "missing-base/tsconfig.build.json"),
+            "report {}: {diags:?}",
+            reports[index]
+        );
+    }
+}

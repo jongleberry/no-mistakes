@@ -17,12 +17,10 @@ impl Constructions {
                     .and_then(|n| extract_type_name(n, source))
                 {
                     self.0.entry(name.into()).or_default().insert(ty);
-                    return;
+                    continue;
                 }
             }
-            let start = pending.len();
             pending.extend(node.named_children(&mut node.walk()));
-            pending[start..].reverse();
         }
     }
 

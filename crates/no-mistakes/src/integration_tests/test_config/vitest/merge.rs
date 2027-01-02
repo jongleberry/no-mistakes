@@ -45,10 +45,15 @@ pub(super) fn merge_options(root: &Options, mut project: Options, modern: bool) 
             _ => root.concurrent,
         });
     let moves_with_config = project.moves_with_config();
-    let inherit = |local, parent: &RuntimeAliases| match project.extends {
-        Some(Extends::True) => super::options::combined_aliases(local, parent.clone()),
-        Some(Extends::Unknown { .. }) => RuntimeAliases::Unknown,
-        _ => local,
+    let inherit = |local: super::options::VitestAliases, parent: &super::options::VitestAliases| {
+        match project.extends {
+            Some(Extends::True) => super::options::combined_vitest_aliases(local, parent.clone()),
+            Some(Extends::Unknown { .. }) => super::options::VitestAliases {
+                runtime: RuntimeAliases::Unknown,
+                entries: super::options::combined_vitest_aliases(local, parent.clone()).entries,
+            },
+            _ => local,
+        }
     };
     // The project may use root dependencies even when the condition is unreadable.
     let may_inherit = matches!(

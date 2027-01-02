@@ -1,4 +1,5 @@
 //! File URL projection and the subset whose components can prove containment.
+mod directory;
 use super::super::PathValueKind;
 use super::{PathOrigin, Projector};
 use oxc_ast::{
@@ -30,14 +31,18 @@ impl<'a> Projector<'a, '_> {
             path.mark_inexact();
             return path.with_value_kind(PathValueKind::Mutable);
         }
-        if !meta_property(base, "url") {
+        let mut path = if meta_property(base, "url") {
+            // URL resolution drops the module filename.
+            let mut path = PathOrigin::anchored(super::PathAnchor::Module);
+            if !self.module_meta_paths_stable() {
+                path.mark_inexact();
+            }
+            path
+        } else if let Some(path) = self.directory_url(base, text, depth) {
+            path
+        } else {
             return PathOrigin::unknown();
-        }
-        // URL resolution drops the module filename.
-        let mut path = PathOrigin::anchored(super::PathAnchor::Module);
-        if !self.module_meta_paths_stable() {
-            path.mark_inexact();
-        }
+        };
         let suffix_start = text
             .bytes()
             .position(|byte| matches!(byte, b'?' | b'#'))

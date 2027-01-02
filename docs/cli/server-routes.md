@@ -14,7 +14,10 @@ Inside a configured Next.js App Router root, a `route.ts`, `route.tsx`,
 `route.js`, or `route.jsx` module contributes its explicit runtime HTTP
 exports. A module exporting GET and HEAD lists both, even when a separate
 backend project restricts its own route files. Files outside the app root
-and private folders do not become handlers.
+and private folders do not become handlers. Named re-exports count as
+explicit handlers. A runtime `export *` warns at the export because it
+can hide additional methods. Type-only and namespace exports do not
+forward individual handlers.
 
 Next.js App Router metadata files found by the existing Next.js app discovery
 also contribute GET routes that match `HEAD` requests implicitly without
@@ -208,8 +211,12 @@ Test plans keep method alternatives and compare those fixed parts. For
 handler. Plans keep `/posts/a%2Emd` because a router may decode the dot.
 
 For both `dependents` and test plans, a computed final value such as
-`/review/${value}` targets the plain `/review/:id` when it matches alongside
-`/review/:id.md`. This assumes the caller would write the extension explicitly
+`/review/${value}` favors the plain `/review/:id` over `/review/:id.md` only
+when the plain route can serve the known request method. A plain GET or
+Next.js page cannot hide a POST handler. An unknown request method keeps
+both candidates. A HEAD request can use an implicit GET fallback when the
+explicit HEAD handler was excluded, including by this sibling preference.
+This assumes the caller would write the extension explicitly
 to request that variant. A runtime value that supplies the extension itself
 can therefore be missed. Without the plain sibling, the computed request
 still reaches the suffixed route. Both `/review/one.md` and

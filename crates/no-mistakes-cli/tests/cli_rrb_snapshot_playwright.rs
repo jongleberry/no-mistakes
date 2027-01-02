@@ -490,3 +490,9 @@ fn flow_proofs() {
         )],
     );
 }
+
+#[test]
+fn navigation_response_status() {
+    let dir = "playwright-test-flow/status";
+    assert_saved_fixture("playwright_status", &[c("status", dir, ".no-mistakes.yml")]);
+}

@@ -1,6 +1,7 @@
 mod factory;
 mod inputs;
 mod render;
+mod selection;
 mod syntax;
 
 use crate::fx::FxHashMap;
@@ -65,6 +66,7 @@ pub struct Parameter {
 
 #[derive(Clone, Debug)]
 pub struct Component {
+    pub selected_keys: Option<Vec<String>>,
     pub parameter: Option<Parameter>,
     pub sites: Vec<Site>,
     pub complete: bool,

@@ -17,14 +17,19 @@ pub(super) enum SqlStep {
     Commit,
     Rollback,
     Write(&'static str),
-    Unanalyzable(&'static str),
+    Unanalyzable(&'static str, Option<crate::SqlResidualReason>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EmbeddedSqlExplainOutcome {
     Safe,
-    Write { kind: &'static str },
-    Unanalyzable(&'static str),
+    Write {
+        kind: &'static str,
+    },
+    Unanalyzable {
+        message: &'static str,
+        reason: Option<crate::SqlResidualReason>,
+    },
 }
 
 /// Whether a query whose text starts with `known`, and then cannot be read, may
@@ -84,6 +89,7 @@ pub(super) fn sql_steps(sql: &str) -> Vec<SqlStep> {
         if explain_may_execute(sql) {
             return vec![SqlStep::Unanalyzable(
                 "SQL query could not be parsed completely",
+                Some(crate::SqlResidualReason::InvalidSql),
             )];
         }
         return Vec::new();
@@ -130,12 +136,14 @@ pub(super) fn sql_steps(sql: &str) -> Vec<SqlStep> {
                     PostgresSqlExecution::ExecutesForAnalysis => steps.push(SqlStep::Write(kind)),
                     PostgresSqlExecution::Unknown => steps.push(SqlStep::Unanalyzable(
                         "EXPLAIN options could not be statically evaluated",
+                        None,
                     )),
                     PostgresSqlExecution::NonExecuting => {}
                 }
             }
             Statement::ExplainTable { .. } => steps.push(SqlStep::Unanalyzable(
                 "EXPLAIN SQL text could not be statically resolved",
+                Some(crate::SqlResidualReason::OpaqueSqlTail),
             )),
             _ => {}
         }
@@ -151,8 +159,8 @@ pub fn analyze_sql(sql: &str) -> EmbeddedSqlExplainOutcome {
     for step in sql_steps(sql) {
         match step {
             SqlStep::Write(kind) => return EmbeddedSqlExplainOutcome::Write { kind },
-            SqlStep::Unanalyzable(reason) => {
-                return EmbeddedSqlExplainOutcome::Unanalyzable(reason)
+            SqlStep::Unanalyzable(message, reason) => {
+                return EmbeddedSqlExplainOutcome::Unanalyzable { message, reason }
             }
             SqlStep::Begin | SqlStep::Commit | SqlStep::Rollback => {}
         }

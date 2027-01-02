@@ -346,6 +346,23 @@ Unknown export containers, including `fs.promises`, retain the fallback until
 their enumeration uses are accounted for. Configured descendant exports also
 keep their container visible.
 
+To pass a fresh directory through a helper, use a named import, call it with
+no arguments, and pass the result through a `const` directly to the scanner.
+In the synchronous helper, bind the one-argument Node `mkdtempSync` result to
+a local `const` and return it unconditionally. Cleanup registration may read
+that string before the return.
+
+For a CommonJS file that exports its result, prefer named ES exports so the
+reader can follow the path argument. A direct call such as `disk.readdirSync(dir)`
+can still account for a `const disk = require("node:fs")` load. An unknown
+argument stays reported at the call. Avoid passing the binding to other code
+or extracting its methods into aliases.
+
+For nested file URLs, use a module-relative directory ending in `/`, such as
+`const base = new URL("./data/", import.meta.url)`. Use `base` only as the
+second argument of native URL constructors, for example
+`new URL("fixtures/", base)`. Mutating or exporting the base loses the proof.
+
 Node loader forms also retain an unresolved-root fallback at the load itself:
 
 ```ts

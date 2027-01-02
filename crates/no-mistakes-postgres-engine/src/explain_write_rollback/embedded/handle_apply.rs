@@ -175,7 +175,7 @@ fn apply_literal_sql(call: &CallExpression<'_>, id: u32, state: &mut FlowState) 
             SqlStep::Begin => state.apply_tx_begin(id),
             SqlStep::Rollback => state.apply_tx_rollback(id),
             SqlStep::Commit => state.apply_tx_commit(id),
-            SqlStep::Write(_) | SqlStep::Unanalyzable(_) => {}
+            SqlStep::Write(_) | SqlStep::Unanalyzable(..) => {}
         }
     }
     true

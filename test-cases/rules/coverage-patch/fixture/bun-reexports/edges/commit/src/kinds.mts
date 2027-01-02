@@ -13,3 +13,6 @@ export const text = "export * from './input.mts'";
 export const tpl = `
 export { fake } from './input.mts';
 `;
+export interface LocalInterface {
+  id: string;
+}

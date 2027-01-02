@@ -43,12 +43,19 @@ fn excludes_specifier_and_type_reexports_only() {
         "export { fake } from './a';",
         "`;",
         "export const run = () => 1;",
+        "export interface LocalInterface { id: string }",
+        "export interface MultiLineInterface {",
+        "  id: string;",
+        "}",
+        "export interface MixedInterface { id: string }; start();",
         "",
     ]
     .join("\n");
 
     let lines = collect_for("barrel.mts", &source).unwrap();
-    let expected = BTreeSet::from([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 25]);
+    let expected = BTreeSet::from([
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 25, 32, 33, 34, 35,
+    ]);
     assert_eq!(lines, expected);
 }
 
@@ -85,4 +92,25 @@ fn rejects_bare_cr_and_unicode_line_separators() {
         assert!(has_ambiguous_line_terminators(source), "{source:?}");
         assert_eq!(collect_for("bad.mts", source), None, "{source:?}");
     }
+}
+
+#[test]
+fn structural_lines_preserves_trailing_bare_cr_behavior() {
+    let trailing_cr = "export function run(\n  value: number,\n) {\n  return value;\n}\r";
+    let lines = no_mistakes_ts_facts::ast::with_program(
+        Path::new("trailing-cr.mts"),
+        trailing_cr,
+        |program, src| super::super::structural_lines::collect(program, src),
+    )
+    .unwrap();
+    assert_eq!(lines, BTreeSet::from([1, 2, 3]));
+
+    let interior_cr = "export function run(\r  value: number,\n) {\n  return value;\n}\n";
+    let lines = no_mistakes_ts_facts::ast::with_program(
+        Path::new("interior-cr.mts"),
+        interior_cr,
+        |program, src| super::super::structural_lines::collect(program, src),
+    )
+    .unwrap();
+    assert!(lines.is_empty());
 }

@@ -1,4 +1,4 @@
-//! Whole lines that contain only TypeScript/JavaScript specifier re-exports.
+//! Whole lines that contain only TS/JS re-exports, type-only export lists, or exported type aliases and interfaces.
 use oxc_ast::ast::{Declaration, Program, Statement};
 use oxc_span::{GetSpan, Span};
 use std::collections::BTreeSet;
@@ -58,7 +58,10 @@ fn is_pure_specifier_reexport(stmt: &Statement<'_>) -> bool {
                     && decl.specifiers.iter().all(|s| s.export_kind.is_type()))
         }
         Statement::ExportDeclaration(decl) => {
-            matches!(decl.declaration, Declaration::TSTypeAliasDeclaration(_))
+            matches!(
+                decl.declaration,
+                Declaration::TSTypeAliasDeclaration(_) | Declaration::TSInterfaceDeclaration(_)
+            )
         }
         _ => false,
     }

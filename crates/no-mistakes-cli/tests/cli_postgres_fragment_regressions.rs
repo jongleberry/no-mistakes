@@ -1,0 +1,87 @@
+use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
+use serde_json::{json, Value};
+use std::process::Command;
+
+fn report(name: &str) -> Value {
+    let root = rules_path("postgres-sql-verdicts", "fixture", name);
+    let config = root.join(".no-mistakes.yml");
+    assert_saved_fixture_report(
+        &name.replace('-', "_"),
+        &[(name, root, config)],
+        &[],
+        &["--timeout", "0", "--lock-timeout", "0"],
+    )[name]["report"]
+        .take()
+}
+
+#[test]
+fn conditional_offset_after_import_check_json_snapshot() {
+    let result = report("fragment-conditional");
+    let rows = result["rules"].as_array().unwrap();
+    assert_eq!(rows.len(), 2);
+    assert!(rows.iter().any(|row| row["line"] == 8));
+    assert!(rows.iter().any(|row| row["line"] == 17));
+}
+
+#[test]
+fn suppressed_offset_before_conditional_tail_check_json_snapshot() {
+    let result = report("fragment-suppressed");
+    let rows = result["rules"].as_array().unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0]["line"], 19);
+    assert_eq!(result["advisories"], json!([]));
+}
+
+#[test]
+fn imported_fragment_lock_reason_check_json_snapshot() {
+    let result = report("fragment-reason");
+    let rows = result["rules"].as_array().unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0]["line"], 9);
+    assert_eq!(rows[0]["target"], "for-share");
+    assert_eq!(result["advisories"], json!([]));
+}
+
+#[test]
+fn executor_relations_keep_known_tables_before_an_unresolved_append() {
+    let root = rules_path("postgres-sql-verdicts", "fixture", "fragment-relation");
+    let runtime = tempfile::tempdir().unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .env("XDG_RUNTIME_DIR", runtime.path())
+        .current_dir(root)
+        .args([
+            "sql-relations",
+            "--root",
+            ".",
+            "--import-specifier",
+            "@example/db",
+            "--executor-name",
+            "query",
+            "--format",
+            "json",
+            "run.mts",
+            "parts.mts",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let result: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(
+        result["relations"],
+        json!([
+            {"file":"run.mts","line":8,"relation":"books","access":"read"},
+            {"file":"run.mts","line":16,"relation":"authors","access":"read"}
+        ])
+    );
+    assert_eq!(
+        result["unresolved"],
+        json!([
+            {"file":"run.mts","line":8,"reason":"unread-argument"},
+            {"file":"run.mts","line":16,"reason":"unread-argument"}
+        ])
+    );
+}

@@ -103,6 +103,7 @@ mod cli_check_rules_postgres_variants;
 mod cli_postgres_catalog;
 #[path = "cli_postgres_configured_helper_provenance.rs"]
 mod cli_postgres_configured_helper_provenance;
+mod cli_postgres_fragment_regressions;
 #[path = "cli_postgres_sql_verdicts.rs"]
 mod cli_postgres_sql_verdicts;
 #[path = "executed_postgres_boolean_api.rs"]

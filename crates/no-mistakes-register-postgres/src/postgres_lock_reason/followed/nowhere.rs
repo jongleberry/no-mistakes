@@ -18,6 +18,7 @@ pub(super) fn judged_nowhere(
     facts: &dyn SqlFactContext,
     scanned: &FxHashSet<&Path>,
     helper: &InventoryHelperCall,
+    fragments: &no_mistakes_postgres_rules::lock_reason::FragmentReasons,
 ) -> bool {
     // With no executor call around it in the helper's file, nothing checks this
     // SQL there. A file outside the rule's scope was left out on purpose.
@@ -76,6 +77,7 @@ pub(super) fn judged_nowhere(
     );
     let postgres = file.postgres();
     let input = TypeScriptFile {
+        fragments,
         path: helper.sql_file.as_path(),
         sources,
         syntax: postgres.lock_reason_syntax.as_ref(),

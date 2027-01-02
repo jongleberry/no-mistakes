@@ -53,7 +53,16 @@ pub(crate) fn unknown_explain_failure(
         .filter(|loc| loc.line > 0)
         .unwrap_or_else(|| statement.span().start);
     let mut insert_keyword_count = 0;
+    // An undecidable plan can still be known not to supply any column values.
+    let mut may_write = false;
     let _: ControlFlow<()> = crate::erased_visit_fn::visit_statements(statement, |stmt| {
+        may_write |= matches!(
+            stmt,
+            Statement::Insert(_)
+                | Statement::Update(_)
+                | Statement::Merge(_)
+                | Statement::Execute { .. }
+        );
         insert_keyword_count += usize::from(matches!(stmt, Statement::Insert(_)));
         ControlFlow::Continue(())
     });
@@ -78,6 +87,7 @@ pub(crate) fn unknown_explain_failure(
         drop_routine: false,
         restricted_routine_schemas: None,
         preserves_table_presence: false,
+        unknown_explain_may_write: Some(may_write),
         column_scope: Default::default(),
     }
 }

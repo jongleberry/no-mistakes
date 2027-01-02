@@ -7,7 +7,7 @@ use no_mistakes_postgres_engine::embedded::CallSqlFragment;
 use no_mistakes_postgres_engine::embedded_dml::embedded_call_facts_with_policy;
 use no_mistakes_postgres_engine::{EmbeddedSqlCall, EmbeddedSqlFileFacts, SqlStatementFileFacts};
 use no_mistakes_postgres_sql::statement_facts::SqlLocationDemand;
-use no_mistakes_postgres_sql::statements::StatementPolicySources;
+use no_mistakes_postgres_sql::statements::{SqlFactSite, StatementPolicySources};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 
 mod json_columns;
@@ -99,24 +99,74 @@ pub fn unread_findings<'a>(
         .zip(&embedded.call_spans)
         .enumerate()
         .filter(|(index, (call, &span))| {
-            let read = embedded.read_object_query(*index);
-            let query = read.as_ref().map_or(*call, |(read, _)| read);
-            (is_unresolved_call(query) || query.is_unanalyzable())
+            call_is_unread(embedded, *index, call)
                 && may_hold_json_write(call, embedded, span, columns)
         })
         .map(move |(_, (call, &span))| {
-            let line = call.line.max(1) as usize;
-            (span, RuleFinding {
-                rule: RULE_ID.to_string(),
-                file: file.to_string(),
-                line,
-                message: format!(
-                    "{file}:{line}: cannot verify {RULE_ID} (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line {RULE_ID}: reason`, or set options.unanalyzable to ignore."
+            (
+                span,
+                unread_finding(
+                    file,
+                    call.line.max(1) as usize,
+                    "executor SQL could not be resolved",
                 ),
-                import: None,
-                target: Some("unanalyzable".to_string()),
-                causes: Vec::new(),
-                uncovered_lines: Vec::new(),
+            )
+        })
+}
+
+fn call_is_unread(
+    embedded: &EmbeddedSqlFileFacts,
+    call_index: usize,
+    call: &EmbeddedSqlCall,
+) -> bool {
+    let read = embedded.read_object_query(call_index);
+    let query = read.as_ref().map_or(call, |(read, _)| read);
+    is_unresolved_call(query) || query.is_unanalyzable()
+}
+
+pub fn unknown_explain_sites<'a>(
+    file: &'a str,
+    embedded: Option<&'a EmbeddedSqlFileFacts>,
+    statement: &'a SqlStatementFileFacts,
+) -> impl Iterator<Item = (SqlFactSite, RuleFinding)> + 'a {
+    statement
+        .unknown_explain_sites()
+        .filter_map(move |(site, line, may_write)| {
+            if !may_write {
+                return None;
+            }
+            let reported = embedded
+                .zip(statement.variant_locations.as_ref())
+                .is_some_and(|(embedded, loc)| {
+                    embedded
+                        .calls
+                        .get(loc.call_index)
+                        .is_some_and(|call| call_is_unread(embedded, loc.call_index, call))
+                });
+            (!reported).then(|| {
+                (
+                    site,
+                    unread_finding(
+                        file,
+                        line,
+                        "EXPLAIN options could not be statically evaluated",
+                    ),
+                )
             })
         })
+}
+
+fn unread_finding(file: &str, line: usize, reason: &str) -> RuleFinding {
+    RuleFinding {
+        rule: RULE_ID.to_string(),
+        file: file.to_string(),
+        line,
+        message: format!(
+            "{file}:{line}: cannot verify {RULE_ID} ({reason}). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line {RULE_ID}: reason`, or set options.unanalyzable to ignore."
+        ),
+        import: None,
+        target: Some("unanalyzable".to_string()),
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+    }
 }

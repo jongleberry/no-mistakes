@@ -75,6 +75,8 @@ pub struct SqlUnanalyzableStatement {
     #[doc(hidden)]
     pub preserves_table_presence: bool,
     #[doc(hidden)]
+    pub unknown_explain_may_write: Option<bool>,
+    #[doc(hidden)]
     pub column_scope: SqlUnreadColumnScope,
 }
 

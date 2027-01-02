@@ -84,40 +84,17 @@ pub(super) fn scan(
                 }
                 if opts.fail_unanalyzable {
                     for (site, line) in statement.parse_failure_sites() {
-                        let message = no_mistakes_postgres_engine::rule_options::unparsed_sql(
-                            &format!("{rel}:{line}: SQL could not be analyzed for OFFSET"),
-                        );
                         dedup.push(
                             &mut findings,
                             statement,
                             site,
                             None,
-                            no_mistakes_rule_kernel::finding::RuleFinding {
-                                rule: RULE_ID.into(),
-                                file: rel.clone(),
-                                line,
-                                message,
-                                target: Some("unanalyzable".into()),
-                                import: None,
-                                causes: Vec::new(),
-                                uncovered_lines: Vec::new(),
-                            },
+                            unparsed_offset_finding(&rel, line),
                         );
                     }
                 }
             }
             let projected_call = calls.next();
-            if let Some((file, index, call)) = projected_call
-                .as_ref()
-                .filter(|(_, _, call)| opts.fail_unanalyzable && uncertain(statement, call))
-            {
-                findings.push(crate::query_gap::unread(
-                    facts,
-                    file,
-                    *index,
-                    unanalyzable(&rel, call),
-                ));
-            }
             let call = projected_call.as_ref().map(|(_, _, call)| call.as_ref());
             let disabled_call = call.filter(|call| {
                 let source = source.as_deref().unwrap();
@@ -128,6 +105,28 @@ pub(super) fn scan(
                 )
                 .is_some()
             });
+            if let Some((file, index, call)) = projected_call
+                .as_ref()
+                .filter(|(_, _, call)| opts.fail_unanalyzable && uncertain(statement, call))
+            {
+                findings.push(crate::query_gap::unread(
+                    facts,
+                    file,
+                    *index,
+                    unanalyzable(&rel, call),
+                ));
+            } else if profile.is_some() && opts.fail_unanalyzable {
+                for (site, line, _) in statement.unknown_explain_sites() {
+                    let line = disabled_call.map_or(line, |call| call.line as usize);
+                    dedup.push(
+                        &mut findings,
+                        statement,
+                        site,
+                        source.as_deref(),
+                        unparsed_offset_finding(&rel, line),
+                    );
+                }
+            }
             for (site, mut offset) in sites(statement) {
                 let occurrence = ordinals.occurrence(source_offset(statement, &site));
                 if let Some(call) = disabled_call {
@@ -175,4 +174,23 @@ pub(super) fn scan(
     }
     findings.sort();
     Ok(findings)
+}
+
+fn unparsed_offset_finding(
+    rel: &str,
+    line: usize,
+) -> no_mistakes_rule_kernel::finding::RuleFinding {
+    let message = no_mistakes_postgres_engine::rule_options::unparsed_sql(&format!(
+        "{rel}:{line}: SQL could not be analyzed for OFFSET"
+    ));
+    no_mistakes_rule_kernel::finding::RuleFinding {
+        rule: RULE_ID.into(),
+        file: rel.to_string(),
+        line,
+        message,
+        target: Some("unanalyzable".into()),
+        import: None,
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+    }
 }

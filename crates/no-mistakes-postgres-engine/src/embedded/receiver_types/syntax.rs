@@ -85,7 +85,7 @@ impl Module {
                 }
                 Statement::ExportDeclaration(export) => self.declaration(&export.declaration, true),
                 Statement::ExportDefaultDeclaration(export) => {
-                    self.shadow_default_export(&export.declaration)
+                    self.shadow_default_export(&export.declaration);
                 }
                 Statement::ExportNamedDeclaration(export) => {
                     for spec in &export.specifiers {

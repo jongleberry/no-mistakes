@@ -122,3 +122,33 @@ export function shortCircuitLoggedWalk(flag: boolean) {
 export function orLoggedWalk() {
   walk(log || console.log)
 }
+
+
+export function deepAliasedLoggedWalk() {
+  const first = console.log
+  const second = first
+  const third = second
+  const fourth = third
+  walk(fourth)
+}
+
+
+async function noopLeaf(run: UntypedQuery) {
+  void run
+}
+
+async function forwardMaybe(flag: boolean, run: UntypedQuery) {
+  const selected = flag ? typedLeaf : noopLeaf
+  await selected(run)
+  for (const table of ['alpha', 'beta']) {
+    await run(`UPDATE ${table} SET forwarded = true`)
+  }
+}
+
+export async function forwardedMaybe(
+  flag: boolean,
+  begin: () => Promise<UntypedQuery>,
+) {
+  const run = await begin()
+  await forwardMaybe(flag, run)
+}

@@ -85,6 +85,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-require-query-annotation",
           "sourceLine": "return read(stmt)",
           "target": "leading-annotation"
+        },
+        {
+          "file": "builder-result.mts",
+          "line": 171,
+          "message": "builder-result.mts:171: leading annotation is not visible at effort low for `stmt`; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "return read(stmt)",
+          "target": "leading-annotation"
+        },
+        {
+          "file": "builder-result.mts",
+          "line": 176,
+          "message": "builder-result.mts:176: leading annotation is not visible at effort low for `stmt`; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "return read(stmt)",
+          "target": "leading-annotation"
         }
       ],
       "codebase": [],
@@ -606,6 +622,58 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "span": [
             4401,
             4411
+          ],
+          "status": "abstain",
+          "subcheck": "leading-annotation"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "builder-result.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "read"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@bench/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "leading annotation is not visible at effort low for `stmt`; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position"
+          ],
+          "rule": "postgres-require-query-annotation",
+          "span": [
+            4653,
+            4663
+          ],
+          "status": "abstain",
+          "subcheck": "leading-annotation"
+        },
+        {
+          "advisory": true,
+          "application": {
+            "index": 0
+          },
+          "file": "builder-result.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "read"
+            ],
+            "executorTypeNames": [],
+            "importSpecifier": "@bench/db",
+            "trustedSqlTags": []
+          },
+          "residualReasons": [
+            "leading annotation is not visible at effort low for `stmt`; use a leading literal at the executor call, query(\"/* name */ \" + sql), or one local const initialized with that leading literal and passed directly: const statement = \"/* name */ \" + sql; query(statement); any tagged template with that literal head also qualifies in either position"
+          ],
+          "rule": "postgres-require-query-annotation",
+          "span": [
+            4791,
+            4801
           ],
           "status": "abstain",
           "subcheck": "leading-annotation"

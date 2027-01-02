@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 mod non_sink;
-use non_sink::definitely_non_sink;
+use non_sink::non_sink_proof;
 
 #[derive(Default)]
 pub(in super::super) struct ArgOutcome {
@@ -88,13 +88,13 @@ impl EffectParamIndex<'_> {
         let use_default = match super::spreads::expanded_argument_at(ctx.ts, call, idx) {
             ExpandedArg::Element(arg) => {
                 supplied = true;
-                known_non_sink = definitely_non_sink(ctx, arg, 0);
+                known_non_sink = non_sink_proof(ctx, arg, 0).blocks_inherited_proof();
                 resolve_element(ctx, arg, &mut out)
             }
             ExpandedArg::Exact(ValueExpression::Undefined) | ExpandedArg::Omitted => true,
             ExpandedArg::Exact(arg) => {
                 supplied = true;
-                known_non_sink = definitely_non_sink(ctx, arg, 0);
+                known_non_sink = non_sink_proof(ctx, arg, 0).blocks_inherited_proof();
                 resolve::resolve_arg(ctx, arg, &mut out);
                 false
             }

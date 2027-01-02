@@ -20,6 +20,7 @@ pub(super) fn emit(
     catalog: Option<(&SchemaCatalog, &CatalogInvalidations<'_>)>,
     unresolved: &BTreeSet<u32>,
     documented: &super::DocumentedRowLocks,
+    call_index: usize,
     variant_index: usize,
 ) {
     for check in &access.statement_checks {
@@ -76,8 +77,7 @@ pub(super) fn emit(
         } else {
             BTreeSet::new()
         };
-        if id != GUARD_EXISTS || !documented.contains(&(site.call.execution_range.0, variant_index))
-        {
+        if id != GUARD_EXISTS || !documented.contains(&(call_index, variant_index)) {
             if targets.is_empty() {
                 out.emit(site, id, relation, None, message);
             } else {

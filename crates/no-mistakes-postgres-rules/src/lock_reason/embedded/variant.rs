@@ -3,7 +3,7 @@ mod documented;
 mod helper;
 mod locks;
 pub(super) mod origins;
-pub(crate) use documented::row_locks_documented;
+pub(crate) use documented::row_lock_documentation;
 #[cfg(test)]
 mod tests;
 use crate::lock_reason::{

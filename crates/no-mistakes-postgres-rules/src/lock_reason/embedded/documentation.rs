@@ -5,12 +5,12 @@ use crate::lock_reason::Policy;
 use no_mistakes_postgres_engine::lock_reason::LockReasonSyntax;
 use no_mistakes_postgres_engine::{EmbeddedSqlFileFacts, SqlStatementFileFacts};
 use no_mistakes_rule_kernel::source_access::RuleSources;
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::path::Path;
 
-/// Recovered embedded alternatives whose visible row locks all carry complete
-/// `lock-reason` documentation. Keys are `(executor start offset, variant index)`.
-pub fn documented_row_lock_variants(
+/// Row-lock documentation for each recovered embedded alternative. Keys are
+/// `(embedded call index, variant index)` and each value follows lock-inventory order.
+pub fn documented_row_lock_coverage(
     options: &Policy<'_>,
     path: &Path,
     sources: &dyn RuleSources,
@@ -18,7 +18,7 @@ pub fn documented_row_lock_variants(
     spans: &[(u32, u32)],
     embedded: &EmbeddedSqlFileFacts,
     statements: &[SqlStatementFileFacts],
-) -> BTreeSet<(u32, usize)> {
+) -> BTreeMap<(usize, usize), Vec<bool>> {
     let mut ts_comments = TsComments {
         path,
         sources,
@@ -51,13 +51,13 @@ pub fn documented_row_lock_variants(
         }
     }
     let ts_index = ts_comments.get();
-    let mut documented = BTreeSet::new();
-    for (call, versions, positions) in prepared {
+    let mut documented = BTreeMap::new();
+    for (call_index, (call, versions, positions)) in prepared.into_iter().enumerate() {
         for (variant_index, (statement, positions)) in versions.iter().zip(positions).enumerate() {
             let Some(positions) = positions else {
                 continue;
             };
-            if variant::row_locks_documented(
+            let coverage = variant::row_lock_documentation(
                 options.marker,
                 call,
                 variant_index,
@@ -65,8 +65,9 @@ pub fn documented_row_lock_variants(
                 &positions,
                 syntax,
                 ts_index,
-            ) {
-                documented.insert((call.execution_range.0, variant_index));
+            );
+            if !coverage.is_empty() {
+                documented.insert((call_index, variant_index), coverage);
             }
         }
     }

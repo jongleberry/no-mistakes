@@ -1,7 +1,7 @@
 use super::{Mode, CHECKS};
 pub use file::evaluate;
 
-pub type DocumentedRowLocks = BTreeSet<(u32, usize)>;
+pub type DocumentedRowLocks = BTreeSet<(usize, usize)>;
 use no_mistakes_postgres_engine::{EmbeddedSqlCall, SchemaCatalog};
 use std::collections::{BTreeMap, BTreeSet};
 pub use triggers::Triggers;

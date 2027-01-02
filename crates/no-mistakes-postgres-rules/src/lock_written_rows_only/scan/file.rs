@@ -78,6 +78,7 @@ pub fn evaluate<'a>(
                 catalog.zip(catalog_invalidations.as_ref()),
                 &unresolved,
                 documented,
+                index,
                 variant_index,
             );
             statement_checks::annotations(output, &site, &[*version], callers.as_ref());

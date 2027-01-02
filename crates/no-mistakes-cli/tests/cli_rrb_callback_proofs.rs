@@ -134,6 +134,9 @@ fn query_reached_per_item_typed_forwarding_check_json_snapshot() {
                 | Some("walk(log ?? console.log)")
                 | Some("walk(log || console.log)")
                 | Some("walk(flag && console.log)")
+                | Some("walk(fourth)")
+                | Some("await selected(run)")
+                | Some("await forwardMaybe(flag, run)")
         )
     }));
 }

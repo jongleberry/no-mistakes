@@ -117,8 +117,8 @@ A guard configured to fail takes precedence over rewrite advice. A rewrite
 configured to fail takes precedence when the catalog proves it safe.
 
 A guard finding is suppressed when every row lock in that recovered statement
-carries a complete lock reason: `prevents:` and `writer:` in a SQL or
-TypeScript comment placed as `postgres-lock-reason` accepts it. The default
+carries a complete lock reason: `prevents:` and `writer:` in a SQL,
+TypeScript, or Rust comment placed as `postgres-lock-reason` accepts it. The default
 `lock-reason` marker and every marker configured on `postgres-lock-reason` are
 recognized. Documentation never proves that a rewrite is safe; it only answers
 why the remaining explicit lock exists, so rewrite-oriented checks still follow

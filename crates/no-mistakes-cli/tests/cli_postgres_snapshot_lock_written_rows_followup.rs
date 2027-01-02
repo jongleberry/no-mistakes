@@ -326,6 +326,28 @@ fn postgres_lock_written_rows_configured_marker_guard_snapshot() {
 }
 
 #[test]
+fn postgres_lock_written_rows_documented_guard_rust_snapshot() {
+    let root = rules_path(RULE, "fixture", "documented-guard-rust");
+    let report = assert_saved_fixture_report(
+        "postgres_lock_written_rows_documented_guard_rust",
+        &[("documented", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = report["documented"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 2, "{findings:?}");
+    let mut lines: Vec<_> = findings
+        .iter()
+        .map(|finding| finding["line"].as_u64().unwrap())
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, [10, 18], "{findings:?}");
+    assert!(findings
+        .iter()
+        .all(|finding| finding["target"] == "guard-exists-lock"));
+}
+
+#[test]
 fn postgres_lock_written_rows_documented_guard_snapshot() {
     let root = rules_path(RULE, "fixture", "documented-guard");
     let report = assert_saved_fixture_report(
@@ -340,7 +362,7 @@ fn postgres_lock_written_rows_documented_guard_snapshot() {
         .map(|finding| finding["line"].as_u64().unwrap())
         .collect();
     lines.sort_unstable();
-    assert_eq!(lines, [5, 30, 40, 47], "{findings:?}");
+    assert_eq!(lines, [5, 30, 40, 47, 65], "{findings:?}");
     assert!(findings
         .iter()
         .all(|finding| finding["target"] == "guard-exists-lock"));

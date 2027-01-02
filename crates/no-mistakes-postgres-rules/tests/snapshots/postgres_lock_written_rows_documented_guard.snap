@@ -42,6 +42,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(",
           "target": "guard-exists-lock"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 65,
+          "message": "src/query.ts:65: guard-exists-lock: a write predicate or source takes an explicit row lock; document why the write needs that lock, or remove it if the write is safe without it. Locked relations in this statement: items.; helper expandedLocks locks at line 58",
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await expandedLocks(tx.query);",
+          "target": "guard-exists-lock"
         }
       ],
       "skills": [

@@ -30,34 +30,60 @@ pub(super) fn scan_file(
         let helper_names = no_mistakes_postgres_engine::lock_inventory::LockHelperNames::new(
             options.lock_reason_helpers.clone(),
         );
-        postgres
-            .and_then(|postgres| {
-                postgres.lock_reason_syntax.as_ref().map(|syntax| {
-                    let spans: &[(u32, u32)] = postgres
-                        .embedded_sql
-                        .iter()
-                        .find(|(profile, _)| profile.as_ref() == &options.embedded)
-                        .map_or(&[], |(_, facts)| &facts.source_comment_spans);
-                    let mut documented = no_mistakes_postgres_rules::lock_written_rows_only::scan::DocumentedRowLocks::default();
-                    for marker in &options.lock_reason_markers {
-                        let reason_policy = no_mistakes_postgres_rules::lock_reason::Policy {
-                            marker,
-                            helpers: &helper_names,
-                        };
-                        documented.extend(
-                            no_mistakes_postgres_rules::lock_reason::documented_row_lock_variants(
-                                &reason_policy,
-                                path,
-                                sources,
-                                Some(syntax),
-                                spans,
-                                embedded,
-                                statements,
-                            ),
-                        );
+        let rust_syntax = embedded.rust.clone().map(|rust| {
+            no_mistakes_postgres_engine::lock_reason::LockReasonSyntax {
+                semicolons: rust.semicolons,
+                statements: rust.statements,
+                block_opens: rust.block_opens,
+                siblings: rust.siblings,
+                ..Default::default()
+            }
+        });
+        let syntax = rust_syntax
+            .as_ref()
+            .or_else(|| postgres.and_then(|postgres| postgres.lock_reason_syntax.as_ref()));
+        syntax
+            .map(|syntax| {
+                let spans: &[(u32, u32)] = if rust_syntax.is_some() {
+                    &embedded.source_comment_spans
+                } else {
+                    postgres.map_or(&[], |postgres| {
+                        postgres
+                            .embedded_sql
+                            .iter()
+                            .find(|(profile, _)| profile.as_ref() == &options.embedded)
+                            .map_or(&[], |(_, facts)| &facts.source_comment_spans)
+                    })
+                };
+                let mut coverage = std::collections::BTreeMap::new();
+                for marker in &options.lock_reason_markers {
+                    let reason_policy = no_mistakes_postgres_rules::lock_reason::Policy {
+                        marker,
+                        helpers: &helper_names,
+                    };
+                    for (key, marks) in
+                        no_mistakes_postgres_rules::lock_reason::documented_row_lock_coverage(
+                            &reason_policy,
+                            path,
+                            sources,
+                            Some(syntax),
+                            spans,
+                            embedded,
+                            statements,
+                        )
+                    {
+                        let combined: &mut Vec<bool> = coverage.entry(key).or_default();
+                        combined.resize(marks.len(), false);
+                        for (combined, marked) in combined.iter_mut().zip(marks) {
+                            *combined |= marked;
+                        }
                     }
-                    documented
-                })
+                }
+                coverage
+                    .into_iter()
+                    .filter(|(_, marks)| !marks.is_empty() && marks.iter().all(|marked| *marked))
+                    .map(|(key, _)| key)
+                    .collect()
             })
             .unwrap_or_default()
     };

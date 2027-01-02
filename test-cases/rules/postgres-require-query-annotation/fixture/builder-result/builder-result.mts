@@ -165,3 +165,23 @@ export function opaqueSuffixMulti(size: number) {
   void limit
   return read(stmt)
 }
+
+export function helperLocalAppendedBoundary() {
+  const { stmt } = helperAppendedBoundary()
+  return read(stmt)
+}
+export function callerLocalAppendedBoundary() {
+  const { stmt } = boundary()
+  stmt.append("/* named */ SELECT 1")
+  return read(stmt)
+}
+
+function boundary() {
+  const stmt = sql``
+  return { stmt }
+}
+function helperAppendedBoundary() {
+  const stmt = sql``
+  stmt.append("/* named */ SELECT 1")
+  return { stmt }
+}

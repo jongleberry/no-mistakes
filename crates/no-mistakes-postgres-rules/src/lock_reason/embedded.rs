@@ -2,7 +2,7 @@ mod documentation;
 mod transaction;
 mod variant;
 
-pub use documentation::documented_row_lock_variants;
+pub use documentation::documented_row_lock_coverage;
 
 use super::comments_index::TsComments;
 use super::findings::{push_undeclared_executors, unanalyzable_finding, FileOutcome};

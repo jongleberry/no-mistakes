@@ -1,13 +1,13 @@
-use super::super::{DepGraph, ResolvedCallSite};
-use super::index::{FileEagerParents, FileParamTargets};
+use super::super::ResolvedCallSite;
+mod context;
 use super::propagate::repetition_within;
 use super::{
-    node_callable_key, usable_ts, CheckFactMap, ForeignProvenParams, NodeId, ParamIndices,
-    ProofParams, ProvenParams, Route,
+    node_callable_key, usable_ts, ForeignProvenParams, ParamIndices, ProofParams, ProvenParams,
+    Route,
 };
+pub(super) use context::PropagateCtx;
 use no_mistakes_core::codebase::dependencies::extract::{CallableId, ValueExpression};
-use no_mistakes_core::fx::FxHashMap;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 #[cfg(test)]
@@ -27,16 +27,13 @@ pub(super) fn incomplete_params(ctx: &PropagateCtx<'_>) -> ParamIndices {
     params
 }
 
-pub(super) struct PropagateCtx<'a> {
-    pub repetition: &'a super::repetition::Repetition<'a>,
-    pub graph: &'a DepGraph,
-    pub callers_by_target: &'a super::CallersByTarget,
-    pub facts: &'a CheckFactMap,
-    pub file_params: &'a FileParamTargets,
-    pub file_calls: &'a BTreeMap<PathBuf, FxHashMap<(u32, String), usize>>,
-    pub file_eager: &'a FileEagerParents,
-    pub excluded_sites: &'a BTreeSet<(PathBuf, u32, String)>,
-    pub excluded: &'a [NodeId],
+fn complete_single_dispatch_target(site: &ResolvedCallSite) -> bool {
+    let known_node_count = site.target_nodes().count();
+    let nodeless_target_count = site
+        .targets()
+        .filter(|candidate| candidate.node.is_none())
+        .count();
+    known_node_count + nodeless_target_count == 1 && !site.has_unknown_target()
 }
 
 pub(super) fn propagate_transitive(
@@ -106,13 +103,14 @@ fn propagate_sites<'a>(
                 .map(|idx| (idx, Route::default(), Vec::new(), None))
                 .collect()
         } else {
+            let single_dispatch_target = complete_single_dispatch_target(site);
             let targets: Vec<_> = site
                 .target_nodes()
                 .filter(|node| ctx.excluded.binary_search(node).is_err())
                 .filter_map(|node| node_callable_key(ctx.facts, node))
                 .filter_map(|key| params.get(&key).map(|found| (key, found)))
                 .collect();
-            single_target = targets.len() == 1;
+            single_target = single_dispatch_target && targets.len() == 1;
             targets
                 .into_iter()
                 .flat_map(|(key, found)| {

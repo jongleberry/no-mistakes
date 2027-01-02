@@ -4,31 +4,60 @@ use super::super::{
 use no_mistakes_core::codebase::dependencies::extract::{ShortCircuitOperator, ValueExpression};
 use no_mistakes_ts_facts::builtin_receivers::GLOBAL_OBJECTS;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum NonSinkProof {
+    Proven,
+    DepthLimited,
+    Unknown,
+}
+
+impl NonSinkProof {
+    pub(super) fn blocks_inherited_proof(self) -> bool {
+        !matches!(self, Self::Unknown)
+    }
+
+    fn and(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::Unknown, _) | (_, Self::Unknown) => Self::Unknown,
+            (Self::DepthLimited, _) | (_, Self::DepthLimited) => Self::DepthLimited,
+            _ => Self::Proven,
+        }
+    }
+}
+
 // Whether this exact value cannot be a configured effect sink. Unknown values
 // stay false so a proven parameter can still explain them; platform objects
 // and plainly non-callable values must not inherit that proof.
-pub(super) fn definitely_non_sink(
+pub(super) fn non_sink_proof(
     ctx: &resolve::ResolveContext<'_>,
     value: &ValueExpression,
     depth: u8,
-) -> bool {
+) -> NonSinkProof {
     if depth >= 4 {
-        return false;
+        return NonSinkProof::DepthLimited;
     }
     match value {
-        ValueExpression::Null | ValueExpression::Undefined | ValueExpression::Scalar(_) => true,
+        ValueExpression::Null | ValueExpression::Undefined | ValueExpression::Scalar(_) => {
+            NonSinkProof::Proven
+        }
         ValueExpression::Object(..)
         | ValueExpression::OpenObject(..)
-        | ValueExpression::Array(..) => !value_proof::object_is_thenable(value),
+        | ValueExpression::Array(..) => {
+            if value_proof::object_is_thenable(value) {
+                NonSinkProof::Unknown
+            } else {
+                NonSinkProof::Proven
+            }
+        }
         ValueExpression::Member(..) => unshadowed_builtin_member(ctx, value),
         ValueExpression::Named { name, scope, .. } => {
             let Some(scope) = scope else {
-                return false;
+                return NonSinkProof::Unknown;
             };
             if exact_local_callable(ctx.ts, name, *scope).is_some()
                 || is_reassigned_local(ctx.ts, name, *scope)
             {
-                return false;
+                return NonSinkProof::Unknown;
             }
             let flow = &ctx.ts.value_flow;
             let Some(binding) = flow.bindings.iter().find(|binding| {
@@ -37,7 +66,7 @@ pub(super) fn definitely_non_sink(
                     && binding.immutable
                     && binding.invalidated_at.is_none()
             }) else {
-                return false;
+                return NonSinkProof::Unknown;
             };
             if let Some(alternative) = flow
                 .callbacks
@@ -51,24 +80,27 @@ pub(super) fn definitely_non_sink(
                     .get(scope)
                     .and_then(|bindings| bindings.get(name))
                     .unwrap_or(alternative);
-                return definitely_non_sink(ctx, selected, depth + 1);
+                return non_sink_proof(ctx, selected, depth + 1);
             }
-            definitely_non_sink(ctx, &binding.value, depth + 1)
+            non_sink_proof(ctx, &binding.value, depth + 1)
         }
         ValueExpression::ShortCircuit(ShortCircuitOperator::And, _, right) => {
-            definitely_non_sink(ctx, right, depth + 1)
+            non_sink_proof(ctx, right, depth + 1)
         }
         ValueExpression::Default(left, right)
         | ValueExpression::Either(left, right)
         | ValueExpression::Nullish(left, right)
         | ValueExpression::ShortCircuit(_, left, right) => {
-            definitely_non_sink(ctx, left, depth + 1) && definitely_non_sink(ctx, right, depth + 1)
+            non_sink_proof(ctx, left, depth + 1).and(non_sink_proof(ctx, right, depth + 1))
         }
-        _ => false,
+        _ => NonSinkProof::Unknown,
     }
 }
 
-fn unshadowed_builtin_member(ctx: &resolve::ResolveContext<'_>, value: &ValueExpression) -> bool {
+fn unshadowed_builtin_member(
+    ctx: &resolve::ResolveContext<'_>,
+    value: &ValueExpression,
+) -> NonSinkProof {
     let mut root = value;
     while let ValueExpression::Member(base, _) = root {
         root = base;
@@ -77,9 +109,14 @@ fn unshadowed_builtin_member(ctx: &resolve::ResolveContext<'_>, value: &ValueExp
         name, scope: None, ..
     } = root
     else {
-        return false;
+        return NonSinkProof::Unknown;
     };
-    GLOBAL_OBJECTS.contains(&name.as_str())
+    if GLOBAL_OBJECTS.contains(&name.as_str())
         && resolve_import::find_import_binding(ctx.ts, name).is_none()
         && !resolve_member::has_receiver_mutation(ctx.ts, name, None)
+    {
+        NonSinkProof::Proven
+    } else {
+        NonSinkProof::Unknown
+    }
 }

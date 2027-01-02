@@ -10,6 +10,24 @@ assertion_line: 172
         {
           "causes": [
             {
+              "callee": "forwardMaybe",
+              "detail": "a possible callback target could not be resolved",
+              "file": "src/entry.mts",
+              "kind": "unresolved-dispatch",
+              "line": 153,
+              "sourceLine": "await forwardMaybe(flag, run)"
+            }
+          ],
+          "file": "src/entry.mts",
+          "import": "forwardMaybe",
+          "line": 153,
+          "message": "per-item callback argument to `forwardMaybe` has an unresolved target via forwardMaybe → run (src/entry.mts:144); pass a statically visible function or call the query helper directly in the loop",
+          "rule": "query-reached-per-item",
+          "sourceLine": "await forwardMaybe(flag, run)"
+        },
+        {
+          "causes": [
+            {
               "callee": "forwardSpelling",
               "detail": "a possible callback target could not be resolved",
               "file": "src/entry.mts",

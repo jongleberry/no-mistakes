@@ -49,12 +49,21 @@ fn destructured_builder_field_preserves_only_unambiguous_heads() {
     use super::super::HeadProof::{Literal, Missing, Unproven};
     let (source, _, heads) =
         super::support::fixture_in("builder-result", "builder-result.mts", false, false);
-    let proofs = source
-        .match_indices("read(stmt)")
+    let reads = source.match_indices("read(stmt)").collect::<Vec<_>>();
+    for &(start, _) in reads.iter().rev().take(2) {
+        assert!(
+            heads
+                .calls
+                .contains_key(&(start as u32, (start + "read(stmt)".len()) as u32)),
+            "trusted-append continuation case must use the helper-record proof"
+        );
+    }
+    let proofs = reads
+        .iter()
         .map(|(start, _)| {
             heads
                 .calls
-                .get(&(start as u32, (start + "read(stmt)".len()) as u32))
+                .get(&(*start as u32, (*start + "read(stmt)".len()) as u32))
                 .copied()
                 .unwrap_or(Unproven)
         })
@@ -64,7 +73,7 @@ fn destructured_builder_field_preserves_only_unambiguous_heads() {
         [
             Literal, Literal, Literal, Literal, Literal, Literal, Literal, Unproven, Literal,
             Unproven, Unproven, Unproven, Unproven, Unproven, Unproven, Unproven, Missing,
-            Unproven, Unproven, Literal,
+            Unproven, Unproven, Literal, Unproven, Unproven,
         ]
     );
 }

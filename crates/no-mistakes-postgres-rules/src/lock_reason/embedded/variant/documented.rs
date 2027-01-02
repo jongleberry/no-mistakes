@@ -11,9 +11,9 @@ fn row_lock_category(category: &str) -> bool {
     )
 }
 
-/// Whether every row lock in one recovered alternative carries a complete
-/// reason. `false` is also the conservative answer when no row lock is visible.
-pub(crate) fn row_locks_documented(
+/// Whether each visible row lock in one recovered alternative carries a
+/// complete reason, in lock-inventory order.
+pub(crate) fn row_lock_documentation(
     marker: &str,
     call: &EmbeddedSqlCall,
     variant_index: usize,
@@ -21,7 +21,7 @@ pub(crate) fn row_locks_documented(
     positions: &Positions<'_>,
     syntax: Option<&LockReasonSyntax>,
     ts_index: Option<&CommentIndex>,
-) -> bool {
+) -> Vec<bool> {
     let sql_comments =
         CommentIndex::for_sql(variant_sql_text(call, variant_index)).with_marker(marker);
     let call_status = ts_index.map_or(ReasonStatus::Absent, |comments| {
@@ -44,13 +44,12 @@ pub(crate) fn row_locks_documented(
         call_status,
         isolation: None,
     };
-    let mut seen = false;
+    let mut documented = Vec::new();
     for lock in statement
         .lock_inventory
         .iter()
         .filter(|lock| row_lock_category(&lock.category))
     {
-        seen = true;
         let base = check
             .sql_comments
             .status_for_sql_statement(
@@ -64,9 +63,7 @@ pub(crate) fn row_locks_documented(
             (lock.line, lock.column),
         ];
         let status = origins::merge_site_reasons(base, positions, sites, &check);
-        if !matches!(status, ReasonStatus::Valid | ReasonStatus::Ux) {
-            return false;
-        }
+        documented.push(matches!(status, ReasonStatus::Valid | ReasonStatus::Ux));
     }
-    seen
+    documented
 }

@@ -1,4 +1,14 @@
 impl PreparedGraphConfig {
+    /// Explicit planner ownership can extend beyond the runner's testDir.
+    #[doc(hidden)]
+    pub fn set_planned_specs(&mut self, specs: Vec<(PathBuf, String)>) {
+        if !specs.is_empty() {
+            self.no_page_specs = false;
+            self.navigation_closure = true;
+        }
+        self.planned_specs = specs;
+    }
+
     pub fn unresolved_projects(
         &self,
     ) -> Vec<crate::codebase::playwright_hooks::UnresolvedPlaywrightProject> {
@@ -12,6 +22,7 @@ impl PreparedGraphConfig {
             settings: &self.playwright_settings,
             unresolved: Some(&self.unresolved_projects),
             imports: None,
+            planned_specs: &self.planned_specs,
             navigation_lowering: None,
             no_page_specs: self.no_page_specs,
             integration_routes_only: self.integration_routes_only,

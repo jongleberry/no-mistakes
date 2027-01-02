@@ -1,0 +1,179 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "status": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/query.spec.mts",
+          "message": "test on line 16: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 18, in the call to `expect`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/query.spec.mts",
+          "message": "test on line 21: could not establish a Playwright page URL assertion at the statement on line 23"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/query.spec.mts",
+          "message": "test on line 26: could not analyze Playwright operations inside an inline callback at the statement on line 28"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/query.spec.mts",
+          "message": "test on line 31: could not analyze Playwright operations inside an inline callback at the statement on line 33"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/query.spec.mts",
+          "message": "test on line 36: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 38"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/query.spec.mts",
+          "message": "test on line 41: could not analyze Playwright operations inside an inline callback at the statement on line 42"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/query.spec.mts",
+          "message": "test on line 45: could not analyze Playwright operations inside an inline callback at the statement on line 46"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/query.spec.mts",
+          "message": "test on line 49: could not analyze Playwright operations inside an inline callback at the statement on line 50"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/query.spec.mts",
+          "message": "test on line 53: could not analyze Playwright operations inside an inline callback at the statement on line 54"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/query.spec.mts",
+          "message": "test on line 57: could not analyze Playwright operations inside an inline callback at the statement on line 58"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/query.spec.mts",
+          "message": "test on line 61: could not analyze Playwright operations inside an inline callback at the statement on line 62"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/query.spec.mts",
+          "message": "test on line 65: could not analyze Playwright operations inside an inline callback at the statement on line 66"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/query.spec.mts",
+          "message": "test on line 69: could not analyze Playwright operations inside an inline callback at the statement on line 70"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/uncertain.spec.mts",
+          "message": "test on line 17: could not lower an optional chaining expression at the statement on line 21"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/uncertain.spec.mts",
+          "message": "test on line 24: could not lower a mutable variable declaration at the statement on line 25"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/uncertain.spec.mts",
+          "message": "test on line 30: could not lower an expression to supported forms at the statement on line 31"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/uncertain.spec.mts",
+          "message": "test on line 35: could not lower an optional chaining expression at the statement on line 37"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/uncertain.spec.mts",
+          "message": "test on line 40: could not prove the optional status receiver is a navigation response at the statement on line 43"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/uncertain.spec.mts",
+          "message": "test on line 46: could not lower an optional chaining expression at the statement on line 49"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/uncertain.spec.mts",
+          "message": "test on line 4: could not lower an optional chaining expression at the statement on line 6"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/uncertain.spec.mts",
+          "message": "test on line 52: could not lower an optional chaining expression at the statement on line 53"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/uncertain.spec.mts",
+          "message": "test on line 56: could not lower an optional chaining expression at the statement on line 58"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/uncertain.spec.mts",
+          "message": "test on line 61: could not lower an optional chaining expression at the statement on line 63"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/uncertain.spec.mts",
+          "message": "test on line 66: could not lower an optional chaining expression at the statement on line 68"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/uncertain.spec.mts",
+          "message": "test on line 71: could not lower an optional chaining expression at the statement on line 72"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "tests/uncertain.spec.mts",
+          "message": "test on line 9: could not lower a statement to supported forms at the statement on line 11"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/query.spec.mts",
+          "line": 11,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('query without action', async ({ page }) => {"
+        },
+        {
+          "file": "tests/status.spec.mts",
+          "line": 10,
+          "message": "This test navigates without a user action. Add a click, fill, or other user action, or tag the test @smoke.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "test('status alone', async ({ page }) => {"
+        },
+        {
+          "file": "tests/status.spec.mts",
+          "line": 11,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "const reply = await page.goto('/garden');"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

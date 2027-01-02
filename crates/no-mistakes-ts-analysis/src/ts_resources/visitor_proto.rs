@@ -96,6 +96,7 @@ impl ResourceVisitor<'_> {
 
     fn push_proto_call(&mut self, kind: ResourceCallKind, path: ResourcePath, offset: u32) {
         self.facts.calls.push(ResourceCall {
+            url_start: None,
             kind,
             path,
             cwd: None,

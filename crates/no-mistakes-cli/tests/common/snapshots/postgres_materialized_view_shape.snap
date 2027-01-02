@@ -9,7 +9,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_cte: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_cte: unbounded base table events; in the SELECT that reads events in bad_cte, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_cte"
@@ -17,7 +17,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_equality: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_equality: unbounded base table events; in the SELECT that reads events in bad_equality, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_equality"
@@ -41,7 +41,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_left_join: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_left_join: unbounded base table events; in the SELECT that reads events in bad_left_join, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_left_join"
@@ -49,7 +49,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_limit: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_limit: unbounded base table events; in the SELECT that reads events in bad_limit, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_limit"
@@ -57,7 +57,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_nested_view: unbounded base table events via view unbounded_source; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_nested_view: unbounded base table events via view unbounded_source; in the SELECT that reads events in unbounded_source, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_nested_view"
@@ -113,7 +113,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_or: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_or: unbounded base table events; in the SELECT that reads events in bad_or, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_or"
@@ -137,7 +137,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_scalar_subquery: unbounded base table orders; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_scalar_subquery: unbounded base table orders; in the SELECT that reads orders in bad_scalar_subquery, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_scalar_subquery"
@@ -145,7 +145,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unbounded: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unbounded: unbounded base table events; in the SELECT that reads events in bad_unbounded, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unbounded"
@@ -153,7 +153,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unindexed: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unindexed: unbounded base table events; in the SELECT that reads events in bad_unindexed, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unindexed"
@@ -161,7 +161,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unknown: unbounded base table unavailable_table; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unknown: unbounded base table unavailable_table; in the SELECT that reads unavailable_table in bad_unknown, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unknown"
@@ -190,7 +190,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_cte: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_cte: unbounded base table events; in the SELECT that reads events in bad_cte, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_cte"
@@ -198,7 +198,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_equality: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_equality: unbounded base table events; in the SELECT that reads events in bad_equality, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_equality"
@@ -222,7 +222,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_left_join: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_left_join: unbounded base table events; in the SELECT that reads events in bad_left_join, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_left_join"
@@ -230,7 +230,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_limit: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_limit: unbounded base table events; in the SELECT that reads events in bad_limit, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_limit"
@@ -238,7 +238,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_nested_view: unbounded base table events via view unbounded_source; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_nested_view: unbounded base table events via view unbounded_source; in the SELECT that reads events in unbounded_source, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_nested_view"
@@ -294,7 +294,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_or: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_or: unbounded base table events; in the SELECT that reads events in bad_or, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_or"
@@ -318,7 +318,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_scalar_subquery: unbounded base table orders; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_scalar_subquery: unbounded base table orders; in the SELECT that reads orders in bad_scalar_subquery, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_scalar_subquery"
@@ -326,7 +326,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unindexed: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unindexed: unbounded base table events; in the SELECT that reads events in bad_unindexed, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unindexed"
@@ -334,7 +334,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unknown: unbounded base table unavailable_table; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unknown: unbounded base table unavailable_table; in the SELECT that reads unavailable_table in bad_unknown, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unknown"
@@ -380,7 +380,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_cte: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_cte: unbounded base table events; in the SELECT that reads events in bad_cte, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_cte"
@@ -388,7 +388,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_equality: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_equality: unbounded base table events; in the SELECT that reads events in bad_equality, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_equality"
@@ -412,7 +412,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_left_join: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_left_join: unbounded base table events; in the SELECT that reads events in bad_left_join, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_left_join"
@@ -420,7 +420,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_limit: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_limit: unbounded base table events; in the SELECT that reads events in bad_limit, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_limit"
@@ -428,7 +428,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_nested_view: unbounded base table events via view unbounded_source; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_nested_view: unbounded base table events via view unbounded_source; in the SELECT that reads events in unbounded_source, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_nested_view"
@@ -484,7 +484,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_or: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_or: unbounded base table events; in the SELECT that reads events in bad_or, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_or"
@@ -508,7 +508,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_scalar_subquery: unbounded base table orders; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_scalar_subquery: unbounded base table orders; in the SELECT that reads orders in bad_scalar_subquery, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_scalar_subquery"
@@ -516,7 +516,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unbounded: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unbounded: unbounded base table events; in the SELECT that reads events in bad_unbounded, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unbounded"
@@ -524,7 +524,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unindexed: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unindexed: unbounded base table events; in the SELECT that reads events in bad_unindexed, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unindexed"
@@ -532,7 +532,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unknown: unbounded base table unavailable_table; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unknown: unbounded base table unavailable_table; in the SELECT that reads unavailable_table in bad_unknown, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unknown"
@@ -639,7 +639,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "advised.json",
           "line": 1,
-          "message": "Review the advised view: advised.json: materialized-view:bad_advised: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "Review the advised view: advised.json: materialized-view:bad_advised: unbounded base table events; in the SELECT that reads events in bad_advised, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_advised"
@@ -668,7 +668,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_cte: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_cte: unbounded base table events; in the SELECT that reads events in bad_cte, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_cte"
@@ -676,7 +676,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_equality: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_equality: unbounded base table events; in the SELECT that reads events in bad_equality, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_equality"
@@ -700,7 +700,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_left_join: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_left_join: unbounded base table events; in the SELECT that reads events in bad_left_join, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_left_join"
@@ -708,7 +708,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_limit: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_limit: unbounded base table events; in the SELECT that reads events in bad_limit, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_limit"
@@ -716,7 +716,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_nested_view: unbounded base table events via view unbounded_source; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_nested_view: unbounded base table events via view unbounded_source; in the SELECT that reads events in unbounded_source, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_nested_view"
@@ -772,7 +772,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_or: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_or: unbounded base table events; in the SELECT that reads events in bad_or, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_or"
@@ -796,7 +796,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_scalar_subquery: unbounded base table orders; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_scalar_subquery: unbounded base table orders; in the SELECT that reads orders in bad_scalar_subquery, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_scalar_subquery"
@@ -804,7 +804,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unbounded: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unbounded: unbounded base table events; in the SELECT that reads events in bad_unbounded, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unbounded"
@@ -812,7 +812,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unindexed: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unindexed: unbounded base table events; in the SELECT that reads events in bad_unindexed, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unindexed"
@@ -820,7 +820,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unknown: unbounded base table unavailable_table; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unknown: unbounded base table unavailable_table; in the SELECT that reads unavailable_table in bad_unknown, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unknown"
@@ -844,7 +844,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_bare_ambiguous_range: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_bare_ambiguous_range: unbounded base table events; in the SELECT that reads events in bad_bare_ambiguous_range, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_bare_ambiguous_range"
@@ -852,7 +852,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_bare_unknown_peer: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_bare_unknown_peer: unbounded base table events; in the SELECT that reads events in bad_bare_unknown_peer, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_bare_unknown_peer"
@@ -860,7 +860,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_bare_unknown_peer: unbounded base table unavailable_table; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_bare_unknown_peer: unbounded base table unavailable_table; in the SELECT that reads unavailable_table in bad_bare_unknown_peer, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_bare_unknown_peer"
@@ -868,7 +868,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_cte_table_arm: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_cte_table_arm: unbounded base table events; in the SELECT that reads events in bad_cte_table_arm, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_cte_table_arm"
@@ -900,7 +900,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_foreign_schema: unbounded base table audit.events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_foreign_schema: unbounded base table audit.events; in the SELECT that reads audit.events in bad_foreign_schema, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_foreign_schema"
@@ -916,7 +916,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_function_between_nonkey: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_function_between_nonkey: unbounded base table events; in the SELECT that reads events in bad_function_between_nonkey, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_function_between_nonkey"
@@ -924,7 +924,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_function_range_nonkey: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_function_range_nonkey: unbounded base table events; in the SELECT that reads events in bad_function_range_nonkey, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_function_range_nonkey"
@@ -932,7 +932,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_function_wrapped_range_nonkey: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_function_wrapped_range_nonkey: unbounded base table events; in the SELECT that reads events in bad_function_wrapped_range_nonkey, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_function_wrapped_range_nonkey"
@@ -940,7 +940,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_in_list: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_in_list: unbounded base table events; in the SELECT that reads events in bad_in_list, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_in_list"
@@ -996,7 +996,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_nonkey_function_equality: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_nonkey_function_equality: unbounded base table events; in the SELECT that reads events in bad_nonkey_function_equality, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_nonkey_function_equality"
@@ -1004,7 +1004,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_nonleading_base_index: unbounded base table nonleading_events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_nonleading_base_index: unbounded base table nonleading_events; in the SELECT that reads nonleading_events in bad_nonleading_base_index, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_nonleading_base_index"
@@ -1020,7 +1020,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_or_different_aliases: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_or_different_aliases: unbounded base table events; in the SELECT that reads events in bad_or_different_aliases, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_or_different_aliases"
@@ -1028,7 +1028,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_or_different_aliases: unbounded base table orders; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_or_different_aliases: unbounded base table orders; in the SELECT that reads orders in bad_or_different_aliases, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_or_different_aliases"
@@ -1036,7 +1036,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_or_unindexed_column: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_or_unindexed_column: unbounded base table events; in the SELECT that reads events in bad_or_unindexed_column, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_or_unindexed_column"
@@ -1044,7 +1044,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_partial_base_index: unbounded base table partial_events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_partial_base_index: unbounded base table partial_events; in the SELECT that reads partial_events in bad_partial_base_index, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_partial_base_index"
@@ -1060,7 +1060,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_quoted_function_case: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_quoted_function_case: unbounded base table events; in the SELECT that reads events in bad_quoted_function_case, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_quoted_function_case"
@@ -1068,7 +1068,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_quoted_function_identity: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_quoted_function_identity: unbounded base table events; in the SELECT that reads events in bad_quoted_function_identity, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_quoted_function_identity"
@@ -1076,7 +1076,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_quoted_wrong_case: unbounded base table public.eventlog; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_quoted_wrong_case: unbounded base table public.eventlog; in the SELECT that reads public.eventlog in bad_quoted_wrong_case, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_quoted_wrong_case"
@@ -1100,7 +1100,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_table_arm: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_table_arm: unbounded base table events; in the SELECT that reads events in bad_table_arm, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_table_arm"
@@ -1204,7 +1204,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_aggregate_driver: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_aggregate_driver: unbounded base table posts; in the SELECT that reads posts in bad_aggregate_driver, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_aggregate_driver"
@@ -1212,7 +1212,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_aggregate_driver: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_aggregate_driver: unbounded base table users; in the SELECT that reads users in bad_aggregate_driver, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_aggregate_driver"
@@ -1220,7 +1220,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_alias_shadow: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_alias_shadow: unbounded base table posts; in the SELECT that reads posts in bad_alias_shadow, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_alias_shadow"
@@ -1228,7 +1228,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_alias_shadow: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_alias_shadow: unbounded base table users; in the SELECT that reads users in bad_alias_shadow, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_alias_shadow"
@@ -1236,7 +1236,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_constant_lookup: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_constant_lookup: unbounded base table users; in the SELECT that reads users in bad_constant_lookup, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_constant_lookup"
@@ -1244,7 +1244,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_constant_nonleading: unbounded base table pairs; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_constant_nonleading: unbounded base table pairs; in the SELECT that reads pairs in bad_constant_nonleading, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_constant_nonleading"
@@ -1252,7 +1252,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_correlated_exists_nonunique: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_correlated_exists_nonunique: unbounded base table users; in the SELECT that reads users in bad_correlated_exists_nonunique, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_correlated_exists_nonunique"
@@ -1260,7 +1260,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_correlated_exists_shadowed: unbounded base table handles; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_correlated_exists_shadowed: unbounded base table handles; in the SELECT that reads handles in bad_correlated_exists_shadowed, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_correlated_exists_shadowed"
@@ -1268,7 +1268,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_correlated_exists_shadowed: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_correlated_exists_shadowed: unbounded base table users; in the SELECT that reads users in bad_correlated_exists_shadowed, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_correlated_exists_shadowed"
@@ -1276,7 +1276,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_correlated_exists_unbounded_outer: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_correlated_exists_unbounded_outer: unbounded base table posts; in the SELECT that reads posts in bad_correlated_exists_unbounded_outer, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_correlated_exists_unbounded_outer"
@@ -1284,7 +1284,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_correlated_exists_unbounded_outer: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_correlated_exists_unbounded_outer: unbounded base table users; in the SELECT that reads users in bad_correlated_exists_unbounded_outer, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_correlated_exists_unbounded_outer"
@@ -1292,7 +1292,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_cte_driver: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_cte_driver: unbounded base table posts; in the SELECT that reads posts in bad_cte_driver, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_cte_driver"
@@ -1300,7 +1300,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_cte_driver: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_cte_driver: unbounded base table users; in the SELECT that reads users in bad_cte_driver, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_cte_driver"
@@ -1308,7 +1308,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_cte_function: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_cte_function: unbounded base table posts; in the SELECT that reads posts in bad_cte_function, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_cte_function"
@@ -1316,7 +1316,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_cte_qualified_shadow: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_cte_qualified_shadow: unbounded base table posts; in the SELECT that reads posts in bad_cte_qualified_shadow, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_cte_qualified_shadow"
@@ -1324,7 +1324,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_cte_shadow: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_cte_shadow: unbounded base table posts; in the SELECT that reads posts in bad_cte_shadow, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_cte_shadow"
@@ -1332,7 +1332,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_cte_shadow: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_cte_shadow: unbounded base table users; in the SELECT that reads users in bad_cte_shadow, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_cte_shadow"
@@ -1340,7 +1340,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_cte_subquery: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_cte_subquery: unbounded base table posts; in the SELECT that reads posts in bad_cte_subquery, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_cte_subquery"
@@ -1348,7 +1348,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_cte_subquery: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_cte_subquery: unbounded base table users; in the SELECT that reads users in bad_cte_subquery, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_cte_subquery"
@@ -1356,7 +1356,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_cte_table_read: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_cte_table_read: unbounded base table posts; in the SELECT that reads posts in bad_cte_table_read, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_cte_table_read"
@@ -1364,7 +1364,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_cte_table_read: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_cte_table_read: unbounded base table users; in the SELECT that reads users in bad_cte_table_read, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_cte_table_read"
@@ -1372,7 +1372,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_expanding_driver: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_expanding_driver: unbounded base table users; in the SELECT that reads users in bad_expanding_driver, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_expanding_driver"
@@ -1380,7 +1380,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_forward_cte: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_forward_cte: unbounded base table posts; in the SELECT that reads posts in bad_forward_cte, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_forward_cte"
@@ -1388,7 +1388,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_grouped_cte_unbounded: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_grouped_cte_unbounded: unbounded base table posts; in the SELECT that reads posts in bad_grouped_cte_unbounded, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_grouped_cte_unbounded"
@@ -1396,7 +1396,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_grouped_cte_unbounded: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_grouped_cte_unbounded: unbounded base table users; in the SELECT that reads users in bad_grouped_cte_unbounded, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_grouped_cte_unbounded"
@@ -1404,7 +1404,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_in_subquery_bare_lhs: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_in_subquery_bare_lhs: unbounded base table users; in the SELECT that reads users in bad_in_subquery_bare_lhs, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_in_subquery_bare_lhs"
@@ -1412,7 +1412,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_in_subquery_negated: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_in_subquery_negated: unbounded base table users; in the SELECT that reads users in bad_in_subquery_negated, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_in_subquery_negated"
@@ -1420,7 +1420,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_in_subquery_nonunique: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_in_subquery_nonunique: unbounded base table users; in the SELECT that reads users in bad_in_subquery_nonunique, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_in_subquery_nonunique"
@@ -1428,7 +1428,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_in_subquery_or: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_in_subquery_or: unbounded base table users; in the SELECT that reads users in bad_in_subquery_or, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_in_subquery_or"
@@ -1436,7 +1436,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_in_subquery_projection: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_in_subquery_projection: unbounded base table users; in the SELECT that reads users in bad_in_subquery_projection, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_in_subquery_projection"
@@ -1444,7 +1444,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_in_subquery_unbounded_lhs: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_in_subquery_unbounded_lhs: unbounded base table posts; in the SELECT that reads posts in bad_in_subquery_unbounded_lhs, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_in_subquery_unbounded_lhs"
@@ -1452,7 +1452,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_in_subquery_unbounded_lhs: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_in_subquery_unbounded_lhs: unbounded base table users; in the SELECT that reads users in bad_in_subquery_unbounded_lhs, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_in_subquery_unbounded_lhs"
@@ -1460,7 +1460,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_left_join_multiple_values: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_left_join_multiple_values: unbounded base table posts; in the SELECT that reads posts in bad_left_join_multiple_values, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_left_join_multiple_values"
@@ -1468,7 +1468,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_limit: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_limit: unbounded base table posts; in the SELECT that reads posts in bad_limit, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_limit"
@@ -1476,7 +1476,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_limit: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_limit: unbounded base table users; in the SELECT that reads users in bad_limit, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_limit"
@@ -1484,7 +1484,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_limited_driver: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_limited_driver: unbounded base table posts; in the SELECT that reads posts in bad_limited_driver, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_limited_driver"
@@ -1492,7 +1492,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_limited_driver: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_limited_driver: unbounded base table users; in the SELECT that reads users in bad_limited_driver, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_limited_driver"
@@ -1500,7 +1500,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_lookup_aggregate: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_lookup_aggregate: unbounded base table posts; in the SELECT that reads posts in bad_lookup_aggregate, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_lookup_aggregate"
@@ -1508,7 +1508,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_lookup_aggregate: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_lookup_aggregate: unbounded base table users; in the SELECT that reads users in bad_lookup_aggregate, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_lookup_aggregate"
@@ -1516,7 +1516,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_lookup_range: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_lookup_range: unbounded base table users; in the SELECT that reads users in bad_lookup_range, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_lookup_range"
@@ -1524,7 +1524,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_mixed_cycle_lookup: unbounded base table pairs; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_mixed_cycle_lookup: unbounded base table pairs; in the SELECT that reads pairs in bad_mixed_cycle_lookup, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_mixed_cycle_lookup"
@@ -1532,7 +1532,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_mixed_or_constant_lookup: unbounded base table pairs; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_mixed_or_constant_lookup: unbounded base table pairs; in the SELECT that reads pairs in bad_mixed_or_constant_lookup, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_mixed_or_constant_lookup"
@@ -1540,7 +1540,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_mixed_values_equality: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_mixed_values_equality: unbounded base table posts; in the SELECT that reads posts in bad_mixed_values_equality, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_mixed_values_equality"
@@ -1548,7 +1548,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_multiple_values: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_multiple_values: unbounded base table posts; in the SELECT that reads posts in bad_multiple_values, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_multiple_values"
@@ -1556,7 +1556,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_nonkey_driver_lookup: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_nonkey_driver_lookup: unbounded base table users; in the SELECT that reads users in bad_nonkey_driver_lookup, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_nonkey_driver_lookup"
@@ -1564,7 +1564,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_nonleading_window: unbounded base table pairs; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_nonleading_window: unbounded base table pairs; in the SELECT that reads pairs in bad_nonleading_window, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_nonleading_window"
@@ -1572,7 +1572,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_nonunique_lookup: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_nonunique_lookup: unbounded base table users; in the SELECT that reads users in bad_nonunique_lookup, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_nonunique_lookup"
@@ -1580,7 +1580,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_not_in_subquery_pk: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_not_in_subquery_pk: unbounded base table users; in the SELECT that reads users in bad_not_in_subquery_pk, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_not_in_subquery_pk"
@@ -1588,7 +1588,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_nullable_lookup: unbounded base table nullable_users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_nullable_lookup: unbounded base table nullable_users; in the SELECT that reads nullable_users in bad_nullable_lookup, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_nullable_lookup"
@@ -1596,7 +1596,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_or_lookup: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_or_lookup: unbounded base table users; in the SELECT that reads users in bad_or_lookup, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_or_lookup"
@@ -1604,7 +1604,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_partial_composite_lookup: unbounded base table pairs; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_partial_composite_lookup: unbounded base table pairs; in the SELECT that reads pairs in bad_partial_composite_lookup, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_partial_composite_lookup"
@@ -1612,7 +1612,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_partial_implied: unbounded base table partial_users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_partial_implied: unbounded base table partial_users; in the SELECT that reads partial_users in bad_partial_implied, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_partial_implied"
@@ -1620,7 +1620,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_partial_range_or: unbounded base table partial_users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_partial_range_or: unbounded base table partial_users; in the SELECT that reads partial_users in bad_partial_range_or, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_partial_range_or"
@@ -1628,7 +1628,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_partial_unique_lookup: unbounded base table partial_users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_partial_unique_lookup: unbounded base table partial_users; in the SELECT that reads partial_users in bad_partial_unique_lookup, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_partial_unique_lookup"
@@ -1636,7 +1636,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_preserved_cte: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_preserved_cte: unbounded base table posts; in the SELECT that reads posts in bad_preserved_cte, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_preserved_cte"
@@ -1644,7 +1644,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_preserved_join: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_preserved_join: unbounded base table posts; in the SELECT that reads posts in bad_preserved_join, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_preserved_join"
@@ -1652,7 +1652,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_preserved_join: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_preserved_join: unbounded base table users; in the SELECT that reads users in bad_preserved_join, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_preserved_join"
@@ -1660,7 +1660,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_qualified_cte_collision: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_qualified_cte_collision: unbounded base table posts; in the SELECT that reads posts in bad_qualified_cte_collision, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_qualified_cte_collision"
@@ -1668,7 +1668,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_quoted_window_case: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_quoted_window_case: unbounded base table posts; in the SELECT that reads posts in bad_quoted_window_case, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_quoted_window_case"
@@ -1676,7 +1676,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_recursive_cte: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_recursive_cte: unbounded base table posts; in the SELECT that reads posts in bad_recursive_cte, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_recursive_cte"
@@ -1684,7 +1684,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_self_join: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_self_join: unbounded base table posts; in the SELECT that reads posts in bad_self_join, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_self_join"
@@ -1692,7 +1692,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unbounded_driver: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unbounded_driver: unbounded base table posts; in the SELECT that reads posts in bad_unbounded_driver, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unbounded_driver"
@@ -1700,7 +1700,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unbounded_driver: unbounded base table users; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unbounded_driver: unbounded base table users; in the SELECT that reads users in bad_unbounded_driver, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unbounded_driver"
@@ -1708,7 +1708,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unfolded_lookup: unbounded base table raw_names; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unfolded_lookup: unbounded base table raw_names; in the SELECT that reads raw_names in bad_unfolded_lookup, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unfolded_lookup"
@@ -1716,7 +1716,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_view_pushdown_cte_reuse_bare: unbounded base table posts via view post_lookup_view; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_view_pushdown_cte_reuse_bare: unbounded base table posts via view post_lookup_view; in the SELECT that reads posts in post_lookup_view, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_view_pushdown_cte_reuse_bare"
@@ -1724,7 +1724,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_view_pushdown_cte_reuse_bare: unbounded base table users via view post_lookup_view; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_view_pushdown_cte_reuse_bare: unbounded base table users via view post_lookup_view; in the SELECT that reads users in post_lookup_view, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_view_pushdown_cte_reuse_bare"
@@ -1732,7 +1732,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_view_pushdown_distinct: unbounded base table posts via view post_lookup_distinct_view; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_view_pushdown_distinct: unbounded base table posts via view post_lookup_distinct_view; in the SELECT that reads posts in post_lookup_distinct_view, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_view_pushdown_distinct"
@@ -1740,7 +1740,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_view_pushdown_mixed: unbounded base table posts via view post_lookup_view; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_view_pushdown_mixed: unbounded base table posts via view post_lookup_view; in the SELECT that reads posts in post_lookup_view, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_view_pushdown_mixed"
@@ -1748,7 +1748,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_view_pushdown_mixed: unbounded base table users via view post_lookup_view; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_view_pushdown_mixed: unbounded base table users via view post_lookup_view; in the SELECT that reads users in post_lookup_view, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_view_pushdown_mixed"
@@ -1756,7 +1756,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_view_pushdown_srf: unbounded base table posts via view srf_view; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_view_pushdown_srf: unbounded base table posts via view srf_view; in the SELECT that reads posts in srf_view, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_view_pushdown_srf"
@@ -1764,7 +1764,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_view_pushdown_volatile: unbounded base table posts via view volatile_view; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_view_pushdown_volatile: unbounded base table posts via view volatile_view; in the SELECT that reads posts in volatile_view, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_view_pushdown_volatile"
@@ -1772,7 +1772,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_view_pushdown_window: unbounded base table posts via view ranked_view; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_view_pushdown_window: unbounded base table posts via view ranked_view; in the SELECT that reads posts in ranked_view, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_view_pushdown_window"
@@ -1780,7 +1780,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_whole_aggregate: unbounded base table posts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_whole_aggregate: unbounded base table posts; in the SELECT that reads posts in bad_whole_aggregate, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_whole_aggregate"
@@ -1842,7 +1842,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "advised.json",
           "line": 1,
-          "message": "Review the advised view: advised.json: materialized-view:bad_advised: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "Review the advised view: advised.json: materialized-view:bad_advised: unbounded base table events; in the SELECT that reads events in bad_advised, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_advised"
@@ -1866,7 +1866,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "reported.json",
           "line": 1,
-          "message": "reported.json: materialized-view:bad_reported: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "reported.json: materialized-view:bad_reported: unbounded base table events; in the SELECT that reads events in bad_reported, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_reported"
@@ -1890,7 +1890,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_cte: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_cte: unbounded base table events; in the SELECT that reads events in bad_cte, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_cte"
@@ -1898,7 +1898,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_equality: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_equality: unbounded base table events; in the SELECT that reads events in bad_equality, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_equality"
@@ -1922,7 +1922,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_left_join: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_left_join: unbounded base table events; in the SELECT that reads events in bad_left_join, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_left_join"
@@ -1930,7 +1930,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_limit: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_limit: unbounded base table events; in the SELECT that reads events in bad_limit, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_limit"
@@ -1938,7 +1938,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_nested_view: unbounded base table events via view unbounded_source; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_nested_view: unbounded base table events via view unbounded_source; in the SELECT that reads events in unbounded_source, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_nested_view"
@@ -1994,7 +1994,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_or: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_or: unbounded base table events; in the SELECT that reads events in bad_or, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_or"
@@ -2018,7 +2018,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_scalar_subquery: unbounded base table orders; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_scalar_subquery: unbounded base table orders; in the SELECT that reads orders in bad_scalar_subquery, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_scalar_subquery"
@@ -2026,7 +2026,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unbounded: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unbounded: unbounded base table events; in the SELECT that reads events in bad_unbounded, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unbounded"
@@ -2034,7 +2034,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unindexed: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unindexed: unbounded base table events; in the SELECT that reads events in bad_unindexed, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unindexed"
@@ -2042,7 +2042,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unknown: unbounded base table unavailable_table; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unknown: unbounded base table unavailable_table; in the SELECT that reads unavailable_table in bad_unknown, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unknown"
@@ -2050,7 +2050,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:good_allowed: unbounded base table countries; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:good_allowed: unbounded base table countries; in the SELECT that reads countries in good_allowed, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:good_allowed"
@@ -2121,7 +2121,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_collision: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_collision: unbounded base table events; in the SELECT that reads events in bad_collision, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_collision"
@@ -2129,7 +2129,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_qualified_view: unbounded base table orders via view archive.events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_qualified_view: unbounded base table orders via view archive.events; in the SELECT that reads orders in archive.events, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_qualified_view"
@@ -2166,7 +2166,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_cte: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_cte: unbounded base table events; in the SELECT that reads events in bad_cte, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_cte"
@@ -2182,7 +2182,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_equality: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_equality: unbounded base table events; in the SELECT that reads events in bad_equality, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_equality"
@@ -2230,7 +2230,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_left_join: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_left_join: unbounded base table events; in the SELECT that reads events in bad_left_join, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_left_join"
@@ -2246,7 +2246,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_limit: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_limit: unbounded base table events; in the SELECT that reads events in bad_limit, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_limit"
@@ -2262,7 +2262,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_nested_view: unbounded base table events via view unbounded_source; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_nested_view: unbounded base table events via view unbounded_source; in the SELECT that reads events in unbounded_source, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_nested_view"
@@ -2342,7 +2342,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_or: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_or: unbounded base table events; in the SELECT that reads events in bad_or, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_or"
@@ -2382,7 +2382,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_scalar_subquery: unbounded base table orders; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_scalar_subquery: unbounded base table orders; in the SELECT that reads orders in bad_scalar_subquery, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_scalar_subquery"
@@ -2406,7 +2406,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unbounded: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unbounded: unbounded base table events; in the SELECT that reads events in bad_unbounded, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unbounded"
@@ -2422,7 +2422,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unindexed: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unindexed: unbounded base table events; in the SELECT that reads events in bad_unindexed, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unindexed"
@@ -2438,7 +2438,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unknown: unbounded base table unavailable_table; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unknown: unbounded base table unavailable_table; in the SELECT that reads unavailable_table in bad_unknown, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unknown"
@@ -2547,7 +2547,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_cte: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_cte: unbounded base table events; in the SELECT that reads events in bad_cte, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_cte"
@@ -2555,7 +2555,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_equality: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_equality: unbounded base table events; in the SELECT that reads events in bad_equality, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_equality"
@@ -2579,7 +2579,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_left_join: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_left_join: unbounded base table events; in the SELECT that reads events in bad_left_join, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_left_join"
@@ -2587,7 +2587,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_limit: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_limit: unbounded base table events; in the SELECT that reads events in bad_limit, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_limit"
@@ -2595,7 +2595,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_nested_view: unbounded base table events via view unbounded_source; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_nested_view: unbounded base table events via view unbounded_source; in the SELECT that reads events in unbounded_source, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_nested_view"
@@ -2651,7 +2651,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_or: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_or: unbounded base table events; in the SELECT that reads events in bad_or, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_or"
@@ -2675,7 +2675,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_scalar_subquery: unbounded base table orders; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_scalar_subquery: unbounded base table orders; in the SELECT that reads orders in bad_scalar_subquery, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_scalar_subquery"
@@ -2683,7 +2683,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unbounded: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unbounded: unbounded base table events; in the SELECT that reads events in bad_unbounded, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unbounded"
@@ -2691,7 +2691,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unindexed: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unindexed: unbounded base table events; in the SELECT that reads events in bad_unindexed, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unindexed"
@@ -2699,7 +2699,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unknown: unbounded base table unavailable_table; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unknown: unbounded base table unavailable_table; in the SELECT that reads unavailable_table in bad_unknown, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unknown"
@@ -2707,7 +2707,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:good_window: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:good_window: unbounded base table events; in the SELECT that reads events in good_window, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:good_window"
@@ -2745,7 +2745,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:both_reads: unbounded base table records via view some_view; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:both_reads: unbounded base table records via view some_view; in the SELECT that reads records in some_view, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:both_reads"
@@ -2753,7 +2753,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:both_reads: unbounded base table records; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:both_reads: unbounded base table records; in the SELECT that reads records in both_reads, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:both_reads"
@@ -2761,7 +2761,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:direct_read: unbounded base table records; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:direct_read: unbounded base table records; in the SELECT that reads records in direct_read, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:direct_read"
@@ -2769,7 +2769,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:nested_chain: unbounded base table records via view wrapper_view -> view some_view; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:nested_chain: unbounded base table records via view wrapper_view -> view some_view; in the SELECT that reads records in some_view, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:nested_chain"
@@ -2798,7 +2798,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_cte: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_cte: unbounded base table events; in the SELECT that reads events in bad_cte, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_cte"
@@ -2806,7 +2806,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_equality: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_equality: unbounded base table events; in the SELECT that reads events in bad_equality, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_equality"
@@ -2830,7 +2830,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_left_join: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_left_join: unbounded base table events; in the SELECT that reads events in bad_left_join, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_left_join"
@@ -2838,7 +2838,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_limit: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_limit: unbounded base table events; in the SELECT that reads events in bad_limit, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_limit"
@@ -2846,7 +2846,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_nested_view: unbounded base table events via view unbounded_source; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_nested_view: unbounded base table events via view unbounded_source; in the SELECT that reads events in unbounded_source, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_nested_view"
@@ -2886,7 +2886,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_or: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_or: unbounded base table events; in the SELECT that reads events in bad_or, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_or"
@@ -2910,7 +2910,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_scalar_subquery: unbounded base table orders; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_scalar_subquery: unbounded base table orders; in the SELECT that reads orders in bad_scalar_subquery, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_scalar_subquery"
@@ -2918,7 +2918,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unbounded: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unbounded: unbounded base table events; in the SELECT that reads events in bad_unbounded, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unbounded"
@@ -2926,7 +2926,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unindexed: unbounded base table events; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unindexed: unbounded base table events; in the SELECT that reads events in bad_unindexed, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unindexed"
@@ -2934,7 +2934,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "schema.json",
           "line": 1,
-          "message": "schema.json: materialized-view:bad_unknown: unbounded base table unavailable_table; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "schema.json: materialized-view:bad_unknown: unbounded base table unavailable_table; in the SELECT that reads unavailable_table in bad_unknown, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "{",
           "target": "materialized-view:bad_unknown"

@@ -8,6 +8,7 @@ impl<'a> ScopeVisitor<'a> {
         assign: &oxc_ast::ast::AssignmentExpression<'a>,
     ) {
         if let AssignmentTarget::AssignmentTargetIdentifier(left) = &assign.left {
+            self.note_fragment_reference(left);
             if let ast::Expression::Identifier(right) =
                 no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&assign.right)
             {

@@ -108,6 +108,11 @@ pub enum SiteArg {
 /// An imported helper called from this file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SiteKind {
+    /// A complete statement passed by imported name.
+    ExecutorText,
+    /// A direct executor argument whose helper arguments could not be
+    /// classified. Only a fresh, argument-independent return can fill it.
+    BoundReturn,
     Sql,
     PlainClause,
     ParameterizedMember,

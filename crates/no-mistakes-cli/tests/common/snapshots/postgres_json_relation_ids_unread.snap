@@ -102,7 +102,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/choices.mts",
           "line": 22,
-          "message": "src/choices.mts:22: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/choices.mts:22: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(`SET LOCAL statement_timeout = 0; ${statement(id)}`);",
           "target": "unanalyzable"
@@ -110,7 +110,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/choices.mts",
           "line": 27,
-          "message": "src/choices.mts:27: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/choices.mts:27: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(\"EXPLAIN ANALYSE \" + statement(id));",
           "target": "unanalyzable"
@@ -118,7 +118,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/choices.mts",
           "line": 50,
-          "message": "src/choices.mts:50: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/choices.mts:50: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(text);",
           "target": "unanalyzable"
@@ -126,7 +126,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/choices.mts",
           "line": 7,
-          "message": "src/choices.mts:7: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/choices.mts:7: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(flag ? \"SELECT 1\" : addEvent(id, userId));",
           "target": "unanalyzable"
@@ -134,7 +134,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/choices.mts",
           "line": 8,
-          "message": "src/choices.mts:8: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/choices.mts:8: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(input ?? \"SELECT 1\");",
           "target": "unanalyzable"
@@ -142,7 +142,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/choices.mts",
           "line": 9,
-          "message": "src/choices.mts:9: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/choices.mts:9: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(input || \"SELECT 1\");",
           "target": "unanalyzable"
@@ -158,7 +158,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/forwarded.mts",
           "line": 34,
-          "message": "src/forwarded.mts:34: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/forwarded.mts:34: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(request);",
           "target": "unanalyzable"
@@ -166,7 +166,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/known-starts.mts",
           "line": 44,
-          "message": "src/known-starts.mts:44: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/known-starts.mts:44: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query({ text: statement(id), values: [] });",
           "target": "unanalyzable"
@@ -174,7 +174,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/known-starts.mts",
           "line": 48,
-          "message": "src/known-starts.mts:48: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/known-starts.mts:48: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(plan);",
           "target": "unanalyzable"
@@ -206,7 +206,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/known-starts.mts",
           "line": 66,
-          "message": "src/known-starts.mts:66: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/known-starts.mts:66: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(replaced);",
           "target": "unanalyzable"
@@ -214,7 +214,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/known-starts.mts",
           "line": 69,
-          "message": "src/known-starts.mts:69: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/known-starts.mts:69: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(assigned);",
           "target": "unanalyzable"
@@ -222,7 +222,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/known-starts.mts",
           "line": 70,
-          "message": "src/known-starts.mts:70: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/known-starts.mts:70: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Spell out the target table, written columns and JSON keys, including any ON CONFLICT assignments. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query({ text: `INSERT INTO jobs (id) VALUES ${tail(id)}`, values: [] });",
           "target": "unanalyzable"
@@ -230,7 +230,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/known-starts.mts",
           "line": 78,
-          "message": "src/known-starts.mts:78: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/known-starts.mts:78: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Spell out the target table, written columns and JSON keys, including any ON CONFLICT assignments. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await client.query(request);",
           "target": "unanalyzable"
@@ -238,7 +238,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/known-starts.mts",
           "line": 79,
-          "message": "src/known-starts.mts:79: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/known-starts.mts:79: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(\"EXPLAIN ANALYZE \" + statement(id));",
           "target": "unanalyzable"
@@ -246,7 +246,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/known-starts.mts",
           "line": 85,
-          "message": "src/known-starts.mts:85: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/known-starts.mts:85: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(shared);",
           "target": "unanalyzable"
@@ -286,7 +286,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/object-texts.mts",
           "line": 56,
-          "message": "src/object-texts.mts:56: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/object-texts.mts:56: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(looped);",
           "target": "unanalyzable"
@@ -294,7 +294,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/object-texts.mts",
           "line": 60,
-          "message": "src/object-texts.mts:60: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/object-texts.mts:60: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "const run = () => query(later);",
           "target": "unanalyzable"
@@ -302,7 +302,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/object-texts.mts",
           "line": 65,
-          "message": "src/object-texts.mts:65: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/object-texts.mts:65: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(replaced);",
           "target": "unanalyzable"
@@ -310,7 +310,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/object-texts.mts",
           "line": 68,
-          "message": "src/object-texts.mts:68: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/object-texts.mts:68: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(removed);",
           "target": "unanalyzable"
@@ -318,7 +318,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/object-texts.mts",
           "line": 71,
-          "message": "src/object-texts.mts:71: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/object-texts.mts:71: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(unpacked);",
           "target": "unanalyzable"
@@ -358,7 +358,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/use.mts",
           "line": 10,
-          "message": "src/use.mts:10: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/use.mts:10: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Spell out the target table, written columns and JSON keys, including any ON CONFLICT assignments. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(`UPDATE events SET ${tail(id)}`);",
           "target": "unanalyzable"
@@ -366,7 +366,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/use.mts",
           "line": 6,
-          "message": "src/use.mts:6: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/use.mts:6: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(addEvent(id, userId));",
           "target": "unanalyzable"
@@ -374,7 +374,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/use.mts",
           "line": 7,
-          "message": "src/use.mts:7: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/use.mts:7: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(statement(id));",
           "target": "unanalyzable"
@@ -382,7 +382,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/use.mts",
           "line": 8,
-          "message": "src/use.mts:8: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/use.mts:8: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(`${verb()} INTO events (id) VALUES (1)`);",
           "target": "unanalyzable"
@@ -390,7 +390,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/use.mts",
           "line": 9,
-          "message": "src/use.mts:9: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/use.mts:9: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Spell out the target table, written columns and JSON keys, including any ON CONFLICT assignments. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(`INSERT INTO events (id) VALUES ${tail(id)}`);",
           "target": "unanalyzable"

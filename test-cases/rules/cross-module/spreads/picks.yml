@@ -1,0 +1,4 @@
+rules:
+  - rule: playwright-consistent-component-attribute
+    scope: repository
+    include: [picks.tsx]

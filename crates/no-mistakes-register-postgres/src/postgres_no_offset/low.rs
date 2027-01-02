@@ -75,7 +75,12 @@ pub(super) fn scan(
                 facts.record_low_sql_gap(path, call, &opts.embedded);
             }
             if outcome.unknown && opts.fail_unanalyzable {
-                findings.push(unknown(&rel, call.line));
+                findings.push(crate::query_gap::record(
+                    context,
+                    call.span,
+                    no_mistakes_postgres_engine::SqlResidualReason::OpaqueSqlTail,
+                    unknown(&rel, call.line),
+                ));
             }
             if !context.wants_sql_verdicts() && !(outcome.unknown && opts.advise_unanalyzable) {
                 continue;

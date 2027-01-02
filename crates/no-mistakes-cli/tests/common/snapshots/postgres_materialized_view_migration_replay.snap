@@ -14,7 +14,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations.sql",
           "line": 6,
-          "message": "migrations.sql: materialized-view:active_items: unbounded base table public.items; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "migrations.sql: materialized-view:active_items: unbounded base table public.items; in the SELECT that reads public.items in active_items, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW public.active_items AS",
           "target": "materialized-view:active_items"
@@ -45,7 +45,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations.sql",
           "line": 12,
-          "message": "migrations.sql: materialized-view:batch_positions: unbounded base table public.batches; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "migrations.sql: materialized-view:batch_positions: unbounded base table public.batches; in the SELECT that reads public.batches in batch_positions, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW public.batch_positions (key_id) AS",
           "target": "materialized-view:batch_positions"
@@ -53,7 +53,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations.sql",
           "line": 18,
-          "message": "migrations.sql: materialized-view:batch_ordinal: unbounded base table public.batches; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "migrations.sql: materialized-view:batch_ordinal: unbounded base table public.batches; in the SELECT that reads public.batches in batch_ordinal, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW public.batch_ordinal (key_id) AS",
           "target": "materialized-view:batch_ordinal"
@@ -61,7 +61,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations.sql",
           "line": 2,
-          "message": "migrations.sql: materialized-view:batch_keys: unbounded base table public.batches; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "migrations.sql: materialized-view:batch_keys: unbounded base table public.batches; in the SELECT that reads public.batches in batch_keys, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW public.batch_keys (key_id, total) AS",
           "target": "materialized-view:batch_keys"
@@ -69,7 +69,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations.sql",
           "line": 9,
-          "message": "migrations.sql: materialized-view:batch_totals: unbounded base table public.batches; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "migrations.sql: materialized-view:batch_totals: unbounded base table public.batches; in the SELECT that reads public.batches in batch_totals, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW public.batch_totals (batch_id, total) AS",
           "target": "materialized-view:batch_totals"
@@ -106,7 +106,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/01_views.sql",
           "line": 14,
-          "message": "migrations/01_views.sql: materialized-view:over_view: unbounded base table public.widgets via view active_widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "migrations/01_views.sql: materialized-view:over_view: unbounded base table public.widgets via view active_widgets; in the SELECT that reads public.widgets in active_widgets, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW over_view AS SELECT id FROM active_widgets;",
           "target": "materialized-view:over_view"
@@ -114,7 +114,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/01_views.sql",
           "line": 17,
-          "message": "migrations/01_views.sql: materialized-view:cast_widgets: unbounded base table public.widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "migrations/01_views.sql: materialized-view:cast_widgets: unbounded base table public.widgets; in the SELECT that reads public.widgets in cast_widgets, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW cast_widgets AS SELECT id::bigint AS id FROM widgets;",
           "target": "materialized-view:cast_widgets"
@@ -122,7 +122,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/01_views.sql",
           "line": 20,
-          "message": "migrations/01_views.sql: materialized-view:filtered: unbounded base table public.widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "migrations/01_views.sql: materialized-view:filtered: unbounded base table public.widgets; in the SELECT that reads public.widgets in filtered, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW filtered AS",
           "target": "materialized-view:filtered"
@@ -130,7 +130,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/01_views.sql",
           "line": 24,
-          "message": "migrations/01_views.sql: materialized-view:combined: unbounded base table public.widgets via view active_widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "migrations/01_views.sql: materialized-view:combined: unbounded base table public.widgets via view active_widgets; in the SELECT that reads public.widgets in active_widgets, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW combined AS",
           "target": "materialized-view:combined"
@@ -138,7 +138,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/01_views.sql",
           "line": 35,
-          "message": "migrations/01_views.sql: materialized-view:explicit_count: unbounded base table public.widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "migrations/01_views.sql: materialized-view:explicit_count: unbounded base table public.widgets; in the SELECT that reads public.widgets in explicit_count, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW explicit_count AS SELECT pg_catalog.count(*) AS total FROM widgets;",
           "target": "materialized-view:explicit_count"
@@ -146,7 +146,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/01_views.sql",
           "line": 6,
-          "message": "migrations/01_views.sql: materialized-view:rebuilt: unbounded base table public.widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "migrations/01_views.sql: materialized-view:rebuilt: unbounded base table public.widgets; in the SELECT that reads public.widgets in rebuilt, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW rebuilt AS SELECT id FROM widgets;",
           "target": "materialized-view:rebuilt"
@@ -154,7 +154,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/01_views.sql",
           "line": 9,
-          "message": "migrations/01_views.sql: materialized-view:cte_widgets: unbounded base table public.widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "migrations/01_views.sql: materialized-view:cte_widgets: unbounded base table public.widgets; in the SELECT that reads public.widgets in cte_widgets, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW cte_widgets AS",
           "target": "materialized-view:cte_widgets"
@@ -187,7 +187,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations.sql",
           "line": 15,
-          "message": "migrations.sql: materialized-view:counted_source: unbounded base table public.samples via view grouped_counts; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "migrations.sql: materialized-view:counted_source: unbounded base table public.samples via view grouped_counts; in the SELECT that reads public.samples in grouped_counts, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW counted_source AS SELECT id, item_count FROM grouped_counts;",
           "target": "materialized-view:counted_source"
@@ -224,7 +224,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/01_views.sql",
           "line": 14,
-          "message": "migrations/01_views.sql: materialized-view:over_view: unbounded base table public.widgets via view active_widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "migrations/01_views.sql: materialized-view:over_view: unbounded base table public.widgets via view active_widgets; in the SELECT that reads public.widgets in active_widgets, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW over_view AS SELECT id FROM active_widgets;",
           "target": "materialized-view:over_view"
@@ -232,7 +232,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/01_views.sql",
           "line": 17,
-          "message": "migrations/01_views.sql: materialized-view:cast_widgets: unbounded base table public.widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "migrations/01_views.sql: materialized-view:cast_widgets: unbounded base table public.widgets; in the SELECT that reads public.widgets in cast_widgets, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW cast_widgets AS SELECT id::bigint AS id FROM widgets;",
           "target": "materialized-view:cast_widgets"
@@ -240,7 +240,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/01_views.sql",
           "line": 20,
-          "message": "migrations/01_views.sql: materialized-view:filtered: unbounded base table public.widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "migrations/01_views.sql: materialized-view:filtered: unbounded base table public.widgets; in the SELECT that reads public.widgets in filtered, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW filtered AS",
           "target": "materialized-view:filtered"
@@ -248,7 +248,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/01_views.sql",
           "line": 24,
-          "message": "migrations/01_views.sql: materialized-view:combined: unbounded base table public.widgets via view active_widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "migrations/01_views.sql: materialized-view:combined: unbounded base table public.widgets via view active_widgets; in the SELECT that reads public.widgets in active_widgets, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW combined AS",
           "target": "materialized-view:combined"
@@ -256,7 +256,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/01_views.sql",
           "line": 35,
-          "message": "migrations/01_views.sql: materialized-view:explicit_count: unbounded base table public.widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "migrations/01_views.sql: materialized-view:explicit_count: unbounded base table public.widgets; in the SELECT that reads public.widgets in explicit_count, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW explicit_count AS SELECT pg_catalog.count(*) AS total FROM widgets;",
           "target": "materialized-view:explicit_count"
@@ -264,7 +264,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/01_views.sql",
           "line": 6,
-          "message": "migrations/01_views.sql: materialized-view:rebuilt: unbounded base table public.widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "migrations/01_views.sql: materialized-view:rebuilt: unbounded base table public.widgets; in the SELECT that reads public.widgets in rebuilt, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW rebuilt AS SELECT id FROM widgets;",
           "target": "materialized-view:rebuilt"
@@ -272,7 +272,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "migrations/01_views.sql",
           "line": 9,
-          "message": "migrations/01_views.sql: materialized-view:cte_widgets: unbounded base table public.widgets; add a configured window-function predicate on a key or a scalar range on an indexed column, or allowBaseTables with a reason to bound refresh work",
+          "message": "migrations/01_views.sql: materialized-view:cte_widgets: unbounded base table public.widgets; in the SELECT that reads public.widgets in cte_widgets, add a configured window-function predicate on a leading key column or a scalar range on the leading column of a nonpartial B-tree index, or use allowBaseTables with a reason",
           "rule": "postgres-materialized-view-shape",
           "sourceLine": "CREATE MATERIALIZED VIEW cte_widgets AS",
           "target": "materialized-view:cte_widgets"

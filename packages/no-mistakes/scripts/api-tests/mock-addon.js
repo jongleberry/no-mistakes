@@ -117,6 +117,8 @@ function createMockAddon(collectionGap) {
       JSON.stringify({ command: "reactUsages", options: JSON.parse(json) }),
     infraResourceRefsJson: async (json) =>
       JSON.stringify({ command: "infraResourceRefs", options: JSON.parse(json) }),
+    postgresRequireMatchesJson: async (json) =>
+      JSON.stringify({ command: "postgresRequireMatches", options: JSON.parse(json) }),
     parsePostgresSqlJson: async (json) =>
       JSON.stringify({ command: "parsePostgresSql", options: JSON.parse(json) }),
     extractExecutedPostgresSqlJson: async (json) =>

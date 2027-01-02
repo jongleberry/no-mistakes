@@ -2,6 +2,7 @@
 use super::super::{proof::capture_blocks, Choice, EscapeKind, MemberQueryProof, ScopeVisitor};
 use super::choices::Lookup;
 use super::Replacement;
+use crate::embedded::receiver_types::{ReadKey, Requirement};
 use crate::fx::FxHashSet;
 
 fn escaped_write_reaches(
@@ -49,9 +50,9 @@ fn replacement_additions(
     states: &crate::fx::FxHashMap<u32, (bool, Vec<Replacement>)>,
     reads: &super::choices::Reads,
     parameters: &crate::embedded::receiver_types::Parameters,
-) -> Vec<(u32, crate::embedded::receiver_types::Requirement)> {
+) -> Vec<(ReadKey, Requirement)> {
     let mut additions = Vec::new();
-    for (offset, request) in &choice.reads {
+    for ((offset, _), request) in &choice.reads {
         if !valid.contains(offset) {
             continue;
         }
@@ -64,7 +65,7 @@ fn replacement_additions(
             .flat_map(|(_, writes)| writes)
         {
             if let Some(Some(requirement)) = write.requirement(parameters, &lookup.path, request) {
-                additions.push((write.proof_key(), requirement));
+                additions.push(((*offset, Some(write.proof_key())), requirement));
             }
         }
     }
@@ -116,7 +117,7 @@ impl ScopeVisitor<'_> {
         }
         proof.typed.choices = choices;
         let gap = |choice: &Choice| {
-            choice.reads.iter().find_map(|(offset, request)| {
+            choice.reads.iter().find_map(|((offset, _), request)| {
                 if !valid.contains(offset) {
                     request.reason
                 } else {

@@ -41,7 +41,7 @@ pub use manifest::{
 pub use resolved::{diff_resolved_pins, parse_resolved_pins, SwiftResolvedDiagnostic};
 #[doc(hidden)]
 pub use source::http::{extract_routes_from_tree, labeled_args, trailing_closure};
-pub(crate) use source::invocations::resolve_swift_invocations;
+pub(crate) use source::{file_reads::SwiftPathHelper, invocations::resolve_swift_invocations};
 use source::{parse_swift_file_with_sources, SwiftDemand};
 
 pub fn collect_swift_facts_with_toolchain(

@@ -1,0 +1,7 @@
+{
+  "name": "widget-kit",
+  "type": "module",
+  "exports": {
+    "./card": { "browser": "./stub.js", "module": "./stub.js", "import": "./unbuilt.mjs" }
+  }
+}

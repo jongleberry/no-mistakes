@@ -24,6 +24,29 @@ Supported argument shapes:
   intrinsic, not a local import, class, parameter, or callable rebinding.
 - template literals
 - identifiers bound in scope (`const q = \`SELECT ...\`; query(q)`)
+- named imports of immutable SQL strings passed directly to the executor.
+  A local shadow, a missing export, and a shared mutable statement keep the
+  call unresolved.
+
+A helper can select a statement with a literal key test such as `'id' in row`.
+When the parameter is unknown, the check follows both branches. In a
+`sql-template-strings` bind, a projection such as `rows.map(row => row.id ?? null)`
+takes one parameter regardless of list length. A callback that can append to
+the statement still needs a separate proof.
+
+A helper that computes data and directly returns a fresh
+`sql-template-strings` statement has fixed SQL even when a caller supplies
+complex arguments. Every interpolation binds one value. For a zero-argument
+factory, the reader can also follow conditional appends when it can account
+for every suffix. A shared builder or unknown suffix stays unresolved.
+
+A helper returning `{ text, values }` can pair each optional value with a
+fixed filter. For example, after one initial value, two independent guards
+that push a value and then a predicate using `values.length` give four
+statements. Either predicate alone uses `$2`. Together they use `$2` and
+`$3` in push order. The empty join contributes no predicate. This proof
+requires fresh local arrays, a literal join separator and no other writes
+or aliases. A runtime predicate stays unresolved.
 
 With only `sql.unsafe` configured, a nested template tagged by
 `sql.type(schema)` can splice SQL into the outer statement. The extractor
@@ -51,12 +74,16 @@ names. A static namespace read such as `ns.CONST`, without optional chaining,
 follows that export through the same prepared module resolver, including named
 re-exports and star barrels. The namespace must be a runtime import with no
 local shadow; methods, computed or nested members, type-only imports, unresolved
-modules, and non-const exports stay unknown. Namespace reads recover only string
-constants: tagged SQL-builder fragments remain unknown, including in `.append`,
-because a const binding does not make the object immutable. The same restriction
-applies to named and default imports of tagged builder fragments, including
-through barrels: another importer can mutate the object. Imported primitive
-string constants still recover. `let`, reassigned bindings, computed
+modules, and non-const exports stay unknown.
+
+A tagged builder is mutable even when its binding is constant. Namespace
+and default imports of builders stay unknown. A named `export const`
+initialized with a substitution-free `sql-template-strings` literal can supply a
+static fragment in `` sql`SELECT id FROM items`.append(lockClause) `` when the
+exporter never reads the object and every importer only appends it to fresh
+statements. An alias that exposes the object, a mutation in another module,
+a barrel or a namespace import prevents this proof. Primitive strings still
+recover. `let`, reassigned bindings, computed
 initializers, spreads, computed keys or writes, nested members, numeric keys,
 getters, and methods stay unknown. `no-object-mutation` (#2219) keeps object
 members in this shape.

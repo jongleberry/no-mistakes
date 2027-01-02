@@ -2,9 +2,9 @@ pub(super) mod deadline_evidence;
 pub use deadline_evidence::*;
 
 pub(crate) use crate::codebase::testing_analysis::integration::{
-    AnyFolder, CallTarget, DeadlineDeclaration, DeadlineInheritance, DeadlineUnknownReason,
-    DeadlineValue, DeclaredDeadlines, FileAnalysis, FunctionInfo, FunctionKey, ImportBinding,
-    ImportedName, ModuleNameMapping, TestCase, UnreadJestOption,
+    AliasResourceSite, AnyFolder, CallTarget, DeadlineDeclaration, DeadlineInheritance,
+    DeadlineUnknownReason, DeadlineValue, DeclaredDeadlines, FileAnalysis, FunctionInfo,
+    FunctionKey, ImportBinding, ImportedName, ModuleNameMapping, TestCase, UnreadJestOption,
 };
 #[doc(hidden)]
 pub use crate::codebase::testing_analysis::integration::{

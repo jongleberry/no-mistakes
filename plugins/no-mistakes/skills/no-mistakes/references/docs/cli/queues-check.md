@@ -15,7 +15,10 @@ includes these warnings.
 If a registry send is unresolved, check whether a later spread or computed
 key can overwrite the field. Put the explicit queue last and avoid
 reassigning the owner or a destructured queue. Prefer a direct constructor
-when an imported factory hides the registry.
+when an imported factory hides the registry. Check relative imports and
+tsconfig path aliases throughout the wrapper chain, including namespace
+imports. An unreadable local module keeps the send unresolved. A non-queue
+package without source alone does not trigger that warning.
 
 For job options, a static path such as `all.jobs.mail.add("send", {})`
 resolves through namespace imports and exports. Replace a dynamic key with

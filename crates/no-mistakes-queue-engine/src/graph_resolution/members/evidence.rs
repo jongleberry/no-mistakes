@@ -21,27 +21,42 @@ pub(super) fn local<R: ImportResolverFacade>(
     let Some(names) = file.class_fields.members.sources.get(&id) else {
         return false;
     };
-    names.iter().any(|name| {
-        let source = if let Some(source) = file.namespace_imports.get(name) {
-            resolver
-                .resolve(source, path)
-                .and_then(|p| remapper.remap(&p))
-        } else if file.imports.iter().any(|binding| binding.local == *name) {
-            imported_origin(facts, resolver, remapper, path, name).map(|origin| origin.file)
+    // Only receiver sources seed the walk. Once a factory hides the value,
+    // any of its imports can supply the queue, including another wrapper.
+    let mut pending = names.iter().map(|name| (path, name)).collect::<Vec<_>>();
+    let mut visited = std::collections::HashSet::new();
+    while let Some((from, name)) = pending.pop() {
+        let file = &facts[from];
+        let (source, target) = if let Some(source) = file.namespace_imports.get(name) {
+            let target = resolver
+                .resolve(source, from)
+                .and_then(|p| remapper.remap(&p));
+            (source.as_str(), target)
+        } else if let Some((source, _)) = crate::export_origin::imported_binding(file, name) {
+            let target =
+                imported_origin(facts, resolver, remapper, from, name).map(|origin| origin.file);
+            (source, target)
         } else {
             // Mutable destructuring can also record a local identifier.
-            return false;
+            continue;
         };
-        let Some((path, wrapper)) = source.as_ref().and_then(|p| facts.get_key_value(p)) else {
+        let Some((path, wrapper)) = target.as_ref().and_then(|p| facts.get_key_value(p)) else {
+            if source.starts_with('.') || resolver.matches_paths_alias(source, from) {
+                return true;
+            }
+            continue;
+        };
+        if evidence(wrapper) {
             return true;
-        };
-        // A factory can return an imported queue without constructing one.
-        // Check one hop for evidence without inferring a receiver identity.
-        evidence(wrapper)
-            || wrapper.imports.iter().any(|binding| {
-                imported_origin(facts, resolver, remapper, path, &binding.local)
-                    .and_then(|origin| facts.get(&origin.file))
-                    .is_some_and(evidence)
-            })
-    })
+        }
+        if visited.insert(path) {
+            let imports = wrapper.imports.iter().map(|binding| &binding.local);
+            pending.extend(
+                imports
+                    .chain(wrapper.namespace_imports.keys())
+                    .map(|local| (path.as_path(), local)),
+            );
+        }
+    }
+    false
 }

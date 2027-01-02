@@ -43,7 +43,8 @@ pub(crate) struct FieldQueues<'a> {
     pub known: Vec<KnownField<'a>>,
     pub unresolved: Vec<u32>,
     pub flows: Vec<u32>,
-    /// Untyped fields whose one source is an alias of an import.
+    /// Untyped import aliases and member read IDs. Recording a read once
+    /// avoids duplicate candidates for uncertain local receivers.
     pub maybe_imported: FxHashSet<u32>,
     /// Starts of the `new` expressions that a variable or field owns.
     pub claimed: FxHashSet<u32>,

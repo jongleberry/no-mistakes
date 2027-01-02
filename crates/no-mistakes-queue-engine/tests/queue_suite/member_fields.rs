@@ -282,7 +282,7 @@ fn opaque_members_keep_sends_and_known_unrelated_fields_stay_quiet() {
 }
 
 #[test]
-fn review_plain_members_do_not_mask_an_unmatched_worker() {
+fn review_plain_members_and_packages_do_not_mask_an_unmatched_worker() {
     let report = analyze_project(&fixture("member-plain"), None, &[]).unwrap();
     assert!(report.producers.is_empty(), "{:?}", report.producers);
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
@@ -361,6 +361,6 @@ fn review_missing_factories_and_import_only_wrappers_keep_sends_unresolved() {
     );
     assert_eq!(
         unresolved_sends("member-missing"),
-        [5, 7, 9, 11, 13, 15, 17]
+        [5, 7, 9, 11, 13, 15, 17, 26, 28, 30, 32]
     );
 }

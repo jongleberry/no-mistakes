@@ -10,7 +10,8 @@ pub struct ClassFieldFacts {
     pub unbound_defaults: Vec<QueueDefaultOptions>,
     /// Field ids that are queues without a known source.
     pub unresolved: HashSet<u32>,
-    /// Untyped field ids that alias an import, which may not be a queue.
+    /// Untyped import aliases and member read IDs whose tentative sends
+    /// should be dropped, including non-queues and reads replaced by flow jobs.
     pub imported: HashSet<u32>,
     /// Notes of calls on such a field, kept until the import is resolved.
     pub held: Vec<(u32, HeldNote)>,

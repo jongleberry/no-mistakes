@@ -99,7 +99,11 @@ or computed property can overwrite an earlier queue in a literal. Calls on
 that property still warn, as do calls through an imported registry whose
 contents cannot be established. A known queue with a dynamic name
 gives an unresolved producer warning. Unrelated objects with methods named
-`add` or `publish` stay quiet.
+`add` or `publish` stay quiet. For an uncertain local receiver, a non-queue
+package without readable source provides no queue evidence. A missing
+relative import or TypeScript path alias can hide a queue. The check follows
+named, default and namespace imports through factory wrappers for this
+evidence, without inferring a queue name.
 
 The check sees writes in the declaring file and the file that reads the
 field. A third file can replace an exported object's property or a class's

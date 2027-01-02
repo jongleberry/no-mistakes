@@ -8,3 +8,12 @@ fn flow_expressions_and_defaults() {
         &[c("expressions", dir, ".no-mistakes.yml")],
     );
 }
+
+#[test]
+fn flow_expressions_edges() {
+    let dir = "playwright-test-flow/expressions-edges";
+    assert_saved_fixture(
+        "playwright_test_flow_expressions_edges",
+        &[c("edges", dir, ".no-mistakes.yml")],
+    );
+}

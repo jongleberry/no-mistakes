@@ -71,5 +71,4 @@ pub enum StaticValue {
     Number(f64),
     Boolean(bool),
     Object(FxHashMap<Arc<str>, StaticValue>),
-    Array(Vec<StaticValue>),
 }

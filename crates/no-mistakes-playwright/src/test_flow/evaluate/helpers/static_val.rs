@@ -15,8 +15,5 @@ pub(in crate::test_flow::evaluate) fn static_to_value<T: HelperValue>(val: &Stat
             written: T::unknown(),
             escaped: Cell::new(false),
         })),
-        StaticValue::Array(items) => {
-            T::sequence(items.iter().map(static_to_value).collect::<Vec<_>>().into())
-        }
     }
 }

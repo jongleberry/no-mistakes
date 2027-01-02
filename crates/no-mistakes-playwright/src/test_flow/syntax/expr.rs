@@ -56,13 +56,14 @@ impl Syntax<'_, '_> {
         }
     }
 
-    pub(super) fn lower_logical(&self, expr: &Expression<'_>) -> Result<Value, LowerError> {
+    pub(super) fn lower_logical(
+        &self,
+        expr: &Expression<'_>,
+        choice: &oxc_ast::ast::LogicalExpression<'_>,
+    ) -> Result<Value, LowerError> {
         if let Some(fallback) = self.fallback(expr) {
             return Ok(fallback);
         }
-        let Expression::LogicalExpression(choice) = expr else {
-            return Err(self.lower_err_for_expr(expr));
-        };
         let op = match choice.operator {
             LogicalOperator::And => LogicalOp::And,
             LogicalOperator::Or => LogicalOp::Or,

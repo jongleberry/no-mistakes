@@ -144,7 +144,7 @@ impl Syntax<'_, '_> {
                 self.member_value(&member.object, &member.property.name)?
             }
             Expression::ChainExpression(chain) => self.lower_chain(chain)?,
-            Expression::LogicalExpression(_) => self.lower_logical(expression)?,
+            Expression::LogicalExpression(choice) => self.lower_logical(expression, choice)?,
             Expression::ConditionalExpression(cond) => self.lower_conditional(cond)?,
             Expression::BinaryExpression(bin) => self.lower_binary(expression, bin)?,
             Expression::UnaryExpression(unary) => self.lower_unary(expression, unary)?,

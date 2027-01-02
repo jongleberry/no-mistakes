@@ -2,8 +2,8 @@ use super::FileFacts;
 use crate::test_flow::StaticValue;
 use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_ast::ast::{
-    ArrayExpressionElement, BindingPattern, Declaration, Expression, ObjectPropertyKind, Program,
-    Statement, UnaryOperator, VariableDeclaration,
+    BindingPattern, Declaration, Expression, ObjectPropertyKind, Program, Statement, UnaryOperator,
+    VariableDeclaration,
 };
 use oxc_ast::AstKind;
 use oxc_semantic::{Semantic, SymbolId};
@@ -152,20 +152,6 @@ fn static_container(expression: &Expression<'_>, depth: usize) -> Option<StaticV
                 fields.insert(key, parsed);
             }
             Some(StaticValue::Object(fields))
-        }
-        Expression::ArrayExpression(array) => {
-            let mut items = Vec::with_capacity(array.elements.len());
-            for el in &array.elements {
-                let ArrayExpressionElement::SpreadElement(_) = el else {
-                    let value = el.as_expression()?.get_inner_expression();
-                    let parsed =
-                        static_primitive(value).or_else(|| static_container(value, depth + 1))?;
-                    items.push(parsed);
-                    continue;
-                };
-                return None;
-            }
-            Some(StaticValue::Array(items))
         }
         _ => None,
     }

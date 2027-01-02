@@ -55,7 +55,9 @@ impl<'a> Collector<'_, '_, 'a> {
                 JSXChild::Spread(spread) => {
                     if let Some(outer) = ancestor {
                         let item = Item::Unanalyzable(UnanalyzableReason::ChildSpread(
-                            spread.span.source_text(self.source).to_owned(),
+                            no_mistakes_rule_kernel::text::source_excerpt(
+                                spread.span.source_text(self.source),
+                            ),
                         ));
                         self.record(spread.span.start, item, outer);
                     }

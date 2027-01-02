@@ -1,0 +1,184 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "excerpts": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "children.tsx",
+          "line": 19,
+          "message": "The field `row.label` used as a button or link label may contain a control. Pass a separate string or number prop and render it directly, or move the field beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button>{row.label}</button>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "children.tsx",
+          "line": 21,
+          "message": "The call `items.map((item) => ( <span className=\"summa…itle} </span> )) [#1028287d]` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "{items.map((item) => (",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "children.tsx",
+          "line": 28,
+          "message": "A branch of `flag ? buildSharedNavigationCaption(workspac…lbackLabelValue) [#1f87d26c]` may render a control inside this button or link. Return text in every branch or render the conditional content beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "{flag",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "children.tsx",
+          "line": 32,
+          "message": "The JSX spread `{...buildWorkspaceControlAttributes( workspa…lbackOptions, )} [#cdad55c7]` may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "children.tsx",
+          "line": 39,
+          "message": "The JSX spread `{...buildLongWorkspaceChildSpreadProps(prima…ackSpreadItems)} [#a5fdd172]` may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button>{...buildLongWorkspaceChildSpreadProps(primarySectionConfig, fallbackSpreadItems)}</button>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "children.tsx",
+          "line": 40,
+          "message": "The call `formatLocalizedLabel(\"workspace summary café…ack 日本語🚀 label\") [#2f3a2146]` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button>{formatLocalizedLabel(\"workspace summary café日本語🚀 résumé preview with fallback 日本語🚀 label\")}</button>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "children.tsx",
+          "line": 41,
+          "message": "The call `buildSharedNavigationCaption(workspaceNaviga…lbackLabelValue) [#b0a9e575]` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button>{buildSharedNavigationCaption(workspaceNavigationSectionAlpha, defaultFallbackLabelValue)} {buildSharedNavigationCaption(workspaceNavigationSectionBeta, defaultFallbackLabelValue)}</button>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "children.tsx",
+          "line": 41,
+          "message": "The call `buildSharedNavigationCaption(workspaceNaviga…lbackLabelValue) [#fea4b24b]` used as a button or link label may return a control. Return only primitive values from a named function, or move the call result beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button>{buildSharedNavigationCaption(workspaceNavigationSectionAlpha, defaultFallbackLabelValue)} {buildSharedNavigationCaption(workspaceNavigationSectionBeta, defaultFallbackLabelValue)}</button>",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 18,
+          "message": "The JSX spread `{...props}` may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "const ActionButton = (props: object) => <button {...props} />;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 19,
+          "message": "The JSX spread `{...transform(props)}` may supply children inside a button or link. List the attributes explicitly and render the label as JSX text.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "const OpaqueBox = (props: object) => <button {...transform(props)} />;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 23,
+          "message": "Cannot prove whether `shortProps` spread on <ActionButton> contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<ActionButton {...shortProps} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 24,
+          "message": "Cannot prove whether `buildWorkspaceSpreadAttributes( primarySecti…ectionOptions, ) [#1498c943]` spread on <ActionButton> contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<ActionButton",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 31,
+          "message": "Cannot resolve <MissingCard> to check whether spreading `buildWorkspaceSpreadAttributes( primarySecti…ectionOptions, ) [#1498c943]` forwards 'data-testid'. Use a direct import of its implementation or pass only named props, using 'data-pw' for test IDs.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<MissingCard",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 38,
+          "message": "Cannot prove where <OpaqueBox> forwards 'data-testid' from `buildWorkspaceSpreadAttributes( primarySecti…ectionOptions, ) [#1498c943]`. Destructure only the props it needs or pass 'data-pw' directly to the DOM element.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<OpaqueBox",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 45,
+          "message": "Cannot prove whether `buildLocalizedSpreadAttributes(\"workspace ca…ack 日本語🚀 props\") [#e8facb1b]` spread on <ActionButton> contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<ActionButton {...buildLocalizedSpreadAttributes(\"workspace café日本語🚀 résumé preview fallback 日本語🚀 props\")} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 46,
+          "message": "Cannot prove whether `buildSharedWorkspaceButtonAttributes(primary…FallbackOptions) [#1e9d7444]` spread on <ActionButton> contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<ActionButton {...buildSharedWorkspaceButtonAttributes(primarySectionAlpha, defaultSharedFallbackOptions)} /> <ActionButton {...buildSharedWorkspaceButtonAttributes(primarySectionBeta, defaultSharedFallbackOptions)} />",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 46,
+          "message": "Cannot prove whether `buildSharedWorkspaceButtonAttributes(primary…FallbackOptions) [#6b3ce2e0]` spread on <ActionButton> contains 'data-testid'. List the props explicitly or destructure 'data-testid' out before spreading and use 'data-pw' for test IDs.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<ActionButton {...buildSharedWorkspaceButtonAttributes(primarySectionAlpha, defaultSharedFallbackOptions)} /> <ActionButton {...buildSharedWorkspaceButtonAttributes(primarySectionBeta, defaultSharedFallbackOptions)} />",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "children.tsx",
+          "line": 42,
+          "message": "<a> is nested inside <button>. Move the inner control outside the outer control and render them as sibling elements.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "<button><a href=\"/nested\">Nested</a></button>"
+        },
+        {
+          "file": "spreads.tsx",
+          "line": 47,
+          "message": "Use 'data-pw' instead of 'data-testid' for test IDs. This spread forwards the attribute to <button> at spreads.tsx:18.",
+          "rule": "playwright-consistent-component-attribute",
+          "sourceLine": "<ActionButton {...{ \"data-testid\": \"legacy-save\" }} />",
+          "target": "data-testid"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-consistent-component-attribute"
+          ]
+        },
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

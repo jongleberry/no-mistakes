@@ -1,6 +1,6 @@
 use super::{
-    loads, name, Argument, AstKind, CallExpression, Expression, FunctionBody, GetSpan,
-    ImportExpression, NewExpression, ObjectExpression, ObjectPropertyKind, Semantic, Statement,
+    loads, Argument, AstKind, CallExpression, Expression, FunctionBody, GetSpan, ImportExpression,
+    NewExpression, ObjectExpression, ObjectPropertyKind, Semantic, Statement,
     TaggedTemplateExpression,
 };
 
@@ -84,15 +84,7 @@ pub(super) fn vitest_fn_call(
 }
 
 pub(super) fn vitest_binding(declaration: oxc_semantic::NodeId, semantic: &Semantic<'_>) -> bool {
-    let AstKind::ImportSpecifier(binding) = semantic.nodes().kind(declaration) else {
-        return false;
-    };
-    if !matches!(name(&binding.imported).as_str(), "vi" | "vitest") || binding.import_kind.is_type()
-    {
-        return false;
-    }
-    matches!(semantic.nodes().parent_kind(declaration), AstKind::ImportDeclaration(import)
-        if !import.import_kind.is_type() && crate::ast::js_literal(&import.source) == "vitest")
+    crate::vitest_mock_plan::is_vitest_import_declaration(declaration, semantic.nodes())
 }
 
 // A factory can implicitly load the original module through an argument or an

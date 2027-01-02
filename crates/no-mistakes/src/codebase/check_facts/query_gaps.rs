@@ -54,12 +54,12 @@ impl QueryApplication {
 #[derive(Default)]
 pub(crate) struct QueryEvidence {
     gaps: Vec<QueryGap>,
-    // Catalog verdicts carry legacy prose for consumers. Keep their typed reason alongside it.
-    catalog: BTreeMap<(String, (u32, u32), usize), SqlResidualReason>,
-    low: BTreeMap<LowKey, Option<SqlResidualReason>>,
+    // Some verdicts retain prose for consumers. Keep their typed reason alongside it.
+    prose: BTreeMap<VerdictKey, SqlResidualReason>,
+    low: BTreeMap<VerdictKey, Option<SqlResidualReason>>,
 }
-type LowKey = (String, (u32, u32), String, usize, String);
-fn low_key(row: &SqlObligationVerdict, index: usize) -> LowKey {
+type VerdictKey = (String, (u32, u32), String, usize, String);
+fn verdict_key(row: &SqlObligationVerdict, index: usize) -> VerdictKey {
     (
         row.file.clone(),
         row.span,
@@ -139,18 +139,17 @@ impl CheckFactMap {
     }
 
     #[doc(hidden)]
-    pub fn record_catalog_gap(
+    pub fn record_prose_gap(
         &self,
-        file: &str,
-        span: (u32, u32),
+        row: &SqlObligationVerdict,
         index: usize,
         reason: SqlResidualReason,
     ) {
         self.query_gaps
             .lock()
             .unwrap()
-            .catalog
-            .insert((file.into(), span, index), reason);
+            .prose
+            .insert(verdict_key(row, index), reason);
     }
 
     // Capture codes before low-effort guidance is added to the public verdict.
@@ -161,7 +160,7 @@ impl CheckFactMap {
                 .lock()
                 .unwrap()
                 .low
-                .entry(low_key(row, index))
+                .entry(verdict_key(row, index))
                 .and_modify(|prev| {
                     if *prev != reason {
                         *prev = None;
@@ -173,23 +172,14 @@ impl CheckFactMap {
 
     pub(crate) fn verdict_gap(&self, row: &SqlObligationVerdict) -> Option<SqlResidualReason> {
         let index = row.application.as_ref().map_or(0, |app| app.index);
-        if row.rule == "postgres-catalog-counts" {
-            return self
-                .query_gaps
-                .lock()
-                .unwrap()
-                .catalog
-                .get(&(row.file.clone(), row.span, index))
-                .copied();
-        }
         query_reason(row.residual_reasons.iter()).or_else(|| {
-            self.query_gaps
-                .lock()
-                .unwrap()
-                .low
-                .get(&low_key(row, index))
+            let evidence = self.query_gaps.lock().unwrap();
+            let key = verdict_key(row, index);
+            evidence
+                .prose
+                .get(&key)
                 .copied()
-                .flatten()
+                .or_else(|| evidence.low.get(&key).copied().flatten())
         })
     }
 

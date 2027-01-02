@@ -69,11 +69,7 @@ pub(super) fn scan<'a>(
                 .get(index)
                 .copied()
                 .unwrap_or(call.execution_range);
-            let cause = if call.is_unanalyzable() {
-                crate::query_gap::unread_reason(call)
-            } else {
-                no_mistakes_postgres_engine::SqlResidualReason::InvalidSql
-            };
+            let cause = crate::query_gap::recovery_reason(call);
             if fail_unanalyzable {
                 let finding = RuleFinding {
                     rule: super::RULE_ID.to_string(),
@@ -94,13 +90,7 @@ pub(super) fn scan<'a>(
                 });
             }
             if advise_unanalyzable {
-                facts.prepared().record_catalog_gap(
-                    &rel,
-                    span,
-                    facts.application_index().unwrap_or_default(),
-                    cause,
-                );
-                facts.record_sql_advisory(SqlObligationVerdict {
+                let advisory = SqlObligationVerdict {
                     profile: profile.clone(),
                     rule: super::RULE_ID.into(),
                     application: None,
@@ -117,7 +107,13 @@ pub(super) fn scan<'a>(
                         .cloned()
                         .unwrap_or_default(),
                     residual_reasons: vec![reason],
-                });
+                };
+                facts.prepared().record_prose_gap(
+                    &advisory,
+                    facts.application_index().unwrap_or_default(),
+                    cause,
+                );
+                facts.record_sql_advisory(advisory);
             }
         }
     }

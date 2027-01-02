@@ -27,24 +27,12 @@ pub(crate) fn unread_reason(call: &EmbeddedSqlCall) -> SqlResidualReason {
     }
 }
 
-pub(crate) fn recovery(
-    facts: &dyn SqlFactContext,
-    call: &EmbeddedSqlCall,
-    span: (u32, u32),
-    finding: &mut RuleFinding,
-) {
-    let reason = if call.is_unanalyzable() {
+pub(crate) fn recovery_reason(call: &EmbeddedSqlCall) -> SqlResidualReason {
+    if call.is_unanalyzable() {
         unread_reason(call)
     } else {
         SqlResidualReason::InvalidSql
-    };
-    facts.prepared().record_query_gap(
-        finding,
-        span,
-        reason,
-        &QueryApplication::indexed(facts.application_index().unwrap_or_default()),
-        String::new(),
-    );
+    }
 }
 
 pub(crate) fn record(

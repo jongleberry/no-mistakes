@@ -2,6 +2,30 @@ use super::check_query_groups;
 use serde_json::Value;
 
 #[test]
+fn postgres_query_groups_retain_lock_advisory_spans_before_deduplication() {
+    let report = |args: &[&str]| -> Value {
+        serde_json::from_str(&check_query_groups("lock-advice", "json", args, 0)).unwrap()
+    };
+    let plain = report(&[]);
+    let detailed = report(&["--include-sql-verdicts"]);
+    assert_eq!(plain["advisories"], detailed["advisories"]);
+    let rows = plain["advisories"].as_array().unwrap();
+    assert_eq!(rows.len(), 2, "{plain}");
+    let lock = "postgres-lock-written-rows-only";
+    for (row, span) in rows.iter().zip([[64, 72], [74, 82]]) {
+        assert_eq!(row["querySpan"], serde_json::json!(span));
+        assert_eq!(row["queryCause"], "opaque-sql-tail");
+        assert_eq!(
+            row["affectedRules"],
+            serde_json::json!([lock, "postgres-no-offset"])
+        );
+        assert!(detailed["sqlVerdicts"].as_array().unwrap().iter().any(|v| {
+            v["rule"] == lock && v["span"] == row["querySpan"] && v["advisory"] == true
+        }));
+    }
+}
+
+#[test]
 fn postgres_query_groups_separate_causes_and_omit_suppressed_rules() {
     let report: Value = serde_json::from_str(&check_query_groups(
         "causes",

@@ -119,6 +119,7 @@ pub fn collect_file_facts_from_program_with_semantic(
         manual_mock_specifiers: mocks,
         manual_forwards: manual_mocks::forwards(program, &import_facts, plan.resources),
         module_bindings,
+        vitest_mock_plan: modules::vitest_mock_plan(plan, program, semantic, parsed),
         module_reads: modules::with_loader_reads(module_reads, &import_facts, plan),
         operational_error: None,
         parse_error,

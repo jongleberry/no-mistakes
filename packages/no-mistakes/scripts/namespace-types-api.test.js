@@ -180,10 +180,16 @@ test(
         dependents.files.some((f) => f.path === file),
         file,
       );
+    }
+    for (const file of ["spy.test.ts", "doMock-stub.test.ts"]) {
       assert.ok(
         plan.selected_tests.some((t) => t.test_file === file),
         file,
       );
     }
+    assert.ok(
+      !plan.selected_tests.some((t) => t.test_file === "mock-stub.test.ts"),
+      "mock-stub.test.ts should be excluded by full hoisted vi.mock boundary",
+    );
   },
 );

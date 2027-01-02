@@ -16,8 +16,9 @@ impl Columns<'_> {
             // field supplies only the bound type, never index evidence.
             if let Some(bound) = outer {
                 if !owner.column.uuid
-                    || self.catalog.proven_relation(&anchor.table).is_none()
                     || !self.uuid_bound(bound)
+                    || (!owner.runtime
+                        && self.catalog.proven_relation(owner.source_table).is_none())
                 {
                     continue;
                 }

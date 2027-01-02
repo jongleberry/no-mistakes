@@ -85,3 +85,21 @@ fn is_script_type(value: Option<&str>) -> bool {
             | "application/ecmascript"
     )
 }
+
+pub(crate) fn is_vue_or_svelte(path: &Path) -> bool {
+    matches!(dialect(path), Some(Dialect::Vue | Dialect::Svelte))
+}
+
+/// Components can be filesystem entries with no incoming import to seed
+/// expansion. Only reverse queries need to search these scripts for readers.
+pub(crate) fn reader_sources(
+    files: &crate::codebase::dependencies::graph::GraphFiles,
+) -> std::borrow::Cow<'_, [PathBuf]> {
+    let mut paths = std::borrow::Cow::Borrowed(files.indexable());
+    for path in files.all() {
+        if is_vue_or_svelte(path) {
+            paths.to_mut().push(path.clone());
+        }
+    }
+    paths
+}

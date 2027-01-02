@@ -1,3 +1,4 @@
+mod try_block;
 use super::{BlockOutcome, NavCount, NavFrame, NavPass, NavValue, PathCounts, ReturnValue};
 use crate::test_flow::evaluate::helpers;
 use crate::test_flow::{BindingTarget, ContainerReferences, Statement, SwitchCase};
@@ -8,6 +9,7 @@ impl<'a> NavPass<'a, '_, '_> {
         frame: &mut NavFrame<'a>,
         statements: &[Statement],
     ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
+        let start = self.progress.prefix;
         let mut outcome = BlockOutcome::empty();
         for statement in statements {
             if outcome.counts.continuing.is_none() {
@@ -76,7 +78,9 @@ impl<'a> NavPass<'a, '_, '_> {
                 } => self.eval_try(frame, block, handler.as_deref(), finalizer.as_deref())?,
             };
             outcome = outcome.then(step);
+            self.progress.record(start, outcome.counts);
         }
+        self.progress.prefix = start;
         Ok(outcome)
     }
 
@@ -150,12 +154,15 @@ impl<'a> NavPass<'a, '_, '_> {
             },
             returned_value: ReturnValue::None,
         };
+        let prefix = self.progress.prefix;
         for start in 0..cases.len() {
+            self.progress.prefix = prefix;
             let mut branch_frame = frame.clone();
             let mut branch_o = BlockOutcome::empty();
             for case in &cases[start..] {
                 let step = self.run_block(&mut branch_frame, &case.body)?;
                 branch_o = branch_o.then(step);
+                self.progress.record(prefix, branch_o.counts);
                 if !case.falls_through || branch_o.counts.continuing.is_none() {
                     break;
                 }
@@ -166,34 +173,5 @@ impl<'a> NavPass<'a, '_, '_> {
             combined = combined.join(BlockOutcome::empty());
         }
         Ok(combined)
-    }
-
-    fn eval_try(
-        &mut self,
-        frame: &NavFrame<'a>,
-        block: &[Statement],
-        handler: Option<&[Statement]>,
-        finalizer: Option<&[Statement]>,
-    ) -> Result<BlockOutcome<'a>, (u32, &'static str)> {
-        let try_o = self.run_block(&mut frame.clone(), block)?;
-        let tc = if let Some(handler) = handler {
-            let try_max = try_o.counts.max_any();
-            let catch_o = self.run_block(&mut frame.clone(), handler)?;
-            let shifted = BlockOutcome {
-                counts: PathCounts {
-                    continuing: catch_o.counts.continuing.map(|c| try_max.add(c)),
-                    returned: catch_o.counts.returned.map(|r| try_max.add(r)),
-                },
-                returned_value: catch_o.returned_value,
-            };
-            try_o.join(shifted)
-        } else {
-            try_o
-        };
-        let Some(finalizer) = finalizer else {
-            return Ok(tc);
-        };
-        let fin_o = self.run_block(&mut frame.clone(), finalizer)?;
-        Ok(tc.with_finally(fin_o))
     }
 }

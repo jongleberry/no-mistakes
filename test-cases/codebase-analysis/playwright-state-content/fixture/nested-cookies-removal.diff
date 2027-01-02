@@ -1,0 +1,6 @@
+diff --git a/nested-cookies.json b/nested-cookies.json
+--- a/nested-cookies.json
++++ b/nested-cookies.json
+@@ -1 +1 @@
+-{"properties":{"cookies":{}}}
++{"properties":{}}

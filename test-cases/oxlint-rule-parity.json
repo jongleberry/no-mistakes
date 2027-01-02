@@ -456,6 +456,15 @@
       }
     },
     {
+      "files": ["eslint-snippets/fixture/react-feedback/forms.tsx"],
+      "rules": {
+        "no-mistakes/react-form-locks-fields-while-saving": [
+          "error",
+          { "fieldComponents": ["Input", "Switch"], "buttonComponents": ["Button"] }
+        ]
+      }
+    },
+    {
       "files": ["eslint-plugin/upstreamed-generic/fixture/invalid.tsx"],
       "rules": {
         "no-mistakes/react-no-iife-in-jsx": "error"
@@ -471,6 +480,15 @@
       "files": ["eslint-plugin/oxlint-snapshots/fixture/react-use.jsx"],
       "rules": {
         "no-mistakes/react-no-use-promise-resolve": "error"
+      }
+    },
+    {
+      "files": ["eslint-snippets/fixture/react-feedback/results.tsx"],
+      "rules": {
+        "no-mistakes/react-result-message-needs-live-region": [
+          "error",
+          { "resultClasses": ["text-destructive", "text-green-700"], "alertComponents": ["Alert"] }
+        ]
       }
     },
     {

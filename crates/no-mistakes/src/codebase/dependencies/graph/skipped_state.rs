@@ -9,6 +9,9 @@ enum SkippedCandidateSource {
     },
 }
 
+type RunnerCandidates =
+    dashmap::DashMap<std::ffi::OsString, std::sync::Arc<std::sync::OnceLock<bool>>>;
+
 /// Source files in built-in skipped folders, and emitted outputs (including
 /// unbuilt/virtual ones outside skipped folders), that a universe may admit
 /// when an analyzed file imports them.
@@ -26,6 +29,7 @@ struct SkippedFiles {
     fixtures_outside_build_output: bool,
     emitted: EmittedOutputsState,
     tiers: std::sync::OnceLock<std::sync::Arc<SkippedTiers>>,
+    runner_candidates: std::sync::OnceLock<RunnerCandidates>,
     /// Importers retained by the combined fixture and build-output filter.
     build_importers: Option<Vec<PathBuf>>,
     /// Cached repo-wide count of omitted build-output imports for dependents.
@@ -124,6 +128,7 @@ impl GraphFiles {
     /// The universe changed, so what was resolved over it no longer holds.
     fn forget_skipped_resolution(&mut self) {
         self.skipped.tiers.take();
+        self.skipped.runner_candidates.take();
         self.skipped.build_importers = None;
         self.skipped.omitted_build_output_count = std::sync::OnceLock::new();
         self.skipped.probed = false;
@@ -180,6 +185,7 @@ impl GraphFiles {
             root: self.skipped.root.clone(), source, candidate_dir_mask, withheld_build_output_mask,
             fixtures_outside_build_output, emitted, tiers: std::sync::OnceLock::from(tiers),
             omitted_build_output_count: std::sync::OnceLock::new(), build_importers: None,
+            runner_candidates: Default::default(),
             tiered: true, probed: false,
         };
     }

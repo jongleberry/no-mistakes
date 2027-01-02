@@ -1,0 +1,5 @@
+import begin from "db";
+
+const tx = await begin();
+await fetch(url);
+await tx.commit();

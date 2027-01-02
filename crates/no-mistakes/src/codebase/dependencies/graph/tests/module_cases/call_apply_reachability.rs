@@ -80,14 +80,14 @@ fn imported_call_resolves_to_the_exported_callable() {
         "imported Function.prototype.call must resolve to the exported callable"
     );
     assert!(graph.resolved_call_sites().iter().any(|site| {
-        site.file == consumer
-            && site.source_callee == "target"
+        site.file.as_ref() == consumer.as_path()
+            && site.source_callee == std::sync::Arc::from("target")
             && matches!(
                 &site.target,
                 ResolvedCallTarget::ModuleExport {
-                    repository_target: Some((file, scope)),
+                    repository_target: Some(repo_target),
                     ..
-                } if file == &target && scope == "target"
+                } if repo_target.0.as_ref() == target.as_path() && repo_target.1.as_ref() == "target"
             )
     }));
 }

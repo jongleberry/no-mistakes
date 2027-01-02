@@ -100,6 +100,7 @@ fn apply_accessor(
     options.conditions.unknown |=
         matches!(name, Some("ssr" | "resolve" | "browser" | "environment"));
     match name {
+        Some("dir") if ctx.test_scope.is_nested() => options.discovery_dir = Some(Err(())),
         Some("alias") if ctx.test_scope.is_nested() => options.test_aliases = Unknown,
         Some("resolve") if !ctx.test_scope.is_nested() => options.aliases = Unknown,
         Some("sequence") if !nested_test => options.concurrent = Some(true),
@@ -119,6 +120,7 @@ fn apply_accessor(
         }
         Some("test") => {
             options.clear_test_root();
+            options.discovery_dir = Some(Err(()));
             options.conditions.unknown = true;
             options.test_aliases = Unknown;
             options.concurrent = Some(true);

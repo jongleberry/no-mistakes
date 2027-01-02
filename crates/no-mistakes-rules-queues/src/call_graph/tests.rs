@@ -1,6 +1,7 @@
 use super::{CallCandidateRef, CallSiteView, CallTargetKind, KnownTargetRef, SymbolNodeRef};
 use no_mistakes_ts_facts::extract::{CallableId, InvocationKind};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 #[derive(Clone, Debug)]
 pub(crate) struct TestSymbolNode {
@@ -98,9 +99,9 @@ pub(crate) struct TestCallSite {
     pub source_callee: String,
     pub target: TestCallTarget,
     pub alternatives: Vec<TestCallSite>,
-    pub returned_from: Vec<(String, String)>,
-    pub typed_from: Vec<(String, String)>,
-    pub returned_member_from: Vec<(String, String, String)>,
+    pub returned_from: Vec<(Arc<str>, Arc<str>)>,
+    pub typed_from: Vec<(Arc<str>, Arc<str>)>,
+    pub returned_member_from: Vec<(Arc<str>, Arc<str>, Arc<str>)>,
     pub symbol_node: Option<TestSymbolNode>,
 }
 
@@ -258,15 +259,15 @@ impl CallSiteView for TestCallSite {
         }
     }
 
-    fn returned_from(&self) -> &[(String, String)] {
+    fn returned_from(&self) -> &[(Arc<str>, Arc<str>)] {
         &self.returned_from
     }
 
-    fn typed_from(&self) -> &[(String, String)] {
+    fn typed_from(&self) -> &[(Arc<str>, Arc<str>)] {
         &self.typed_from
     }
 
-    fn returned_member_from(&self) -> &[(String, String, String)] {
+    fn returned_member_from(&self) -> &[(Arc<str>, Arc<str>, Arc<str>)] {
         &self.returned_member_from
     }
 }

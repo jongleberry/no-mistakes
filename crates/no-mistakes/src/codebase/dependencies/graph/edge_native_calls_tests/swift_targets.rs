@@ -23,11 +23,13 @@ fn swift_targets() {
     .into_iter()
     .flat_map(|caller| sites_in_caller(&graph, &file, caller))
     .map(|site| match &site.target {
-        ResolvedCallTarget::RepositoryFunction { file, scope }
-        | ResolvedCallTarget::ModuleExport {
-            repository_target: Some((file, scope)),
+        ResolvedCallTarget::RepositoryFunction { file, scope } => {
+            format!("{}#{scope}", file.file_name().unwrap().to_str().unwrap())
+        }
+        ResolvedCallTarget::ModuleExport {
+            repository_target: Some(repo_target),
             ..
-        } => format!("{}#{scope}", file.file_name().unwrap().to_str().unwrap()),
+        } => format!("{}#{}", repo_target.0.file_name().unwrap().to_str().unwrap(), repo_target.1),
         ResolvedCallTarget::Unknown => "Unknown".to_owned(),
         other => panic!("{other:?}"),
     })

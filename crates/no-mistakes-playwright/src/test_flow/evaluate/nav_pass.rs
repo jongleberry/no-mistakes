@@ -14,6 +14,7 @@ mod counts;
 mod eval;
 mod expr;
 mod follow;
+mod navigation;
 mod object;
 mod return_value;
 mod template;
@@ -24,6 +25,7 @@ use return_value::ReturnValue;
 
 #[derive(Clone)]
 enum NavValue<'a> {
+    Imported(&'a Path, &'a str),
     Other,
     Absent,
     Context,
@@ -57,9 +59,11 @@ struct NavObject<'a> {
     params: FxHashMap<SymbolId, NavValue<'a>>,
 }
 
+#[derive(Clone)]
 struct NavPass<'a, 'm, 'p> {
     policy: &'p FlowPolicy,
     modules: &'m dyn Modules<'a>,
+    progress: counts::Progress,
     next_page: u32,
     object_expansions: usize,
     disallowed_targets: Vec<(u32, String, String, Option<Arc<str>>)>,
@@ -121,6 +125,7 @@ pub(super) fn run_nav_pass<'a>(
     let mut pass = NavPass {
         policy,
         modules,
+        progress: counts::Progress::empty(),
         next_page: 1,
         object_expansions: 0,
         disallowed_targets: Vec::new(),

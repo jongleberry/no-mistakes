@@ -397,6 +397,18 @@ jobs:
           RUST_VALIDATION_REFERENCES_FILE: ${{ runner.temp }}/release-rust-snapshot-references.txt
         run: bash "$RUNNER_TEMP/validation-tools/.github/scripts/with-resource-samples.sh" bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" test-integration-rules
 
+      - name: Run Rust tests (integration, query plans)
+        timeout-minutes: 15
+        env:
+          RUST_VALIDATION_REFERENCES_FILE: ${{ runner.temp }}/release-rust-snapshot-references.txt
+        run: bash "$RUNNER_TEMP/validation-tools/.github/scripts/with-resource-samples.sh" bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" test-integration-query-plans
+
+      - name: Run Rust tests (integration, query other)
+        timeout-minutes: 15
+        env:
+          RUST_VALIDATION_REFERENCES_FILE: ${{ runner.temp }}/release-rust-snapshot-references.txt
+        run: bash "$RUNNER_TEMP/validation-tools/.github/scripts/with-resource-samples.sh" bash "$RUNNER_TEMP/validation-tools/.github/scripts/rust-validation.sh" test-integration-query-other
+
       - name: Run Rust tests (integration, rest)
         timeout-minutes: 15
         env:

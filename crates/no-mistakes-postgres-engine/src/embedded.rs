@@ -85,6 +85,8 @@ pub use relative::{
     ImportDemand, PendingRelativeScope,
 };
 pub use walk::{ExportedLiterals, ImportKind, ImportRequest, ImportedLiterals, ModuleLiterals};
+#[doc(hidden)]
+pub use walk::{SharedWalkInputs, WalkReuseSignals};
 mod extract;
 pub use extract::{
     extract_embedded_sql_from_program, extract_embedded_sql_from_program_with_demand,
@@ -100,6 +102,8 @@ pub fn extract_embedded_sql_from_source(
     extract_embedded_sql_from_program(path, &parsed.program, source, options)
 }
 mod projection;
+#[doc(hidden)]
+pub use projection::prepare_explain_write_rollback;
 pub use projection::{
     extract_embedded_sql_from_program_with_projections, extract_with_scope_demand,
     extract_with_scopes, SqlProjectionDemand,

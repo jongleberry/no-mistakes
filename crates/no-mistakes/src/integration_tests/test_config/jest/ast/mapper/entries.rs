@@ -36,7 +36,7 @@ pub(in super::super) fn extract(
     scope: &Scope<'_>,
     options: &mut JestRawOptions,
 ) {
-    let object = shared::expression_config_object(value, bindings, &mut BTreeSet::new());
+    let object = shared::plain_config_object(value, bindings, &mut BTreeSet::new());
     options.mapper_unread = false;
     options.unread_mapper_patterns = object.map(|_| Vec::new());
     options.module_name_mapper.clear();

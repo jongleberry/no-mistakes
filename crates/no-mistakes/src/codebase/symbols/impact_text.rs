@@ -88,7 +88,7 @@ fn write_unanalyzed_section(
     markdown: bool,
     out: &mut dyn Write,
 ) -> Result<()> {
-    for warning in report.warnings.iter().filter(|warning| warning.r#type == "unread-include") {
+    for warning in report.warnings.iter().filter(|warning| matches!(warning.r#type, "unread-include" | "inferred-receiver" | "implicit-self" | "ambiguous-member")) {
         writeln!(out, "Warning [{}]: {}", warning.r#type, warning.message)?;
     }
     if report.unanalyzed.is_empty() {

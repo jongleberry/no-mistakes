@@ -11,6 +11,7 @@ use crate::integration_tests::types::Framework;
 use std::sync::Arc;
 
 mod routes;
+mod tools;
 
 pub(super) fn contract(
     target: &Target,
@@ -24,7 +25,9 @@ pub(super) fn contract(
     if vitest_active {
         return Some("vitest-config");
     }
-    super::vite::vite_config(target, config).then_some("vite-config")
+    super::vite::vite_config(target, config)
+        .then_some("vite-config")
+        .or_else(|| tools::contract(target, config))
 }
 
 #[derive(PartialEq)]
@@ -179,16 +182,8 @@ fn project_config_name(path: &std::path::Path) -> bool {
 pub(super) fn validate_component(target: &Target) -> anyhow::Result<()> {
     // Configured Vue projects project scripts and the generated default
     // export. The standalone parser cannot infer exports from raw markup.
-    if target
-        .abs_file
-        .extension()
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("vue") || ext.eq_ignore_ascii_case("svelte"))
-        && !target.sources.auto_vue(&target.abs_file)
-    {
-        let file = super::rel_str(&target.abs_file, &target.root);
-        anyhow::bail!(
-            "{file}: dead-exports does not support Vue or Svelte components. Use dependents to find importers."
-        );
+    if target.sources.auto_vue(&target.abs_file) {
+        return Ok(());
     }
-    Ok(())
+    super::super::ensure_module_target(target, "dead-exports")
 }

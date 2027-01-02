@@ -8,7 +8,8 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct JvmFile {
+#[doc(hidden)]
+pub struct JvmFile {
     pub(super) namespace: Option<String>,
     pub(super) symbols: OnceLock<Option<JvmSymbols>>,
 }

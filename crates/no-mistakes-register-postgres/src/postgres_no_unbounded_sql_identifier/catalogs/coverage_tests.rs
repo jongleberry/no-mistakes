@@ -1,6 +1,6 @@
 use super::test_support::{binding, helper, prepared};
 use super::*;
-use no_mistakes_core::codebase::postgres::EmbeddedSqlCall;
+use crate::postgres::EmbeddedSqlCall;
 
 #[test]
 fn catalog_helpers_reject_async_unused_spread_written_and_namespace_callers() {

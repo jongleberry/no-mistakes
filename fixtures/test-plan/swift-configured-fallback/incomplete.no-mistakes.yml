@@ -1,0 +1,18 @@
+tests:
+  swift:
+    packages:
+      - packages/core
+      - packages/dynamic
+      - packages/dynamic/Nested
+testPlan:
+  swift:
+    fullSuiteTriggers:
+      triggers:
+        - name: swift-global
+          paths:
+            - configs/swift-global.yml
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies

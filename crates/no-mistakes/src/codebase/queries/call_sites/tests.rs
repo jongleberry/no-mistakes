@@ -426,3 +426,68 @@ fn mutual_recursive_returns_preserve_only_the_direct_call() {
     assert_eq!(report.call_sites[0].line, 29);
     assert!(!report.diagnostics.is_partial());
 }
+
+#[test]
+fn constructor_sites_preserve_arguments_and_exclude_shadowed_names() {
+    let fixture =
+        crate::codebase::queries::test_support::materialize_root_fixture("constructor-sites");
+    let root = crate::codebase::ts_resolver::normalize_path(fixture.path());
+    let report = compute(&args(root, "target.ts", "Fault")).unwrap();
+    let sites = report.call_sites;
+    assert_eq!(sites.len(), 3);
+    assert_eq!(sites[0].file, "consumer.ts");
+    assert_eq!(sites[0].line, 5);
+    assert_eq!(sites[0].caller.as_deref(), Some("fail"));
+    assert!(sites[0].has_spread);
+    assert_eq!(sites[0].args, ["spread"]);
+    assert_eq!(sites[1].line, 6);
+    assert_eq!(sites[1].args, ["string"]);
+    assert_eq!(sites[2].file, "target.ts");
+    assert_eq!(sites[2].line, 2);
+}
+
+#[test]
+fn factory_constructor_sites_follow_imports_and_exclude_local_classes() {
+    let fixture = crate::codebase::queries::test_support::materialize_root_fixture(
+        "factory-constructor-sites",
+    );
+    let root = crate::codebase::ts_resolver::normalize_path(fixture.path());
+    let report = compute(&args(root.clone(), "target.ts", "Paint")).unwrap();
+    assert!(!report.diagnostics.is_partial());
+    let expected = [
+        ("default.ts", 4, Some("makeDefault"), 1, vec!["string"]),
+        ("named.ts", 4, Some("makeNamed"), 1, vec!["string"]),
+        ("renamed.ts", 4, Some("makeRenamed"), 1, vec!["string"]),
+        ("via-barrel.ts", 5, Some("makeViaBarrel"), 1, vec!["string"]),
+        ("via-barrel.ts", 6, Some("makeViaBarrel"), 1, vec!["string"]),
+    ];
+    let actual: Vec<_> = report
+        .call_sites
+        .iter()
+        .map(|site| {
+            (
+                site.file.as_str(),
+                site.line,
+                site.caller.as_deref(),
+                site.arg_count,
+                site.args.clone(),
+            )
+        })
+        .collect();
+    assert_eq!(actual, expected);
+
+    let expected_locs: Vec<_> = expected
+        .iter()
+        .map(|(file, line, ..)| (*file, *line))
+        .collect();
+    for (file, export) in [("target.ts", "default"), ("barrel.ts", "Paint")] {
+        let report = compute(&args(root.clone(), file, export)).unwrap();
+        assert!(!report.diagnostics.is_partial(), "{file}#{export}");
+        let locs: Vec<_> = report
+            .call_sites
+            .iter()
+            .map(|site| (site.file.as_str(), site.line))
+            .collect();
+        assert_eq!(locs, expected_locs, "{file}#{export}");
+    }
+}

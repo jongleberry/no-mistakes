@@ -32,11 +32,10 @@ impl ScopeVisitor<'_> {
         }
         // Stored typed-helper results alias a mutable caller builder. Its
         // current SQL cannot become a snapshot for a later execution.
-        let variants = if declaration
-            .init
-            .as_ref()
-            .is_some_and(|init| super::helper_alias::contains(self, init))
-        {
+        let variants = if declaration.init.as_ref().is_some_and(|init| {
+            super::helper_alias::contains(self, init)
+                && !(self.declaring_plain_const && super::helper_alias::tracked_result(self, init))
+        }) {
             None
         } else {
             variants
@@ -44,7 +43,9 @@ impl ScopeVisitor<'_> {
         if let (oxc_ast::ast::BindingPattern::ObjectPattern(_), Some(init)) =
             (&declaration.id, &declaration.init)
         {
-            self.bind_returned_fields(&declaration.id, init);
+            if self.bind_returned_fields(&declaration.id, init).is_none() {
+                self.bind_projected_builder(&declaration.id, init);
+            }
         }
         if let oxc_ast::ast::BindingPattern::BindingIdentifier(id) = &declaration.id {
             let variants = super::template::clauses::observe_const(
@@ -163,8 +164,12 @@ impl ScopeVisitor<'_> {
         if self.append_crosses_function(name) || !prefix.iter().all(|value| value.fragment) {
             return None;
         }
-        let mut suffix =
-            self.recover_append_variants(super::super::super::first_call_argument(call)?)?;
+        let argument = super::super::super::first_call_argument(call)?;
+        // A singleton already has the statement walk's exact source map.
+        // Keep the imported marker here only to preserve alternative prefixes.
+        let mut suffix = self.recover_append_variants(argument).or_else(|| {
+            (prefix.len() > 1).then(|| super::template::append::imported_text(self, argument))?
+        })?;
         self.mark_append_call(&mut suffix, call);
         combine(prefix, suffix)
     }
@@ -177,4 +182,17 @@ impl ScopeVisitor<'_> {
         }
         self.mark_append(suffix, call.span.start);
     }
+}
+
+/// Reading a binding directly or through a returning helper must select
+/// the same arms on the current control-flow path.
+pub(super) fn on_path(mut values: Vec<Recovered>, constraints: &[(u64, u32)]) -> Vec<Recovered> {
+    values.retain(|value| {
+        !value.choices.iter().any(|(id, arm)| {
+            constraints
+                .iter()
+                .any(|(other, choice)| id == other && arm != choice)
+        })
+    });
+    values
 }

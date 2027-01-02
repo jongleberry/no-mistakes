@@ -38,10 +38,33 @@ checked too. A contained query the rule cannot project is unanalyzable. Pure
 write targets are exempt.
 
 A bare table name matches a configured schema-qualified name and vice versa.
+The [Node API](../node-api.md) can judge selected SQL variants with the same
+read selection and proof. This lets callers protect one variant without
+excluding all executions in its file.
+
 Two explicit schemas must agree. A correlated EXISTS must need a matching
 input row. For example, `SELECT count(*)` without GROUP BY returns a row
 even for zero matches. The rule treats such proofs and incomplete queries
 as unanalyzable, including when the projection found no source table.
+
+## Filtering the winning row
+
+A required `retired_at IS NULL` can apply **after** `LIMIT 1`. This query keeps
+a player only when the highest scoring badge is live.
+
+```sql
+SELECT p.id FROM players p
+WHERE (SELECT b.retired_at IS NULL FROM badges b
+       WHERE b.player = p.id ORDER BY b.points DESC LIMIT 1);
+```
+
+Moving the test into the inner WHERE can let a lower scoring live badge
+replace a retired winner. Keep the test on the chosen row. A scalar result
+must be a required filter. A LATERAL query can expose the boolean as
+`live` for `WHERE best.live`, or expose the column for
+`WHERE best.retired_at IS NULL` on an inner or cross join. Selecting the
+value, testing it under OR or NOT, or checking EXISTS does not prove the
+predicate. A LEFT JOIN's ON clause alone cannot reject the player.
 
 ## Correlated subqueries on physical tables
 

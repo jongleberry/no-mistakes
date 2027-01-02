@@ -64,6 +64,23 @@ A returned parameter append chain qualifies only when its caller discards the
 result. Used aliases and nested captures stay unanalyzable.
 
 For JSON stdin, use [postgres parse-sql](docs/cli/postgres-parse-sql.md).
+### Check selected SQL variants
+
+Call `await postgresRequireMatches({ inputs, requireMatches })` with ordered
+`{ fileName, sql }` inputs. The name is an opaque identity, so give each
+variant its own name. No file is opened. Use the same nonempty list of
+`{ sourceTable, sourceColumn, table, column }` pairs as the rule.
+Select variants by `sqlOutputs.condition` before calling. Keep incomplete
+outputs unproven even when a recovered prefix would pass.
+
+Read `status` for each result. Only `valid` proves one or more protected reads
+and every required match. `noProtectedReads` means the count is zero.
+`violation` includes the line and check for each missing match.
+`incomplete` includes the reason in `incompleteReasons`. Inspect that array
+even on violations. Counts can be partial when a statement cannot be analyzed.
+`protectedReads` counts distinct read sites and `matchedReads` counts sites
+satisfying every applicable pair.
+
 Use the async Node `parsePostgresSql({ sql, fileName })` export for migration
 text and schema-authoring facts. Pass an array for a source batch. It needs no
 root, database, catalog, invocation lock, or raw AST traversal.
@@ -488,11 +505,16 @@ trustedSqlTags, sqlOutputs: { helpers } })`. Use the executor module for
 export name before local aliasing. Use `sqlOutputs: {}` for trusted templates
 without helper matching. Empty helper names and modules are invalid.
 
-Read `report.sqlOutputs` for `returned`, `exported`, `pushed` and `executed`
+Read `report.sqlOutputs` for `returned`, `exported`, `pushed`, `appended` and `executed`
 facts. Slice the UTF-8 source bytes from `start` to `end` (exclusive) for the
 value expression or executor call. Check `helpers` for contributing imports
 and `complete` before using `sqlText`. Inspect `incompleteReason` for unresolved
 composition. Keep using `report.statements` for execution alone.
+
+An `appended` span covers the argument contributed to a caller's
+`SQLStatement` parameter. Its completeness describes the argument alone.
+Reading `q.text` directly or inside a template snapshots possible helpers
+without proving completeness.
 
 Treat helpers on an unresolved fact as possible contributors. Branches join
 their alternatives, including the unchanged value when an assignment can be
@@ -508,3 +530,16 @@ Only the last expression of a sequence supplies its value. Tracing is local
 and bounded to 32 levels. Computed member names, arbitrary object properties
 and calls through other functions can hide contributions. A missing fact
 does not prove absence, and an incomplete fact can lack helper identities.
+
+For a conditional append, match the executed output's optional `condition`
+by `parameter` and `declarationStart` (the identifier's UTF-8 byte offset in
+`fileName`). For a filter required when the flag is true, check it on the row
+with `value === true` and its absence on `value === false`; swap the values for
+the inverse requirement. Treat missing evidence as unknown. Keep
+checking `complete` and `incompleteReason` independently.
+
+This proof covers a direct `if (flag)` or `if (!flag)` on a stable, required
+`boolean` parameter of the enclosing function, including `else` and a later
+unconditional append. It needs two distinct texts with opposite values.
+Reassignment, shadowing, default or destructured parameters, multiple decisions
+and merged paths can leave the field absent.

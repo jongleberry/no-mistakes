@@ -333,3 +333,156 @@ fn late_go_selections_keep_one_workspace_warning() {
         );
     }
 }
+
+#[test]
+fn unconfigured_nested_go_module_stays_outside_parent_fallback() {
+    let root = fixture("go-nested-module");
+    let root = root.to_str().unwrap();
+    let plan = |changed: &str| -> serde_json::Value {
+        let output = run(&[
+            "tests",
+            "plan",
+            "go",
+            "--full-suite-threshold=off",
+            "--root",
+            root,
+            "--changed-file",
+            changed,
+            "--format",
+            "json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        serde_json::from_str(&stdout(&output)).unwrap()
+    };
+    let selected = |report: &serde_json::Value| -> Vec<String> {
+        report["selected_tests"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| t["test_file"].as_str().unwrap().to_owned())
+            .collect()
+    };
+
+    let nested_src = plan("sdk/sub/sub.go");
+    assert_eq!(selected(&nested_src), Vec::<String>::new(), "{nested_src}");
+    assert_eq!(nested_src["fallback_triggered"], false, "{nested_src}");
+    assert!(
+        nested_src["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|w| w["type"] == "unconfigured-language"),
+        "{nested_src}"
+    );
+    assert!(
+        nested_src["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|w| w["type"] != "go-module-not-in-go-work"),
+        "{nested_src}"
+    );
+
+    let nested_mod = plan("sdk/go.mod");
+    assert_eq!(selected(&nested_mod), Vec::<String>::new(), "{nested_mod}");
+    assert_eq!(nested_mod["fallback_triggered"], false, "{nested_mod}");
+
+    let root_mod = plan("go.mod");
+    assert_eq!(
+        selected(&root_mod),
+        vec!["pkg/core/core_test.go", "pkg/util/util_test.go"],
+        "{root_mod}"
+    );
+    assert_eq!(root_mod["fallback_triggered"], true, "{root_mod}");
+    assert_eq!(root_mod["warnings"], serde_json::json!([]), "{root_mod}");
+
+    let nested_test = plan("sdk/sub/sub_test.go");
+    assert_eq!(
+        selected(&nested_test),
+        vec!["sdk/sub/sub_test.go"],
+        "{nested_test}"
+    );
+    assert_eq!(
+        nested_test["selected_tests"][0]["targets"][0]["base_command"],
+        serde_json::json!(["go", "-C", "sdk", "test"]),
+        "{nested_test}"
+    );
+    assert!(
+        nested_test["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|w| w["type"] == "go-module-not-in-go-work"),
+        "{nested_test}"
+    );
+}
+
+#[test]
+fn go_execution_targets_and_impacted_checks_preserve_and_batch_packages() {
+    let root = fixture("go-batched-checks");
+    let root = root.to_str().unwrap();
+
+    let plan_output = run(&[
+        "tests",
+        "plan",
+        "go",
+        "--full-suite-threshold=off",
+        "--root",
+        root,
+        "--changed-file",
+        "pkg/shared/shared.go",
+        "--format",
+        "json",
+    ]);
+    assert!(plan_output.status.success(), "{plan_output:?}");
+    let plan: serde_json::Value = serde_json::from_str(&stdout(&plan_output)).unwrap();
+    let targets: Vec<_> = plan["execution_targets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|target| {
+            (
+                target["base_command"].clone(),
+                target["runner_args"].clone(),
+                target["test_files"].clone(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        targets,
+        vec![
+            (
+                serde_json::json!(["go", "test"]),
+                serde_json::json!(["./pkg/alpha"]),
+                serde_json::json!(["pkg/alpha/alpha_test.go"]),
+            ),
+            (
+                serde_json::json!(["go", "test"]),
+                serde_json::json!(["./pkg/beta"]),
+                serde_json::json!(["pkg/beta/beta_test.go"]),
+            ),
+        ],
+        "{plan}"
+    );
+
+    let checks_output = run(&[
+        "impacted-checks",
+        "service/core/core.go",
+        "--root",
+        root,
+        "--format",
+        "json",
+    ]);
+    assert!(checks_output.status.success(), "{checks_output:?}");
+    let report: serde_json::Value = serde_json::from_str(&stdout(&checks_output)).unwrap();
+    let checks = report["checks"].as_array().unwrap();
+    assert_eq!(checks.len(), 1, "{report}");
+    assert_eq!(
+        checks[0]["command"],
+        serde_json::json!(["go", "-C", "service", "test", "./one", "./two"])
+    );
+    assert_eq!(
+        checks[0]["files"],
+        serde_json::json!(["service/one/one_test.go", "service/two/two_test.go"])
+    );
+}

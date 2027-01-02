@@ -374,3 +374,15 @@ fn issue_3151_member_contract_keeps_unsafe_controls() {
         "{report}"
     );
 }
+
+#[test]
+fn postgres_bounded_statements_unnest_semijoin() {
+    assert_saved_fixture(
+        "postgres_bounded_statements_unnest_semijoin",
+        &[(
+            "semijoin",
+            repo_rel("test-cases/rules/postgres-bounded-statements/fixture"),
+            rules_path("postgres-bounded-statements", "configs", "semijoin.yml"),
+        )],
+    );
+}

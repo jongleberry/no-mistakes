@@ -5,7 +5,8 @@ pub struct GraphFiles {
     // Standalone queries only project imports. Resource and Cargo edges
     // retain the planner's separate opt-in below.
     pub(crate) query_imports: Option<Arc<LinkedInputs>>,
-    pub(crate) linked_inputs: Option<std::sync::Arc<LinkedInputs>>,
+    #[doc(hidden)]
+    pub linked_inputs: Option<std::sync::Arc<LinkedInputs>>,
     all: std::sync::Arc<Vec<PathBuf>>,
     indexable: std::sync::Arc<Vec<PathBuf>>,
     /// 1 if `all[i]` is visible. Kept parallel to `all` so lookup can binary
@@ -158,7 +159,8 @@ impl GraphFiles {
         &self.all
     }
 
-    pub(crate) fn all_shared(&self) -> std::sync::Arc<Vec<PathBuf>> {
+    #[doc(hidden)]
+    pub fn all_shared(&self) -> std::sync::Arc<Vec<PathBuf>> {
         std::sync::Arc::clone(&self.all)
     }
 

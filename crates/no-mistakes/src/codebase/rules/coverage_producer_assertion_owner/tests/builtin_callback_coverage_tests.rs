@@ -5,19 +5,16 @@ use crate::codebase::ts_source::facts::{collect_ts_facts, TsFactPlan};
 
 fn unknown_site(path: &Path, call: &ValueCall) -> ResolvedCallSite {
     ResolvedCallSite {
-        file: path.to_path_buf(),
+        file: std::sync::Arc::from(path),
         caller: None,
         caller_id: call.context,
         line: 1,
         offset: call.offset,
         invocation: InvocationKind::Call,
-        source_callee: call.source_callee.clone(),
+        source_callee: std::sync::Arc::from(call.source_callee.as_str()),
         target: ResolvedCallTarget::Unknown,
         target_node: None,
-        alternatives: Vec::new(),
-        returned_from: Vec::new(),
-        typed_from: Vec::new(),
-        returned_member_from: Vec::new(),
+        extras: None,
     }
 }
 

@@ -73,7 +73,8 @@ test("unit-test modules are split across three compile shards", () => {
     counts,
   );
   const total = counts[0] + counts[1] + counts[2];
-  assert.ok(total > 1200, String(total));
+  // 87 PostgreSQL check-analysis test modules moved to plain #[cfg(test)] in no-mistakes-register-postgres.
+  assert.ok(total > 1100, String(total));
   for (const id of ["0", "1", "2"]) assert.ok(counts[id] >= total * 0.2, `${id}=${counts[id]}`);
   for (const crate of ["no-mistakes", "no-mistakes-cli"]) {
     const mainBuildRs = readFileSync(join(root, "crates", crate, "build.rs"), "utf8");

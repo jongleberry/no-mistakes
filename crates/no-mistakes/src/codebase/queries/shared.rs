@@ -1,6 +1,8 @@
 use crate::codebase::analysis_dataset::ConfigWithEmit;
 use crate::codebase::dependencies::extract::is_tsx_file;
+use crate::codebase::dependencies::graph::GraphFiles;
 use crate::codebase::ts_resolver::{normalize_path, PreparedVisible, TsConfig};
+use crate::codebase::ts_source::discover_files_from_visible;
 use crate::codebase::ts_symbols::{extract_symbols_at_path, FileSymbols};
 use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
@@ -13,10 +15,7 @@ pub(crate) use targets::{
     resolve_targets, resolve_targets_with_session,
 };
 
-/// Resolved root, tsconfig, and the single absolute target file. Shared setup
-/// for every lightweight query command so `--root`/`--tsconfig` fallback and
-/// path normalization behave identically (and match `SymbolIndex` keys, which
-/// are built from `normalize_path(root.join(rel))`).
+/// Shared root, config and normalized target for lightweight queries.
 pub(crate) struct Target {
     pub root: PathBuf,
     pub visible_paths: Arc<crate::codebase::ts_source::VisiblePathSnapshot>,
@@ -108,23 +107,22 @@ impl Target {
     }
 
     pub(crate) fn prepare_reverse(&self) -> Result<ReversePrepared> {
-        let mut prepared = self.prepare_reverse_base()?;
+        let mut prepared = self.prepare_reverse_base(false)?;
         prepared.graph_files.add_explicit_root(&self.abs_file);
         Ok(prepared)
     }
 
-    pub(crate) fn prepare_reverse_base(&self) -> Result<ReversePrepared> {
+    pub(crate) fn prepare_call_sites_base(&self) -> Result<ReversePrepared> {
+        self.prepare_reverse_base(true)
+    }
+
+    fn prepare_reverse_base(&self, caller_configs: bool) -> Result<ReversePrepared> {
         let visible_paths = self.dataset.paths_for(&self.root);
-        let all = crate::codebase::ts_source::discover_files_from_visible(
-            &self.root,
-            &[],
-            &visible_paths,
+        let all = discover_files_from_visible(&self.root, &[], &visible_paths);
+        let mut graph_files = GraphFiles::from_files_with_resource_candidates(
+            all,
+            self.visible_paths.paths_for(&self.root).as_ref().clone(),
         );
-        let mut graph_files =
-            crate::codebase::dependencies::graph::GraphFiles::from_files_with_resource_candidates(
-                all,
-                self.visible_paths.paths_for(&self.root).as_ref().clone(),
-            );
         graph_files.query_imports = self.query_links()?;
         graph_files.set_deferred_skipped_candidates(
             &self.root,
@@ -140,6 +138,16 @@ impl Target {
                 self.tsconfig()?.clone(),
                 Some(path.clone()),
             ),
+            // Calls need each importer's own paths even without a baseUrl.
+            None if caller_configs => crate::codebase::ts_resolver::CatalogBuilder::new(
+                &self.root,
+                &[],
+                &visible_paths,
+                Some(&self.sources),
+                Some(&workspace),
+            )
+            .with_visible_covering_ownership()
+            .build(),
             None => crate::codebase::ts_resolver::TsConfigCatalog::covering_with_workspace(
                 &self.root,
                 &visible_paths,
@@ -175,8 +183,7 @@ pub(crate) fn rel_str(abs: &Path, root: &Path) -> String {
     crate::codebase::ts_source::relative_slash_path(root, abs)
 }
 
-/// Parse a file's top-level exports and named imports. Error messages include
-/// the path for context.
+/// Parse top-level exports and named imports with file-scoped errors.
 pub(crate) fn read_symbols(
     abs_file: &Path,
     sources: &crate::codebase::ts_source::SourceStore,

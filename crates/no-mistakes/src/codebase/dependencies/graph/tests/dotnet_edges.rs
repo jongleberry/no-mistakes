@@ -462,3 +462,63 @@ fn dotnet_speculative_only_membership_still_scopes_references() {
     collect_dotnet_reference_edges(&facts, &mut edges, &crate::codebase::analysis_session::PathInterner::new());
     assert!(edges.iter().any(|(_, target, _)| target.as_file() == Some(&declared)));
 }
+
+#[test]
+fn dotnet_file_reference_edges_share_scoped_target_selections() {
+    DOTNET_TARGET_SELECTIONS.set(0);
+    let project = p("/repo/app/App.csproj");
+    let caller_a = p("/repo/app/CallerA.cs");
+    let caller_b = p("/repo/app/CallerB.cs");
+    let service = p("/repo/app/Service.cs");
+    let mut facts = crate::codebase::dotnet::DotnetFactMap::default();
+    for path in [&caller_a, &caller_b] {
+        facts.files.insert(
+            path.clone(),
+            crate::codebase::dotnet::DotnetFileFacts {
+                path: path.clone(),
+                project: Some(project.clone()),
+                usings: vec!["App.Services".to_string()],
+                references: vec!["Service".to_string()],
+                ..Default::default()
+            },
+        );
+    }
+    facts.files.insert(
+        service.clone(),
+        crate::codebase::dotnet::DotnetFileFacts {
+            path: service.clone(),
+            project: Some(project.clone()),
+            namespaces: vec!["App.Services".to_string()],
+            declarations: vec!["Service".to_string()],
+            ..Default::default()
+        },
+    );
+    facts.files_by_namespace.insert(
+        "App.Services".to_string(),
+        [service.clone()].into_iter().collect(),
+    );
+    facts.declarations.insert(
+        "Service".to_string(),
+        [service.clone()].into_iter().collect(),
+    );
+    facts.projects.insert(
+        project.clone(),
+        crate::codebase::dotnet::DotnetProjectFacts {
+            project_path: project,
+            compile_files: [caller_a.clone(), caller_b.clone(), service.clone()]
+                .into_iter()
+                .collect(),
+            ..Default::default()
+        },
+    );
+
+    let mut edges = Vec::new();
+    collect_dotnet_file_reference_edges(
+        &facts,
+        &mut edges,
+        &crate::codebase::analysis_session::PathInterner::new(),
+    );
+
+    assert_eq!(edges.len(), 4);
+    assert_eq!(DOTNET_TARGET_SELECTIONS.get(), 2);
+}

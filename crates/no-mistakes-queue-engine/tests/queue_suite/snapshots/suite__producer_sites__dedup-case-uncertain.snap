@@ -1,0 +1,21 @@
+---
+source: crates/no-mistakes-queue-engine/tests/queue_suite/producer_sites.rs
+expression: "serde_json::to_string_pretty(&output).unwrap()"
+---
+{
+  "findings": [],
+  "notes": [
+    {
+      "severity": "warning",
+      "file": "worker.ts",
+      "line": 9,
+      "message": "self-dedup enqueue was not judged because the job name switch label did not resolve"
+    },
+    {
+      "severity": "warning",
+      "file": "worker.ts",
+      "line": 12,
+      "message": "self-dedup enqueue was not judged because the job name switch label did not resolve"
+    }
+  ]
+}

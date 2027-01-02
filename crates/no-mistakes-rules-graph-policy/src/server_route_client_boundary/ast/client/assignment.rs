@@ -1,6 +1,4 @@
-use super::{
-    client_module_expr, is_client_method_name, modules::is_client_factory_member, ClientHttpVisitor,
-};
+use super::{is_client_method_name, modules::is_client_factory_member, ClientHttpVisitor};
 use oxc_ast::ast::{
     ArrayAssignmentTargetElement, AssignmentExpression, AssignmentTarget,
     AssignmentTargetMaybeDefault, AssignmentTargetProperty, AssignmentTargetRest,
@@ -27,7 +25,7 @@ impl<'a> ClientHttpVisitor<'a> {
             for name in assignment_target_names(&assignment.left) {
                 self.assign_client_callee_name(name);
             }
-        } else if client_module_expr(&assignment.right) || self.client_expr(&assignment.right) {
+        } else if self.client_expr(&assignment.right) {
             self.assign_client_bindings_from_target(&assignment.left);
         } else {
             for name in assignment_target_names(&assignment.left) {

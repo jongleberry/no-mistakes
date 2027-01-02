@@ -83,10 +83,15 @@ include the wrong files in queue analysis and Playwright test discovery.
 
 ## Go
 
-An explicit Go build context limits graph edges to the target OS, architecture
-and tags. This keeps imports from incompatible files out of impact queries
-regardless of the host. Workspace membership can extend the module list with
-the root workspace's local members. Unlisted sibling modules stay out of scope.
+An explicit Go build context limits graph edges, Go test discovery, and Go
+fallback checks to the target OS, architecture and tags. This keeps imports and
+tests from incompatible files out of impact queries and plans regardless of the
+host. When a comparison revision is given with `--base`, or a unified diff is given
+with `--diff`, `--diff-stdin`, or `--diff-command`, a file that only became
+excluded by that edit still triggers Go fallback; bare `--changed-file` runs
+evaluate only current constraints. Workspace membership can extend the module
+list with the root workspace's local members. Unlisted sibling modules stay out
+of scope.
 
 ## Swift
 
@@ -118,3 +123,8 @@ importable from the package directory.
 Omitting the runner keeps the existing filename convention. Tests importing
 `django.test` warn when the inferred command runs unittest or when it runs
 pytest without apparent Django setup.
+
+Declared HTTP clients connect application requests to server routes in
+both dependency queries and server caller reports. An explicit function
+declaration can identify an imported request function, and a method
+argument can distinguish reads from writes through the same helper.

@@ -8,7 +8,8 @@ use evidence::{exported_config_evidence, TestBlockEvidence};
 
 /// Whether a Vite config writes the nested object Vitest reads. A bare Vite
 /// config does not prove that the project uses Vitest.
-pub(crate) fn vite_config_has_test_block(path: &Path, source: &str) -> Result<bool> {
+#[doc(hidden)]
+pub fn vite_config_has_test_block(path: &Path, source: &str) -> Result<bool> {
     crate::integration_tests::runner_config::with_program(path, source, |program, _| {
         let bindings = top_level_object_bindings(program);
         let evidence = program

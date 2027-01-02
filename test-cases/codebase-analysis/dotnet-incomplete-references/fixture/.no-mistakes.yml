@@ -1,0 +1,26 @@
+tests:
+  dotnet:
+    projects:
+      App:
+        project: App/App.csproj
+      Bridge:
+        project: Bridge/Bridge.csproj
+      ReferenceTests:
+        project: ReferenceTests/ReferenceTests.csproj
+        test: true
+      SkippedTests:
+        project: SkippedTests/SkippedTests.csproj
+        test: true
+      BrokenTests:
+        project: BrokenTests/BrokenTests.csproj
+        test: true
+      LinkTests:
+        project: LinkTests/LinkTests.csproj
+        test: true
+testPlan:
+  dotnet:
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies

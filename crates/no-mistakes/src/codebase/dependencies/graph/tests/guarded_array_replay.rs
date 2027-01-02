@@ -31,7 +31,7 @@ fn guarded_array_stress_retains_early_and_distinct_late_targets() {
             let sites = built.call_sites_in_file(&root.join(format!("src/{file}.mts")));
             let site = sites
                 .iter()
-                .find(|site| site.source_callee == callee)
+                .find(|site| site.source_callee == std::sync::Arc::from(callee))
                 .unwrap();
             assert!(site.has_unknown_target(), "{file}: {site:?}");
             assert_eq!(site.targets().count(), 1, "{file}: {site:?}");
@@ -52,7 +52,7 @@ fn guarded_array_stress_retains_early_and_distinct_late_targets() {
     let correlated = built.call_sites_in_file(&root.join("src/interleaved-correlated-width.mts"));
     assert!(correlated
         .iter()
-        .find(|site| site.source_callee == "tail.get")
+        .find(|site| site.source_callee == std::sync::Arc::from("tail.get"))
         .unwrap()
         .has_unknown_target());
     assert_possible(&built, &root, "interleaved", "untouched.get");
@@ -63,7 +63,7 @@ fn guarded_array_stress_retains_early_and_distinct_late_targets() {
     for callee in ["replica.get", "replica.info", "replica.del", "primary.set"] {
         let site = sites
             .iter()
-            .find(|site| site.source_callee == callee)
+            .find(|site| site.source_callee == std::sync::Arc::from(callee))
             .unwrap();
         assert!(site.has_unknown_target(), "{site:?}");
         assert_eq!(site.targets().count(), 1, "{site:?}");
@@ -80,7 +80,7 @@ fn guarded_array_stress_retains_early_and_distinct_late_targets() {
     let sites = built.call_sites_in_file(&root.join("src/constructor-and-call.mts"));
     let site = sites
         .iter()
-        .find(|site| site.source_callee == "replica.info")
+        .find(|site| site.source_callee == std::sync::Arc::from("replica.info"))
         .unwrap();
     assert!(site.has_unknown_target(), "{site:?}");
     assert_eq!(site.targets().count(), 1, "{site:?}");
@@ -101,7 +101,7 @@ fn assert_possible(built: &DepGraph, root: &Path, file: &str, callee: &str) {
     let sites = built.call_sites_in_file(&root.join(format!("src/{file}.mts")));
     let site = sites
         .iter()
-        .find(|site| site.source_callee == callee)
+        .find(|site| site.source_callee == std::sync::Arc::from(callee))
         .unwrap();
     assert!(site.has_unknown_target(), "{file}: {site:?}");
     assert_eq!(site.targets().count(), 1, "{file}: {site:?}");

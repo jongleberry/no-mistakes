@@ -5,6 +5,7 @@ use no_mistakes_postgres_engine::{EmbeddedSqlOptions, TrustedSqlTag};
 
 fn target(module: &str, executors: Option<EmbeddedSqlOptions>) -> TemplateRelationOptions {
     TemplateRelationOptions {
+        identifier_helpers: Default::default(),
         constants: Default::default(),
         tags: vec![TrustedSqlTag {
             module: module.to_string(),

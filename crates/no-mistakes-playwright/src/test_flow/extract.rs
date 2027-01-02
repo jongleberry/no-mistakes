@@ -15,12 +15,14 @@ pub fn collect<'ast>(
     semantic: &Semantic<'ast>,
     imports: &[ImportedBinding],
     tests: bool,
+    navigation_helpers: &[String],
     packages: Option<&std::collections::BTreeSet<String>>,
 ) -> FileFacts {
     let scope = semantic.scoping();
     let syntax = Syntax {
         semantic,
         packages,
+        navigation_helpers,
         imports: imports
             .iter()
             .filter(|item| !item.is_type_only)
@@ -74,6 +76,7 @@ struct Collector<'a, 'ast> {
 
 impl<'ast> Visit<'ast> for Collector<'_, 'ast> {
     fn visit_function(&mut self, function: &Function<'ast>, flags: ScopeFlags) {
+        super::functions::nested::collect(&self.syntax, function, &mut self.facts);
         self.in_named_suite(function.node_id(), |visitor| {
             walk::walk_function(visitor, function, flags);
         });

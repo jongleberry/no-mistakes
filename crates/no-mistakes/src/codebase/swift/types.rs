@@ -19,6 +19,7 @@ pub struct SwiftPackageFacts {
     /// Manifest lines that can add targets, dependencies or local packages that
     /// these facts do not hold.
     pub(crate) manifest_gaps: Vec<(PathBuf, super::manifest::ManifestGap)>,
+    pub(crate) has_parse_error: bool,
     pub targets: BTreeMap<String, SwiftTargetFacts>,
     pub xcode: Option<super::xcode::SwiftXcodeOrigin>,
 }
@@ -44,8 +45,14 @@ impl SwiftPackageFacts {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum SwiftResourcePath {
+    Declared(String),
+    Resolved(PathBuf),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SwiftResource {
-    pub path: String,
+    pub path: SwiftResourcePath,
     pub copies_whole: bool,
 }
 
@@ -86,8 +93,15 @@ impl SwiftTestMethod {
     }
 }
 
+#[derive(Debug, Clone)]
+pub(crate) enum XCTestClass {
+    Base(String),
+    Final(String),
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct SwiftFileFacts {
+    pub(crate) xctest_class: Option<XCTestClass>,
     pub has_parse_error: bool,
     pub path: PathBuf,
     pub target: Option<String>,
@@ -104,9 +118,12 @@ pub struct SwiftFileFacts {
     pub declaration_lines: Vec<u32>,
     pub declaration_kinds: Vec<&'static str>,
     pub references: Vec<String>,
+    pub(crate) property_owners: Vec<(String, String)>,
+    pub(crate) extension_reads: Vec<(String, Vec<String>)>,
     pub helper_calls: Vec<String>,
     pub endpoint_paths: Vec<String>,
-    pub(crate) routes: Vec<NativeRouteFact>,
+    #[doc(hidden)]
+    pub routes: Vec<NativeRouteFact>,
     pub http_call_facts: Vec<NativeHttpCallFact>,
     pub(crate) invocations: super::source::invocations::SwiftFileInvocations,
     pub exports: super::exports::SwiftExportFacts,

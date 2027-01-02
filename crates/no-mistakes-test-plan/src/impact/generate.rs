@@ -5,15 +5,14 @@ use super::{
     NoMistakesConfig, NodeId, Path, PathBuf, Result, SelectedTest, TestPlan, WarningKey,
 };
 use crate::storage_dependents;
-use no_mistakes_core::tests::{setup_candidates::Trace, storage_candidates};
+use crate::{setup_candidates::Trace, storage_candidates};
 
-/// Project an impact plan from a request-scoped graph prepared by the caller.
-/// The caller owns the graph's discovery snapshot, facts, and canonical graph.
+/// Project an impact plan from a caller-owned prepared graph.
 pub(crate) fn generate_impact_plan_with_prepared(
     args: &ImpactArgs,
     root: &Path,
     config: &NoMistakesConfig,
-    mut impact_graph: no_mistakes_core::tests::impact_graph::ImpactGraph,
+    mut impact_graph: crate::impact_graph::ImpactGraph,
 ) -> Result<TestPlan> {
     impact_graph.graph.link_possible_type_readers();
     super::launch_links::add(root, args, &mut impact_graph);
@@ -22,11 +21,11 @@ pub(crate) fn generate_impact_plan_with_prepared(
     let registry_set = compile_registry_globset(&config.tests.impact.registries);
     let mut selected_map: HashMap<PathBuf, SelectedTest> = HashMap::new();
     let mut warnings = std::mem::take(&mut impact_graph.config_warnings);
-    let inputs = no_mistakes_core::tests::entrypoint_diagnostics::warnings(
+    let inputs = crate::entrypoint_diagnostics::warnings(
         root,
         &args.entrypoints,
         &args.entrypoint_symbols,
-        no_mistakes_core::tests::entrypoint_diagnostics::SymbolScope::Graph(graph),
+        crate::entrypoint_diagnostics::SymbolScope::Graph(graph),
         None,
     )?;
     no_mistakes_core::tests::push_unique_warnings(&mut warnings, inputs);
@@ -36,7 +35,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
     let mut inputs = finish::Inputs::default();
 
     for (index, raw) in args.entrypoints.iter().enumerate() {
-        let (raw_file, symbol) = no_mistakes_core::tests::entrypoint_diagnostics::parse(
+        let (raw_file, symbol) = crate::entrypoint_diagnostics::parse(
             raw,
             args.entrypoint_symbols.get(index).and_then(Option::as_ref),
         );
@@ -51,6 +50,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
         let in_scope = inputs.record(root, config, &impact_graph, &normalized, symbol.is_none());
         let start_nodes =
             symbol_aware_start_nodes(graph, &normalized, symbol.as_ref(), args.include_symbols);
+        inputs.start_nodes.extend(start_nodes.iter().cloned());
         let rel_changed = symbol
             .as_ref()
             .filter(|_| args.include_symbols)

@@ -1,0 +1,56 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "named": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/cases.mts",
+          "import": "begin",
+          "line": 10,
+          "message": "The explicit pool may be the default. Pass the same pool explicitly in both calls or finish the first transaction before this call.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await begin()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/cases.mts",
+          "import": "begin",
+          "line": 5,
+          "message": "The explicit pool may be the default. Pass the same pool explicitly in both calls or finish the first transaction before this call.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await begin(replica)",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unnamed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

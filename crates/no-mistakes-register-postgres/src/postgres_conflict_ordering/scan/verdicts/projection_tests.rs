@@ -1,6 +1,6 @@
 use super::*;
+use crate::postgres::{extract_embedded_sql_from_source, EmbeddedSqlOptions};
 use crate::postgres_conflict_ordering::{compile_options, Options};
-use no_mistakes_core::codebase::postgres::{extract_embedded_sql_from_source, EmbeddedSqlOptions};
 
 #[test]
 fn omitted_non_insert_facts_preserve_valid_and_malformed_policy_verdicts() {
@@ -15,10 +15,10 @@ fn omitted_non_insert_facts_preserve_valid_and_malformed_policy_verdicts() {
     let mut malformed = 0;
     for call in &embedded.calls {
         let sql = call.sql_text.as_deref().unwrap();
-        if no_mistakes_core::codebase::postgres::may_have_insert_conflict(sql) {
+        if crate::postgres::may_have_insert_conflict(sql) {
             continue;
         }
-        let full = no_mistakes_core::codebase::postgres::extract_sql_statement_facts(sql);
+        let full = crate::postgres::extract_sql_statement_facts(sql);
         malformed += usize::from(full.parse_failed);
         for mode in ["fail", "ignore", "advise"] {
             let opts = compile_options(&Options {

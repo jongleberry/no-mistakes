@@ -7,6 +7,80 @@ forms, Symfony, Rust, ASP.NET, Spring Java/Kotlin, Phoenix verb literals and
 (`app/routes/users.$id.tsx` → `/users/:id`). Remix is not a Playwright
 frontend app: this index does not change Next.js coverage or fetches.
 
+For loop registrations, use a literal string array, a module constant, or
+`Object.keys` / `Object.entries` over a fixed object. Both `for...of` and
+`.forEach` accept a path binding or a template with one substitution.
+Check stderr for unresolved iterations at the registration line.
+
+Configure the Next.js project root to include explicit HTTP exports in
+App Router `route.{js,jsx,ts,tsx}` modules. GET and HEAD appear separately
+when both are exported. A backend route glob does not select Next.js files.
+To clear the warning, replace the runtime `export *` with named exports such
+as `export { GET, POST } from "./handlers"`. Adding names alongside the star
+lists those handlers but leaves the warning in place.
+
+Next.js App Router metadata files found by the existing app discovery
+contribute GET routes under framework `nextjs`. Generated `robots`,
+`manifest`, `sitemap`, icon, and image modules use Next.js public output
+names, including route-group and parallel-route hash suffixes and `-`
+placeholders where Next.js uses them; static metadata files keep their
+literal filenames. A metadata file outside the app route root adds no route.
+Runtime-generated sitemap or image ids and an unreadable `basePath` omit the
+route with a diagnostic. Follow local runtime `export *` chains when checking
+an omitted metadata route. A missing or external star target also causes
+omission because the generator cannot be ruled out. Type-only stars and
+`export * as name` do not forward generators.
+
+TanStack Start server routes registered with
+`createFileRoute("/api/...")({ server: { handlers: { ... } } })` (including
+`({ createHandlers }) => createHandlers({ ... })`) and
+`createServerFileRoute("/api/...").methods({ ... })` are reported under
+framework `tanstack-start` (`$id` → `:id`, `$` → `**`, `[.]` unescaped, `_`
+segments stripped, `ANY` → `all`). Dynamic paths or handler expressions emit a
+warning; UI-only routes without `server.handlers` emit nothing. Playwright `request.<verb>(...)`, `request.fetch(...)`, `page.request.*(...)`,
+`context.request.*(...)`, and `request.newContext()` calls (including
+`beforeAll` assignments from `playwright.request.newContext()`) link only when
+bound from `test`, a hook, `test.extend`, or an explicit `@playwright/test`
+type annotation. Relative `test` imports (including custom fixture names and
+re-exported aliases) are followed through the import graph and accepted only
+when they come from `@playwright/test`, directly or through `test.extend`.
+Unrelated helpers are ignored.
+
+For TanStack Start contracts, query reads in method shorthand and in
+`GET: { middleware, handler }` count toward the handler's contract. An unreadable
+registration names the affected route file so plans can keep possible callers.
+Playwright plans follow relative fixture imports, including helpers imported
+by another helper. A changed server route selects specs whose own requests or
+imported helpers call that route. Importing a shared fixture alone does not
+select a spec.
+
+`server edges` includes Playwright requests from specs while excluding ordinary
+client calls and server registrations in tests.
+Fixture verification follows namespace calls such as `fixtures.test(...)` and
+re-exports until it finds the binding or exhausts the graph. An unreadable
+fixture import warns at the request. A URL built from an explicit context
+warns when the project has no origin to compare. A `baseURL` template warns
+when the project URL is unreadable because its path prefix is unknown.
+
+Root-relative paths and templates prefixed with Playwright's
+`baseURL` fixture link directly (preserving any path prefix in a readable
+`baseURL`). Relative literals resolve through a readable Playwright `baseURL` or
+warn. Literal absolute and protocol-relative URLs (including templates) link
+when their origin equals a readable `baseURL`, warn when an applicable
+`baseURL` cannot be read, and stay silent for other
+sites when applicable `baseURL` values are readable or unset. `server edges`
+reports unreadable requests in diagnostics with file and line.
+Use a literal `baseURL` in `request.newContext` to override the project URL.
+An omitted option inherits the project setting. Other origins stay external.
+For helpers shared across projects, URL resolution uses the helper path before
+importing specs are known. Different project base URLs can therefore miss a
+route. Put `handler` after an unknown spread to make its query contract clear.
+Unknown leading template interpolations (such as
+`` `${process.env.API_URL}/api/items` ``), dynamic or missing URLs, and
+computed methods (`request[method](...)`) produce a
+`playwright-backend-unreachable` warning (at most once per call site) naming the
+calling file without adding tests to the plan.
+
 Use literal Spring `value` or `path` strings or arrays and explicit
 `RequestMethod` values. Conditions such as `produces` do not filter callers.
 For Symfony, set `tests.php.framework: symfony` and include the controller and
@@ -87,6 +161,19 @@ and `server contracts`, client matching uses the complete route pattern for
 optional and repeating parameters (`:name?`, `:name*`, `:name+`), while the
 reported `route` stays normalized.
 
+When tracing a test plan, compare the request against the fixed parts of
+`rawPath`. For `/posts/:id.csv`, a bare identifier or a known `.json` suffix
+cannot match. Check for a computed tail, an encoded dot or a separate
+catch-all registration if a test is still selected.
+
+For `dependents` and test plans, check for a plain sibling. Given both
+`/posts/:id` and `/posts/:id.csv`, a request for `/posts/${value}` favors the
+plain route only if it serves the known method. Pages serve GET and HEAD.
+An unknown request method keeps both candidates. Check for an explicit HEAD
+among the remaining targets before relying on GET as a fallback.
+Write `/posts/${value}.csv` explicitly if the caller intends the CSV
+handler, since a suffix supplied entirely at runtime can be missed.
+
 For Fastify, follow the `@fastify/autoload` registration to check a plugin's
 public path. With `dir: path.join(import.meta.dirname, 'routes')`, a GET on
 `/boats` in `routes/harbor/index.ts` appears as `/harbor/boats`. The filename
@@ -160,6 +247,9 @@ On a known Express app, chain a handler after `use`, `enable`, `disable`,
 two-argument `set`, `engine`, `param` or a previous registration such as `all`.
 Both `app.set('view engine', 'pug').get('/users', handler)` and
 `app.use(express.json()).route('/users').get(handler)` register `GET /users`.
+You can also save `const users = app.use(middleware).route('/users')`
+and call `users.get(handler)`. Use a literal like `app['use'](middleware)`
+when accessing middleware methods by key.
 One-argument `set` and `get` read settings. Start a new chain on the app
 after either lookup or after `listen`, which returns a server.
 

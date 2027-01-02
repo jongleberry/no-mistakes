@@ -41,7 +41,7 @@ pub fn run(options: &PostgresLockInventoryOptions) -> Result<LockInventoryReport
     let sources = session
         .existing_sources_for(&root)
         .expect("discovered inventory owns sources");
-    let facts = crate::codebase::postgres::prepare_rule_sql_facts(
+    let facts = (crate::codebase::postgres_analysis::hooks().prepare_rule_sql_facts)(
         &root,
         &files,
         std::sync::Arc::clone(&sources),

@@ -9,9 +9,6 @@ mod message;
 #[path = "extract_job_id_reader.rs"]
 mod reader;
 use reader::{Evidence, JobLabel, Reader};
-
-const KIND: &str = "invalid-job-id";
-
 #[path = "extract_job_id_scope.rs"]
 mod scope;
 use scope::imported;
@@ -19,6 +16,8 @@ pub(super) use scope::referenced_symbol;
 pub(super) use scope::{
     is_imported_callee, note_const, note_flow_binding, note_queue_binding, queue_identifier,
 };
+
+const KIND: &str = "invalid-job-id";
 
 /// What shows that a receiver is a queue: its symbol, or its class field.
 #[derive(Clone, Copy)]
@@ -31,6 +30,7 @@ enum Receiver {
     Queue { binding: JobIdQueue, owner: Owner },
     Flow(Owner),
     Wrapper(usize),
+    Sender(u32),
 }
 
 pub(super) struct PendingCheck {
@@ -38,16 +38,9 @@ pub(super) struct PendingCheck {
     evidence: Vec<Evidence>,
 }
 
-fn field_receiver(field: u32) -> Receiver {
-    Receiver::Queue {
-        binding: JobIdQueue::Named(ProducerBinding::Local(field)),
-        owner: Owner::Field(field),
-    }
-}
-
 fn queue_receiver(visitor: &QueueVisitor<'_>, expr: &Expression<'_>) -> Option<Receiver> {
     if let Some(field) = visitor.fields.receiver(expr) {
-        return Some(field_receiver(field));
+        return Some(scope::field_receiver(field));
     }
     let (binding, symbol) = match expr.get_inner_expression() {
         Expression::Identifier(id) => {
@@ -55,7 +48,7 @@ fn queue_receiver(visitor: &QueueVisitor<'_>, expr: &Expression<'_>) -> Option<R
             let binding = visitor.producer_binding(id.name.as_str(), id.span.start);
             // `const queue = this.queue` is judged as the field.
             if let ProducerBinding::Local(field @ FIELD_ID..) = binding {
-                return Some(field_receiver(field));
+                return Some(scope::field_receiver(field));
             }
             (JobIdQueue::Named(binding), symbol)
         }
@@ -109,8 +102,14 @@ pub(super) fn note_call(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_
         return;
     };
     let method = member.property.name.as_str();
-    if !matches!(method, "add" | "addBulk" | "upsertJobScheduler") {
+    if !matches!(
+        method,
+        "add" | "addAndWait" | "addBulk" | "upsertJobScheduler"
+    ) {
         return;
+    }
+    if visitor.facts.returned.is_body(call.span.start) {
+        return scope::note_sender(visitor, call);
     }
     let Some(receiver @ Receiver::Queue { owner, .. }) = queue_receiver(visitor, &member.object)
     else {
@@ -132,7 +131,7 @@ pub(super) fn note_call(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_
     }
     let mut reader = Reader::new(visitor);
     match method {
-        "add" => {
+        "add" | "addAndWait" => {
             let job = call
                 .arguments
                 .first()
@@ -159,6 +158,10 @@ fn publish(visitor: &mut QueueVisitor<'_>, receiver: Receiver, evidence: Vec<Evi
 
 pub(super) fn finish(visitor: &mut QueueVisitor<'_>) {
     for pending in std::mem::take(&mut visitor.job_id_pending) {
+        let checks = pending
+            .evidence
+            .into_iter()
+            .filter_map(|item| item.finding(&visitor.job_id_consts));
         let binding = match pending.receiver {
             Receiver::Queue { binding, owner }
                 if match owner {
@@ -173,11 +176,11 @@ pub(super) fn finish(visitor: &mut QueueVisitor<'_>) {
             {
                 Some(binding)
             }
+            Receiver::Sender(at) => {
+                visitor.facts.returned.body_checks(at).extend(checks);
+                continue;
+            }
             Receiver::Wrapper(index) => {
-                let checks = pending
-                    .evidence
-                    .into_iter()
-                    .filter_map(|item| item.finding(&visitor.job_id_consts));
                 visitor.facts.enqueue_wrappers[index].checks.extend(checks);
                 continue;
             }
@@ -185,14 +188,13 @@ pub(super) fn finish(visitor: &mut QueueVisitor<'_>) {
             Receiver::Flow(Owner::Field(field)) if visitor.flow_bindings.contains(&field) => None,
             _ => continue,
         };
-        for evidence in pending.evidence {
-            if let Some(check) = evidence.finding(&visitor.job_id_consts) {
-                if let Some(binding) = &binding {
-                    visitor.facts.job_id_sites.push((binding.clone(), check));
-                } else {
-                    visitor.facts.checks.push(check);
-                }
-            }
+        if let Some(binding) = binding {
+            visitor
+                .facts
+                .job_id_sites
+                .extend(checks.map(|check| (binding.clone(), check)));
+        } else {
+            visitor.facts.checks.extend(checks);
         }
     }
 }

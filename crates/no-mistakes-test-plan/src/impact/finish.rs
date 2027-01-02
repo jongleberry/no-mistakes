@@ -4,7 +4,7 @@ use super::{
 
 pub(super) fn finish(
     (root, config): (&Path, &super::NoMistakesConfig),
-    impact_graph: &no_mistakes_core::tests::impact_graph::ImpactGraph,
+    impact_graph: &crate::impact_graph::ImpactGraph,
     inputs: &Inputs,
     mut selected_map: HashMap<PathBuf, SelectedTest>,
     mut warnings: Vec<Warning>,
@@ -15,15 +15,14 @@ pub(super) fn finish(
         deleted_files,
         whole_files,
         uncertain_files,
+        start_nodes,
     } = inputs;
     let (unread_page_tests, unread_pages) =
-        no_mistakes_core::tests::unread_markdown::unread_page_tests(
-            root,
-            &impact_graph.unread_markdown,
-            |page| super::bfs_path_find(&impact_graph.graph, page, &impact_graph.test_filter, root),
-        );
+        crate::unread_markdown::unread_page_tests(root, &impact_graph.unread_markdown, |page| {
+            super::bfs_path_find(&impact_graph.graph, page, &impact_graph.test_filter, root)
+        });
     for test in &unread_page_tests {
-        no_mistakes_core::tests::plan::merge_selected_by_test_file(root, &mut selected_map, test);
+        crate::plan::merge_selected_by_test_file(root, &mut selected_map, test);
     }
     // The plan lists no changed files, so a warning about a queried page would
     // make it look like one that nobody asked about.
@@ -36,16 +35,14 @@ pub(super) fn finish(
         !queried.contains(&warning.file) && warnings_seen.insert(warning_key(warning))
     }));
     let mut fallback_reasons = Vec::new();
-    fallback_reasons.extend(
-        no_mistakes_core::tests::configured_plan::CargoPlanView::add_impact(
-            root,
-            config,
-            impact_graph,
-            (whole_files, uncertain_files),
-            &mut selected_map,
-            (&mut warnings, &mut warnings_seen),
-        ),
-    );
+    fallback_reasons.extend(crate::configured_plan::CargoPlanView::add_impact(
+        root,
+        config,
+        impact_graph,
+        (whole_files, uncertain_files),
+        &mut selected_map,
+        (&mut warnings, &mut warnings_seen),
+    ));
     for (framework, projects, discovered) in [
         (
             no_mistakes_core::tests::TestFramework::Vitest,
@@ -58,13 +55,11 @@ pub(super) fn finish(
             &impact_graph.jest_discovered,
         ),
     ] {
-        for warning in
-            no_mistakes_core::tests::configured_plan::vitest_setup_fallback::warnings_for_framework(
-                framework,
-                root,
-                Some(projects),
-            )
-        {
+        for warning in crate::configured_plan::vitest_setup_fallback::warnings_for_framework(
+            framework,
+            root,
+            Some(projects),
+        ) {
             if warnings_seen.insert(warning_key(&warning)) {
                 warnings.push(warning);
             }
@@ -74,7 +69,7 @@ pub(super) fn finish(
             .map(|test| test.test_file.clone())
             .collect::<HashSet<_>>();
         if let Some(mut fallback) =
-            no_mistakes_core::tests::configured_plan::vitest_setup_fallback::selection_for_framework(
+            crate::configured_plan::vitest_setup_fallback::selection_for_framework(
                 framework,
                 root,
                 (changed_files, deleted_files),
@@ -91,16 +86,24 @@ pub(super) fn finish(
                     .filter(|warning| warnings_seen.insert(warning_key(warning))),
             );
             for test in &fallback.picked {
-                no_mistakes_core::tests::plan::merge_selected_by_test_file(
-                    root,
-                    &mut selected_map,
-                    test,
-                );
+                crate::plan::merge_selected_by_test_file(root, &mut selected_map, test);
             }
             fallback_reasons.push(fallback.reason);
         }
     }
 
+    crate::plan::warnings::resource_warnings::finish_generic(
+        (
+            root,
+            &impact_graph.graph,
+            start_nodes,
+            &impact_graph.test_filter,
+        ),
+        &selected_map,
+        &mut warnings,
+        &mut warnings_seen,
+        no_mistakes_core::tests::WarningFiles::All,
+    );
     let mut selected_tests: Vec<SelectedTest> = selected_map.into_values().collect();
     for test in &mut selected_tests {
         // A package fallback adds its directory as a synthetic trigger. Keep
@@ -113,9 +116,6 @@ pub(super) fn finish(
         });
     }
     selected_tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));
-    warnings.sort_by(|a, b| {
-        (&a.file, a.line, &a.r#type, &a.message).cmp(&(&b.file, b.line, &b.r#type, &b.message))
-    });
 
     let mut plan = TestPlan {
         changed_files: Vec::new(),
@@ -126,17 +126,23 @@ pub(super) fn finish(
         fallback_reason: (!fallback_reasons.is_empty()).then(|| fallback_reasons.join("; ")),
         ..Default::default()
     };
-    no_mistakes_core::tests::unresolved_config::apply_project_warnings(
+    crate::unresolved_config::apply_project_warnings(
         root,
         impact_graph.graph.unresolved_playwright_projects(),
+        changed_files.iter(),
+        deleted_files,
+        &[],
+        &impact_graph.sources,
         &mut plan,
     );
-    no_mistakes_core::tests::unresolved_config::apply_vitest_project_warnings(
+    crate::unresolved_config::apply_vitest_project_warnings(
         root,
         &impact_graph.vitest_plan_gaps,
+        changed_files.iter().chain(deleted_files),
+        || Some(&impact_graph.graph),
         &mut plan,
     );
-    no_mistakes_core::tests::unresolved_config::jest::append(
+    crate::unresolved_config::jest::append(
         root,
         &impact_graph.jest_gaps,
         &impact_graph.jest_projects,
@@ -151,6 +157,7 @@ pub(super) struct Inputs {
     pub(super) deleted_files: Vec<PathBuf>,
     pub(super) whole_files: Vec<PathBuf>,
     pub(super) uncertain_files: Vec<PathBuf>,
+    pub(super) start_nodes: Vec<super::NodeId>,
 }
 
 impl Inputs {
@@ -160,7 +167,7 @@ impl Inputs {
         &mut self,
         root: &Path,
         config: &super::NoMistakesConfig,
-        impact: &no_mistakes_core::tests::impact_graph::ImpactGraph,
+        impact: &crate::impact_graph::ImpactGraph,
         file: &Path,
         whole: bool,
     ) -> bool {

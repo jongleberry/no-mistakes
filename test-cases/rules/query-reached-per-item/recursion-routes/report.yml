@@ -1,0 +1,11 @@
+effects:
+  postgres:
+    targets:
+      - { module: '@data-stores/psql', export: read, category: query }
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [postgres]
+      checkRecursion: true
+      unanalyzable: report

@@ -1,0 +1,108 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "dynamic": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/ambiguous.spec.ts",
+          "message": "test on line 3: the export is ambiguous across star re-exports at the statement on line 4"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/capture.spec.ts",
+          "message": "test on line 10: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 11, in the call to `nested`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/computed.spec.ts",
+          "message": "test on line 3: the dynamic import needs a string literal without import options at the statement on line 4"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/missing.spec.ts",
+          "message": "test on line 3: could not establish a local value export for the dynamic import at the statement on line 4"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/package.spec.ts",
+          "message": "test on line 3: could not resolve the dynamically imported module at the statement on line 4"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/shadow.spec.ts",
+          "message": "test on line 13: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 17, in the call to `enter`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/shadow.spec.ts",
+          "message": "test on line 21: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 24, in the call to `enter`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/shadow.spec.ts",
+          "message": "test on line 27: could not prove that the override of the imported value was omitted at the statement on line 28, in the call to `fallback`"
+        },
+        {
+          "consumer": "playwright-test-flow",
+          "file": "cases/shadow.spec.ts",
+          "message": "test on line 8: a Playwright fixture, locator, or page object was passed to an unrecognized call at the statement on line 10, in the call to `enter`"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "cases/destructure-unchecked.spec.ts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `enter`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await destructure(page);"
+        },
+        {
+          "file": "cases/fallback-unchecked.spec.ts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `enter`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await fallback(page);"
+        },
+        {
+          "file": "cases/nested-unchecked.spec.ts",
+          "line": 9,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `nested`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await nested(page);"
+        },
+        {
+          "file": "cases/omitted-unchecked.spec.ts",
+          "line": 5,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test. Navigated by helper `enter`.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await omitted(page);"
+        },
+        {
+          "file": "cases/plain-unchecked.spec.ts",
+          "line": 4,
+          "message": "Add an awaited web-first assertion on the destination before the next navigation on that page or the end of the test.",
+          "rule": "playwright-test-flow",
+          "sourceLine": "await page.goto(\"/bay\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-test-flow"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

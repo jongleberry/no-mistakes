@@ -50,14 +50,28 @@ pub(super) fn record<'p, 'a: 'p>(
         .insert(DEFAULT_LOCAL.to_string(), constant);
 }
 
-/// An expression default that is, holds or may be a fragment: the importer
-/// must not bind it. A call or alias of an imported name cannot be followed
-/// here, so it may be one.
+/// Records an expression default that is, holds, or may be a fragment.
+/// Direct `root.member` reads carry `member_read` so cross-file lookup can
+/// still clear the guard when the target export is a known scalar; all other
+/// matches stay conservatively marked as fragments.
 fn fragment_default(
     visitor: &ScopeVisitor<'_>,
     expression: &Expression<'_>,
 ) -> Option<ExportedConstant> {
     super::fragment_scan::may_be_fragment(visitor, expression).then(|| ExportedConstant {
+        numeric: false,
+        member_read: match expression {
+            Expression::StaticMemberExpression(member) => {
+                match member.object.get_inner_expression() {
+                    Expression::Identifier(root) => Some(Box::new((
+                        root.name.to_string(),
+                        member.property.name.to_string(),
+                    ))),
+                    _ => None,
+                }
+            }
+            _ => None,
+        },
         fragment: true,
         sql: RecoveredSql {
             invocations: Default::default(),
@@ -77,6 +91,8 @@ fn literal_constant(
     expression: &Expression<'_>,
 ) -> Option<ExportedConstant> {
     Some(ExportedConstant {
+        numeric: false,
+        member_read: None,
         // Template interpolation rejects fragment constants. A string default
         // has to stay a string so `${query}` can splice it.
         fragment: false,

@@ -23,11 +23,14 @@ pub(super) fn concat(left: &Val, right: &Val) -> Option<Val> {
 pub(super) fn truthiness(value: &Val) -> Option<bool> {
     match value {
         Val::Str(text) => Some(!text.value.is_empty()),
+        Val::TypeName => Some(true),
         Val::Bool(value) => Some(*value),
         Val::Num(bits) => Some(f64::from_bits(*bits) != 0.0),
         Val::Null | Val::Undef => Some(false),
         Val::Obj(_) | Val::Arr(_) | Val::Sql(_) | Val::ScalarArray => Some(true),
-        Val::Unknown | Val::Scalar | Val::Plain | Val::Hidden(_) | Val::Free => None,
+        Val::Unknown | Val::Scalar | Val::Typed(_) | Val::Plain | Val::Hidden(_) | Val::Free => {
+            None
+        }
     }
 }
 
@@ -81,7 +84,13 @@ pub(super) fn member(value: &Val, property: &str) -> Option<Val> {
         Val::Unknown | Val::Scalar | Val::Plain | Val::Hidden(_) | Val::Free => Some(value.clone()),
         Val::ScalarArray => Some(Val::Scalar),
         Val::Arr(items) if property == "length" => Some(Val::Num((items.len() as f64).to_bits())),
-        Val::Num(_) | Val::Str(_) | Val::Bool(_) | Val::Arr(_) | Val::Sql(_) => None,
+        Val::Num(_)
+        | Val::Str(_)
+        | Val::Bool(_)
+        | Val::TypeName
+        | Val::Typed(_)
+        | Val::Arr(_)
+        | Val::Sql(_) => None,
     }
 }
 
@@ -123,6 +132,9 @@ impl Machine<'_> {
                 Some(out)
             }
             _ => {
+                if let Some(guard) = super::type_guard::type_guard(expr) {
+                    return self.test_type_guard(&guard, expr, path);
+                }
                 let mut out = Vec::new();
                 for (path, value) in self.eval(expr, path)? {
                     out.extend(self.settle(expr, path, &value));
@@ -154,8 +166,10 @@ impl Machine<'_> {
     fn key(&self, expr: &Expr) -> Option<String> {
         Some(match expr {
             Expr::Ident(name) if self.params.contains(name) => name.clone(),
+            Expr::HasKey(name, key) => format!("in{}", member_key(name, key)),
             Expr::Member(object, property) => member_key(&self.key(object)?, property),
             Expr::Lit(text) => format!("'{}'", text.sql),
+            Expr::Typeof(inner) => format!("typeof {}", self.key(inner)?),
             Expr::Bool(value) => value.to_string(),
             Expr::Null => "null".into(),
             Expr::Undefined => "undefined".into(),

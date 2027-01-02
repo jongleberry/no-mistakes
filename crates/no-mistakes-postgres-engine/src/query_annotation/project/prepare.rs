@@ -16,7 +16,7 @@ pub struct Input<'a, T> {
     pub failed: bool,
     pub parse_error: bool,
     pub query_annotation: &'a [(EmbeddedSqlOptions, QueryAnnotationFileFacts)],
-    pub embedded_sql: &'a [(EmbeddedSqlOptions, Arc<EmbeddedSqlFileFacts>)],
+    pub embedded_sql: &'a [(Arc<EmbeddedSqlOptions>, Arc<EmbeddedSqlFileFacts>)],
 }
 pub trait ProfileHost {
     type Facts: ModuleFacts + 'static;
@@ -97,7 +97,7 @@ pub fn profiles<'a>(
                     let (_, embedded) = file
                         .embedded_sql
                         .iter()
-                        .find(|(profile, _)| profile == &options)
+                        .find(|(profile, _)| profile.as_ref() == &options)
                         .expect("annotation summaries borrow their embedded profile");
                     Some((
                         normalize_path(path),

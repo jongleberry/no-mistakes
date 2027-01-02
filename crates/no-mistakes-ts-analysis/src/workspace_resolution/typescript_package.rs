@@ -1,6 +1,8 @@
 include!("typescript_manifest.rs");
 
 pub(crate) struct TypeScriptLoad<'a> {
+    pub suffixes: Option<&'a [String]>,
+    pub missing: Option<&'a dyn Fn(&Path)>,
     pub kind: WorkspaceLoadKind,
     pub mode: TypeScriptResolutionMode,
     pub conditions: &'a [String],
@@ -79,7 +81,7 @@ impl IndexedWorkspaceMap {
         // still provide types ahead of an earlier JavaScript fallback.
         let end = targets.candidates.iter().position(|path| !path.starts_with("./"))
             .unwrap_or(targets.candidates.len());
-        resolve_typescript_candidates(&package.dir, &targets.candidates[..end], visible, || {
+        resolve_typescript_candidates(&package.dir, &targets.candidates[..end], request.files(visible), || {
             self.typescript_package_target(
                 targets.candidates.get(end)?, specifier, importer, visible, request, compiler,
             )
@@ -124,31 +126,31 @@ impl IndexedWorkspaceMap {
                     request,
                     compiler,
                 )?;
-                return resolve_typescript_candidates(&package.dir, &targets.candidates, visible, || None);
+                return resolve_typescript_candidates(&package.dir, &targets.candidates, request.files(visible), || None);
             }
             return resolve_typescript_workspace_path(
                 &package.dir.join(subpath.strip_prefix("./")?),
-                visible,
+                request.files(visible),
             );
         }
         if mode.uses_exports() && package.exports.is_some() {
             let exports = package.exports.as_ref()?;
             let root = exports.get(".").unwrap_or(exports);
             let targets = typescript_conditional_root(root, false, request, compiler);
-            let resolved = resolve_typescript_candidates(&package.dir, &targets.candidates, visible, || None);
+            let resolved = resolve_typescript_candidates(&package.dir, &targets.candidates, request.files(visible), || None);
             if resolved.is_some() || targets.blocked || targets.candidates.is_empty() {
                 return resolved;
             }
             // Only missing generated files can fall back to the unbuilt source.
-            return resolve_typescript_workspace_path(package.unbuilt_target_entry(load)?, visible);
+            return resolve_typescript_workspace_path(package.unbuilt_target_entry(load)?, request.files(visible));
         }
-        self.typescript_legacy_root(package, visible)
+        self.typescript_legacy_root(package, request.files(visible))
     }
 
     fn typescript_legacy_root(
         &self,
         package: &WorkspacePackage,
-        visible: &dyn VisiblePathLookup,
+        files: TypeScriptFiles<'_>,
     ) -> Option<PathBuf> {
         let dir = normalize_path(&package.dir);
         let manifest = self.typescript_entries.get(&dir);
@@ -159,7 +161,8 @@ impl IndexedWorkspaceMap {
         ];
         for pass in [FilePass::Types, FilePass::JavaScript] {
             for entry in entries.into_iter().flatten() {
-                if let Some(file) = legacy_file(&dir.join(entry), visible, pass) {
+                let path = dir.join(entry);
+                if let Some(file) = legacy_file(&path, files.manifest(&path), pass) {
                     return Some(file);
                 }
             }

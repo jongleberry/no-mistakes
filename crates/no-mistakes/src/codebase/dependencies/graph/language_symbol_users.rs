@@ -1,4 +1,10 @@
 impl DepGraph {
+    pub fn uncertain_ruby_load(&self, file: &Path) -> bool {
+        self.language_symbols.as_ref()
+            .and_then(|facts| facts.ruby.files.get(file))
+            .is_some_and(|facts| facts.uncertain_ruby_load)
+    }
+
     pub fn possible_kotlin_callers(&self, path: &Path) -> impl Iterator<Item = &PathBuf> {
         self.language_symbols.as_ref().and_then(|facts| facts.kotlin_callers(path)).into_iter().flatten()
     }

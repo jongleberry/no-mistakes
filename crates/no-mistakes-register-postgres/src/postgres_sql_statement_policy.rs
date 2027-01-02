@@ -83,7 +83,7 @@ pub(super) fn prepare_and_check(
     sources: &std::sync::Arc<no_mistakes_core::codebase::ts_source::SourceStore>,
     scope: manifest::Scope<'_>,
 ) -> Result<Vec<RuleFinding>> {
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         root,
         all_files,
         std::sync::Arc::clone(sources),

@@ -131,7 +131,7 @@ pub(crate) mod work;
 
 #[path = "extract_processor_value.rs"]
 mod value;
-use value::dispatch_value;
+pub(super) use value::dispatch_value;
 pub(super) use value::note_string;
 
 #[path = "extract_processor_observations.rs"]

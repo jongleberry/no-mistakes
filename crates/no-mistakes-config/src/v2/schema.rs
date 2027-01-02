@@ -41,6 +41,7 @@ pub use no_mistakes_rule_kernel::config::rules::{
 };
 pub use project_postgres::{
     ProjectPostgresConfig, ProjectPostgresExecutors, ProjectPostgresTrustedSqlTag,
+    SqlIdentifierHelper,
 };
 pub use test_config::{
     CargoTestRunner, DartConfig, DotnetConfig, DotnetProjectConfig, ElixirConfig, GoBuild,
@@ -62,6 +63,8 @@ pub struct NoMistakesConfig {
     pub legacy_ignore_routes: serde::de::IgnoredAny,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub value_flow_exclude: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub sql_identifier_helpers: Vec<SqlIdentifierHelper>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub effort: Option<super::Effort>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -150,10 +153,8 @@ pub struct NoMistakesConfig {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub generated_sources: Vec<GeneratedSourceConfig>,
 }
-
 mod filesystem;
 pub use filesystem::FilesystemConfig;
-
 #[derive(Debug, Clone, Deserialize, Serialize, Default, PartialEq)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct Project {
@@ -171,14 +172,12 @@ pub struct Project {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub postgres: Option<ProjectPostgresConfig>,
 }
-
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct RewriteRule {
     pub source: String,
     pub destination: String,
 }
-
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 pub enum ProjectType {

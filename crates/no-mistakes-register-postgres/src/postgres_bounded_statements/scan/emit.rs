@@ -1,5 +1,5 @@
 use super::groups::Groups;
-use no_mistakes_core::codebase::postgres::{SqlBoundFact, SqlStatementFileFacts};
+use crate::postgres::{SqlBoundFact, SqlStatementFileFacts};
 use no_mistakes_core::codebase::rules::{PostgresFindings, VariantFindingDedup};
 use no_mistakes_postgres_rules::bounded_statements::messages::{finding, offender_message};
 
@@ -58,9 +58,7 @@ pub(super) fn offenders(input: Offenders<'_, '_>) {
                     .find(|(_, position)| position.sql_column == offender.column)
                     .map(|(site, _)| site)
             })
-            .unwrap_or(
-                no_mistakes_core::codebase::postgres::statements::SqlFactSite::Bound(bound_index),
-            );
+            .unwrap_or(crate::postgres::statements::SqlFactSite::Bound(bound_index));
         attribution.push_attributed(
             output,
             facts,

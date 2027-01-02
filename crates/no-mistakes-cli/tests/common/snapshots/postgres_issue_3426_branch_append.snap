@@ -5,16 +5,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
   "branch_append": {
     "exitCode": 1,
     "report": {
-      "advisories": [
-        {
-          "file": "src/branch-append.ts",
-          "line": 9,
-          "message": "src/branch-append.ts:9: executed SQL is not statically recoverable, so a FOR UPDATE lock and its row order cannot be checked for ABBA deadlocks; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore; known SQL prefix \"SELECT s.id FROM s JOIN p ON p.id = s.p_id WHERE \"",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "await query(st);",
-          "target": "catalog-key-order, row-lock-order"
-        }
-      ],
+      "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
@@ -101,8 +92,11 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "application": {
             "index": 0
           },
+          "evidence": "exhaustive-union",
           "file": "src/branch-append.ts",
-          "knownPrefix": "SELECT s.id FROM s JOIN p ON p.id = s.p_id WHERE ",
+          "helperLines": [
+            7
+          ],
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -117,15 +111,12 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
               }
             ]
           },
-          "residualReasons": [
-            "opaque-sql-tail"
-          ],
           "rule": "postgres-lock-ordering",
           "span": [
             359,
             368
           ],
-          "status": "abstain",
+          "status": "proven-clear",
           "subcheck": "catalog-key-order"
         },
         {
@@ -133,8 +124,11 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "application": {
             "index": 0
           },
+          "evidence": "exhaustive-union",
           "file": "src/branch-append.ts",
-          "knownPrefix": "SELECT s.id FROM s JOIN p ON p.id = s.p_id WHERE ",
+          "helperLines": [
+            7
+          ],
           "profile": {
             "executorFactoryNames": [],
             "executorNames": [
@@ -149,15 +143,12 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
               }
             ]
           },
-          "residualReasons": [
-            "opaque-sql-tail"
-          ],
           "rule": "postgres-lock-ordering",
           "span": [
             359,
             368
           ],
-          "status": "abstain",
+          "status": "proven-clear",
           "subcheck": "row-lock-order"
         }
       ],

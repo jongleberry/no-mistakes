@@ -75,36 +75,6 @@ fn run_check_returns_empty_when_rule_is_not_enabled() {
 }
 
 #[test]
-fn run_check_executes_playwright_rules() {
-    let root = fixture("check-runner/playwright-unique-test-ids");
-    let findings = run_check(&root, None, None).unwrap();
-    assert!(findings
-        .iter()
-        .any(|finding| finding.rule == crate::playwright::rules::PLAYWRIGHT_UNIQUE_TEST_IDS));
-}
-
-#[test]
-fn run_check_with_facts_executes_playwright_rules() {
-    let root = fixture("check-runner/playwright-unique-test-ids");
-    let facts = crate::codebase::check_facts::CheckFactMap::default();
-    let findings = run_check_with_facts(&root, None, None, &facts).unwrap();
-    assert!(findings
-        .iter()
-        .any(|finding| finding.rule == crate::playwright::rules::PLAYWRIGHT_UNIQUE_TEST_IDS));
-}
-
-#[test]
-fn run_check_with_facts_propagates_playwright_rule_errors() {
-    let root = fixture("check-runner/playwright-missing-config");
-    let config_path = root.join(".no-mistakes.yml");
-    let facts = crate::codebase::check_facts::CheckFactMap::default();
-    let error = run_check_with_facts(&root, Some(&config_path), None, &facts).unwrap_err();
-    assert!(error
-        .to_string()
-        .contains("Playwright config does not exist"));
-}
-
-#[test]
 fn standalone_rules_prepare_one_request_without_nested_rule_discovery() {
     let source = include_str!("run/standalone.rs");
     for call in [

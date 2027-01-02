@@ -1,0 +1,95 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "different": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "shared": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/cases.mts",
+          "import": "beginTransaction",
+          "line": 28,
+          "message": "Transaction factory arguments may select another pool. Pass the existing transaction handle or configure poolArgument for an explicit pool parameter.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await using second = await beginTransaction()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/cases.mts",
+          "import": "bounded",
+          "line": 12,
+          "message": "This call opens a second transaction on the same configured pool while the first is held. Pass the existing transaction handle or finish the first transaction before this call.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await using second = await bounded()",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/cases.mts",
+          "import": "bounded",
+          "line": 33,
+          "message": "Transaction factory arguments may select another pool. Pass the existing transaction handle or configure poolArgument for an explicit pool parameter.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await using second = await bounded(options)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/cases.mts",
+          "import": "imported",
+          "line": 21,
+          "message": "This call opens a second transaction on the same configured pool while the first is held. Pass the existing transaction handle or finish the first transaction before this call.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await imported()",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/cases.mts",
+          "import": "local",
+          "line": 20,
+          "message": "This call opens a second transaction on the same configured pool while the first is held. Pass the existing transaction handle or finish the first transaction before this call.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await local()",
+          "target": "held-pool-query"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unnamed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

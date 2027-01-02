@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 fn site(target: ResolvedCallTarget) -> ResolvedCallSite {
     ResolvedCallSite {
-        file: "/repo/policy.mts".into(),
+        file: Arc::from(std::path::Path::new("/repo/policy.mts")),
         caller: None,
         caller_id: None,
         line: 1,
@@ -20,10 +20,7 @@ fn site(target: ResolvedCallTarget) -> ResolvedCallSite {
         invocation: InvocationKind::Call,
         source_callee: "globSync".into(),
         target,
-        alternatives: Vec::new(),
-        returned_from: Vec::new(),
-        typed_from: Vec::new(),
-        returned_member_from: Vec::new(),
+        extras: None,
         target_node: None,
     }
 }
@@ -58,7 +55,7 @@ fn a_known_repository_function_cannot_use_glob_cwd_to_bound_its_root() {
     let live = origin(PathAnchor::Cwd, &["src"]);
     let facts = facts(owned.clone(), live.clone());
     let mut site = site(ResolvedCallTarget::RepositoryFunction {
-        file: "/repo/helper.mts".into(),
+        file: Arc::from(std::path::Path::new("/repo/helper.mts")),
         scope: "globSync".into(),
     });
     assert!(!site.has_unknown_target());
@@ -181,8 +178,8 @@ fn wildcard_asset_must_also_cover_literal_directory_reads() {
         .into_iter()
         .map(|(specifier, export_path)| ResolvedCallCandidate {
             target: KnownCallTarget::ModuleExport {
-                specifier,
-                export_path,
+                specifier: specifier.into(),
+                export_path: export_path.into(),
                 repository_target: None,
                 callable_id: None,
             },
@@ -205,7 +202,7 @@ fn wildcard_asset_must_also_cover_literal_directory_reads() {
     }
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/test-no-live-repository-scan/issue-6420");
-    site.file = root.join("options.test.mjs");
+    site.file = Arc::from(root.join("options.test.mjs"));
     let options = super::super::config::Options {
         runtime_assets: vec![super::super::config::RuntimeAsset {
             root: input.path[0].clone(),

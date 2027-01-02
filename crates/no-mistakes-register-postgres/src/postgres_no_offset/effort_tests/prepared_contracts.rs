@@ -50,7 +50,7 @@ fn mixed_invalid_sql_abstains_and_unavailable_max_statements_fall_back_to_litera
     check_with_files_sources_and_facts(&root(), &cfg, &files, &sources, &facts).unwrap();
     assert_eq!(facts.sql_verdicts().len(), 2);
     assert!(facts.sql_verdicts().iter().all(|verdict| verdict.status
-        == no_mistakes_core::codebase::postgres::SqlVerdictStatus::Abstain
+        == crate::postgres::SqlVerdictStatus::Abstain
         && verdict.residual_reasons == ["invalid-sql"]));
 
     let mut cfg = load(".no-mistakes.low-ignore.yml");
@@ -80,22 +80,21 @@ fn stale_application_override_cannot_outlive_its_prepared_owner() {
     let file = std::sync::Arc::get_mut(facts.ts.get_mut(&path).unwrap()).unwrap();
     let syntax = &mut file.postgres_mut().sql_identifier_syntax;
     let key = syntax.application_keys().into_iter().next().unwrap();
-    let input =
-        |calls: &[no_mistakes_core::codebase::postgres::sql_identifier_syntax::SqlCall]| {
-            calls
-                .iter()
-                .find(|call| call.span.0 == helper_call)
-                .unwrap()
-                .input
-                .clone()
-        };
+    let input = |calls: &[crate::postgres::sql_identifier_syntax::SqlCall]| {
+        calls
+            .iter()
+            .find(|call| call.span.0 == helper_call)
+            .unwrap()
+            .input
+            .clone()
+    };
     assert!(matches!(
         input(syntax.calls_for(&key).unwrap()),
-        no_mistakes_core::codebase::postgres::sql_identifier_syntax::Input::Recovered(_)
+        crate::postgres::sql_identifier_syntax::Input::Recovered(_)
     ));
     syntax.low_applications.clear();
     assert!(matches!(
         input(syntax.calls_for(&key).unwrap()),
-        no_mistakes_core::codebase::postgres::sql_identifier_syntax::Input::Unknown
+        crate::postgres::sql_identifier_syntax::Input::Unknown
     ));
 }

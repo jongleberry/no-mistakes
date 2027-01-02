@@ -119,3 +119,19 @@ fn postgres_identifier_imported_append_controls_check_json_snapshot() {
         &[("max", root.clone(), root.join(".no-mistakes-guards.yml"))],
     );
 }
+
+#[test]
+fn postgres_statement_inputs_check_json_snapshot() {
+    let root = rules_path("postgres-no-offset", "variants", "statement-inputs");
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_statement_inputs",
+        &[("inputs", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &reports["inputs"]["report"];
+    let advisories = report["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 10);
+    assert!(advisories.iter().all(|row| row["file"] == "src/controls.mts"));
+    assert_eq!(report["rules"].as_array().unwrap().len(), 4);
+}

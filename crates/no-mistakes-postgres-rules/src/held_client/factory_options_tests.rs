@@ -13,6 +13,7 @@ fn factory(
     TransactionFactoryOption {
         module: module.to_owned(),
         export: export.to_owned(),
+        pool: None,
         pool_argument,
         end_methods: end_methods.map(|list| list.into_iter().map(str::to_owned).collect()),
         rollback_on_dispose: false,
@@ -41,6 +42,17 @@ fn transaction_factory_options_validate_and_normalize() {
         ..Default::default()
     })
     .expect("valid factory options");
+
+    let mut named = factory("src/db.ts", "begin", None, None);
+    named.pool = Some("  primary ".into());
+    let factories = compile_transaction_factories("held", std::slice::from_ref(&named)).unwrap();
+    assert_eq!(
+        factories.values().next().unwrap().pool.as_deref(),
+        Some("primary")
+    );
+    named.pool = Some(" ".into());
+    let error = compile_transaction_factories("held", &[named]).unwrap_err();
+    assert!(error.to_string().contains("pool must be non-empty"));
 
     let default_factory = compiled
         .lookup_transaction_factory("src/db.ts", "beginTransaction")

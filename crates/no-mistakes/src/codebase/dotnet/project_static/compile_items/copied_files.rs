@@ -3,9 +3,22 @@ use crate::codebase::dotnet::types::{CopyAction, CopyPattern};
 use crate::codebase::dotnet::{msbuild_paths::has_msbuild_expression, DotnetProjectFacts};
 
 impl DotnetProjectFacts {
-    // A deleted path is absent from the inventory. Only copy declarations
-    // should see these candidates, never Compile or test discovery.
-    pub(crate) fn match_changed_copies(&mut self, changed: &[PathBuf]) {
+    // Keep deleted candidates out of Compile and test discovery.
+    pub(crate) fn match_changed_copies(
+        &mut self,
+        changed: &[PathBuf],
+        sources: &super::SourceStore,
+    ) {
+        let missing: Vec<_> = changed
+            .iter()
+            .filter(|p| sources.inventory().id_for_path(p).is_none())
+            .cloned()
+            .collect();
+        if !missing.is_empty() {
+            let inputs = self.build_patterns.files(&self.project_dir, &missing);
+            self.build_inputs
+                .extend(missing.into_iter().filter(|p| inputs.contains(p)));
+        }
         self.copied_files
             .extend(evaluate(&self.project_dir, &self.copy_patterns, changed));
     }

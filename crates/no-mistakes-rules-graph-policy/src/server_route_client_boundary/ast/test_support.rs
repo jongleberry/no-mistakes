@@ -25,5 +25,5 @@ pub(in crate::server_route_client_boundary) fn client_call_lines(
     if parsed.fatal_error || !parsed.diagnostics.is_empty() {
         return Vec::new();
     }
-    super::client_call_lines_from_program(source, &parsed.program).client_call_lines
+    super::client_call_lines_from_program(source, &parsed.program, None).client_call_lines
 }

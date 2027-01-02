@@ -16,6 +16,7 @@ pub struct EffectiveConfig {
     default_allow_js: bool,
     pub out_dir: Option<PathBuf>,
     pub root_dir: Option<Option<PathBuf>>,
+    composite: Option<bool>,
     no_emit: Option<bool>,
     emit_declaration_only: Option<bool>,
     jsx_preserve: Option<bool>,
@@ -30,6 +31,7 @@ pub struct EffectiveConfig {
     resolve_json: Option<Option<bool>>,
     emit: EmitOptions,
     verbatim_module_syntax: Option<bool>,
+    type_options: TypeOptions,
     pub references: Vec<PathBuf>,
     linked_dirs: BTreeSet<PathBuf>,
     identity: BTreeSet<PathBuf>,
@@ -59,6 +61,7 @@ impl EffectiveConfig {
             default_allow_js,
             out_dir: None,
             root_dir: None,
+            composite: None,
             no_emit: None,
             emit_declaration_only: None,
             jsx_preserve: None,
@@ -73,6 +76,7 @@ impl EffectiveConfig {
             resolve_json: None,
             emit: EmitOptions::default(),
             verbatim_module_syntax: None,
+            type_options: TypeOptions::default(),
             references: Vec::new(),
             linked_dirs: BTreeSet::new(),
             identity,
@@ -109,6 +113,7 @@ impl EffectiveConfig {
         if base.allow_js.is_some() { self.allow_js = base.allow_js; }
         if base.out_dir.is_some() { self.out_dir = base.out_dir; }
         if base.root_dir.is_some() { self.root_dir = base.root_dir; }
+        if base.composite.is_some() { self.composite = base.composite; }
         if base.no_emit.is_some() { self.no_emit = base.no_emit; }
         if base.emit_declaration_only.is_some() { self.emit_declaration_only = base.emit_declaration_only; }
         if base.jsx_preserve.is_some() { self.jsx_preserve = base.jsx_preserve; }
@@ -129,6 +134,7 @@ impl EffectiveConfig {
             self.module_shadowed = base.module_shadowed;
         }
         if base.verbatim_module_syntax.is_some() { self.verbatim_module_syntax = base.verbatim_module_syntax; }
+        self.type_options.inherit(base.type_options);
         self.uses_config_dir |= base.uses_config_dir;
         self.linked_dirs.extend(base.linked_dirs);
         self.identity.extend(base.identity);
@@ -137,12 +143,7 @@ impl EffectiveConfig {
     #[doc(hidden)]
     pub fn tsconfig(&self) -> TsConfig {
         let (paths, paths_dir) = self.paths.clone().unwrap_or((Vec::new(), self.dir.clone()));
-        TsConfig {
-            dir: self.dir.clone(),
-            paths,
-            paths_dir,
-            base_url: self.base_url.clone(),
-        }
+        TsConfig { dir: self.dir.clone(), paths, paths_dir, base_url: self.base_url.clone() }
     }
 
     fn possible_bundler(&self) -> Option<PossibleBundler> {
@@ -176,23 +177,6 @@ impl EffectiveConfig {
 
     fn verbatim_module_syntax(&self) -> bool {
         self.verbatim_module_syntax.unwrap_or(false)
-    }
-
-    fn matcher(&self) -> ConfigMatcher {
-        let excludes = self.excludes.clone().unwrap_or_else(|| default_excludes(&self.dir));
-        ConfigMatcher {
-            dir: self.dir.clone(),
-            real_dir: real_path(&self.dir).unwrap_or(self.dir.clone()),
-            files: self.files.clone(),
-            includes: self.includes.as_ref().map(|rules| {
-                rules.iter().filter_map(|rule| GlobRule::new(&rule.base, &rule.value)).collect()
-            }),
-            excludes: excludes.into_iter().filter_map(|rule| GlobRule::new(&rule.base, &rule.value)).collect(),
-            out_dir: self.out_dir.clone(),
-            root_dir: self.root_dir.clone().flatten(),
-            allow_js: self.allow_js.unwrap_or(self.default_allow_js),
-            linked: None,
-        }
     }
 }
 

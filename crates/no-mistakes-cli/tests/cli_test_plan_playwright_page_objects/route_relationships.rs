@@ -111,7 +111,7 @@ fn navigation_only_defaults_on_reachable_exits() {
 
 #[test]
 fn storage_state_gap_is_advisory_even_in_error_mode() {
-    let plan = plan_for("playwright-fallthrough", "strict.yml", "app/b/page.tsx");
+    let plan = plan_for("playwright-fallthrough", "strict.yml", "a.json");
     assert_eq!(
         plan["warnings"][0]["type"], "playwright-storage-state-unresolved",
         "{plan}"
@@ -144,4 +144,71 @@ fn storage_state_opaque_use_warns_and_preserves_written_paths() {
     assert!(!selected(&known).is_empty(), "{known}");
     let device = plan_for("playwright-fallthrough", "device.yml", "app/b/page.tsx");
     assert_eq!(device["warnings"], json!([]), "{device}");
+}
+
+#[test]
+fn storage_state_factory_only_widens_possible_state_changes() {
+    for source in [
+        "app/b/page.tsx", "e2e/control.spec.ts", "README.md", "style.css", "query.sql",
+        "package.json", "tsconfig.build.json",
+    ] {
+        let plan = plan_for("playwright-fallthrough", "factory.yml", source);
+        assert_eq!(plan["fallback_triggered"], false, "{source}: {plan}");
+        assert!(plan["warnings"].as_array().unwrap().iter().any(|warning| {
+            warning["type"] == "playwright-storage-state-unresolved"
+        }), "{plan}");
+    }
+    for path in ["a.json", "session"] {
+        let state = plan_for("playwright-fallthrough", "factory.yml", path);
+        assert_eq!(state["fallback_triggered"], true, "{state}");
+        assert_eq!(state["warnings"][0]["type"], "playwright-storage-state-unresolved");
+    }
+
+    let inline = plan_for("playwright-fallthrough", "inline.yml", "a.json");
+    assert_eq!(inline["warnings"], json!([]), "{inline}");
+    assert_eq!(inline["fallback_triggered"], false, "{inline}");
+}
+
+#[test]
+fn storage_state_factory_checks_diff_paths_including_deletions() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/playwright-fallthrough");
+    for (diff, fallback) in [("source.diff", false), ("delete.diff", true)] {
+        let output = run(&[
+            "tests", "plan", "playwright", "--full-suite-threshold=off",
+            "--root", root.to_str().unwrap(), "--config", "factory.yml",
+            "--diff", root.join(diff).to_str().unwrap(), "--json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(plan["fallback_triggered"], fallback, "{plan}");
+        assert_eq!(plan["warnings"][0]["type"], "playwright-storage-state-unresolved");
+    }
+}
+
+#[test]
+fn storage_state_entrypoint_only_widens_whole_state_files() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/playwright-fallthrough");
+    for (entrypoint, fallback) in [
+        ("a.json", true),
+        ("app/b/page.tsx", false),
+        ("a.json#unused", false),
+    ] {
+        let mut args = vec![
+            "tests", "plan", "playwright", "--full-suite-threshold=off",
+            "--root", root.to_str().unwrap(), "--config", "factory.yml",
+            "--entrypoint", entrypoint, "--json",
+        ];
+        if entrypoint.contains('#') {
+            args.push("--symbols");
+        }
+        let output = run(&args);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(plan["fallback_triggered"], fallback, "{plan}");
+        assert!(plan["warnings"].as_array().unwrap().iter().any(|warning| {
+            warning["type"] == "playwright-storage-state-unresolved"
+        }), "{plan}");
+    }
 }

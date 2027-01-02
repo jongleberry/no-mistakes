@@ -40,23 +40,24 @@ fn record_registration(
     allow_serve: bool,
     source: &str,
     const_strings: &HashMap<String, String>,
-    results: &mut Vec<(String, u32)>,
+    results: &mut Vec<BackendRoute>,
 ) {
     let Some(member) = call.callee.as_member_expression() else {
         return;
     };
     let prop = no_mistakes_ts_facts::ast::member_property_name(member);
-    if prop
-        .as_deref()
-        .is_some_and(|verb| HTTP_VERBS.contains(&verb))
-    {
+    if let Some(verb) = prop.as_deref().filter(|verb| HTTP_VERBS.contains(verb)) {
         if let Some(pattern) = direct_route_arg(call, member.object(), register_object)
             .or_else(|| extract_route_from_chain(member.object(), register_object))
         {
-            results.push((
-                pattern,
-                byte_offset_to_line(source, call.span.start as usize),
-            ));
+            let method = verb.to_ascii_uppercase();
+            let implicit_head = method == "GET";
+            results.push(BackendRoute {
+                route: pattern,
+                method,
+                line: byte_offset_to_line(source, call.span.start as usize),
+                implicit_head,
+            });
         }
     } else if allow_serve && prop.as_deref() == Some("serve") {
         collect_bun_serve_routes(
@@ -94,81 +95,7 @@ fn static_template_literal(tpl: &TemplateLiteral) -> String {
         .join("")
 }
 
-fn collect_bun_serve_routes(
-    call: &oxc_ast::ast::CallExpression,
-    callee_object: &Expression,
-    register_object: &str,
-    global_this_visible: bool,
-    source: &str,
-    const_strings: &HashMap<String, String>,
-    results: &mut Vec<(String, u32)>,
-) {
-    use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-    use oxc_ast::ast::{ObjectPropertyKind, PropertyKey};
-
-    let object = unwrap_ts_wrappers(callee_object);
-    let matches_register = match object {
-        Expression::Identifier(id) => id.name.as_str() == register_object,
-        _ if register_object == "Bun" && global_this_visible => {
-            object.as_member_expression().is_some_and(|inner| {
-                no_mistakes_ts_facts::ast::member_property_name(inner).as_deref() == Some("Bun")
-                    && matches!(
-                        unwrap_ts_wrappers(inner.object()),
-                        Expression::Identifier(id) if id.name == "globalThis"
-                    )
-            })
-        }
-        _ => false,
-    };
-    if !matches_register {
-        return;
-    }
-    let Some(Expression::ObjectExpression(options)) = call
-        .arguments
-        .first()
-        .and_then(Argument::as_expression)
-        .map(unwrap_ts_wrappers)
-    else {
-        return;
-    };
-    let Some(Expression::ObjectExpression(routes_obj)) =
-        options.properties.iter().find_map(|p| match p {
-            ObjectPropertyKind::ObjectProperty(prop)
-                if no_mistakes_ts_facts::ast::property_key_name(&prop.key).as_deref()
-                    == Some("routes") =>
-            {
-                Some(unwrap_ts_wrappers(&prop.value))
-            }
-            _ => None,
-        })
-    else {
-        return;
-    };
-    for prop in &routes_obj.properties {
-        let ObjectPropertyKind::ObjectProperty(entry) = prop else {
-            continue;
-        };
-        if matches!(unwrap_ts_wrappers(&entry.value), Expression::BooleanLiteral(b) if !b.value) {
-            continue;
-        }
-        let route = match &entry.key {
-            PropertyKey::StaticStringLiteral(s) | PropertyKey::StringLiteral(s) => {
-                Some(no_mistakes_ts_facts::ast::js_literal(s).into_owned())
-            }
-            PropertyKey::TemplateLiteral(tpl) if tpl.expressions.is_empty() => {
-                Some(static_template_literal(tpl))
-            }
-            PropertyKey::Identifier(id) => const_strings.get(id.name.as_str()).cloned(),
-            _ => None,
-        };
-        if let Some(route) = route.filter(|r| r.starts_with('/')) {
-            results.push((
-                route,
-                byte_offset_to_line(source, entry.span.start as usize),
-            ));
-        }
-    }
-}
+include!("routes_bun.rs");
 
 fn record_var_decl_const_strings(
     var_decl: &oxc_ast::ast::VariableDeclaration,

@@ -38,6 +38,13 @@ rules a `check` report in the batch enables. An ignored file that another report
 names does not change queue and server reports; a React report can still list it
 as a child or dependency.
 
+By default and when `include` contains `props`, a single component's
+`reactUsages()` result includes the direct render requests in `target.fetches`.
+These match `reactAnalyze()`. Unknown timing in that component appears in
+`incompleteFiles` with reason `missing-facts`. This query does not aggregate
+timing gaps from rendered children. Tests-only and stories-only queries omit
+both target fetches and timing gaps.
+
 When a file does not parse, queue and server reports skip it, alone and in a
 batch. `queues` names it in `diagnostics`; `queueCheck` writes a warning to
 stderr and resolves with the findings it can prove. `reactAnalyze` also skips it
@@ -118,11 +125,11 @@ visible `tsconfig.json` shares its directory, project references add their
 configs. When no config covers a file, the nearest valid ancestor config is
 used.
 
-Without an explicit `tsconfig`, `importers()`, `exportsOf()`, `deadExports()` and
-`callSites()` consider rooted configs, nested configs with an effective
-`baseUrl`, and configs below those nested projects. Each importing file uses
-its nearest covering config, so a child project can supply its own aliases
-even when it has no `baseUrl` of its own.
+Without an explicit `tsconfig`, `importers()`, `exportsOf()` and `deadExports()`
+consider rooted configs, nested configs with an effective `baseUrl`, and
+configs below those nested projects. `callSites()` also considers nested
+projects that define only `paths` without a `baseUrl`. Each importing file
+uses its nearest covering config.
 
 An explicit `tsconfig` forces one config for the entire request.
 

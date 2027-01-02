@@ -1,0 +1,139 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "inputs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/controls.mts",
+          "line": 10,
+          "message": "src/controls.mts:10: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "read(shared)",
+          "target": "offset"
+        },
+        {
+          "file": "src/controls.mts",
+          "line": 11,
+          "message": "src/controls.mts:11: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "read(number)",
+          "target": "offset"
+        },
+        {
+          "file": "src/controls.mts",
+          "line": 14,
+          "message": "src/controls.mts:14: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "read(candidate(input))",
+          "target": "offset"
+        },
+        {
+          "file": "src/controls.mts",
+          "line": 15,
+          "message": "src/controls.mts:15: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "read(flag ? choose(input) : missing)",
+          "target": "offset"
+        },
+        {
+          "file": "src/controls.mts",
+          "line": 26,
+          "message": "src/controls.mts:26: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "read(altered(rows, flag))",
+          "target": "offset"
+        },
+        {
+          "file": "src/controls.mts",
+          "line": 34,
+          "message": "src/controls.mts:34: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "read(shadow(tag, rows))",
+          "target": "offset"
+        },
+        {
+          "file": "src/controls.mts",
+          "line": 38,
+          "message": "src/controls.mts:38: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "read(before(new Date(0)))",
+          "target": "offset"
+        },
+        {
+          "file": "src/controls.mts",
+          "line": 7,
+          "message": "src/controls.mts:7: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "read(page)",
+          "target": "offset"
+        },
+        {
+          "file": "src/controls.mts",
+          "line": 8,
+          "message": "src/controls.mts:8: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "read(missing)",
+          "target": "offset"
+        },
+        {
+          "file": "src/controls.mts",
+          "line": 9,
+          "message": "src/controls.mts:9: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "read(choose?.(input))",
+          "target": "offset"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/caller.mts",
+          "line": 5,
+          "message": "src/caller.mts:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "read(text)",
+          "target": "offset"
+        },
+        {
+          "file": "src/parts.mts",
+          "line": 13,
+          "message": "src/parts.mts:13: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "if (more) q.append(sql` OFFSET 4`)",
+          "target": "offset#4"
+        },
+        {
+          "file": "src/parts.mts",
+          "line": 19,
+          "message": "src/parts.mts:19: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return sql`SELECT id FROM books WHERE created < ${date} OFFSET 6`",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/parts.mts",
+          "line": 8,
+          "message": "src/parts.mts:8: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "return sql`SELECT id FROM books WHERE title = ${filter.title} OFFSET 2`",
+          "target": "offset#3"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

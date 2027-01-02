@@ -39,7 +39,7 @@ fn independent_reexported_type_origins_preserve_parallel_graph_output() {
                 .iter()
                 .filter(|site| matches!(&site.target,
                     ResolvedCallTarget::ModuleExport { export_path, .. }
-                    if export_path == "primary.get"))
+                    if export_path.as_ref() == "primary.get"))
                 .count(),
             128
         );

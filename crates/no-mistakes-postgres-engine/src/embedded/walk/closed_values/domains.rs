@@ -65,6 +65,7 @@ pub(in crate::embedded::walk) struct Domains {
     widened_fields: FxHashMap<String, FxHashSet<String>>,
     exported: FxHashSet<String>,
     trust_exports: bool,
+    mapped_until: FxHashMap<u32, u32>,
     stable_locals: FxHashSet<u32>,
     filtered: FxHashMap<String, Vec<String>>,
     deferred: deferred::Deferred,

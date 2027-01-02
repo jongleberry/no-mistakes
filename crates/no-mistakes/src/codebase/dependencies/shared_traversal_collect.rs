@@ -151,7 +151,7 @@ pub fn collect_and_filter_entries_prepared(
     crate::invocation::check_timeout()?;
     let before = reached_before_filters(&entries);
     runtime_diagnostics.extend(import_source_diagnostics(
-        args, shared, allowed.as_ref(), direction, &roots, &entries,
+        args, shared, allowed.as_ref(), direction, &roots, &entries, &runtime_diagnostics,
     )?);
     runtime_diagnostics.extend(checkout_diagnostic(args, shared, allowed.as_ref(), direction, &roots));
     runtime_diagnostics.extend(shared.dataset.sources_for(&shared.root).auto_import_diagnostics(&shared.root));

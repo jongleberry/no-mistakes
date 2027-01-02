@@ -5,6 +5,7 @@ mod class_worker;
 use no_mistakes_ts_analysis::ts_queues::object_bindings;
 
 mod cycles;
+mod dedup_case;
 mod enqueue_wrapper;
 mod export_origin;
 pub mod extract;
@@ -21,6 +22,8 @@ mod extract_visitor;
 mod extract_worker_rate_limit;
 mod factory_coverage;
 mod factory_resolve;
+mod namespace_lookup;
+mod ordinary_export;
 pub use export_origin::{follow_export, ExportEnd, ExportOrigin, FollowKind, FollowedExport};
 pub mod facts;
 mod file_scope;

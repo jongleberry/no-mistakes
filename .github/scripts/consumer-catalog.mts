@@ -1,6 +1,6 @@
 import { readFileSync, realpathSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
-import { sqlOrigin } from "./consumer-sql-origin.mts";
+import { conditionalStatements, sqlOrigin } from "./consumer-sql-origin.mts";
 import { sep } from "node:path";
 
 const json = (path: string) => JSON.parse(readFileSync(path, "utf8"));
@@ -64,6 +64,23 @@ function unresolved(report: { sqlVerdicts?: Verdict[] }, file: string, line: num
   });
 }
 
+// A release can read a call completely and still leave out one arm of the
+// conditional that picks its statement. Nothing abstained, so prove the growth
+// from the source: the call executes that arm, and the arm has the counted shape.
+function missedArm(file: string, line: number, target: string) {
+  const at = (report: { sqlVerdicts?: Verdict[] }) => (report.sqlVerdicts ?? []).filter(v => v.file === file);
+  const resolved = (report: { sqlVerdicts?: Verdict[] }, span: [number, number]) => {
+    const verdicts = at(report).filter(v => isDeepStrictEqual(v.span, span));
+    return verdicts.some(v => !v.advisory && v.status === "proven-clear" && v.evidence === "exhaustive-union") &&
+      !verdicts.some(v => v.rule === rule);
+  };
+  const source = readFileSync(realpathSync(file));
+  const shape = new RegExp(`\\b${target.replace(/[^\w]/g, "\\$&")}\\b`, "i");
+  const spans = new Map(at(pinned).map(v => [v.span.join(":"), v.span]));
+  return [...spans.values()].filter(span => resolved(pinned, span) && resolved(main, span) &&
+    conditionalStatements(source, span).filter(arm => arm.line === line && shape.test(arm.sql)).length === 1);
+}
+
 for (const finding of main.rules) {
   if (finding.rule !== rule) continue;
   const { target, message } = finding;
@@ -94,6 +111,13 @@ for (const finding of main.rules) {
     const budget = available.get(file) ?? 0;
     if (!matches.length && budget > 0) {
       available.set(file, budget - 1);
+      continue;
+    }
+    const arms = matches.length || !/@[0-9a-f]+$/.test(key) ? [] : missedArm(file, line, target);
+    if (arms.length === 1) {
+      const identity = JSON.stringify([file, ...arms[0], line]);
+      if (recovered.has(identity)) throw new Error(`Ambiguous SQL span at ${file}:${line}`);
+      recovered.add(identity);
       continue;
     }
     if (matches.length !== 1 ||

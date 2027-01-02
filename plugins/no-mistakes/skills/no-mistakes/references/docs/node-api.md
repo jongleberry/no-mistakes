@@ -1,5 +1,12 @@
 # Node/N-API Guide
 
+A C# receiver inferred from a factory or alternative values and a Swift
+extension's bare property read can point to more than one declaration.
+Native call sites return one row per file. A definite reference takes
+precedence over a possible match in that file. Only a possible match on
+its own carries `possible: true`. If all uses are possible, the dead-exports
+report marks the member with `uncertain: true`.
+
 Use `await check({ root, files: ["src/a.ts"] })` for a partial check.
 The array must be nonempty. Read `partial` and `skippedRules` even on a
 clean report. Omit `files` for the full check. File selection is unavailable
@@ -289,10 +296,10 @@ runtime binding. The exported `EntrypointEffectBarrierOptions`,
 `EntrypointEffectBarrierBarrier`, and `EntrypointEffectBarrierAllowEntry`
 types describe the YAML rule options.
 
-`query-reached-per-item` accepts `exemptCappedCursorPageReads` and `languages`
-in the rule's YAML `options`, selected by `check({ root, config })` or an
-`analyzeProject()` check report. `exemptCappedCursorPageReads` defaults to
-`false`. `languages` lists shipped frontends (`python`, `go`, `rust`, `rails`,
+`query-reached-per-item` accepts `exemptCappedCursorPageReads`, `checkRecursion`,
+and `languages` in the rule's YAML `options`, selected by `check({ root, config })`
+or an `analyzeProject()` check report. `exemptCappedCursorPageReads` and
+`checkRecursion` both default to `false`. `languages` lists shipped frontends (`python`, `go`, `rust`, `rails`,
 `php`, `java`, `kotlin`, `elixir`, `dart`, `swift`, `dotnet`) that share that
 check report; it defaults to empty, so TypeScript behavior is unchanged. There
 is no new binding. The exported `QueryReachedPerItemOptions` and
@@ -694,6 +701,7 @@ returned in `rules` from `check()` and `analyzeProject()`.
 The async `check()` and `analyzeProject()` check reports include the configured cross-module type and JSX rules. They return proven findings in `rules` and use the shared `unanalyzable` policy for uncertain cases. [`no-placeholder-never-type-reexports`](../rules/no-placeholder-never-type-reexports.md), [`playwright-consistent-component-attribute`](../rules/playwright-consistent-component-attribute.md)
 
 The opt-in [`react-no-nested-buttons-and-links`](../rules/react-no-nested-buttons-and-links.md) rule runs through async `check()` via `checkJson` and through the `analyzeProject()` check report. It uses common YAML rule options, returns definite nested controls in `rules`, and routes unanalyzable shapes through `options.unanalyzable` (defaulting to `advise` in `advisories`).
+The opt-in [`react-no-shared-pending-id`](../rules/react-no-shared-pending-id.md) rule runs through async `check()` via `checkJson` and through the `analyzeProject()` check report, reusing the single prepared parse pass and routing unresolved wiring through `options.unanalyzable` (defaulting to `advise` in `advisories`).
 The opt-in [`swift-max-lines-per-file`](../rules/swift-max-lines-per-file.md)
 rule runs through async `check()` via `checkJson` and through the
 `analyzeProject()` check report.
@@ -879,6 +887,7 @@ and `importers` stay TypeScript.
 | `postgres catalog --output <path>` | `generatePostgresCatalog({ ...options, output: path })` returns the [catalog](cli/postgres-catalog.md#complete-coverage), including row-security metadata in complete coverage. |
 | `postgres catalog --format markdown --output <path>` | `generatePostgresCatalog({ ...options, format: "markdown", output: path })` returns the [schema reference](cli/postgres-catalog.md#markdown-schema-reference) as a string. |
 | `postgres parse-sql` | `parsePostgresSql(sourceOrSources)` |
+| Source-only `postgres-required-predicates` key matches | `postgresRequireMatches({ inputs, requireMatches })` judges each supplied SQL variant independently. |
 | Source-only `postgres-idempotent-insert` batch check | `postgresIdempotentInsert({ inputs, catalog, replaySafeTriggerFunctions, triggerWrittenColumns })` evaluates ordered `{ fileName, sql }` text against a `PostgresCompleteCatalogInput` without executing SQL or caller code, returning `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`). |
 | Source-only TS/JS executor SQL extraction | `extractExecutedPostgresSql({ sources, importSpecifier, includeDiagnostics: true })` |
 | Selected TS/JS modules | `analyzeTypeScriptModules({ root, files, sources, sourceFacts })` |
@@ -1017,11 +1026,12 @@ TypeScript `@deprecated` annotation.
 | `dependents` | `dependents(options)` |
 | `effects` | `effects(options)` |
 | `exportsOf` | `exportsOf(options)` |
+| `postgresRequireMatches` | `postgresRequireMatches(options)` takes `PostgresRequireMatchesOptions` and returns `Promise<PostgresMatchReport[]>` with protected and matched reads, violations and incomplete reasons in input order. |
 | `postgresIdempotentInsert` | `postgresIdempotentInsert(options)` (`PostgresIdempotentInsertBatchOptions`) evaluates `postgres-idempotent-insert` over ordered `{ fileName, sql }` inputs (`PostgresIdempotentInsertSqlInput[]`) and a `PostgresCompleteCatalogInput`, returning `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }`) with `PostgresIdempotentInsertDiagnostic[]` for unparseable SQL. `PostgresIdempotentInsertOptions` types YAML rule configuration including `schemaCatalogPath`. |
 | `postgresLockInventory` | `postgresLockInventory(options)` |
 | `generatePostgresCatalog` | `generatePostgresCatalog(options)` |
 | `parsePostgresSql` | `parsePostgresSql(sourceOrSources)` |
-| `extractExecutedPostgresSql` | `extractExecutedPostgresSql({ sources, importSpecifier })` |
+| `extractExecutedPostgresSql` | `extractExecutedPostgresSql({ sources, importSpecifier })` accepts `sqlOutputs` to include contributions appended to statement parameters and helpers retained through text projections. |
 | `analyzeTypeScriptModules` | `analyzeTypeScriptModules({ root, files, sources, sourceFacts })` |
 | `fetches` | `fetches(options)` |
 | `flow` | `flow(options)` |
@@ -1044,7 +1054,7 @@ TypeScript `@deprecated` annotation.
 | `registryExtension` | `registryExtension(options)` |
 | `related` | `related(options)`; deprecated, use `dependents(options)` |
 | `resolveCheck` | `resolveCheck(options)` |
-| `sqlRelations` | `sqlRelations(options)` returns a `SqlRelationsResult`: `SqlRelation[]` rows of `file`, `line`, `relation` and `access`, `SqlRelationQualifier[]` column qualifiers and `SqlRelationsUnresolved[]` gaps for `SqlRelationsOptions.files`, trusting `sqlTags` (`SqlRelationsTag[]`), named constants selected by `sqlConstants` (`SqlRelationsConstant[]`) and/or named executors selected by `importSpecifier` (with optional `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`), and optionally filtered by `relations`. See [sql-relations](cli/sql-relations.md). |
+| `sqlRelations` | `sqlRelations(options)` returns a `SqlRelationsResult`: `SqlRelation[]` rows of `file`, `line`, `relation` and `access`, `SqlRelationQualifier[]` column qualifiers and `SqlRelationsUnresolved[]` gaps for `SqlRelationsOptions.files`, trusting `sqlTags` (`SqlRelationsTag[]`), named constants selected by `sqlConstants` (`SqlRelationsConstant[]`) and/or named executors selected by `importSpecifier` (with optional `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`), and optionally filtered by `relations`. Set `sqlIdentifierHelpers` (`SqlIdentifierHelper[]`) to retain member paths through exact imports. See [sql-relations](cli/sql-relations.md). |
 | `stringLiterals` | `stringLiterals(options)` returns a `StringLiteralsResult`: `StringLiteral[]` rows of `file`, `line` and `value` for `StringLiteralsOptions.files`, filtered by `pattern` or `prefixes`. See [string-literals](cli/string-literals.md). |
 | `staticCallProperties` | `staticCallProperties(options)` returns a `StaticCallPropertiesResult`: one `StaticCallProperty` row per matching call and property, with its `value` or a `StaticCallPropertiesReason`. See [static-call-properties](cli/static-call-properties.md). |
 | `resolveConfig` | `resolveConfig(options)` returns a resolved report with optional `playwright.httpClientHelpers` (`HttpClientHelper[]`); `resolveConfig({ view: "declared" })` returns `DeclaredConfig` through the same async `resolveConfigJson` binding. |

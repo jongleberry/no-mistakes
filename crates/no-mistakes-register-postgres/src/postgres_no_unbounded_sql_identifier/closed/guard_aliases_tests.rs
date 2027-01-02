@@ -1,9 +1,9 @@
 use super::*;
+use crate::postgres::EmbeddedSqlCall;
 use crate::postgres_sql_cross_file::{compile, Options};
 use no_mistakes_core::codebase::check_facts::CheckFileFacts;
 use no_mistakes_core::codebase::dependencies::extract::{ValueBinding, ValueCall};
 use no_mistakes_core::codebase::dependencies::graph::TsFactLookup;
-use no_mistakes_core::codebase::postgres::EmbeddedSqlCall;
 use no_mistakes_core::codebase::ts_source::facts::TsFileFacts;
 use std::path::PathBuf;
 use std::sync::Arc;

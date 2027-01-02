@@ -1,5 +1,6 @@
 ---
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+assertion_line: 172
 ---
 {
   "order": {
@@ -13,11 +14,19 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "reference.ts",
+          "line": 16,
+          "message": "reference.ts:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "run('SELECT id FROM repeated OFFSET 1')",
+          "target": "offset#2"
+        },
+        {
+          "file": "reference.ts",
           "line": 28,
           "message": "reference.ts:28: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
           "sourceLine": "options.query = ((options?.query ?? direct)('SELECT id FROM rhs OFFSET 1'), options = replacement, custom)",
-          "target": "offset#2"
+          "target": "offset#3"
         },
         {
           "file": "reference.ts",
@@ -25,7 +34,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "reference.ts:36: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
           "rule": "postgres-no-offset",
           "sourceLine": "run('SELECT id FROM untouched OFFSET 1')",
-          "target": "offset#3"
+          "target": "offset#4"
         },
         {
           "file": "reference.ts",
@@ -47,13 +56,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "unprovenMemberQuerySites": [
         {
           "file": "reference.ts",
-          "line": 16,
-          "reason": "unproven fallback left operand",
-          "receiver": "run",
-          "sourceLine": "run('SELECT id FROM repeated OFFSET 1')"
-        },
-        {
-          "file": "reference.ts",
           "line": 26,
           "reason": "unproven fallback left operand",
           "receiver": "run",
@@ -67,7 +69,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "sourceLine": "run('SELECT id FROM original_client OFFSET 1')"
         }
       ],
-      "unprovenMemberQuerySql": 3,
+      "unprovenMemberQuerySql": 2,
       "warnings": []
     }
   }

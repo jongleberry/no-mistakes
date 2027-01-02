@@ -12,14 +12,12 @@ use no_mistakes_core::fx::{fx_map, FxHashMap};
 use std::cell::RefCell;
 use std::path::Path;
 
-pub(super) struct Reach<'a> {
-    graph: &'a DepGraph,
+pub(in crate::live_scan) struct ScanIndex {
     scanners: no_mistakes_core::fx::FxHashSet<NodeId>,
-    memo: RefCell<FxHashMap<NodeId, bool>>,
 }
 
-impl<'a> Reach<'a> {
-    pub(super) fn new(graph: &'a DepGraph, enumerators: &[Enumerator]) -> Self {
+impl ScanIndex {
+    pub(super) fn new(graph: &DepGraph, enumerators: &[Enumerator]) -> Self {
         if let Some(observer) = no_mistakes_core::diagnostics::current() {
             observer.increment("test-no-live-repository-scan.registry.scan-index-builds", 1);
         }
@@ -29,6 +27,18 @@ impl<'a> Reach<'a> {
             .filter(|site| scan_of(site, enumerators).is_some())
             .map(site_source_node)
             .collect();
+        Self { scanners }
+    }
+}
+
+pub(super) struct Reach<'a> {
+    graph: &'a DepGraph,
+    scanners: &'a ScanIndex,
+    memo: RefCell<FxHashMap<NodeId, bool>>,
+}
+
+impl<'a> Reach<'a> {
+    pub(super) fn new(graph: &'a DepGraph, scanners: &'a ScanIndex) -> Self {
         Self {
             graph,
             scanners,
@@ -45,7 +55,9 @@ impl<'a> Reach<'a> {
             CallTraversal::Transitive,
             None,
         );
-        let found = sources.iter().any(|source| self.scanners.contains(source));
+        let found = sources
+            .iter()
+            .any(|source| self.scanners.scanners.contains(source));
         self.memo.borrow_mut().insert(node.clone(), found);
         found
     }

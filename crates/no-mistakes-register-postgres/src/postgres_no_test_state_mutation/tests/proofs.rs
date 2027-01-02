@@ -1,4 +1,6 @@
 use super::*;
+use crate::CheckFactMapPostgresExt as _;
+use crate::CheckFileFactsPostgresExt as _;
 
 #[test]
 fn helper_outside_configured_roots_stays_unresolved_with_source_in_inventory() {
@@ -34,7 +36,7 @@ fn helper_outside_configured_roots_stays_unresolved_with_source_in_inventory() {
         } else {
             &[RULE_ID][..]
         };
-        let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+        let facts = crate::postgres::prepare_rule_sql_facts(
             &root,
             &files,
             Arc::clone(&sources),
@@ -84,7 +86,7 @@ fn helper_outside_configured_roots_stays_unresolved_with_source_in_inventory() {
                         &source,
                         row.span.0 as usize,
                     ) == line("outside helper remains advised")
-                    && row.status == no_mistakes_core::codebase::postgres::SqlVerdictStatus::Abstain
+                    && row.status == crate::postgres::SqlVerdictStatus::Abstain
                     && row.advisory
             }),
             "{config_name}: outside helper lost uncertainty"
@@ -96,8 +98,7 @@ fn helper_outside_configured_roots_stays_unresolved_with_source_in_inventory() {
                         &source,
                         row.span.0 as usize,
                     ) == line("abrupt helper stays application-owned")
-                    && row.status
-                        == no_mistakes_core::codebase::postgres::SqlVerdictStatus::ProvenClear
+                    && row.status == crate::postgres::SqlVerdictStatus::ProvenClear
                     && row.residual_reasons.is_empty()
             }),
             "{config_name}: companion changed the throw proof: {:?}",
@@ -131,7 +132,7 @@ fn run(
         &sources,
     )
     .unwrap();
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         &files,
         Arc::clone(&sources),
@@ -191,15 +192,15 @@ fn bounded_helpers_keep_definite_mutations_and_residual_uncertainty() {
     for (marker, expected) in [
         (
             "recovered safe helper",
-            no_mistakes_core::codebase::postgres::SqlVerdictStatus::ProvenClear,
+            crate::postgres::SqlVerdictStatus::ProvenClear,
         ),
         (
             "recovered DROP helper",
-            no_mistakes_core::codebase::postgres::SqlVerdictStatus::Violation,
+            crate::postgres::SqlVerdictStatus::Violation,
         ),
         (
             "recovered sleep helper",
-            no_mistakes_core::codebase::postgres::SqlVerdictStatus::Violation,
+            crate::postgres::SqlVerdictStatus::Violation,
         ),
     ] {
         assert!(
@@ -232,7 +233,7 @@ fn bounded_helpers_keep_definite_mutations_and_residual_uncertainty() {
                     row.span.0 as usize,
                 ) == line(marker)
                     && row.advisory
-                    && row.status == no_mistakes_core::codebase::postgres::SqlVerdictStatus::Abstain
+                    && row.status == crate::postgres::SqlVerdictStatus::Abstain
             }),
             "{marker}: {:?}",
             facts.sql_verdicts()

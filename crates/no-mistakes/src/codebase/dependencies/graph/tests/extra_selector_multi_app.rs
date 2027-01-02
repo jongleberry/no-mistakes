@@ -34,11 +34,7 @@ fn collect_playwright_selector_edges_skips_a_failing_app_but_keeps_the_others() 
             snapshot: &snapshot,
             prepared_settings: crate::codebase::playwright_hooks::PlaywrightGraphScope {
                 settings: &prepared_settings,
-                unresolved: None,
-                imports: None,
-                navigation_lowering: None,
-                no_page_specs: false,
-                integration_routes_only: false,
+                ..Default::default()
             },
             interner: &crate::codebase::analysis_session::PathInterner::new(),
             browser_setting_uses: &browser_setting_uses,

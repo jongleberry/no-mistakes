@@ -152,7 +152,9 @@ impl DepGraph {
         loaded: &NodeId,
         kind: EdgeKind,
     ) -> Reachability {
-        let acts = reachability == Reachability::LoadEffect || self.acts_on_load(loaded);
+        let acts = reachability == Reachability::LoadEffect
+            || self.acts_on_load(loaded)
+            || matches!(loaded, NodeId::File(file) if self.has_effectful_module_body(file));
         if acts && loads_target(kind) {
             Reachability::LoadEffect
         } else {

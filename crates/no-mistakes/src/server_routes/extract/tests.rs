@@ -235,7 +235,8 @@ fn extract_file_recognizes_nestjs_controller_and_verb_decorators() {
         .any(|(_, path, _)| path.contains("static")));
 
     let path = fixture("nestjs-app.ts");
-    let map = std::collections::HashMap::from([(path.clone(), facts.clone())]);
+    let map: crate::server_routes::model::FileFactsMap =
+        [(path.clone(), facts.clone())].into_iter().collect();
     let member = facts
         .routes
         .iter()

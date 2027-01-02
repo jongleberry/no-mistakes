@@ -68,7 +68,7 @@ impl<'a> Receivers<'_, 'a> {
                 let repeated = climb.repeated || self.repeats(site, climb.passed.owner);
                 pending.extend(choices.passed.into_iter().map(|passed| {
                     let mut path = climb.path.clone();
-                    path.insert(0, site.source_callee.clone());
+                    path.insert(0, site.source_callee.to_string());
                     Climb {
                         call: climb.call,
                         passed,
@@ -139,7 +139,7 @@ impl<'a> Receivers<'_, 'a> {
     /// The call runs in a loop of its own function, or that function does.
     fn repeats(&self, site: &ResolvedCallSite, owner: CallableId) -> bool {
         let repetition = &self.params.repetition;
-        let eager = self.params.shared.file_eager.get(&site.file);
+        let eager = self.params.shared.file_eager.get(site.file.as_ref());
         let roots = repetition.roots(&site.file);
         let within =
             |caller| repetition_within(&site.file, caller, owner, eager, &BTreeSet::new(), roots);

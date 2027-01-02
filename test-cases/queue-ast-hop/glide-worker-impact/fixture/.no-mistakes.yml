@@ -1,0 +1,49 @@
+projects:
+  api:
+    type: server
+    root: .
+    routes:
+      - src/server/**/*.ts
+tests:
+  vitest:
+    projects:
+      unit:
+        include:
+          - src/**/*.test.ts
+  jest:
+    projects:
+      unit:
+        include:
+          - src/**/*.test.ts
+  bun:
+    projects:
+      unit:
+        include:
+          - src/**/*.test.ts
+  playwright:
+    configs:
+      - playwright.config.ts
+    projects:
+      e2e:
+        include:
+          - e2e/**/*.spec.ts
+test_plan:
+  vitest:
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies
+  playwright:
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: coverage
+          - type: dependencies
+checks:
+  commands:
+    - name: producer-entrypoint
+      entrypoints: ["src/add-producer.ts"]
+      command: ["echo", "producer"]
+      fileArgs: none

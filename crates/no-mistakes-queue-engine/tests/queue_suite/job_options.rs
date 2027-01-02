@@ -124,7 +124,7 @@ fn required_job_options_are_reported() {
     );
     assert!(findings.iter().all(|finding| !matches!(
         finding.job.as_deref(),
-        Some("defaults-from-known-spread" | "defaults-after-known")
+        Some("defaults-from-known-spread" | "defaults-after-known" | "defaults-from-mutable")
     )));
     let scoped_jobs = findings
         .iter()
@@ -348,4 +348,26 @@ fn source_line(root: &Path, file: &str, line: usize) -> String {
         .unwrap_or("")
         .trim()
         .to_string()
+}
+
+#[test]
+fn early_commonjs_calls_and_imported_factory_results() {
+    let report = analyze_project(&fixture("early-commonjs"), None, &[]).unwrap();
+    assert_eq!(report.check.len(), 2);
+    let missing: Vec<_> = report
+        .check
+        .iter()
+        .filter(|finding| finding.kind == "missing-job-option")
+        .map(|finding| (&finding.file, finding.line, &finding.job, &finding.message))
+        .collect();
+    let diagnostics: Vec<_> = report
+        .diagnostics
+        .iter()
+        .map(|note| (&note.file, note.line, &note.message))
+        .collect();
+    insta::assert_snapshot!(serde_json::to_string_pretty(&serde_json::json!({
+        "missing": missing,
+        "diagnostics": diagnostics,
+    }))
+    .unwrap());
 }

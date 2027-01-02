@@ -1,13 +1,30 @@
 fn extract_http_routes(source: &str) -> Vec<(String, String)> {
-    crate::codebase::lang_frontends::route_pairs_from_facts(&super::extract_http_route_facts(
-        source,
-    ))
+    let Some(tree) = super::parse_csharp(source) else {
+        return Vec::new();
+    };
+    crate::codebase::lang_frontends::route_pairs_from_facts(
+        &super::extract_http_route_facts_from_tree(&tree, source),
+    )
 }
 
 fn extract_dotnet(source: &str) -> Vec<String> {
+    let Some(tree) = super::parse_csharp(source) else {
+        return Vec::new();
+    };
     crate::codebase::lang_frontends::call_paths_from_facts(
-        &crate::codebase::lang_frontends::extract_dotnet_facts(source),
+        &crate::codebase::lang_frontends::extract_dotnet_facts_from_tree(&tree, source),
     )
+}
+
+#[test]
+fn route_lexical_gate_covers_supported_route_forms() {
+    assert!(super::may_have_route_facts(
+        "app.MapGet(\"/users\", ListUsers);"
+    ));
+    assert!(super::may_have_route_facts("[HttpPost(\"/orders\")]"));
+    assert!(!super::may_have_route_facts(
+        "class Users { public void List() {} }"
+    ));
 }
 
 #[test]
@@ -146,4 +163,22 @@ fn generic_dotnet_clients_match_optional_and_catch_all_routes() {
     assert!(matcher::matches("/complex/report", "/complex/:name"));
     assert!(!matcher::matches("/complex", "/complex/:name"));
     assert!(!matcher::matches("/reports/42/extra", "/reports/:id?"));
+}
+
+#[test]
+fn is_csharp_file_gutted_detects_empty_recovery_and_keeps_partial_files() {
+    let gutted_source = "class {";
+    let gutted_tree = super::parse_csharp(gutted_source).expect("tree");
+    assert!(gutted_tree.root_node().has_error());
+    assert!(super::super::csharp::is_csharp_file_gutted(
+        &gutted_tree,
+        gutted_source
+    ));
+
+    let partial_source = "using System;\nclass Orders {}";
+    let partial_tree = super::parse_csharp(partial_source).expect("tree");
+    assert!(!super::super::csharp::is_csharp_file_gutted(
+        &partial_tree,
+        partial_source
+    ));
 }

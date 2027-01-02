@@ -1,6 +1,7 @@
 use super::tests::{config_with_options, fixture};
 use super::*;
-use no_mistakes_core::codebase::postgres::{sql_offset_uses, OffsetUse};
+use crate::postgres::{sql_offset_uses, OffsetUse};
+use crate::CheckFactMapPostgresExt as _;
 
 // Output cases moved to cli_postgres_snapshot_no_offset. Keep private offset
 // classification, config errors, read reuse, and pre-suppression lines below.
@@ -37,7 +38,7 @@ fn lenient_ddl_does_not_discard_query_spans_or_reorder_offset_kinds() {
     let path = root.join("db/lenient.sql");
     let text = std::fs::read_to_string(&path).unwrap();
     assert_eq!(
-        no_mistakes_core::codebase::postgres::sql_file_offset_uses(&text),
+        crate::postgres::sql_file_offset_uses(&text),
         [(2, OffsetUse::Zero), (3, OffsetUse::Other)]
     );
 }
@@ -72,7 +73,7 @@ fn prepared_missing_sql_decision_reuses_the_captured_read_failure() {
     let files = [root.join("db/missing.sql")];
     let config = config_with_options("sqlInclude: ['*.sql']");
     let sources = super::super::source_store_for_files(&files);
-    let facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         &files,
         std::sync::Arc::clone(&sources),
@@ -126,7 +127,7 @@ fn located_recovery_skips_unparsed_keywords_and_keeps_ordinary_then_recovered_or
     let path = root.join("db/recover-locations.sql");
     let sql = std::fs::read_to_string(&path).unwrap();
     assert_eq!(
-        no_mistakes_core::codebase::postgres::sql_file_offset_uses(&sql),
+        crate::postgres::sql_file_offset_uses(&sql),
         [(3, OffsetUse::Zero), (4, OffsetUse::Other)]
     );
 }
@@ -145,12 +146,8 @@ fn evaluated_no_offset_errors_when_the_fragment_projection_was_omitted() {
     let files = [root.join("query.ts")];
     let sources = super::super::source_store_for_files(&files);
     let mut plan = CheckFactPlan::default();
-    no_mistakes_core::codebase::postgres::assign_prepared_embedded_sql_options(&config, &mut plan)
-        .unwrap();
-    no_mistakes_core::codebase::postgres::configure_prepared_postgres_plan(
-        &root, &config, &mut plan,
-    )
-    .unwrap();
+    crate::postgres::assign_prepared_embedded_sql_options(&config, &mut plan).unwrap();
+    crate::postgres::configure_prepared_postgres_plan(&root, &config, &mut plan).unwrap();
     assert!(plan.postgres_fragments);
     plan.postgres_fragments = false;
     let facts = collect_check_facts_with_graph_files_playwright_and_sources(

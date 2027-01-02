@@ -1,3 +1,4 @@
+use super::bindings::Binding;
 use super::bindings_require::{require_member_binding, require_module_or_promises};
 use super::ResourceVisitor;
 use oxc_ast::ast::{
@@ -18,7 +19,11 @@ impl<'a> ResourceVisitor<'a> {
             no_mistakes_ts_facts::extract::CallableId(function.span.start),
         );
         if let Some(id) = &function.id {
-            self.declare_binding(id.name.as_str(), None);
+            let binding = self
+                .file_helpers
+                .contains_key(&function.span.start)
+                .then_some(Binding::FileHelper(function.span.start));
+            self.declare_binding(id.name.as_str(), binding);
         }
         self.shadow_parameters(&function.params);
         self.predeclare_function_var_bindings(function);
@@ -52,7 +57,11 @@ impl<'a> ResourceVisitor<'a> {
                 && (require_module_or_promises(init).is_some()
                     || require_member_binding(init).is_some())
         });
-        if !is_require_binding {
+        // Keep predeclared constant paths and readers visible to closures.
+        let reader = matches!(&declarator.id, BindingPattern::BindingIdentifier(id)
+            if (!self.file_helpers.is_empty() || !self.file_literals.is_empty())
+                && matches!(self.binding(id.name.as_str()), Some(Binding::FileHelper(_) | Binding::FileLiteral(_))));
+        if !is_require_binding && !reader {
             self.shadow_pattern(&declarator.id);
         }
         let function_name = match &declarator.id {

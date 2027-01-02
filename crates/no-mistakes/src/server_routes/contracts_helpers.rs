@@ -1,3 +1,14 @@
+impl ServerContractsReport {
+    pub fn warn_diagnostics(&self) {
+        for diagnostic in &self.diagnostics {
+            eprintln!(
+                "warning: {}:{}: {}",
+                diagnostic.file, diagnostic.line, diagnostic.message
+            );
+        }
+    }
+}
+
 struct ClientContractCollector<'a> {
     root: &'a Path,
     patterns: &'a [(&'a ServerRoute, String)],
@@ -113,6 +124,16 @@ fn matching_route<'a>(
         .find_map(|(route, pattern)| {
             (route.method.eq_ignore_ascii_case(method) && matcher::matches(route_path, pattern))
                 .then_some(*route)
+        })
+        .or_else(|| {
+            method.eq_ignore_ascii_case("head").then(|| {
+                patterns.iter().find_map(|(route, pattern)| {
+                    (route.serves_head_for_get()
+                        && route.method.eq_ignore_ascii_case("get")
+                        && matcher::matches(route_path, pattern))
+                    .then_some(*route)
+                })
+            })?
         })
         .or_else(|| {
             patterns.iter().find_map(|(route, pattern)| {

@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { it } from "vitest";
-import { cli, fixtureFile, require, targets, withArgv } from "./async-source-session-shared.mjs";
+import {
+  cli,
+  fixtureFile,
+  require,
+  targets,
+  withArgv,
+  withBunLint,
+} from "./async-source-session-shared.mjs";
 
 const plugin = require("../src/index");
 const {
@@ -16,6 +23,19 @@ it("recognizes only the canonical public npm CLI entry", () => {
   for (const name of ["unknown-host", "invalid-host", "nonstring-bin", "mismatched-bin"])
     assert.equal(oneShotCli(fixtureFile(`${name}/bin/host.cjs`), []), false, name);
   assert.equal(oneShotCli(fixtureFile("nonexistent-host.cjs"), []), false);
+});
+
+it("recognizes only Bun's built-in lint command", () => {
+  withBunLint([], () => {
+    assert.equal(oneShotCli(), true);
+  });
+  withBunLint(
+    [],
+    () => {
+      assert.equal(oneShotCli(), false);
+    },
+    "script.mts",
+  );
 });
 
 it.each([

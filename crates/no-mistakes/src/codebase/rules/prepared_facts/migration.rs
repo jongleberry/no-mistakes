@@ -1,7 +1,6 @@
 use super::{Arc, CheckFactMap, NoMistakesConfig, Path, PathBuf, Result, RuleFinding, SourceStore};
-use crate::codebase::postgres::{
-    catalog_checks, has_migration_scope, CatalogCheckInputs, CatalogCheckProjection,
-    CatalogCheckRequest,
+use crate::codebase::postgres_analysis::{
+    hooks, CatalogCheckInputs, CatalogCheckProjection, CatalogCheckRequest,
 };
 
 pub(super) fn requested(config: &NoMistakesConfig, rule_id: &str) -> bool {
@@ -9,7 +8,7 @@ pub(super) fn requested(config: &NoMistakesConfig, rule_id: &str) -> bool {
         && config
             .rule_applications(rule_id)
             .iter()
-            .any(|rule| has_migration_scope(config, rule))
+            .any(|rule| (hooks().has_migration_scope)(config, rule))
 }
 
 pub(super) fn check(
@@ -31,7 +30,7 @@ pub(super) fn check(
         rule.enabled &= rule.rule == rule_id;
     }
     let facts = super::prepare_sql_rule_facts(root, &config, files, sources, rule_id)?;
-    let projected = catalog_checks(CatalogCheckInputs {
+    let projected = (hooks().catalog_checks)(CatalogCheckInputs {
         root,
         config: &config,
         facts: &facts,

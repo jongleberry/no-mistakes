@@ -1,8 +1,9 @@
 use super::EvaluatePolicy;
 use super::{catalog_predicates::Checks, statement_shapes, CompiledOptions, RULE_ID};
+use crate::postgres::{postgres_sql_paths, statements::SqlFactSite};
+use crate::CheckFactMapPostgresExt as _;
 use anyhow::Context;
 use no_mistakes_core::codebase::check_facts::SqlFactContext;
-use no_mistakes_core::codebase::postgres::{postgres_sql_paths, statements::SqlFactSite};
 use no_mistakes_core::codebase::ts_source::relative_slash_path;
 use no_mistakes_rule_kernel::source_access::read_language_source;
 use std::path::{Path, PathBuf};

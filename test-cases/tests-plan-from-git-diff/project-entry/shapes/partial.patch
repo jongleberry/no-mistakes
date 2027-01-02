@@ -1,0 +1,7 @@
+diff --git a/.no-mistakes.yml b/.no-mistakes.yml
+--- a/.no-mistakes.yml
++++ b/.no-mistakes.yml
+@@ -5,2 +5,2 @@
+       chromium:
+-        include: ['tests/**/*.spec.ts']
++        include: ['tests/one.spec.ts']

@@ -36,6 +36,9 @@ pub(super) fn compile_transaction_helpers(
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 pub struct TransactionFactoryOption {
+    /// Shared default pool for repository wrappers.
+    #[serde(default)]
+    pub pool: Option<String>,
     pub module: String,
     pub export: String,
     #[serde(default)]
@@ -52,6 +55,7 @@ pub struct TransactionFactoryOption {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CompiledTransactionFactory {
+    pub pool: Option<String>,
     pub pool_argument: Option<usize>,
     pub end_methods: Vec<String>,
     pub rollback_on_dispose: bool,
@@ -69,6 +73,10 @@ pub(crate) fn compile_transaction_factories(
         if module.is_empty() || export.is_empty() {
             bail!("{rule_id}: options.transactionFactories needs a non-empty module and export");
         }
+        let pool = entry.pool.as_deref().map(str::trim);
+        if pool == Some("") {
+            bail!("{rule_id}: options.transactionFactories pool must be non-empty for `{module}#{export}`");
+        }
         let end_methods = normalize_end_methods(rule_id, entry.end_methods.as_deref())?;
         let client_property = entry.client_property.as_deref().map(str::trim);
         if client_property == Some("") {
@@ -76,6 +84,7 @@ pub(crate) fn compile_transaction_factories(
         }
         let key = (normalize_module_key(module).to_owned(), export.to_owned());
         let compiled = CompiledTransactionFactory {
+            pool: pool.map(str::to_owned),
             pool_argument: entry.pool_argument,
             end_methods,
             rollback_on_dispose: entry.rollback_on_dispose,

@@ -1,0 +1,2 @@
+import "./send";
+test("send", () => {});

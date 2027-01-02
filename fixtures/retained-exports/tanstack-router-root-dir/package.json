@@ -1,0 +1,6 @@
+{
+  "name": "tanstack-router-root-dir",
+  "dependencies": {
+    "@tanstack/react-router": "^1.0.0"
+  }
+}

@@ -1,3 +1,4 @@
+use crate::CheckFactMapPostgresExt as _;
 use no_mistakes_postgres_rules::lock_written_rows_only::scan::Output as _;
 pub(super) fn trigger_file(
     root: &std::path::Path,
@@ -22,7 +23,7 @@ pub(super) fn trigger_file(
     }
     let source = sources.read_source_path(path)?;
     for &line in &schema.trigger_row_lock_lines {
-        let call = no_mistakes_core::codebase::postgres::EmbeddedSqlCall {
+        let call = crate::postgres::EmbeddedSqlCall {
             line: line as u32,
             ..Default::default()
         };

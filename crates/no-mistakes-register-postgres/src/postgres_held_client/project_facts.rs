@@ -164,8 +164,8 @@ pub(super) fn project_construct_at(
     };
     Some(ConstructSite {
         offset: start,
-        specifier: specifier.clone(),
-        export_path: export_path.clone(),
+        specifier: specifier.to_string(),
+        export_path: export_path.to_string(),
         target_file: resolve_spec(specifier),
     })
 }

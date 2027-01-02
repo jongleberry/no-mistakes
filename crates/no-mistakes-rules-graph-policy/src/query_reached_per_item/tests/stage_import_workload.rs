@@ -77,7 +77,7 @@ fn saved_stage_import_workload_has_exact_caller_targets_and_typed_sinks() {
     let caller_sites = graph
         .resolved_call_sites()
         .iter()
-        .filter(|site| site.file == caller)
+        .filter(|site| site.file.as_ref() == caller.as_path())
         .collect::<Vec<_>>();
     assert_eq!(caller_sites.len(), 48, "{caller_sites:#?}");
     for site in caller_sites {
@@ -87,7 +87,7 @@ fn saved_stage_import_workload_has_exact_caller_targets_and_typed_sinks() {
     let query_sites = graph
         .resolved_call_sites()
         .iter()
-        .filter(|site| site.source_callee == "query")
+        .filter(|site| site.source_callee.as_ref() == "query")
         .collect::<Vec<_>>();
     let expected = (0..24)
         .flat_map(|stage| {
@@ -97,14 +97,14 @@ fn saved_stage_import_workload_has_exact_caller_targets_and_typed_sinks() {
         .collect::<BTreeSet<_>>();
     let actual = query_sites
         .iter()
-        .map(|site| (site.file.clone(), site.line))
+        .map(|site| (site.file.to_path_buf(), site.line))
         .collect::<BTreeSet<_>>();
     assert_eq!(expected, actual, "{query_sites:#?}");
     assert_eq!(query_sites.len(), 96, "{query_sites:#?}");
     for site in query_sites {
         assert!(
-            site.typed_from.iter().any(|(module, export)| {
-                module == "./database.mts" && export == "TransactionQuery"
+            site.typed_from().iter().any(|(module, export)| {
+                module.as_ref() == "./database.mts" && export.as_ref() == "TransactionQuery"
             }),
             "missing executor provenance: {site:#?}"
         );

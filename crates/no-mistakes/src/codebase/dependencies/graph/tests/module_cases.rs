@@ -404,12 +404,12 @@ fn nested_callers_resolve_aliases_declared_by_lexical_parents() {
     )
     .unwrap();
     assert!(call_graph.resolved_call_sites().iter().any(|site| {
-        site.file == root.join("src/nested-parent-alias.mts")
-            && site.source_callee == "load"
+        site.file.as_ref() == root.join("src/nested-parent-alias.mts").as_path()
+            && site.source_callee == std::sync::Arc::from("load")
             && matches!(
                 &site.target,
                 ResolvedCallTarget::RepositoryFunction { file, scope }
-                    if file == &root.join("src/nested-parent-alias.mts") && scope == "target"
+                    if file.as_ref() == root.join("src/nested-parent-alias.mts") && scope.as_ref() == "target"
             )
     }));
 }

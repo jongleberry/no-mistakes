@@ -57,7 +57,7 @@ impl DepGraph {
                             out: &mut out,
                         };
                         for candidate in site.targets() {
-                            walk.target(site.file.as_path(), candidate.target);
+                            walk.target(site.file.as_ref(), candidate.target);
                         }
                     }
                     pairs.extend(out.into_iter().map(|module| (index, module)));

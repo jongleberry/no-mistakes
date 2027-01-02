@@ -3,6 +3,7 @@
 pub mod ast;
 pub mod builtin_receivers;
 pub mod comment_parser;
+pub mod commonjs;
 pub mod derived_arrays;
 pub mod env_reads;
 pub mod erased_imports;

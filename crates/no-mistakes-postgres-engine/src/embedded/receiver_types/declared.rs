@@ -101,6 +101,7 @@ pub(super) fn method_return(
                 .find_map(|base| method_return(env, base, method, file, module).ok())
                 .ok_or_else(|| format!("missing method {method}")),
         },
+        Type::Optional(inner) => method_return(env, inner, method, file, module),
         Type::Intersection(members) => {
             if let Some(reason) = members
                 .iter()
@@ -130,6 +131,7 @@ pub(super) fn opaque(env: &Env<'_>, ty: &Type, file: &Path, module: &Module) -> 
     }
     match ty {
         Type::Gap(reason) | Type::Generic(reason) => Some(reason.to_string()),
+        Type::Optional(inner) => opaque(env, inner, file, module),
         Type::Readonly(inner) if !module.names.contains_key("Readonly") => {
             opaque(env, inner, file, module)
         }

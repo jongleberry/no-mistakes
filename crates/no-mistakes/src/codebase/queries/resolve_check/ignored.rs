@@ -1,6 +1,6 @@
 //! An import of a file that Git ignores is not a missing import.
 
-use super::{ImportRow, ResolveCheckReport, Status};
+use super::{ImportRow, ResolveCheckReport, ResolveCheckWarning, Status};
 use crate::codebase::dependencies::extract::ImportKind;
 use crate::codebase::ts_resolver::{
     declaration_sibling, is_declaration_path, ImportResolver, VisiblePathLookup,
@@ -93,16 +93,16 @@ fn git_path(root: &Path, candidate: &Path) -> Vec<u8> {
 /// only when some row has a candidate.
 pub(super) fn file_reports(
     root: &Path,
-    mut files: Vec<(String, Vec<ImportRow>)>,
+    mut files: Vec<(String, Vec<ImportRow>, Vec<ResolveCheckWarning>)>,
 ) -> Result<Vec<ResolveCheckReport>> {
     let paths = files
         .iter()
-        .flat_map(|(_, rows)| rows)
+        .flat_map(|(_, rows, _)| rows)
         .flat_map(|row| &row.candidates)
         .map(|candidate| git_path(root, candidate))
         .collect::<std::collections::BTreeSet<_>>();
     let rules = git::ignore_rules(root, &paths)?;
-    for row in files.iter_mut().flat_map(|(_, rows)| rows) {
+    for row in files.iter_mut().flat_map(|(_, rows, _)| rows) {
         let ignored = row.candidates.iter().find_map(|candidate| {
             let rule = rules.get(&git_path(root, candidate))?;
             Some(IgnoredBy {
@@ -122,7 +122,9 @@ pub(super) fn file_reports(
     }
     Ok(files
         .into_iter()
-        .map(|(file, imports)| {
+        .map(|(file, imports, mut warnings)| {
+            warnings.sort();
+            warnings.dedup();
             let unresolved: Vec<String> = imports
                 .iter()
                 .filter(|row| row.status == Status::Unresolved)
@@ -133,6 +135,7 @@ pub(super) fn file_reports(
                 all_resolve: unresolved.is_empty(),
                 imports,
                 unresolved,
+                warnings,
             }
         })
         .collect())

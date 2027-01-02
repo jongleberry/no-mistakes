@@ -20,12 +20,13 @@ mod tests;
 #[doc(hidden)]
 pub use cache::with_request_sources;
 pub(in crate::integration_tests) use cache::{
-    cached_sources, read_request_source, scoped_resolver, with_program,
+    cached_sources, read_request_source, read_runner_config, scoped_resolver, with_program,
 };
 pub(in crate::integration_tests) use cache::{
     forget_ignored_jest_projects, linked_visible_files, record_jest_gap, record_plain_config,
-    record_unresolved_jest_config, record_unresolved_projects, record_unresolved_vitest_projects,
-    record_vitest_pattern_gap, record_vitest_source_gap, without_jest_gaps,
+    record_storybook_project, record_unresolved_jest_config, record_unresolved_projects,
+    record_unresolved_vitest_projects, record_vitest_pattern_gap, record_vitest_source_gap,
+    without_jest_gaps,
 };
 pub(crate) use cache::{
     take_jest_gaps, take_linked_roots, take_unresolved_projects, take_vitest_plan_gaps,

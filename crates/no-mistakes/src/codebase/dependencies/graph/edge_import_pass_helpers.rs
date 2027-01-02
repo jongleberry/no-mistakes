@@ -1,3 +1,4 @@
+#[expect(clippy::too_many_arguments, reason = "borrowed graph import pass inputs")]
 fn import_target_for(
     resolved: Option<&Path>,
     classification: &crate::codebase::ts_resolver::ImportClassification,
@@ -6,9 +7,10 @@ fn import_target_for(
     specifier: &str,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     graph_files: &GraphFiles,
-) -> ImportTarget {
+    interner: &PathInterner,
+) -> ImportTarget<Arc<Path>> {
     if let Some(target) = resolved {
-        return ImportTarget::File(target.to_path_buf());
+        return ImportTarget::File(interner.intern_path(target));
     }
     // Legacy workspace classifications keep their visible package file here.
     // Once the TypeScript package projection ran, the runtime entry stays in
@@ -18,19 +20,13 @@ fn import_target_for(
             .workspace_path()
             .and_then(|target| graph_files.visible_path(target))
         {
-            return ImportTarget::File(target.to_path_buf());
+            return ImportTarget::File(interner.intern_path(target));
         }
     }
     if let Some(asset) = existing_relative_asset(importer, specifier) {
-        return ImportTarget::File(asset);
+        return ImportTarget::File(interner.intern_path(asset));
     }
-    if specifier_is_project(
-        import_lookup,
-        importer,
-        specifier,
-        classification,
-        workspace,
-    ) {
+    if specifier_is_project(import_lookup, importer, specifier, classification, workspace) {
         ImportTarget::Unresolved
     } else {
         ImportTarget::External
@@ -192,7 +188,7 @@ fn literal_require_export(
     entry
         .and_then(|s| s.strip_prefix("./"))
         .is_some_and(|relative| {
-            !relative.contains(['%', '?', '#', '\\']) && package.dir.join(relative) == *path
+            !relative.contains(['%', '?', '#', '\\']) && package.dir.join(relative).as_path() == path.as_ref()
         })
 }
 

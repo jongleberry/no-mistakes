@@ -29,13 +29,14 @@ fn ts_fact_context_from_options(
     if project_http_calls_configured(plan, options) {
         context.http_client_helpers = Arc::clone(&options.http_client_helpers);
     }
-    if plan.queues
-        && !options.queue.factory_specifier.is_empty()
-        && !options.queue.factory_function.is_empty()
-    {
-        context.queue_factory_specifier = Some(options.queue.factory_specifier.clone());
-        context.queue_factory_function = Some(options.queue.factory_function.clone());
-        context.queue_factory_glob = compile_graph_glob(&options.queue.queue_pattern);
+    if plan.queues {
+        context.kafka_ts_glob = compile_kafka_ts_glob(&options.queue_enqueues, &options.queue_workers);
+        if !options.queue.factory_specifier.is_empty() && !options.queue.factory_function.is_empty()
+        {
+            context.queue_factory_specifier = Some(options.queue.factory_specifier.clone());
+            context.queue_factory_function = Some(options.queue.factory_function.clone());
+            context.queue_factory_glob = compile_graph_glob(&options.queue.queue_pattern);
+        }
         context.queue_project_factory_names = options.queue_project_factory_names.clone();
     }
     if plan.trpc {
@@ -54,6 +55,7 @@ fn route_ref_facts_configured(options: &GraphConfigOptions) -> bool {
     route_backend_facts_configured(options)
         || !options.route.frontend_root.is_empty()
         || options.project_route_globset.is_some()
+        || options.next_metadata_active
         || (has_native_http_routes(options)
             && (!options.route.backend_prefixes.is_empty()
                 || !options.route.backend_exact_paths.is_empty()
@@ -129,6 +131,18 @@ fn compile_trpc_router_globset(globs: &[String]) -> Option<GlobSet> {
         };
         builder.add(compiled);
         any = true;
+    }
+    any.then(|| builder.build().ok()).flatten()
+}
+
+fn compile_kafka_ts_glob(enqueues: &[String], workers: &[String]) -> Option<GlobSet> {
+    let mut builder = GlobSetBuilder::new();
+    let mut any = false;
+    for glob in enqueues.iter().chain(workers.iter()) {
+        if let Ok(compiled) = globset::Glob::new(glob) {
+            builder.add(compiled);
+            any = true;
+        }
     }
     any.then(|| builder.build().ok()).flatten()
 }

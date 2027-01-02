@@ -27,6 +27,7 @@ pub(crate) struct CollectedCalls {
     pub(crate) exported_constants: crate::fx::FxHashMap<String, helpers::ExportedConstant>,
     pub(crate) exported_const_records: crate::fx::FxHashMap<String, helpers::ExportedConstRecord>,
     pub(crate) imported_record_escapes: Vec<helpers::ImportedRecordEscape>,
+    pub(crate) static_fragments: crate::fx::FxHashSet<String>,
     pub(crate) pending_imported: Vec<helpers::PendingImportedSql>,
     pub(crate) pending_spans: BTreeMap<u32, (u32, u32)>,
     pub(crate) fragments: Vec<EmbeddedSqlFragment>,
@@ -65,6 +66,7 @@ pub(super) fn collect_functions<'a>(
     options: &crate::embedded::EmbeddedSqlOptions,
     head_calls_only: bool,
 ) -> super::super::resolve::LocalFunctions {
+    record_embedded_collection!("postgres.embedded.function_summaries");
     if head_calls_only {
         super::super::resolve::LocalFunctions::collect_heads_with_raw(
             program,

@@ -69,9 +69,9 @@ pub(super) fn collect<'a>(
         .filter(|c| c.enabled_for(path, plan.ts));
     let semantic = (collect_vitest
         || catalog.is_some()
+        || needs_import_semantics(&plan, source)
         || !visit_targets.is_empty()
         || options
-        || super::needs_import_semantics(plan.request, source)
         || dynamodb.is_some()
         || reliability_demand.is_some()
         || plan.request.test_body_paths.contains(path)
@@ -115,57 +115,28 @@ pub(super) fn collect<'a>(
     if let Some((catalog, built)) = catalog.zip(semantic.as_ref()) {
         catalog.apply(path, source, &built.semantic, &[], &mut ts);
     }
-    let test_reliability =
-        reliability_demand
-            .zip(semantic.as_ref())
-            .map_or_else(Vec::new, |(demand, semantic)| {
-                (testing_analysis::hooks().collect_reliability)(
-                    *demand,
-                    source,
-                    program,
-                    &semantic.semantic,
-                )
-            });
+    let hooks = testing_analysis::hooks();
+    let test_reliability = reliability_demand
+        .zip(semantic.as_ref())
+        .map_or_else(Vec::new, |(d, s)| {
+            (hooks.collect_reliability)(*d, source, program, &s.semantic)
+        });
     let fixture_initializers = semantic
         .as_ref()
         .filter(|_| fixture_support)
-        .map(|semantic| {
-            (testing_analysis::hooks().collect_fixture_initializers)(
-                program,
-                &semantic.semantic,
-                &ts.exported_bindings,
-            )
-        })
-        .filter(|fixtures| {
-            !fixtures.values.is_empty()
-                || !fixtures.uncertain.is_empty()
-                || !fixtures.wrappers.is_empty()
-        });
+        .map(|s| (hooks.collect_fixture_initializers)(program, &s.semantic, &ts.exported_bindings))
+        .filter(|f| !f.values.is_empty() || !f.uncertain.is_empty() || !f.wrappers.is_empty());
     let exported_project_lists = semantic
         .as_ref()
         .filter(|_| local_project_lists)
-        .map(|semantic| {
-            (testing_analysis::hooks().collect_exported_project_lists)(
-                source,
-                program,
-                &semantic.semantic,
-            )
-        })
+        .map(|s| (hooks.collect_exported_project_lists)(source, program, &s.semantic))
         .filter(|lists| !lists.is_empty());
-    let vitest_default_excludes = if collect_vitest {
-        semantic
-            .as_ref()
-            .map_or_else(CollectedExcludes::default, |semantic| {
-                (testing_analysis::hooks().collect_vitest_excludes)(
-                    program,
-                    source,
-                    &semantic.semantic,
-                    selected_vitest,
-                )
-            })
-    } else {
-        CollectedExcludes::default()
-    };
+    let vitest_default_excludes = semantic
+        .as_ref()
+        .filter(|_| collect_vitest)
+        .map_or_else(CollectedExcludes::default, |s| {
+            (hooks.collect_vitest_excludes)(program, source, &s.semantic, selected_vitest)
+        });
     let dynamodb_access_safety = dynamodb
         .zip(semantic.as_ref())
         .map(|(wrapper_sets, built)| {
@@ -195,4 +166,15 @@ pub(super) fn collect<'a>(
         playwright_fetch,
         dynamodb_access_safety,
     }
+}
+
+fn needs_import_semantics(plan: &Demand<'_>, source: &str) -> bool {
+    (plan.request.server_route_client_boundary
+        && (no_mistakes_ts_facts::commonjs::may_need_scoping(source)
+            || source.contains("fetch")
+            || source.contains(r"\u")))
+        || (plan.request.dynamic_imports
+            && ["import", "bun:test", "mock", "Mock", r"\u"]
+                .iter()
+                .any(|name| source.contains(name)))
 }

@@ -30,20 +30,19 @@ use crate::codebase::ts_source::SourceStore;
 mod borrowed;
 #[path = "rust_links_fallback.rs"]
 mod fallback_links;
-pub(crate) use borrowed::collect_compiled_files;
+pub use borrowed::collect_compiled_files;
 use borrowed::{find_borrowed, record_borrowed, record_unreadable};
 #[path = "rust_read_paths.rs"]
 mod read_paths;
 #[path = "rust_workspace_edges.rs"]
 mod workspace_edges;
 use fallback_links::{rust_imports, rust_mod_names};
+pub use http::extract_from_file as extract_rust_routes_from_file;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use workspace_edges::{apply_workspace_facts, resolve_file_location, unread_paths};
 
-pub use http::extract_from_file as extract_rust_routes_from_file;
-
-pub(crate) fn collect_rust_facts(
+pub fn collect_rust_facts(
     root: &Path,
     all_files: &[PathBuf],
     packages: &[String],
@@ -116,9 +115,7 @@ fn parse_rust_file(
     if let Err(error) = &syntax {
         sources.record_rust_parse_error_line(path, error.span().start().line);
     }
-    if let Some(plan) = sources.rust_scans.get() {
-        plan.project(path, syntax.as_ref());
-    }
+    sources.project_rust(path, syntax.as_ref());
     let parsed_rs = syntax.ok();
     let (mut capture_lines, mut members, mut syn_paths) = Default::default();
     let has_deps = loc.local_deps.is_some_and(|d| !d.is_empty());
@@ -180,6 +177,7 @@ fn parse_rust_file(
             module,
             imports,
             import_lines: external_paths.take_import_lines(),
+            runtime_files: external_paths.embedded_files(path, pkg),
             path_modules,
             declarations,
             declaration_lines,

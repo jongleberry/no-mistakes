@@ -9,6 +9,10 @@ mod baseline;
 mod entry;
 mod execute;
 mod playwright;
+#[cfg(any(test, feature = "test-support"))]
+#[doc(hidden)]
+pub mod setup;
+#[cfg(not(any(test, feature = "test-support")))]
 mod setup;
 pub(crate) use entry::run_all_with_session_options;
 pub use entry::{run_all_with_evidence, run_all_with_options, run_all_with_sql_verdicts};
@@ -118,7 +122,8 @@ fn run(
     let playwright_fact_plan = check_plan.playwright_fact_plan.take();
     // Filesystem checks share the graph only when it is built before them.
     let needs_early_graph = !plan.legacy_ownerless_helper_paths.is_empty()
-        || config.rule_configured(no_mistakes::codebase::rules::REACT_NO_NESTED_BUTTONS_AND_LINKS);
+        || config.rule_configured(no_mistakes::codebase::rules::REACT_NO_NESTED_BUTTONS_AND_LINKS)
+        || config.rule_configured(no_mistakes::codebase::rules::REACT_NO_SHARED_PENDING_ID);
     let ((fs_files, mut facts), facts_duration) =
         fact_collection::collect(fact_collection::CollectInput {
             session: &session,

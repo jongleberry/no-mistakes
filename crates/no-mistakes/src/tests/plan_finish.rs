@@ -5,7 +5,7 @@ use super::{GroupedExecutionTarget, PlanIncompleteness, PlanIncompletenessKind, 
 use no_mistakes::codebase::test_discovery::TestExecutionTarget;
 use std::collections::BTreeMap;
 
-pub(super) fn unresolved_cargo_target(file: &str) -> super::Warning {
+pub fn unresolved_cargo_target(file: &str) -> super::Warning {
     let message = format!("No unambiguous enabled Cargo test target could be established from visible manifests for `{}`; no execution command was generated. Check its owning Cargo.toml and target entrypoints; shared source directories and disabled targets do not establish ownership.", file);
     super::Warning {
         r#type: "cargo-target-unresolved".into(),
@@ -16,7 +16,8 @@ pub(super) fn unresolved_cargo_target(file: &str) -> super::Warning {
 }
 
 impl TestPlan {
-    pub(super) fn warn_unresolved_cargo_targets(&mut self) {
+    #[doc(hidden)]
+    pub fn warn_unresolved_cargo_targets(&mut self) {
         for test in &self.selected_tests {
             if test.test_file.ends_with(".rs")
                 && test.targets.is_empty()
@@ -34,11 +35,8 @@ impl TestPlan {
         self.finish_with_files(include_comment.then(Default::default), prefixes);
     }
 
-    pub(super) fn finish_with_files(
-        &mut self,
-        comment: Option<super::WarningFiles>,
-        prefixes: &[String],
-    ) {
+    #[doc(hidden)]
+    pub fn finish_with_files(&mut self, comment: Option<super::WarningFiles>, prefixes: &[String]) {
         self.warn_unresolved_cargo_targets();
         for test in &mut self.selected_tests {
             retain_specific_manifest_reasons(&mut test.reasons);
@@ -129,8 +127,11 @@ fn grouped_execution_targets(
             } else {
                 None
             };
-            let (runner_args, execution_file) =
-                execution_file::group_parts(target, &test.test_file);
+            let (runner_args, execution_file) = if target.runner == "go" {
+                (target.runner_args.clone(), test.test_file.clone())
+            } else {
+                execution_file::group_parts(target, &test.test_file)
+            };
             let key = (
                 target.cwd.clone(),
                 target.runner.clone(),
@@ -172,7 +173,8 @@ fn prefix_name(file: &str, prefixes: &[String]) -> Option<String> {
         .map(str::to_string)
 }
 
-pub(crate) fn split_runner_file_arg(
+#[doc(hidden)]
+pub fn split_runner_file_arg(
     target: &TestExecutionTarget,
     test_file: &str,
 ) -> (Vec<String>, Option<String>) {

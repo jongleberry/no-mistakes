@@ -152,6 +152,7 @@ fn add_import(
         specifier,
         kind: ImportKind::Static,
         names: Some(vec![export.to_owned()]),
+        signature_names: None,
         namespace: None,
         mocked: false,
         unused_namespace: false,

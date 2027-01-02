@@ -1,5 +1,5 @@
 use super::super::{check_with_files, check_with_files_sources_and_facts};
-use no_mistakes_core::codebase::postgres::{SchemaCatalog, SqlVerdictStatus};
+use crate::postgres::{SchemaCatalog, SqlVerdictStatus};
 use no_mistakes_core::config::v2::NoMistakesConfig;
 use std::path::PathBuf;
 
@@ -26,7 +26,7 @@ fn schema_qualified_view_policy_never_borrows_same_named_table_keys() {
     files.push(root.join("src/unqualified-collision.ts"));
     let config = config("view-identity.yml");
     let sources = no_mistakes_core::codebase::rules::source_store_for_files(&files);
-    let mut facts = no_mistakes_core::codebase::postgres::prepare_rule_sql_facts(
+    let mut facts = crate::postgres::prepare_rule_sql_facts(
         &root,
         &files,
         sources.clone(),

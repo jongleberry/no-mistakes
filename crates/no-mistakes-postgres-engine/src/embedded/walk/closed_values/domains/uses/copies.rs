@@ -20,6 +20,11 @@ impl Uses {
     pub(super) fn note_list_call(&mut self, call: &CallExpression<'_>) {
         self.note_list_arguments(call);
         match method(call) {
+            Some((Expression::Identifier(list), "join"))
+                if matches!(call.arguments.as_slice(), [Argument::StringLiteral(_)]) =>
+            {
+                self.mapped.join(list.span.start);
+            }
             Some((Expression::Identifier(list), "filter"))
                 if self.strings.contains(list.name.as_str()) =>
             {
@@ -59,6 +64,9 @@ impl Uses {
         let Some(Expression::CallExpression(call)) = init.map(unwrap_ts_wrappers) else {
             return;
         };
+        if matches!(method(call), Some((Expression::Identifier(_), "map"))) {
+            self.mapped.declare(id, stmts);
+        }
         if matches!(method(call), Some((Expression::Identifier(_), "filter"))) {
             self.copies.push((
                 id.name.to_string(),

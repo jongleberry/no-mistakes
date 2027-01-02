@@ -6,8 +6,12 @@ use std::collections::BTreeSet;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-/// The modules that the root's `go.work` lists, or why it cannot be read.
-pub(super) type GoWork = Result<BTreeSet<RepoPath>, String>;
+#[path = "go_commands_scope.rs"]
+mod scope;
+pub(super) use scope::ProjectScope;
+
+/// The modules and local `replace` targets in the root's `go.work`, or why it cannot be read.
+pub(super) type GoWork = Result<crate::config::v2::GoWorkFile, String>;
 
 /// Go uses this file whether or not the config sets `tests.go.workspace`, and
 /// also when Git ignores it. It says nothing in a repository without a module.
@@ -24,9 +28,47 @@ pub(super) fn read_go_work(
         Err(error) if error.kind() == ErrorKind::NotFound => None,
         Err(error) => Some(Err(error.to_string())),
         Ok(text) => {
-            Some(crate::config::v2::go_work_modules(&text).map_err(|error| format!("{error:#}")))
+            Some(crate::config::v2::go_work_file(&text).map_err(|error| format!("{error:#}")))
         }
     }
+}
+
+/// Drop Go tests excluded by `build`. Keep unreadable or malformed constraint files.
+pub(super) fn retain_build_matching_tests(
+    discovered: &mut DiscoveredTests,
+    build: Option<&crate::config::v2::schema::GoBuild>,
+    sources: &SourceStore,
+) {
+    let Some(build) = build else { return };
+    let keep = |path: &PathBuf| {
+        crate::codebase::lang_frontends::go_file_matches_build(path, build, sources) != Some(false)
+    };
+    discovered.tests.retain(&keep);
+    discovered.targets_by_path.retain(|path, _| keep(path));
+}
+
+pub(super) fn finish(
+    discovered: &mut DiscoveredTests,
+    root: &Path,
+    config: &crate::config::v2::schema::NoMistakesConfig,
+    visible_paths: &[PathBuf],
+    sources: Option<&SourceStore>,
+    go_work: Option<&GoWork>,
+) {
+    if let Some(build) = config.tests.go.build.as_ref() {
+        match sources {
+            Some(store) => retain_build_matching_tests(discovered, Some(build), store),
+            None => {
+                let owned = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(
+                    root,
+                    visible_paths,
+                );
+                let store = owned.source_store_for(root);
+                retain_build_matching_tests(discovered, Some(build), &store);
+            }
+        }
+    }
+    run_from_root(discovered, root, visible_paths, go_work);
 }
 
 /// Make every Go command run from `root`.
@@ -46,7 +88,9 @@ pub(super) fn run_from_root(
         .filter(|path| is_go_mod(path))
         .filter_map(|path| folder_of(root, path))
         .collect();
-    let listed = go_work.and_then(|go_work| go_work.as_ref().ok());
+    let listed = go_work
+        .and_then(|go_work| go_work.as_ref().ok())
+        .map(|file| &file.uses);
     for (path, targets) in &mut discovered.targets_by_path {
         let Some(package) = folder_of(root, path) else {
             continue;

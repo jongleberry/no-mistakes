@@ -148,3 +148,80 @@ fn map_values_rewrites_occupied_slots_and_overflow() {
     assert_eq!(mapped.get(&overflow), Some(&20));
     assert_eq!(mapped.len(), 2);
 }
+
+#[test]
+fn map_values_releases_wide_slots_when_sharing_facts() {
+    let empty = path("empty.ts");
+    let occupied = path("occupied.ts");
+    let overflow = path("overflow.ts");
+    let inventory = Arc::new(FileInventory::from_lookup_paths([
+        empty.clone(),
+        occupied.clone(),
+    ]));
+    let mut map = FileIdMap::with_inventory(inventory);
+    map.insert(occupied.clone(), [1usize; 64]);
+    map.insert(overflow.clone(), [2usize; 64]);
+
+    let shared = map.map_values(Arc::new);
+    assert_eq!(shared.slots.capacity(), shared.slots.len());
+    assert_eq!(shared.get(&occupied).unwrap()[0], 1);
+    assert_eq!(shared.get(&overflow).unwrap()[0], 2);
+    assert!(shared.get(&empty).is_none());
+}
+
+#[test]
+fn inventory_slots_wait_for_the_first_inventoried_value() {
+    let source = path("source.ts");
+    let overflow = path("late.ts");
+    let inventory = Arc::new(FileInventory::from_lookup_paths([source.clone()]));
+    let mut map = FileIdMap::with_inventory(inventory);
+    map.insert(overflow.clone(), 1u32);
+
+    assert_eq!(map.get_mut(&source), None);
+    assert_eq!(map.remove(&source), None);
+    assert_eq!(map.slots.capacity(), 0);
+
+    let mut mapped = map.map_values(u64::from);
+    assert_eq!(mapped.slots.capacity(), 0);
+    assert_eq!(mapped.insert(source.clone(), 2), None);
+    assert_eq!(mapped.insert(source.clone(), 3), Some(2));
+    assert_eq!(mapped.get(&source), Some(&3));
+    assert_eq!(mapped.get(&overflow), Some(&1));
+}
+
+#[test]
+fn single_file_slots_follow_the_inventory_key_until_a_second_key_arrives() {
+    let first = path("a.ts");
+    let last = path("z.ts");
+    let inventory = Arc::new(FileInventory::from_lookup_paths([
+        first.clone(),
+        path("b.ts"),
+        last.clone(),
+    ]));
+    let mut map = FileIdMap::with_inventory(inventory);
+    map.insert(last.clone(), [1usize; 64]);
+    assert_eq!(map.slots.len(), 1);
+    assert_eq!(map.keys().collect::<Vec<_>>(), [&last]);
+    assert_eq!(map.iter().next().unwrap().0, &last);
+    assert_eq!(map.get(&first), None);
+    assert_eq!(map.get_mut(&first), None);
+    assert_eq!(map.remove(&first), None);
+    assert_eq!(map.insert(last.clone(), [2; 64]), Some([1; 64]));
+    for (key, value) in &mut map {
+        assert_eq!(key, &last);
+        value[0] += 1;
+    }
+    let mut mapped = map.map_values(|value| value[0]);
+    assert_eq!(
+        mapped.clone().into_entries().collect::<Vec<_>>(),
+        [(last.clone(), 3)]
+    );
+    assert_eq!(mapped.remove(&last), Some(3));
+    mapped.insert(last.clone(), 4);
+    mapped.insert(first.clone(), 5);
+    assert_eq!(mapped.get(&last), Some(&4));
+    assert_eq!(
+        mapped.into_entries().collect::<Vec<_>>(),
+        [(first, 5), (last, 4)]
+    );
+}

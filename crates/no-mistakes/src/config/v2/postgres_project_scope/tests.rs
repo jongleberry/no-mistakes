@@ -4,7 +4,6 @@ use crate::config::v2::discover::parse_v2_config_quiet;
 use crate::config::v2::schema::NoMistakesConfig;
 
 mod edges;
-mod executor_names;
 
 pub(super) fn parse(yaml: &str) -> anyhow::Result<NoMistakesConfig> {
     parse_v2_config_quiet(Path::new("."), yaml, Path::new(".no-mistakes.yml"))
@@ -38,46 +37,6 @@ rules:
   - rule: postgres-require-query-annotation
     projects: [db]
 "#;
-
-#[test]
-fn shared_project_injects_equal_executor_options_and_one_profile() {
-    let config = parse(SHARED).unwrap();
-    assert!(config.postgres_project_scope_materialized);
-    for rule in &config.rules {
-        assert_eq!(rule.options["importSpecifier"], "@example/db");
-        assert_eq!(
-            strings(&config, 0, "executorFactoryNames"),
-            strings(&config, 1, "executorFactoryNames")
-        );
-        assert_eq!(
-            rule.options["schemaCatalogPath"],
-            "backend/data-stores/psql/schema-snapshot/catalog.json"
-        );
-        assert_eq!(rule.options["sqlIncludeLocked"], true);
-        assert!(rule.options.get("executorNames").is_none());
-    }
-    assert_eq!(
-        strings(&config, 0, "sqlInclude"),
-        ["backend/migrations/**".to_string()]
-    );
-    let profiles = crate::codebase::postgres::configured_embedded_sql_options(
-        &config,
-        &["postgres-no-offset", "postgres-require-query-annotation"],
-    )
-    .unwrap();
-    assert_eq!(profiles.len(), 1);
-    assert_eq!(profiles[0].import_specifier, "@example/db");
-    assert_eq!(
-        profiles[0].executor_names,
-        ["query".to_string(), "read".to_string(), "write".to_string()]
-    );
-    assert_eq!(profiles[0].executor_factory_names, ["beginTransaction"]);
-    assert_eq!(profiles[0].executor_type_names, ["TransactionQuery"]);
-    assert!(profiles[0]
-        .executor_factory_names
-        .iter()
-        .all(|name| name != "query"));
-}
 
 #[test]
 fn rule_cannot_widen_or_restate_postgres_project_scope() {

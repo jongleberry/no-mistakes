@@ -157,3 +157,66 @@ fn deleted_plain_file_without_module_suffixes_keeps_importing_test() {
     std::fs::copy(root.join("plain.json"), root.join("tsconfig.json")).unwrap();
     assert_deletion(root, "src/Button.tsx", "src/app.test.ts");
 }
+
+#[test]
+fn workspace_suffixes_follow_the_consumer_and_keep_runtime_paths() {
+    let fixture = crate::saved_fixture::materialize("test-plan", "workspace-suffixes");
+    let root = fixture.path();
+    let args = ["resolve-check", "src/app.test.ts"];
+    let check = report(root, &args);
+    let plain = report(root, &[args[0], args[1], "--tsconfig", "plain.json"]);
+    for (index, (compiler, runtime)) in [
+        ("legacy/index.ios.ts", "legacy/index.ts"),
+        ("legacy/sub.ios.ts", "legacy/sub.ts"),
+        ("mapped/index.ios.ts", "mapped/index.ts"),
+        ("mapped/sub.ts", "mapped/sub.ts"),
+        ("mapped/js.ios.js", "mapped/js.js"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let import = &check["imports"][index];
+        assert_eq!(import["compilerTarget"], format!("packages/{compiler}"));
+        assert_eq!(import["runtimeTarget"], format!("packages/{runtime}"));
+        assert_eq!(
+            plain["imports"][index]["compilerTarget"],
+            import["runtimeTarget"]
+        );
+    }
+    assert_eq!(check["imports"][5]["runtimeTarget"], "src/Button.js");
+    assert_eq!(check["imports"][5], plain["imports"][5]);
+    for runner in ["jest", "vitest"] {
+        for unused in ["packages/mapped/sub.ios.ts", "src/Button.ios.js"] {
+            assert!(
+                selected(root, runner, unused, &[]).is_empty(),
+                "{runner} {unused}"
+            );
+        }
+    }
+}
+
+#[test]
+fn workspace_suffixes_recover_edits_and_deletions_for_both_runners() {
+    for changed in [
+        "packages/legacy/index.ts",
+        "packages/legacy/index.ios.ts",
+        "packages/legacy/sub.ts",
+        "packages/legacy/sub.ios.ts",
+        "packages/mapped/index.ts",
+        "packages/mapped/index.ios.ts",
+        "packages/mapped/js.js",
+        "packages/mapped/js.ios.js",
+        "packages/mapped/sub.ts",
+        "src/Button.js",
+    ] {
+        let fixture = crate::saved_fixture::materialize("test-plan", "workspace-suffixes");
+        for runner in ["jest", "vitest"] {
+            assert_eq!(
+                selected(fixture.path(), runner, changed, &[]),
+                ["src/app.test.ts"],
+                "{runner} {changed}"
+            );
+        }
+        assert_deletion(fixture.path(), changed, "src/app.test.ts");
+    }
+}

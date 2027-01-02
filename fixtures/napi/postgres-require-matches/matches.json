@@ -1,0 +1,11 @@
+{
+  "requireMatches": [
+    { "sourceTable": "posts", "sourceColumn": "id", "table": "eligibility", "column": "post_id" }
+  ],
+  "inputs": [
+    { "fileName": "read:true", "sql": "SELECT p.id FROM posts p JOIN eligibility e ON p.id = e.post_id" },
+    { "fileName": "read:false", "sql": "SELECT 1" },
+    { "fileName": "unrelated", "sql": "SELECT p.id FROM posts p JOIN eligibility e ON true" },
+    { "fileName": "aggregate", "sql": "SELECT p.id FROM posts p WHERE EXISTS (SELECT count(*) FROM eligibility e WHERE p.id = e.post_id)" }
+  ]
+}

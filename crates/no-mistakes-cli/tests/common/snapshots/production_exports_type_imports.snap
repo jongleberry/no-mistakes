@@ -17,7 +17,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "other/unresolved-module.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: unresolved module selector `../src/does-not-exist.mjs` prevents complete per-symbol analysis; use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: unresolved module selector `../src/does-not-exist.mjs` prevents complete per-symbol analysis. Check the import path and module resolution. If the module is generated, generate it before running check or declare its specifier in generatedModules for a targeted diagnostic",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import type { Gone } from \"../src/does-not-exist.mjs\";",
           "target": "unanalyzable"

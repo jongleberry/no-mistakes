@@ -2,6 +2,7 @@ use super::{
     policy::{embedded_checks_enabled, relation_matches, Mode},
     CompiledOptions, RuleFinding, RULE_ID,
 };
+use crate::CheckFactMapPostgresExt as _;
 use no_mistakes_core::codebase::{
     check_facts::SqlFactContext,
     ts_source::{relative_slash_path, SourceStore},
@@ -65,11 +66,7 @@ pub(super) fn scan(
                 ))
             } else if path.extension().is_some_and(|ext| ext == "sql")
                 && options.mode(super::TRIGGER_LOCK) != Mode::Ignore
-                && no_mistakes_core::codebase::postgres::matches_sql_include(
-                    root,
-                    path,
-                    &options.trigger_sql,
-                )
+                && crate::postgres::matches_sql_include(root, path, &options.trigger_sql)
             {
                 Some(triggers::trigger_file(root, options, path, sources, facts))
             } else {

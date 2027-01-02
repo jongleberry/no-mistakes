@@ -1279,9 +1279,9 @@ dependencies = [
 
 [[package]]
 name = "konomanoasa-tree-sitter-gowork"
-version = "0.4.1"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b7bc9f73a8bfa5750930df7d72f22b5b6327e15ceab78fc61d57f98e530887bf"
+checksum = "2f4d709071ba24435796a12330290d9ccbdd92abbf6134a3d2edf892fb3e1ec4"
 dependencies = [
  "cc",
  "tree-sitter-language",
@@ -1656,7 +1656,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1711,7 +1711,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-actions-engine"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -1728,7 +1728,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-config"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1748,7 +1748,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-core"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "aho-corasick",
  "anyhow",
@@ -1805,6 +1805,7 @@ dependencies = [
  "pulldown-cmark",
  "quick-xml 0.43.0",
  "ra-ap-rustc_lexer",
+ "raffia",
  "rayon",
  "regex",
  "regex-automata",
@@ -1816,6 +1817,7 @@ dependencies = [
  "ruff_python_stdlib",
  "ruff_text_size",
  "rustc-hash",
+ "self_cell",
  "semver",
  "serde",
  "serde_json",
@@ -1843,13 +1845,12 @@ dependencies = [
  "unicode-ident",
  "url",
  "wait-timeout",
- "wax",
  "yaml_serde",
 ]
 
 [[package]]
 name = "no-mistakes-coverage"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "insta",
  "serde",
@@ -1858,7 +1859,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-dynamodb-engine"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -1886,7 +1887,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-impacted-checks"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -1899,7 +1900,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-invocation"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1919,7 +1920,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-lockfile"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -1939,7 +1940,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-metrics"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "cpd-core",
  "insta",
@@ -1961,7 +1962,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-napi"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1986,7 +1987,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-playwright"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -2015,7 +2016,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-postgres-engine"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -2052,7 +2053,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-postgres-rules"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -2077,7 +2078,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-postgres-sql"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "insta",
@@ -2094,7 +2095,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-queue-engine"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -2117,7 +2118,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-register-ops"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -2150,34 +2151,52 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-register-postgres"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
+ "ctor",
  "dashmap",
  "globset",
+ "ignore",
+ "memchr",
  "no-mistakes-core",
  "no-mistakes-invocation",
  "no-mistakes-postgres-engine",
  "no-mistakes-postgres-rules",
  "no-mistakes-postgres-sql",
  "no-mistakes-rule-kernel",
+ "no-mistakes-ts-analysis",
  "no-mistakes-ts-facts",
  "oxc_allocator",
  "oxc_ast",
  "oxc_ast_visit",
+ "oxc_parser",
  "oxc_semantic",
  "oxc_span",
+ "oxc_syntax",
+ "ra-ap-rustc_lexer",
  "rayon",
+ "regex",
+ "ruff_python_ast",
+ "ruff_python_parser",
+ "ruff_text_size",
  "rustc-hash",
  "serde",
  "serde_json",
+ "sqlparser",
+ "syn 3.0.10",
  "tempfile",
+ "tree-sitter",
+ "tree-sitter-c-sharp",
+ "tree-sitter-go",
+ "tree-sitter-rust",
+ "tree-sitter-swift",
  "yaml_serde",
 ]
 
 [[package]]
 name = "no-mistakes-register-quality"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -2206,7 +2225,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-register-testing"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -2231,7 +2250,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rule-kernel"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -2258,7 +2277,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-actions"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "csv",
@@ -2286,7 +2305,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-graph-policy"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -2330,7 +2349,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-quality"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -2382,7 +2401,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-queues"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "no-mistakes-rule-kernel",
@@ -2395,7 +2414,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-testing"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -2437,7 +2456,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-tsconfig-gate"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "globset",
  "ignore",
@@ -2455,9 +2474,10 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-rules-web"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
+ "dashmap",
  "globset",
  "memchr",
  "no-mistakes-core",
@@ -2465,12 +2485,15 @@ dependencies = [
  "no-mistakes-playwright",
  "no-mistakes-rule-kernel",
  "no-mistakes-testing-engine",
+ "no-mistakes-ts-facts",
  "oxc_allocator",
  "oxc_ast",
  "oxc_ast_visit",
  "oxc_semantic",
  "oxc_span",
  "rayon",
+ "regex",
+ "rustc-hash",
  "serde",
  "serde_json",
  "tempfile",
@@ -2479,7 +2502,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-test-plan"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -2489,16 +2512,25 @@ dependencies = [
  "no-mistakes-core",
  "no-mistakes-impacted-checks",
  "no-mistakes-invocation",
+ "no-mistakes-playwright",
+ "no-mistakes-rule-kernel",
+ "no-mistakes-testing-engine",
+ "no-mistakes-ts-facts",
+ "oxc_semantic",
  "rayon",
+ "regex",
+ "regress",
  "serde",
  "serde_json",
  "tempfile",
+ "url",
+ "wax",
  "yaml_serde",
 ]
 
 [[package]]
 name = "no-mistakes-testing-engine"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -2524,7 +2556,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-ts-analysis"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "dashmap",
@@ -2552,7 +2584,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-ts-facts"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "globset",
@@ -2579,7 +2611,7 @@ dependencies = [
 
 [[package]]
 name = "no-mistakes-workflow-topology"
-version = "0.119.1"
+version = "0.122.0"
 dependencies = [
  "anyhow",
  "git2",
@@ -3264,6 +3296,25 @@ dependencies = [
  "memchr",
  "unicode-ident",
  "unicode-properties",
+]
+
+[[package]]
+name = "raffia"
+version = "0.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "156d7bfccec0b0f9465f83873039965a2f122586030992b7adc2a60fa614dcaf"
+dependencies = [
+ "raffia_macro",
+]
+
+[[package]]
+name = "raffia_macro"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b8fdf4d34db12deecdba024787d581a5893c09a376053f322a8b60859af7ac30"
+dependencies = [
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]

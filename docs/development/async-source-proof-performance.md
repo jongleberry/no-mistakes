@@ -106,8 +106,8 @@ The baseline constructs sources per linted file, re-reading the nearest
 configuration and parsing shared consumers again. The candidate shares owned
 imported ASTs, file, directory, and canonical path lookup results, nearest-config options,
 module-resolution caches, and failures only within the verified public
-one-shot Oxlint CLI process. Different compiler-option projections have
-separate module-resolution caches. Each live lint file overlays its host AST
+one-shot Oxlint CLI or built-in `bun lint` invocation. Different compiler-option
+projections have separate module-resolution caches. Each live lint file overlays its host AST
 without adding that mutable object to the shared store. Configured target
 results and complete type queries remain per file.
 
@@ -121,6 +121,7 @@ or persistent filesystem cache is built.
 
 The public plugin API lacks a run-start/run-end callback for persistent hosts.
 Sharing therefore requires the actual installed public Oxlint npm CLI entry
-point, without LSP/watch/fix flags. Editors, programmatic linting, ordinary
-ESLint, unknown launchers, and mutation-capable CLI modes retain fresh sources
-per lint file. This limits the optimization to a lifecycle it can establish.
+point or Bun's built-in lint command, without LSP/watch/fix flags. Editors,
+programmatic linting, ordinary ESLint, unknown launchers, and mutation-capable
+CLI modes retain fresh sources per lint file. This limits the optimization to a
+lifecycle it can establish.

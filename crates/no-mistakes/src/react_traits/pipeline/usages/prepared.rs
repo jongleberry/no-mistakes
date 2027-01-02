@@ -8,10 +8,11 @@ use crate::codebase::analysis_session::AnalysisSession;
 use crate::codebase::import_lookup::ImportInputs;
 use crate::imports::relative_string;
 use crate::react_traits::pipeline::run::discover_react_files_from_visible;
-use crate::react_traits::report::types::{UsagesReport, UsagesTarget};
+use crate::react_traits::report::types::UsagesReport;
 use anyhow::Result;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 /// Recover declarations when the prepared facts lack the target's export names.
 fn recovered_prop_types(
@@ -72,7 +73,20 @@ pub fn run_usages_with_loaded_config_and_facts(
     let symbols = |path: &Path| -> Symbols {
         let facts = shared.ts.get(path)?;
         if facts.parse_error.is_none() {
-            return facts.symbols.clone();
+            let Some(usage) = facts
+                .react_usages
+                .as_ref()
+                .filter(|u| !u.forwards.is_empty() || !u.loader_gaps.is_empty())
+            else {
+                return facts.symbols.clone();
+            };
+            let symbols = facts.symbols.as_ref()?;
+            let read = reads.entry(path.to_path_buf()).or_insert_with(|| {
+                let mut symbols = (**symbols).clone();
+                symbols.imports.extend_from_slice(&usage.forwards);
+                Ok((Arc::new(usage.clone()), Arc::new(symbols), Arc::default()))
+            });
+            return read::symbols(&read);
         }
         let read = reads
             .entry(path.to_path_buf())
@@ -95,36 +109,64 @@ pub fn run_usages_with_loaded_config_and_facts(
         answers: Default::default(),
     };
     let (callsites, importers) = super::report::matches(&root, &facts, &linker);
-    let prop_types = include.prop_types.then(|| {
-        let prepared = prepared_target_path(&root, &target_abs);
-        let target = if shared.ts.get(&prepared).is_some() {
-            prepared
-        } else {
-            helpers::target_file(&candidate, &target_abs)
-        };
-        recovered_prop_types(shared, resolution.session, &target).unwrap_or_else(|| {
-            // Explicit targets can fall outside the prepared TS inventory.
-            if !shared.ts.contains_key(&target) {
-                let sources = resolution.session.existing_sources_for(&root);
-                let read = reads.entry(target.clone()).or_insert_with(|| {
-                    read::read_file(&target, sources.as_deref(), resolution.session)
-                });
-                return helpers::prop_type_names_or_unread(read::symbols(&read));
+    let prepared = prepared_target_path(&root, &target_abs);
+    let target = if shared.ts.contains_key(&prepared) {
+        prepared
+    } else {
+        helpers::target_file(&candidate, &target_abs)
+    };
+    // Outside the inventory, obtain both projections from one session read,
+    // whether this is the explicit target or a hop through a public barrel.
+    let sources = resolution.session.existing_sources_for(&root);
+    let details = |path: &Path| {
+        if shared.ts.contains_key(path) {
+            return symbols(path);
+        }
+        let read = reads.entry(path.to_owned()).or_insert_with(|| {
+            read::read_with_target(path, sources.as_deref(), resolution.session, Some(&root))
+        });
+        read::symbols(&read)
+    };
+    let selection = include.prop_types.then(|| {
+        if symbol.is_none() {
+            details(&target);
+        }
+        super::selection::resolve(&target, symbol.as_deref(), &linker.lookup, &details)
+    });
+    let components = selection
+        .as_ref()
+        .and_then(|selected| {
+            if let Some(facts) = shared.ts.get(&selected.file) {
+                return Some(Arc::clone(&facts.ts.react_components));
             }
-            helpers::prop_type_names_or_unread(symbols(&target))
+            let read = reads.get(&selected.file)?;
+            Some(Arc::clone(&read.as_ref().ok()?.2))
+        })
+        .unwrap_or_default();
+    let prop_types = include.prop_types.then(|| {
+        recovered_prop_types(shared, resolution.session, &target).unwrap_or_else(|| {
+            let names = reads
+                .get(&target)
+                .map(|r| read::symbols(&r))
+                .unwrap_or_else(|| symbols(&target));
+            helpers::prop_type_names_or_unread(names)
         })
     });
+    let mut incomplete_files = read::report_gaps(&root, &reads, &linker);
     Ok(UsagesReport {
-        target: UsagesTarget {
-            file: relative_string(&root, &candidate),
+        target: read::target(
+            relative_string(&root, &candidate),
             symbol,
-        },
+            selection.as_ref(),
+            &components,
+            &mut incomplete_files,
+        ),
         callsites,
         stories: include
             .stories
             .then(|| filter_importers(&importers, is_story)),
         tests: include.tests.then(|| filter_importers(&importers, is_test)),
         prop_types,
-        incomplete_files: read::incomplete_files(&root, &reads),
+        incomplete_files,
     })
 }

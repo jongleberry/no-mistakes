@@ -97,11 +97,16 @@ fn effective_ts_fact_plan(
         || (plan.queues && queue_configured);
     fact_plan.queue_usage &= queue_configured;
     fact_plan.queue_factory &= queue_configured;
-    fact_plan.queue_project &= queue_configured;
+    fact_plan.queue_project &= queue_configured || options.is_some_and(|o| o.plan_project_queues || o.project_queues_configured);
+    fact_plan.kafka_ts =
+        plan.queues && options.is_some_and(|o| !o.queue_enqueues.is_empty() || !o.queue_workers.is_empty());
     let trpc_configured = options.is_some_and(trpc_facts_configured);
     fact_plan.trpc_router &= trpc_configured;
     fact_plan.trpc_calls &= trpc_configured;
     fact_plan.imports |= fact_plan.trpc_router;
+    fact_plan.next_mappings |= options.is_some_and(|o| {
+        o.next_metadata_active || (plan.routes && !o.next_metadata_apps.is_empty() && o.project_route_globset.is_some())
+    });
     fact_plan.server_routes = options.is_some_and(|options| {
         options.project_route_globset.is_some()
             && (plan.routes

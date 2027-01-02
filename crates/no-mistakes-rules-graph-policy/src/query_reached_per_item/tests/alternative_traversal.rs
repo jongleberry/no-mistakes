@@ -43,7 +43,7 @@ fn real_replacement_alternatives_keep_reached_nontransaction_evidence() {
     let sites = graph.call_sites_in_file(&root.join("src/entry.mts"));
     let physical = sites
         .iter()
-        .filter(|site| site.source_callee == "receiver.transaction")
+        .filter(|site| site.source_callee.as_ref() == "receiver.transaction")
         .collect::<Vec<_>>();
     assert_eq!(physical.len(), 1);
     let site = physical[0];
@@ -138,7 +138,7 @@ fn a_plain_import_replacement_adds_nontransaction_evidence_to_the_physical_call(
     let sites = graph.call_sites_in_file(&root.join("src/entry.mts"));
     let physical = sites
         .iter()
-        .filter(|site| site.source_callee == "receiver.transaction")
+        .filter(|site| site.source_callee.as_ref() == "receiver.transaction")
         .collect::<Vec<_>>();
     assert_eq!(physical.len(), 1);
     let site = physical[0];
@@ -211,12 +211,63 @@ fn a_plain_import_replacement_adds_nontransaction_evidence_to_the_physical_call(
         category: None,
     };
     contract
+        .extras
+        .get_or_insert_with(Box::default)
         .typed_from
-        .push((origin.module.clone(), origin.export.clone()));
+        .push((origin.module.clone().into(), origin.export.clone().into()));
     effect.typed_executors.push(origin);
     // One known leaf plus unknown possibilities keeps trusted singleton provenance.
     assert_eq!(
         Sinks::new(&effect, &graph).match_site(&contract),
         Some(true)
     );
+}
+
+#[test]
+fn two_cycle_targets_cannot_prove_repetition() {
+    crate::tests::ensure_installed();
+    let root = no_mistakes_core::codebase::ts_resolver::normalize_path(
+        &root().with_file_name("recursion-review"),
+    );
+    // Verify that both branches actually close a cycle at the same call site.
+    let graph = DepGraph::build_with_plan(
+        &root,
+        &no_mistakes_core::codebase::dependencies::TsConfig {
+            dir: root.clone(),
+            paths: vec![],
+            paths_dir: root.clone(),
+            base_url: None,
+        },
+        GraphBuildPlan {
+            calls: true,
+            effect_selectors: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let site = graph
+        .call_sites_in_file(&root.join("src/cycles.mts"))
+        .iter()
+        .find(|site| site.source_callee.as_ref() == "next")
+        .unwrap();
+    let cycles = graph.call_sccs_excluding(&Default::default());
+    let component = cycles[&source_node(site)];
+    assert_eq!(
+        site.target_nodes()
+            .filter(|node| cycles.get(*node) == Some(&component))
+            .count(),
+        2
+    );
+
+    let findings = no_mistakes_core::codebase::rules::run_check(
+        &root,
+        Some(&root.join("on-exempt-cursor.yml")),
+        None,
+    )
+    .unwrap();
+    let next = findings
+        .iter()
+        .find(|f| f.import.as_deref() == Some("next"))
+        .unwrap();
+    assert!(next.target.is_none(), "{next:?}");
 }

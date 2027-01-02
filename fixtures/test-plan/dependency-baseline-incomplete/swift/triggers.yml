@@ -1,0 +1,14 @@
+tests:
+  swift:
+    packages: [.]
+testPlan:
+  swift:
+    fullSuiteTriggers:
+      triggers:
+        - name: toolchain
+          paths: [Package.resolved]
+    environments:
+      pre-push:
+        groups:
+          - type: dependencies
+        globalConfigFallback: false

@@ -50,6 +50,7 @@ fn scoped_import_map(
     let graph_files = GraphFiles::from_files(visible_files.iter().cloned().collect());
     super::scoped_import_map_with_graph_files(
         imports,
+        None,
         path,
         resolver,
         workspace,

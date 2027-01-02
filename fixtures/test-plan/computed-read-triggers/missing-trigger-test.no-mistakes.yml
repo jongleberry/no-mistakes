@@ -1,0 +1,10 @@
+rules:
+  - rule: no-mistakes-config
+    scope: repository
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      - name: missing-reader
+        paths: [palette.txt]
+        tests:
+          - qa/does-not-exist.test.mts

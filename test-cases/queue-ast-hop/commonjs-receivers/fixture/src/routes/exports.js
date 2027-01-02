@@ -1,0 +1,9 @@
+require("../create")().get("/inline");
+require("../makers").makeClient().get("/named");
+require("../makers").makeStore().get("quiet");
+require("../client-direct").get("/direct");
+require("../store-direct").get("quiet");
+require("../client-named").api.get("/named");
+require("../store-named").api.get("quiet");
+require("../client-object").api.get("/object");
+require("../store-object").api.get("quiet");

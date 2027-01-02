@@ -16,6 +16,14 @@ pub(crate) fn read(expr: &Expression<'_>, bindings: &ObjectBindings<'_>) -> JobO
     }
 }
 
+fn record_key(out: &mut JobOptionEvidence, key: &oxc_ast::ast::PropertyKey<'_>) {
+    if let Some(name) = no_mistakes_ts_facts::ast::property_key_name(key) {
+        out.keys.insert(name.into_owned());
+    } else {
+        out.open = true;
+    }
+}
+
 pub(super) fn read_object(
     object: &ObjectExpression<'_>,
     bindings: &ObjectBindings<'_>,
@@ -26,22 +34,8 @@ pub(super) fn read_object(
     };
     for property in &object.properties {
         match property {
-            ObjectPropertyKind::ObjectProperty(property) => {
-                match no_mistakes_ts_facts::ast::property_key_name(&property.key) {
-                    Some(name) => {
-                        out.keys.insert(name.into_owned());
-                    }
-                    None => out.open = true,
-                }
-            }
-            ObjectPropertyKind::MethodProperty(property) => {
-                match no_mistakes_ts_facts::ast::property_key_name(&property.key) {
-                    Some(name) => {
-                        out.keys.insert(name.into_owned());
-                    }
-                    None => out.open = true,
-                }
-            }
+            ObjectPropertyKind::ObjectProperty(property) => record_key(&mut out, &property.key),
+            ObjectPropertyKind::MethodProperty(property) => record_key(&mut out, &property.key),
             ObjectPropertyKind::SpreadProperty(spread) => {
                 match spread.argument.get_inner_expression() {
                     Expression::ObjectExpression(inner) => {
@@ -112,11 +106,16 @@ pub(crate) fn finish(facts: &mut FileData, bindings: &ObjectBindings<'_>) {
         traversal: DeclarationTraversal::default(),
     };
     let wrappers = facts.enqueue_wrappers.iter_mut().map(|w| &mut w.options);
-    for site in facts.job_option_sites.iter_mut().chain(wrappers) {
-        if site.evidence.member.take().is_some() {
-            resolver.fold_members(&mut site.evidence);
+    let sites = facts
+        .job_option_sites
+        .iter_mut()
+        .chain(wrappers)
+        .map(|s| &mut s.evidence);
+    for evidence in sites.chain(facts.returned.body_options()) {
+        if evidence.member.take().is_some() {
+            resolver.fold_members(evidence);
         } else {
-            resolver.fold_keys(&mut site.evidence);
+            resolver.fold_keys(evidence);
         }
     }
 }
@@ -190,7 +189,7 @@ impl<'ast> SpreadResolver<'_, 'ast> {
         member
     }
     fn value(&self, spread: &JobOptionSpread) -> Option<(u32, &'ast Expression<'ast>)> {
-        let binding = self.bindings.lookup(&spread.name, spread.at)?;
+        let binding = self.bindings.stable_binding(&spread.name, spread.at)?;
         Some((binding.resolve_at, binding.value()?))
     }
 }

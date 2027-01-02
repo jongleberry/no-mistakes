@@ -12,6 +12,8 @@ export interface PostgresHeldClientImportedCallsTransactionFactory {
   export: string;
   /** Optional zero-based argument index of the pool that issued the held client. */
   poolArgument?: number;
+  /** Non-empty name shared by factories with the same default pool. */
+  pool?: string;
   /** Method names that end the hold when awaited. Defaults to ["commit", "rollback"]. */
   endMethods?: string[];
   /**

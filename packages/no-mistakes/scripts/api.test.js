@@ -503,6 +503,7 @@ test("production export test-only options require explicit production and test s
   assert.match(declaration, /testHelperRoots\?: string\[\];/);
   assert.match(declaration, /ignoreExportsUsedInFile\?: boolean;/);
   assert.match(declaration, /export interface PlatformConsumedExports/);
+  assert.match(declaration, /generatedModules\?: string\[\];/);
   assert.match(declaration, /platformConsumedExports\?: PlatformConsumedExports\[\];/);
   assert.match(declaration, /unanalyzable\?: Unanalyzable;/);
   assert.ok(
@@ -637,6 +638,7 @@ test("per-item query configuration exports optional capped cursor exemption", ()
   assert.match(declarations, /effects: string\[\];/);
   assert.match(declarations, /allow\?: QueryReachedPerItemAllowEntry\[\];/);
   assert.match(declarations, /exemptCappedCursorPageReads\?: boolean;/);
+  assert.match(declarations, /checkRecursion\?: boolean;/);
   assert.match(declarations, /languages\?: string\[\];/);
   assert.match(declarations, /export interface QueryReachedPerItemAllowEntry/);
   assert.match(declarations, /file: string;/);
@@ -1675,7 +1677,7 @@ test("setup edge details preserve Vitest and Jest declaration names", () => {
     declarations
       .replace(/\s+/g, " ")
       .includes(
-        'export type VitestSetupField = | "setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown" | "runner" | "environment" | "snapshotEnvironment";',
+        'export type VitestSetupField = | "setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown" | "runner" | "environment" | "snapshotEnvironment" | "poolOptions.workers" | "cloudflareTest";',
       ),
   );
 });
@@ -1703,6 +1705,7 @@ test("effects and RSC expose optional source gaps", () => {
 
 test("incomplete edits have typed graph and symbol diagnostics", () => {
   const symbols = readFileSync(join(packageRoot, "symbol-traversal-types.d.ts"), "utf8");
+  assert.match(symbols, /namesNotListed\?: true;/);
   assert.match(symbols, /unanalyzed\?: .*UnanalyzedFile\[\];/);
   const diagnostics = readFileSync(join(packageRoot, "traversal-diagnostics.d.ts"), "utf8");
   assert.match(diagnostics, /"source-parse-error"/);

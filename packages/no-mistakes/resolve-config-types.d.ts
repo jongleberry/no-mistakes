@@ -50,6 +50,10 @@ export interface HttpClientHelper {
   export: string;
   /** Exact client member name; uppercased to obtain the HTTP method. */
   method: string;
+  /** Match a directly imported function instead of a member. */
+  function?: boolean;
+  /** Zero-based argument containing the HTTP verb. */
+  methodArgument?: number;
   /** Zero-based URL argument index, defaulting to zero. */
   urlArgument?: number;
 }
@@ -82,6 +86,8 @@ export interface ResolvedTrigger {
   name: string;
   paths: string[];
   targets: string[];
+  /** Repository-relative test files or globs configured on this trigger. */
+  tests?: string[];
   /** Effective changed-test expansion policy; present only for structured triggers. */
   includeChangedTests?: boolean;
   /** Suppress this path trigger only when a trusted changes report is supplied. */

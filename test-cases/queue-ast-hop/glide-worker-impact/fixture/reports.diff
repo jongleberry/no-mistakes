@@ -1,0 +1,16 @@
+diff --git a/src/reports.ts b/src/reports.ts
+--- a/src/reports.ts
++++ b/src/reports.ts
+@@ -1 +1,2 @@
+-export {};
++import { Queue } from "glide-mq";
++export const reports = new Queue("reports");
+diff --git a/src/print-worker.ts b/src/print-worker.ts
+--- a/src/print-worker.ts
++++ b/src/print-worker.ts
+@@ -1 +1,4 @@
+-export {};
++import { Worker } from "glide-mq";
++new Worker("reports", async (job) => {
++  if (job.name === "print") return job.data;
++});

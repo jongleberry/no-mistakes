@@ -5,7 +5,8 @@ use std::{
     sync::Arc,
 };
 
-pub(in crate::check_ratchet) fn without_line_directive(source: &str) -> &str {
+#[doc(hidden)]
+pub fn without_line_directive(source: &str) -> &str {
     let Some((before, _)) = source.rsplit_once("no-mistakes-disable-line") else {
         return source;
     };
@@ -17,12 +18,14 @@ pub(in crate::check_ratchet) fn without_line_directive(source: &str) -> &str {
 }
 
 #[derive(Default)]
-pub(in crate::check_ratchet) struct Lines {
+#[doc(hidden)]
+pub struct Lines {
     source: Arc<str>,
     starts: Vec<usize>,
 }
 
-pub(in crate::check_ratchet) fn line_at<'a>(
+#[doc(hidden)]
+pub fn line_at<'a>(
     files: &'a mut BTreeMap<(PathBuf, bool), Lines>,
     sources: &SourceStore,
     root: &Path,

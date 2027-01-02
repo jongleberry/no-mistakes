@@ -22,7 +22,8 @@ fn component_imports_expand_and_count_importers() {
     assert_eq!(report["results"][0]["name"], "tint");
     assert_eq!(report["results"][0]["importerCount"], 1);
     assert_eq!(report["results"][1]["name"], "unused");
-    assert_eq!(report["results"][1]["importerCount"], 0);
+    // Detached.vue imports this name even though no module imports the component.
+    assert_eq!(report["results"][1]["importerCount"], 1);
 
     let gaps_root =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/component-gaps");

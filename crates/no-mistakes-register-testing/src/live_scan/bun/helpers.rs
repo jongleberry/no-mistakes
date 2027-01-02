@@ -59,12 +59,13 @@ impl Cuts {
             for site in graph.call_sites_in_file(file) {
                 let ResolvedCallTarget::ModuleExport {
                     export_path,
-                    repository_target: Some((path, _)),
+                    repository_target: Some(repo_target),
                     ..
                 } = &site.target
                 else {
                     continue;
                 };
+                let (path, _) = repo_target.as_ref();
                 let caller = site_source_node(site);
                 if !reached.contains(&caller) {
                     continue;
@@ -81,11 +82,12 @@ impl Cuts {
                     }
                     // In the registering file the window knows the active factories.
                     // A later opaque mock must not taint a prior literal replacement.
-                    let replacement = if site.file == window.file && order == Order::After {
-                        PreloadCall::Replaced
-                    } else {
-                        self.preload_call(path, export_path)
-                    };
+                    let replacement =
+                        if site.file.as_ref() == window.file.as_path() && order == Order::After {
+                            PreloadCall::Replaced
+                        } else {
+                            self.preload_call(path, export_path)
+                        };
                     if replacement != PreloadCall::Original {
                         let overridden = self.replacements.get(&local).is_some_and(|mock| {
                             overrides

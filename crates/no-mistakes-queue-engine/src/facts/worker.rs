@@ -59,6 +59,7 @@ impl ProcessorModule {
 #[derive(Debug, Clone)]
 pub struct WorkerSite {
     pub file: PathBuf,
+    pub library: Option<super::QueueLibrary>,
     pub line: usize,
     pub queue_name: Option<String>,
     /// Local identifier of a queue-name argument that is imported, not a literal.

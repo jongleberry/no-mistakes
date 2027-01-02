@@ -39,12 +39,12 @@ pub(super) fn scan_of(site: &ResolvedCallSite, extra: &[Enumerator]) -> Option<S
 }
 
 pub(super) fn is_bun_glob_scan(site: &ResolvedCallSite) -> bool {
-    site.source_callee == "new Bun.Glob().scanSync"
+    site.source_callee.as_ref() == "new Bun.Glob().scanSync"
 }
 
 pub(super) fn is_import_meta_glob(site: &ResolvedCallSite) -> bool {
     matches!(
-        site.source_callee.as_str(),
+        site.source_callee.as_ref(),
         "import.meta.glob" | "import.meta.globEager"
     )
 }

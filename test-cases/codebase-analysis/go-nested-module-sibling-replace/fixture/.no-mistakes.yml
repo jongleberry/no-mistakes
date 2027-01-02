@@ -1,0 +1,4 @@
+tests:
+  go:
+    modules: ["a", "b"]
+    workspace: false

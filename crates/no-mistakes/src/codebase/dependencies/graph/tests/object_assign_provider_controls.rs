@@ -26,7 +26,7 @@ fn assert_target(graph: &DepGraph, root: &std::path::Path, name: &str, unknown: 
     let sites = graph.call_sites_in_file(&root.join(format!("src/{name}.mts")));
     let site = sites
         .iter()
-        .find(|site| site.source_callee == "replica.get")
+        .find(|site| site.source_callee == std::sync::Arc::from("replica.get"))
         .unwrap_or_else(|| panic!("{name} lacks replica.get: {sites:?}"));
     if unknown {
         assert!(
@@ -35,7 +35,7 @@ fn assert_target(graph: &DepGraph, root: &std::path::Path, name: &str, unknown: 
         );
     } else {
         assert!(
-            matches!(&site.target, ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == "replica.get"),
+            matches!(&site.target, ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == "replica.get"),
             "{name}: {site:?}"
         );
     }
@@ -65,10 +65,10 @@ fn object_assign_projects_known_member_providers_and_keeps_controls() {
     let sites = graph.call_sites_in_file(&root.join("src/object-assign-multiple-sources.mts"));
     let unrelated = sites
         .iter()
-        .find(|site| site.source_callee == "unrelated.get")
+        .find(|site| site.source_callee == std::sync::Arc::from("unrelated.get"))
         .unwrap();
     assert!(matches!(
         &unrelated.target,
-        ResolvedCallTarget::ModuleExport { export_path, .. } if export_path == "unrelated.get"
+        ResolvedCallTarget::ModuleExport { export_path, .. } if export_path.as_ref() == "unrelated.get"
     ));
 }

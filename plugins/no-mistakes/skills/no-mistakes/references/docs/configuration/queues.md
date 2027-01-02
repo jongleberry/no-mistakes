@@ -262,6 +262,17 @@ queues:
         optionsOnReturnedCall: 1
 ```
 
+For a local or imported factory such as
+`const make = ({ channel: q, task = "proof" }) => data => q.add(task, data)`,
+use `const send = make({ channel: printer })` and call `send(data)`. No selector
+is needed. The factory must directly return the enqueue function. Put known
+properties after any spread. A missing property can use a destructuring
+default only when the object is closed. You can also invoke the result
+immediately or import the exported sender through a named re-export. Only
+private factories with all references accounted for lose their body warning.
+Inspect uncertain calls with
+`queues check --include-diagnostics`.
+
 For `makeObjectEnqueue({ queueName: "background", jobName: "send", defaults })`,
 selectors read the named properties of argument zero. `defaults` and `options`
 can select an argument or property. Effective job options combine wrapper
@@ -365,7 +376,9 @@ entry.
 
 `queues.unanalyzable` controls how aggregate `no-mistakes check` reports calls
 that `requiredJobOptions`, `requiredJobOptionsByQueue`, or `jobStateAsRecord`
-could not judge:
+could not judge, as well as Symfony Messenger and TypeScript/JavaScript Kafka
+abstentions (undecided positional `.send("...")` receivers and trailing spreads
+that may override `topic`, `topics`, or `transport`):
 
 - `advise` (default when neither `queues.unanalyzable` nor top-level
   `unanalyzable` is set): non-failing entries in `advisories`

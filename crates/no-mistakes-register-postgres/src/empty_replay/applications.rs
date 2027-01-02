@@ -1,5 +1,6 @@
 //! The empty-replay finding for one application of a catalog-reading rule.
 use super::{creates_lasting_table, finding, turned_off};
+use crate::postgres::{PostgresSchemaOptions, SchemaCatalog};
 use crate::{
     postgres_bounded_statements as bounded, postgres_explicit_columns as explicit,
     postgres_no_transformed_uuid_predicates as uuid, postgres_required_predicates as required,
@@ -7,7 +8,6 @@ use crate::{
 };
 use anyhow::Result;
 use no_mistakes_core::codebase::check_facts::{CheckFactMap, PathMembership, SqlApplicationFacts};
-use no_mistakes_core::codebase::postgres::{PostgresSchemaOptions, SchemaCatalog};
 use no_mistakes_core::codebase::rules::config_diagnostic::ConfigAnchor;
 use no_mistakes_core::codebase::rules::RuleFinding;
 use no_mistakes_core::codebase::ts_source::SourceStore;
@@ -42,7 +42,7 @@ impl<'a> Application<'a> {
             == no_mistakes_core::config::v2::Effort::Low;
         Ok(
             if low
-                && no_mistakes_core::codebase::postgres::sql_identifier_syntax::statement_policy::supports(
+                && crate::postgres::sql_identifier_syntax::statement_policy::supports(
                     &self.rule.rule,
                 )
             {
@@ -77,8 +77,7 @@ impl<'a> Application<'a> {
             include,
             exclude,
         )?;
-        let sql_paths =
-            no_mistakes_core::codebase::postgres::postgres_sql_paths(self.root, &files, schema)?;
+        let sql_paths = crate::postgres::postgres_sql_paths(self.root, &files, schema)?;
         Ok((files, sql_paths))
     }
 }
@@ -118,7 +117,7 @@ pub(crate) fn application_finding(
         .unwrap_or_default();
     let probe = run(application, index)?;
     // Selected files that are themselves migrations were already replayed.
-    let replayed = no_mistakes_core::codebase::postgres::postgres_sql_paths(
+    let replayed = crate::postgres::postgres_sql_paths(
         root,
         files,
         &PostgresSchemaOptions {

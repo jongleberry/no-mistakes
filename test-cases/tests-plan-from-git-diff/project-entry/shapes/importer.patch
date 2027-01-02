@@ -1,0 +1,8 @@
+diff --git a/tests/one.spec.ts b/tests/one.spec.ts
+--- a/tests/one.spec.ts
++++ b/tests/one.spec.ts
+@@ -1,2 +1,3 @@
+ import { test } from '@playwright/test'
+-test('one', async () => {})
++import config from '../playwright.config'
++test('one', async () => { console.log(config.projects) })

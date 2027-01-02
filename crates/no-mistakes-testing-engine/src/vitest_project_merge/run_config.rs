@@ -124,3 +124,13 @@ impl<W, S, D, P> ConfigProject<W, S, D, P> {
         patterns
     }
 }
+
+/// Live dependencies and the search directories needed to replay deleted inputs.
+#[derive(Debug, Default)]
+pub struct TransformInputs {
+    pub files: Vec<String>,
+    pub roots: Vec<std::path::PathBuf>,
+    pub relative: Vec<std::path::PathBuf>,
+}
+pub type TestTransformMap =
+    std::collections::BTreeMap<std::path::PathBuf, std::sync::Arc<TransformInputs>>;

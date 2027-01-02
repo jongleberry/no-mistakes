@@ -1,8 +1,9 @@
-use super::{forward, FileFacts, ImportResolution, PluginScope};
-use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
+use super::{forward, ImportResolution, PluginScope};
+use crate::server_routes::model::FileFactsMap;
+use std::collections::HashSet;
+use std::path::Path;
 
-pub(super) fn resolve(files: &mut HashMap<PathBuf, FileFacts>, resolver: &dyn ImportResolution) {
+pub(super) fn resolve(files: &mut FileFactsMap, resolver: &dyn ImportResolution) {
     let mut unknown = Vec::new();
     for (path, file) in files.iter() {
         for (name, (source, imported)) in &file.plugin_wrappers {
@@ -28,7 +29,7 @@ pub(super) fn resolve(files: &mut HashMap<PathBuf, FileFacts>, resolver: &dyn Im
 }
 
 fn is_wrapper(
-    files: &HashMap<PathBuf, FileFacts>,
+    files: &FileFactsMap,
     resolver: &dyn ImportResolution,
     path: &Path,
     source: &str,

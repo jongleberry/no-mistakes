@@ -489,3 +489,10 @@ fn hono_willow_member_middleware_and_factory_mounts_survive_filters() {
             .eq(report.diagnostics.iter().filter(|d| d.file == file)));
     }
 }
+
+#[test]
+fn hono_mount_follows_exported_app_alias() {
+    let report = analyze_project(&fixture("hono-app-alias"), None, &[]).unwrap();
+    assert_eq!(report.routes.len(), 1);
+    assert_eq!(report.routes[0].route, "/store/items");
+}

@@ -18,3 +18,7 @@ export function rawComposed(table: string) {
 export function boundValue(value: string) {
   return sql`SELECT id FROM users WHERE name = ${value}`;
 }
+export function rawGuard(options: object) {
+  const clause = 'lock' in options ? ' FOR UPDATE' : '';
+  return raw`SELECT id FROM items${clause}`;
+}

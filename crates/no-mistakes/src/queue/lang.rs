@@ -15,7 +15,7 @@ pub(super) use messenger::Gaps;
 
 pub(super) const DEFAULT_CLUSTER: &str = "default";
 
-/// The queue code of the files that are not TypeScript or JavaScript.
+/// The queue code from the language scanners, including TypeScript and JavaScript Kafka.
 #[derive(Default)]
 pub(super) struct LanguageSites {
     pub(super) gaps: Gaps,
@@ -30,6 +30,7 @@ pub(super) fn language_queue_sites(
     session: &crate::codebase::analysis_session::AnalysisSession,
     config: &NoMistakesConfig,
     cli_filter: Option<&GlobSet>,
+    ts_facts: Option<&dyn crate::codebase::dependencies::graph::TsFactLookup>,
 ) -> anyhow::Result<LanguageSites> {
     let lang = lang_config_from_v2(config);
     let globs = queue_globs_from_v2(config);
@@ -70,13 +71,7 @@ pub(super) fn language_queue_sites(
     }
     if !globs.enqueues.is_empty() || !globs.workers.is_empty() {
         kafka::extend_kafka(
-            root,
-            &all_files,
-            &sources,
-            &globs,
-            cli_filter,
-            &mut sites.producers,
-            &mut sites.workers,
+            root, &all_files, &sources, ts_facts, &globs, cli_filter, &mut sites,
         );
     }
     Ok(sites)
@@ -128,7 +123,12 @@ fn language_producer(
             raw_job: Some(job.to_string()),
             worker_index: None,
             ordering_key: None,
+            possible: false,
+            job_possible: false,
+            scheduler_start: None,
+            dedup_case: None,
             self_dedup: false,
+            glide_only: false,
             priority: crate::queue::extract_model::EnqueuePriority::Dynamic,
         },
         queue: Some(queue_key(root, cluster)),
@@ -138,8 +138,10 @@ fn language_producer(
 
 fn language_worker(root: &Path, path: &Path, job: &str, cluster: Option<&str>) -> InternalWorker {
     InternalWorker {
+        check: Default::default(),
         site: WorkerSite {
             file: path.to_path_buf(),
+            library: None,
             line: 0,
             queue_name: Some(cluster.unwrap_or(DEFAULT_CLUSTER).to_string()),
             queue_name_import: None,

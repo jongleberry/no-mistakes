@@ -144,6 +144,16 @@ Read `dynamicRelations ?? []` in JSON or Node. A trusted template such as
 interpolated as the entire table identifier can also qualify. Values, partial
 identifiers and fragments whose role is unclear stay out of this array.
 
+To preserve a path through an imported helper, repeat
+`--sql-identifier-helper './helpers.mts#pick:1'` for each helper or set
+`sqlIdentifierHelpers: [{ module: "./helpers.mts", name: "pick", argumentIndex: 1 }]`
+in project configuration, Node or a batch report. The module and imported name
+must match exactly. The zero-based index selects `settings.table` in
+`pick(policy, settings.table)`. A local import alias or immutable alias of
+the result works. For a named builder, append directly to the variable
+initialized by the tagged template before any other use. An alias of the
+builder cannot establish the SQL prefix.
+
 Use the path to look up your application's configuration. No table name is
 inferred. Keep handling `unresolved`, including `unread-append` and
 `dynamic-relation`. The field is omitted when empty.
@@ -208,6 +218,7 @@ exits 0 either way.
 
 | `reason` | Meaning |
 | --- | --- |
+| `config-error` | Automatic project configuration failed to load. Check `message` on line 1 of each input. Configured helpers are unavailable and rows may be missing. An explicit batch `config` still fails the request. |
 | `unreadable-file` | The file could not be read. Line 1. |
 | `unsupported-file` | Not a TS or JS source file. Line 1. |
 | `parse-error` | The parser reported an error. Templates it recovered are still read. |
@@ -275,14 +286,14 @@ never filtered. Names are read as SQL reads them, so `Items` matches `items` and
   one with `sql.raw(table)` as its table name, reports `unparsed-template`
   rather than `dynamic-relation`.
 
-Key options: `--sql-tag`, `--sql-constant`, `--import-specifier`, `--executor-name`,
+Key options: `--sql-tag`, `--sql-identifier-helper MODULE#NAME:INDEX` (Node and project `sqlIdentifierHelpers`), `--sql-constant`, `--import-specifier`, `--executor-name`,
 `--extra-executor-name`, `--exclude-executor-name`, `--executor-factory-name`,
 `--executor-type-name`, `--relation`, `--root`, `--format` and `--json`.
 `--format human` prints `file:line access relation`; `--format paths` prints the
 files that have a row. Omitted `--format` is human when stdout is a terminal and
 JSON otherwise.
 
-Node API: `sqlRelations({ files, sqlTags, sqlConstants, importSpecifier, executorNames,
+Node API: `sqlRelations({ files, sqlTags, sqlIdentifierHelpers, sqlConstants, importSpecifier, executorNames,
 extraExecutorNames, excludeExecutorNames, executorFactoryNames,
 executorTypeNames, relations, root })`, or a `{ type: "sqlRelations", files,
-sqlTags, sqlConstants, importSpecifier, ... }` report in `analyzeProject()`.
+sqlTags, sqlIdentifierHelpers, sqlConstants, importSpecifier, ... }` report in `analyzeProject()`.

@@ -16,7 +16,8 @@ rules:
 Counterexample: `backend/api/users/client.ts` beside route definitions.
 
 Fix: move clients to an allowed client/service directory and keep route folders
-focused on route definitions.
+focused on route definitions. For an exported loader, move the request
+into a service outside the route folder and call that service from the loader.
 
 ## Why and when
 
@@ -25,6 +26,46 @@ boundaries and client code would blur ownership or accidentally enter a server
 bundle.
 
 ## What it catches/requires
+
+In an established route folder, the global `fetch` or
+`globalThis.fetch` counts when the leading static text of its expanded URL
+starts with `http://` or `https://` (in any letter case), whatever follows.
+This includes exported server-side loaders, every request method, runtime path,
+query or host parts, constant origins and aliases, templates, and `+` string
+concatenation. For example, all calls below cross the boundary.
+
+```ts
+const origin = 'https://example.test';
+export const load = () => fetch(`${origin}/users`);
+export const byId = (id: string) => fetch(`https://example.test/users/${id}`);
+export const search = (page: number) => fetch(`${origin}/users?page=${page}`);
+export const concat = (id: string) => fetch('https://example.test/users/' + id);
+export const dynamicHost = (host: string) => fetch(`https://${host}/users`);
+export const save = () => globalThis.fetch('HTTP://example.test/users', { method: 'POST' });
+```
+
+The URL restriction applies only to the global API. Relative URLs
+(`fetch('/users')`, ``fetch(`/users/${id}`)``, `fetch('//example.test/users')`),
+non-HTTP schemes (`fetch('data:text/plain,ok')`), and URLs whose start is not
+known (`fetch(url)`, ``fetch(`${scheme}://example.test/users`)``,
+`fetch(base + '/users')`) stay quiet. A shadowed or reassigned `fetch`,
+`globalThis`, or URL binding (such as a parameter, local function, unrelated
+import, mutable `let`, or reassigned global) does not establish a client.
+
+When `URL` or `Request` (or `globalThis.URL` / `globalThis.Request`) refers to
+the global constructor without shadowing, its first argument is read with the
+same scheme prefix check, including through constant bindings and aliases.
+`new URL('https://example.test/users', base)` counts even when `base` is
+unknown because an absolute first argument ignores the base.
+`new URL('/users', base)` counts only when the first argument is known to be
+relative and `base` is itself a known HTTP or HTTPS address. Shadowed or
+reassigned `URL`/`Request` constructors, mutated `URL` objects (`.href` or
+`.protocol` writes), and relative paths with an unknown base stay quiet.
+
+Known HTTP clients still count for any URL, including relative and unknown
+URLs. This includes `import { fetch } from 'undici'`, a default import or
+`require('node-fetch')` under any local name, and
+`import * as globalThis from 'undici'` followed by `globalThis.fetch('/users')`.
 
 A route that imports `export const api = axios.create()` and calls
 `api.get("/orders")` crosses the same boundary as an inline client. The check
@@ -35,6 +76,16 @@ import or a named namespace re-export. A computed member that could select
 the client makes the call `unanalyzable`. A `Map` with a `get` method stays
 quiet. A conditional choice between a client and a map makes the call
 `unanalyzable`.
+
+The same checks apply to static CommonJS loads such as
+`const { api: http } = require("./client")` and to namespace factories such as
+`made.getHttp().get("/orders")`. A redeclaration reads the previous value
+before replacing it. If a branch or a loop that might run zero times leaves
+a choice between a client and a collection, the check reports
+`unanalyzable`. A namespace member hidden by a local export cannot contribute
+a client to a computed lookup. CommonJS clients can be assigned directly
+to `module.exports`, exported through a local variable or assigned to
+`module.exports.api`. A Map exported the same way stays quiet.
 
 A factory can return an imported client or configure interceptors before
 returning a new one. Local `const`, `let` and `var` bindings keep the factory
@@ -229,7 +280,7 @@ one of those names is not seen.
 
 ```ts
 // backend/api/users/build/client.ts
-fetch("/users");
+fetch("https://example.test/users");
 ```
 
 ## Related rules

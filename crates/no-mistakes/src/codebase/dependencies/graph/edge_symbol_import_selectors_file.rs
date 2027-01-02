@@ -115,6 +115,10 @@ fn collect_symbol_import_selectors_file(
                     };
                     let line = import.line.max(1) as usize;
                     if let Some(path) = type_target {
+                        if !import.is_type_only {
+                            sites.type_targets.entry(inputs.path.to_owned()).or_default()
+                                .insert(import.source.clone(), path.clone());
+                        }
                         for name in types {
                             let site = SelectorImportSite {
                                 line,
@@ -143,6 +147,10 @@ fn collect_symbol_import_selectors_file(
             // Export specifiers themselves appear once in symbol references.
             referenced.get(import.local.as_str()).copied().unwrap_or(0) > *aliases
         }) {
+            if type_only && !import.is_type_only {
+                sites.type_targets.entry(inputs.path.to_owned()).or_default()
+                    .insert(import.source.clone(), target.clone());
+            }
             let symbol = NodeId::symbol_in(inputs.interner, &target, &import.imported);
             if !exported.contains(&symbol, type_only) {
                 selector_unknown_symbol(

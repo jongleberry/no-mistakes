@@ -57,5 +57,7 @@ impl DepGraph {
     }
 }
 
+mod reachability;
+
 #[cfg(test)]
 mod tests;

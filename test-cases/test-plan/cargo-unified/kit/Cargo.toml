@@ -1,0 +1,56 @@
+[package]
+name = "core-kit"
+version = "0.1.0"
+edition = "2021"
+
+[features]
+base = []
+macro-only = []
+macro-dev = []
+external-only = []
+own = []
+forwarded = []
+dev = []
+extra = ["serde"]
+serde = []
+unused = []
+build = []
+
+[[test]]
+name = "serde"
+required-features = ["base", "serde"]
+
+[[test]]
+name = "unused"
+required-features = ["unused"]
+
+[[test]]
+name = "build"
+required-features = ["build"]
+
+[[test]]
+name = "dev"
+required-features = ["dev"]
+
+[[test]]
+name = "forwarded"
+required-features = ["forwarded"]
+
+[dev-dependencies]
+core-kit = { path = ".", features = ["own"] }
+
+[[test]]
+name = "own"
+required-features = ["own"]
+
+[[test]]
+name = "host"
+required-features = ["macro-only"]
+
+[[test]]
+name = "macro_dev"
+required-features = ["macro-dev"]
+
+[[test]]
+name = "external"
+required-features = ["external-only"]

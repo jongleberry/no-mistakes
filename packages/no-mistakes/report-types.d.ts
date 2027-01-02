@@ -67,7 +67,14 @@ export interface PlaywrightCoverageReport extends PlaywrightIncompleteFiles {
   fetchApis: PlaywrightCoverageFetch[];
 }
 
+export interface ServerHttpCallSite {
+  line: number;
+  method: string;
+  path: string;
+}
+
 export interface GraphEdge {
+  calls?: ServerHttpCallSite[];
   from: string;
   to: string;
   kind: string;
@@ -193,8 +200,10 @@ export type ServerRouteFramework =
   | "koa-path-match"
   | "koa-router"
   | "nestjs"
+  | "nextjs"
   | "heuristic"
-  | "remix";
+  | "remix"
+  | "tanstack-start";
 
 export interface ServerRoute {
   file: string;

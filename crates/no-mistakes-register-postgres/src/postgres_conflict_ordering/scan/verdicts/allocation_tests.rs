@@ -1,7 +1,8 @@
 use super::*;
+use crate::postgres::prepare_rule_sql_facts;
 use crate::postgres_conflict_ordering::tests::{config, fixture};
 use crate::postgres_conflict_ordering::{compile_options, Options};
-use no_mistakes_core::codebase::postgres::prepare_rule_sql_facts;
+use crate::CheckFactMapPostgresExt as _;
 use std::sync::Arc;
 
 #[test]

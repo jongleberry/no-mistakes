@@ -1,0 +1,3 @@
+name = "old-worker"
+main = "src/old.ts"
+compatibility_date = "2025-01-01"

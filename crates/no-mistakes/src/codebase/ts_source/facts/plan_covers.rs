@@ -37,6 +37,7 @@ impl TsFactPlan {
             && (!required.held_client_facts || self.held_client_facts)
             && (!required.per_item_calls || self.per_item_calls || self.query_chunk_proofs)
             && (!required.query_chunk_proofs || self.query_chunk_proofs)
+            && (!required.recursion_facts || self.recursion_facts)
             && (!required.call_sites || self.call_sites)
             && (!required.resources || self.resources)
     }
@@ -50,6 +51,7 @@ impl TsFactPlan {
             && (!required.server_routes || self.server_routes)
             && (!required.never_reexports || self.never_reexports)
             && (!required.component_spreads || self.component_spreads)
+            && (!required.kafka_ts || self.kafka_ts)
     }
 
     fn covers_runtime_facts(self, required: Self) -> bool {

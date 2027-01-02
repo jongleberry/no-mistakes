@@ -1,0 +1,12 @@
+diff --git a/src/rename-worker.ts b/src/renamed-worker.ts
+similarity index 65%
+rename from src/rename-worker.ts
+rename to src/renamed-worker.ts
+--- a/src/rename-worker.ts
++++ b/src/renamed-worker.ts
+@@ -1 +1,4 @@
+-new Worker(
++import { Worker } from "glide-mq";
++new Worker("alpha", async (job) => {
++  if (job.name === "renamed") return job.data;
++});

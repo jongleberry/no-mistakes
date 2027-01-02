@@ -18,6 +18,9 @@ pub struct ModuleRead {
     /// Signature impact can omit an unused ESM namespace. Importer queries
     /// and test plans still account for the module load.
     pub unused_namespace: bool,
+    /// A narrower selector proved for signature impact alone. An empty
+    /// list identifies a mock that only names its target.
+    pub signature_names: Option<Vec<String>>,
 }
 
 /// The module reads of a file whose full module facts nobody needs.
@@ -99,6 +102,12 @@ impl TypeScriptModuleFacts {
             namespace: None,
             unused_namespace: false,
             mocked: self.mocked_loads.contains(&start),
+            signature_names: (dynamic
+                && self
+                    .mock_import_spans
+                    .iter()
+                    .any(|span| span.start == start))
+            .then(Vec::new),
         }
     }
 
@@ -128,6 +137,7 @@ fn import_reads(import: &ModuleImport, facts: &TypeScriptModuleFacts) -> Vec<Mod
         namespace,
         mocked: facts.mocked_types.contains(&import.span.start),
         unused_namespace,
+        signature_names: None,
     };
     if import.is_type_reference {
         let qualifier = import.qualifier.as_ref().map(|name| vec![name.clone()]);
@@ -149,7 +159,11 @@ fn import_reads(import: &ModuleImport, facts: &TypeScriptModuleFacts) -> Vec<Mod
             let ordinary = names
                 .as_ref()
                 .is_none_or(|values| !values.is_empty())
-                .then(|| read(binding.type_only, names, local(), unused));
+                .then(|| {
+                    let mut entry = read(binding.type_only, names, local(), unused);
+                    entry.signature_names = facts.spy_members.get(&binding.binding_id).cloned();
+                    entry
+                });
             ordinary.into_iter().chain(type_read)
         })
         .collect()
@@ -167,6 +181,7 @@ fn import_equals_read(import: &ImportEquals) -> ModuleRead {
         names: None,
         namespace: Some(import.local.clone()),
         mocked: false,
+        signature_names: None,
         unused_namespace: false,
     }
 }

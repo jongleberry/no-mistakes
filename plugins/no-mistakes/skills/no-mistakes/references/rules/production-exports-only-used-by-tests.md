@@ -18,6 +18,24 @@ rules:
       unanalyzable: report
 ```
 
+A literal `import("./format")` in a configured test can only add a test
+consumer. When tests also import `format` by name, an unknown selection
+from that test load cannot hide a production use. The load alone does
+not prove which sibling exports the test reads. A production loader with
+an unknown selection still prevents a verdict.
+
+A missing module leaves its consumers unknown. Declaring a generated module
+gives the importer a specific generation diagnostic and preserves the
+configured uncertainty policy. A resolved module still undergoes normal
+export checks.
+
+Set `options.generatedModules` to exact, nonempty import specifiers, for
+example `generatedModules: ["./schema.mjs", "@example/generated"]`.
+Relative strings match the import spelling across this rule application.
+They are not paths relative to the root or globs. Generate the files before
+running `check` to resolve the diagnostic. A misspelled export on an existing
+module still gets the unresolved-symbol diagnostic.
+
 ## What it catches
 
 Counterexample: `packages/api/src/link.mts` exports `createLinkPost`, but only
@@ -242,6 +260,15 @@ A glob whose patterns end in other extensions, such as `@assets/*.svg` or
 `**/*.{png,svg}`, adds nothing. To narrow a whole-module glob, name the export with `import`.
 
 ## Type-only references
+
+For a constant and type alias with the same exported name, check each
+namespace separately through named and star barrels. A type-only barrel
+forwards only the type. A local alias beside an imported value owns the type
+at that relay. Match imports by resolved module and exported name. Namespace
+annotations and qualified inline import types read the alias. Runtime member
+access reads the value. If a namespace mixes several qualified names with
+`typeof` and the rule cannot attribute the query, it reports `unanalyzable`.
+Use named imports to make those references explicit.
 
 A type-only reference (`import type { X }`, an inline `type` specifier,
 `import("x").X`, `typeof import("x").x`, `import type * as ns` members such as

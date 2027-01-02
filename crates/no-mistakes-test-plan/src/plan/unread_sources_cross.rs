@@ -1,12 +1,9 @@
 use super::to_warnings;
+use crate::prepared_plan::{javascript_dependency_framework, PreparedTestPlanRequest};
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use no_mistakes_core::codebase::dependencies::graph::{DepGraph, NodeId};
 use no_mistakes_core::codebase::lang_frontends::source_text::SourceLanguage;
-use no_mistakes_core::codebase::ts_resolver::normalize_path;
 use no_mistakes_core::codebase::ts_source::SourceStore;
-use no_mistakes_core::tests::prepared_plan::{
-    javascript_dependency_framework, PreparedTestPlanRequest,
-};
 use no_mistakes_core::tests::{PlanArgs, TestFramework, TestPlan, Warning};
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -123,12 +120,10 @@ fn changed_roots(args: &PlanArgs, prepared: &PreparedTestPlanRequest) -> HashSet
         .chain(&prepared.collected.deleted)
         .cloned()
         .collect();
-    roots.extend(args.entrypoints.iter().map(|entry| {
-        normalize_path(&no_mistakes_core::config::resolve(
-            &prepared.root,
-            Path::new(entry),
-        ))
-    }));
+    roots.extend(crate::entrypoint_diagnostics::seed_files(
+        &prepared.root,
+        args,
+    ));
     roots
 }
 

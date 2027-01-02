@@ -1,6 +1,7 @@
 use super::tests::{config_with_options, fixture};
 use super::*;
-use no_mistakes_core::codebase::postgres::{SqlEvidenceKind, SqlVerdictStatus};
+use crate::postgres::{SqlEvidenceKind, SqlVerdictStatus};
+use crate::CheckFileFactsPostgresExt as _;
 
 #[test]
 fn prepared_verdicts_distinguish_exact_union_prefix_unknown_and_invalid_sql() {
@@ -13,13 +14,8 @@ fn prepared_verdicts_distinguish_exact_union_prefix_unknown_and_invalid_sql() {
         &root, &config, &files, &sources, RULE_ID,
     )
     .unwrap();
-    let profile = no_mistakes_core::codebase::postgres::EmbeddedSqlOptions::configured(
-        "",
-        &["query".to_string()],
-    );
-    let requested =
-        no_mistakes_core::codebase::postgres::configured_embedded_sql_options_for_checks(&config)
-            .unwrap();
+    let profile = crate::postgres::EmbeddedSqlOptions::configured("", &["query".to_string()]);
+    let requested = crate::postgres::configured_embedded_sql_options_for_checks(&config).unwrap();
     assert_eq!(requested, vec![profile.clone()]);
     let prepared = facts
         .ts
@@ -28,7 +24,7 @@ fn prepared_verdicts_distinguish_exact_union_prefix_unknown_and_invalid_sql() {
         .postgres()
         .embedded_sql
         .iter()
-        .map(|(profile, _)| profile.clone())
+        .map(|(profile, _)| profile.as_ref().clone())
         .collect::<Vec<_>>();
     assert_eq!(prepared, requested);
     assert_eq!(facts.embedded_sql(&file, &profile).unwrap().calls.len(), 10);

@@ -2,20 +2,18 @@
 
 ## Generated schema catalogs
 
-### Django migrations
+### ORM migrations
 
-Django can create indexes implicitly or compute SQL in Python. To capture the
-resulting schema, apply the migrations to a scratch PostgreSQL database, then
-generate a complete catalog with [`postgres catalog`](../cli/postgres-catalog.md).
-Set `schemaCatalogPath` on the project or a rule that reads catalogs. Regenerate
-the catalog whenever migrations change.
+ORMs can create implicit indexes and run application code that changes the
+schema. Model declarations describe intent, and the effects of migration code
+can depend on the database state. Letting the ORM migrate a disposable local
+PostgreSQL database gives schema checks the actual tables, constraints and
+indexes. A [generated catalog](../cli/postgres-catalog.md) preserves that
+evidence for offline checks until the migrations change.
 
-When a schema rule skips for lack of evidence, its warning identifies standard
-Django migration classes found in the project's `migrations/*.py` files.
-Only projects where the rule skipped are checked. If a file cannot be read
-or parsed during detection, a separate warning names the file.
-The checker does not execute these classes or infer schema facts from their
-operations.
+no-mistakes can replay plain SQL migrations directly. It does not interpret
+ORM models or migration code. A catalog describes the resulting schema and
+cannot reveal queries the ORM builds at runtime.
 
 ### Optional schema supplements
 

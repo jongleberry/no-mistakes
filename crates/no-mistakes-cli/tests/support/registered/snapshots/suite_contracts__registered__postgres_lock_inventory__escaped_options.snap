@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/src/postgres_lock_inventory/tests.rs
+source: crates/no-mistakes-cli/tests/support/registered/postgres_lock_inventory.rs
 expression: "serde_json::to_string_pretty(&report).unwrap()"
 ---
 {
@@ -47,9 +47,9 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "category": "for-update"
     },
     {
-      "key": "0961a7a41579222d380a64a37ea0bda2#1",
+      "key": "992a5a604027ebea53229c510b89c5c8#1",
       "file": "structural.mts",
-      "line": 13,
+      "line": 10,
       "category": "for-update"
     },
     {
@@ -134,9 +134,9 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "category": "for-update"
     },
     {
-      "key": "0961a7a41579222d380a64a37ea0bda2#1",
+      "key": "992a5a604027ebea53229c510b89c5c8#1",
       "file": "structural.mts",
-      "line": 13,
+      "line": 10,
       "category": "for-update"
     },
     {

@@ -82,7 +82,7 @@ export interface ReactUsagesReport {
   propTypes?: string[];
   /**
    * Files that could not be read or parsed, so their callsites are missing,
-   * and gaps in the target’s fetch facts (`missing-facts`). Omitted when empty.
+   * and gaps in relevant loaders or target fetch facts (`missing-facts`). Omitted when empty.
    */
   incompleteFiles?: QueryIncompleteFile[];
 }

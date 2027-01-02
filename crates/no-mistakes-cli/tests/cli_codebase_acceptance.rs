@@ -20,6 +20,8 @@ mod module_url_specifiers;
 mod registry_extension;
 #[path = "cli_codebase_acceptance/resolve_check_alias.rs"]
 mod resolve_check_alias;
+#[path = "cli_codebase_acceptance/resolve_check_subpaths.rs"]
+mod resolve_check_subpaths;
 #[path = "cli_codebase_acceptance/rsc_callers.rs"]
 mod rsc_callers;
 #[path = "cli_codebase_acceptance/workspace.rs"]

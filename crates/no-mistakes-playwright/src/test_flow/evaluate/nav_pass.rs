@@ -25,6 +25,7 @@ use return_value::ReturnValue;
 
 #[derive(Clone)]
 enum NavValue<'a> {
+    Imported(&'a Path, &'a str),
     Other,
     Absent,
     Context,

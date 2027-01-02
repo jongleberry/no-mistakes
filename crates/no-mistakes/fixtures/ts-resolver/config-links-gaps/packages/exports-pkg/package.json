@@ -1,0 +1,1 @@
+{"name":"@repo/exports-pkg","version":"1.0.0","exports":{".":"./configs/base.json","./strict":"./configs/strict.json"}}

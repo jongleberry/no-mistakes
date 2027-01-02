@@ -9,7 +9,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `processX`, `processY`, `processZ` include unknown import selectors: src/consumer.mts:1 `./templates.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `processX`, `processY`, `processZ` include unknown import selectors: src/consumer.mts:1 `./templates.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as templates from './templates.mjs';",
           "target": "unanalyzable"
@@ -17,7 +17,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/other.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `processX`, `processY`, `processZ` include unknown import selectors: src/other.mts:1 `./templates.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `processX`, `processY`, `processZ` include unknown import selectors: src/other.mts:1 `./templates.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as templates from './templates.mjs';",
           "target": "unanalyzable"
@@ -89,7 +89,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `processX`, `processY`, `processZ` include unknown import selectors: src/consumer.mts:1 `./templates.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `processX`, `processY`, `processZ` include unknown import selectors: src/consumer.mts:1 `./templates.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as templates from './templates.mjs';",
           "target": "unanalyzable"
@@ -105,7 +105,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/other.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: production export consumers for `processX`, `processY`, `processZ` include unknown import selectors: src/other.mts:1 `./templates.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: production export consumers for `processX`, `processY`, `processZ` include unknown import selectors: src/other.mts:1 `./templates.mjs` (namespace selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "import * as templates from './templates.mjs';",
           "target": "unanalyzable"

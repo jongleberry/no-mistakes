@@ -1,0 +1,7 @@
+queues:
+  factories:
+    worker:
+      - { callee: createWorker, name: 0, processor: 1 }
+      - { callee: subscribe, name: 0, processor: 1 }
+  singleFlight:
+    "@fixture/maintenance": [sweep]

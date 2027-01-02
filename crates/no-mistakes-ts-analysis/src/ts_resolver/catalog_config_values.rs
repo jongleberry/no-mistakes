@@ -87,7 +87,85 @@ fn expand_config_dir(value: &str, config_dir: &Path) -> String {
     RepoPath::expand_native_dir_placeholder(value, CONFIG_DIR, config_dir)
 }
 
+#[derive(Clone, Default)]
+struct TypeOptions {
+    types: Option<Option<Vec<String>>>,
+    type_roots: Option<Option<Vec<PathBuf>>>,
+    module_detection_force: Option<bool>,
+}
+
+impl TypeOptions {
+    fn inherit(&mut self, base: Self) {
+        if base.types.is_some() {
+            self.types = base.types;
+        }
+        if base.type_roots.is_some() {
+            self.type_roots = base.type_roots;
+        }
+        if base.module_detection_force.is_some() {
+            self.module_detection_force = base.module_detection_force;
+        }
+    }
+}
+
+fn parse_types_option(value: &serde_json::Value) -> Option<Option<Vec<String>>> {
+    match value {
+        serde_json::Value::Null => Some(None),
+        serde_json::Value::Array(entries) => Some(Some(
+            entries
+                .iter()
+                .filter_map(serde_json::Value::as_str)
+                .map(str::to_owned)
+                .collect(),
+        )),
+        _ => None,
+    }
+}
+
+fn parse_module_detection_force(value: &serde_json::Value) -> Option<bool> {
+    match value {
+        serde_json::Value::Null => Some(false),
+        serde_json::Value::String(s) => Some(s.eq_ignore_ascii_case("force")),
+        _ => None,
+    }
+}
+
+fn parse_type_roots_option(
+    value: &serde_json::Value,
+    dir: &Path,
+    config_dir: &Path,
+) -> Option<Option<Vec<PathBuf>>> {
+    match value {
+        serde_json::Value::Null => Some(None),
+        serde_json::Value::Array(entries) => Some(Some(
+            entries
+                .iter()
+                .filter_map(serde_json::Value::as_str)
+                .map(|entry| resolve_config_path(entry, dir, config_dir))
+                .collect(),
+        )),
+        _ => None,
+    }
+}
+
 impl EffectiveConfig {
+    fn matcher(&self) -> ConfigMatcher {
+        let excludes = self.excludes.clone().unwrap_or_else(|| default_excludes(&self.dir));
+        ConfigMatcher {
+            dir: self.dir.clone(),
+            real_dir: real_path(&self.dir).unwrap_or(self.dir.clone()),
+            files: self.files.clone(),
+            includes: self.includes.as_ref().map(|rules| {
+                rules.iter().filter_map(|rule| GlobRule::new(&rule.base, &rule.value)).collect()
+            }),
+            excludes: excludes.into_iter().filter_map(|rule| GlobRule::new(&rule.base, &rule.value)).collect(),
+            out_dir: self.out_dir.clone(),
+            root_dir: self.root_dir.clone().flatten(),
+            allow_js: self.allow_js.unwrap_or(self.default_allow_js),
+            linked: None,
+        }
+    }
+
     fn effective_custom_conditions(&self) -> Vec<String> {
         if self.custom_conditions_shadowed
             || !resolution_supports_custom_conditions(self.resolved_mode())

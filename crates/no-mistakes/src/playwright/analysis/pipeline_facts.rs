@@ -75,6 +75,7 @@ pub(crate) fn extend_standalone_fact_plan(
         unique_selector_policy,
         snapshot,
         &playwright,
+        &[],
     )
 }
 
@@ -85,13 +86,24 @@ pub(crate) fn extend_fact_plan_with_config(
     unique_selector_policy: UniqueSelectorPolicy,
     snapshot: &VisiblePathSnapshot,
     playwright: &crate::playwright::playwright_config::PlaywrightConfig,
+    planned_specs: &[(std::path::PathBuf, String)],
 ) -> Result<()> {
     let warnings = playwright.matcher_warnings(root);
     fact_plan.add_matcher_warnings(settings.project.clone(), warnings.clone());
     let test_files = crate::playwright::analysis::discover::discover_test_files_from_visible(
         root, settings, playwright, snapshot,
     );
-    let test_files = test_files?;
+    let mut test_files = test_files?;
+    if !planned_specs.is_empty() {
+        add_planned_specs(
+            root,
+            settings,
+            snapshot,
+            playwright,
+            planned_specs,
+            &mut test_files,
+        )?;
+    }
     for test_file in &test_files {
         let attributes = test_file.test_id_attributes();
         fact_plan.add_file(crate::codebase::check_facts::PlaywrightFactSelection {
@@ -119,5 +131,58 @@ pub(crate) fn extend_fact_plan_with_config(
         snapshot,
     );
     added?;
+    Ok(())
+}
+
+fn add_planned_specs(
+    root: &Path,
+    settings: &config::Settings,
+    snapshot: &VisiblePathSnapshot,
+    playwright: &crate::playwright::playwright_config::PlaywrightConfig,
+    planned: &[(std::path::PathBuf, String)],
+    files: &mut Vec<super::context::DiscoveredTestFile>,
+) -> Result<()> {
+    use crate::playwright::fsutil::{build_config_globset, relative_string};
+    use std::collections::BTreeMap;
+
+    let exclude = build_config_globset(&settings.test_exclude)?;
+    let mut extra = BTreeMap::new();
+    for (path, name) in planned {
+        if snapshot.classification_for(root, path).is_none()
+            || exclude.is_match(relative_string(root, path))
+            || !crate::playwright::selectors::is_source_file(path)
+        {
+            continue;
+        }
+        for project in &playwright.projects {
+            if project.name.as_ref() == Some(name) {
+                let context = super::context::test_project_context(
+                    project,
+                    settings.test_id_attribute_override.as_deref(),
+                    &settings.selector_attributes,
+                );
+                extra.entry(path).or_insert_with(Vec::new).push(context);
+            }
+        }
+    }
+    // Keep uncertain runner matches separate from confirmed project settings.
+    for file in files.iter_mut() {
+        if !file.contexts.iter().any(|c| c.uncertain) {
+            if let Some(contexts) = extra.remove(&file.path) {
+                file.contexts.extend(contexts);
+                file.contexts.sort();
+                file.contexts.dedup();
+            }
+        }
+    }
+    for (path, mut contexts) in extra {
+        contexts.sort();
+        contexts.dedup();
+        files.push(super::context::DiscoveredTestFile {
+            path: path.clone(),
+            contexts,
+        });
+    }
+    files.sort_by(|a, b| a.path.cmp(&b.path));
     Ok(())
 }

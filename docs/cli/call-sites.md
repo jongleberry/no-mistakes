@@ -1,5 +1,12 @@
 # `no-mistakes call-sites`
 
+A C# receiver inferred from a factory or alternative values and a Swift
+extension's bare property read can point to more than one declaration.
+Native call sites return one row per file. A definite reference takes
+precedence over a possible match in that file. Only a possible match on
+its own carries `possible: true`. If all uses are possible, the dead-exports
+report marks the member with `uncertain: true`.
+
 A Rust file can define both a free function and a method named `parse`.
 An ambiguous result groups references by declaration. A call through a
 receiver of unknown type can appear under several methods, marked uncertain.
@@ -14,8 +21,22 @@ matching call identifies its location and, where known, the enclosing caller,
 argument count, spreads and coarse argument shapes.
 
 TypeScript and JavaScript constructor calls such as `new Paint("blue")`
-show the arguments passed to the exported class. A local parameter named
-`Paint` shadows the import, so constructing that parameter does not count.
+show the arguments passed to the exported class or factory-created binding
+(such as `export const Paint = makeClass()`). A local class or parameter named
+`Paint` shadows the import, so constructing it does not count. `super(...)`,
+`Reflect.construct`, and `new (await import(...)).Name()` are not listed.
+
+In TypeScript, a parameter with `tools: Pick<typeof import("./ink"), "dye">`
+can receive a different implementation. A call to `box.tools.dye(1)` is a
+possible caller of the exported `dye`. Its argument shape is known even
+when the runtime target is uncertain. The same applies to calls and
+constructions through nested `Pick` and `Omit` types. If two exports come
+from separate calls to the same factory, a caller of one counts only for
+that binding and its export aliases and re-exports.
+
+Call locations count literal U+2028 and U+2029 as line breaks, as TypeScript
+does. After both characters the call appears two lines later than in an
+LF-based diff. Escaped sequences do not move the call.
 
 A TypeScript caller can reach an exported function through a nested project's
 `paths` mapping even when the caller has no `baseUrl` or the target lies

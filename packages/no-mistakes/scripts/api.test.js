@@ -504,6 +504,7 @@ test("production export test-only options require explicit production and test s
   assert.match(declaration, /testHelperRoots\?: string\[\];/);
   assert.match(declaration, /ignoreExportsUsedInFile\?: boolean;/);
   assert.match(declaration, /export interface PlatformConsumedExports/);
+  assert.match(declaration, /generatedModules\?: string\[\];/);
   assert.match(declaration, /platformConsumedExports\?: PlatformConsumedExports\[\];/);
   assert.match(declaration, /unanalyzable\?: Unanalyzable;/);
   assert.ok(
@@ -1084,6 +1085,17 @@ test("table shape options export catalog comment evidence", () => {
   assert.match(types, /matchColumns\?: string\[\];/);
   assert.match(types, /matchColumnPattern\?: string;/);
   assert.match(types, /matchPrimaryKeyDefaultFunction\?: string;/);
+  assert.match(types, /matchPrimaryKeyColumn\?: string;/);
+  assert.match(types, /mode\?: "catalog" \| "source";/);
+  assert.match(types, /allowedTypes\?: string\[\];/);
+  assert.match(types, /forbiddenTypes\?: string\[\];/);
+  const source = readFileSync(join(packageRoot, "postgres-source-types.d.ts"), "utf8");
+  assert.match(source, /export type PostgresTableDeclaration = Extract<PostgresSqlStatement/);
+  assert.match(source, /export interface PostgresTableInventory/);
+  assert.match(
+    source,
+    /export function postgresTableInventory\(\s*sources: PostgresSqlSource\[\],?\s*\): Promise<PostgresTableInventory\[\]>;/,
+  );
   assert.match(types, /storedColumnsOnly\?: boolean;/);
   assert.match(types, /names: string\[\];/);
   assert.match(types, /generatedFrom\?: PostgresTableShapeGeneratedFrom;/);
@@ -1563,7 +1575,12 @@ test("coverage-patch options expose aggregation, Git range and LCOV path control
   assert.match(declaration, /aggregate\?: CoveragePatchAggregate;/);
   assert.match(declaration, /export type LcovProvider = "bun" \| "vitest-v8";/);
   assert.match(declaration, /export type LcovProviders = Record<string, LcovProvider>;/);
+  assert.match(
+    declaration,
+    /export type LcovProviderMode = "preserve-hits" \| "executable-lines";/,
+  );
   assert.match(declaration, /lcovProviders\?: LcovProviders;/);
+  assert.match(declaration, /lcovProviderMode\?: LcovProviderMode;/);
   assert.match(declaration, /head\?: string;/);
   assert.match(declaration, /ignoreWhitespaceEol\?: boolean;/);
   assert.match(declaration, /requireRecords\?: boolean;/);

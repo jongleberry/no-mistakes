@@ -79,7 +79,7 @@ pub(crate) struct FileAnalysis {
 }
 
 pub(crate) use no_mistakes_testing_engine::vitest_project_merge::{
-    AnyFolder, ModuleNameMapping, UnreadJestOption,
+    AliasResourceSite, AnyFolder, ModuleNameMapping, UnreadJestOption,
 };
 #[doc(hidden)]
 pub use no_mistakes_testing_engine::vitest_project_merge::{JestMatchers, UnreadJestReason};

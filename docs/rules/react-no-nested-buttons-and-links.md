@@ -1,7 +1,7 @@
 # `react-no-nested-buttons-and-links`
 
 Reports native buttons and statically linked anchors nested inside another
-button or statically linked anchor in JSX or TSX.
+button or linked anchor in JSX or TSX.
 
 ## Why and when
 
@@ -17,35 +17,64 @@ to hydration mismatches. [HTML buttons](https://html.spec.whatwg.org/multipage/f
 The rule checks native `<button>` elements and native `<a>` elements whose
 effective `href` is a JSX string or string literal expression. A spread before a
 literal `href` preserves the literal, and `href={null}` clears a preceding
-`href`. It follows authored children — including an effective `children` prop
-when no JSX children are present — through JSX fragments, inline JSX element or
-fragment expressions, and the native elements `a`, `button`, `div`, `em`,
-`span`, and `strong`.
+`href`. The check follows JSX children and effective `children` props
+through fragments and standard HTML elements. For example, a paragraph passes
+on its own, but a link inside the paragraph still counts.
 
-String literals, untagged template literals, primitive literals, and empty
-comment expressions inside a control (such as `<button>{"Save"}</button>` or
-``<button>{`Save ${count}`}</button>``) cannot render nested controls and pass
-cleanly.
+By default, only a nested button or linked anchor is a finding. Other native elements
+such as `input`, `label` and `span` pass on their own, including those with
+`role`, `tabIndex` or `contentEditable`. The check still follows their children,
+so `<button><label><a href="/">Home</a></label></button>` reports the link.
 
-Shapes the rule cannot statically prove safe are routed through the
-`unanalyzable` policy (`advise` by default, or `report` / `ignore`) rather than
-passed silently:
+Set `options.checkInteractiveDescendants: true` to also report other
+interactive, focusable, and editable descendants inside buttons and linked
+anchors. That opt-in mode covers interactive form and disclosure elements
+(`input` other than `type="hidden"`, `select`, `textarea`, `details`,
+`summary`, `label`, `embed`, `iframe`, `audio`/`video` with `controls`,
+`area` with `href`, and `img`/`object` with `useMap`), interactive ARIA roles
+(such as `button`, `link`, and `checkbox`), `tabIndex`, and `contentEditable`.
+Dynamic or spread-overwritten values for those attributes follow the
+`unanalyzable` policy. Non-interactive values such as `<input type="hidden" />`,
+`<audio controls={false} />`, and `<span role="img">` pass.
 
-- An `<a>` with a non-literal `href`, value-less `href`, or trailing attribute
-  spread when it sits inside a control or encloses a control or unanalyzable
-  child.
-- A `<button>`, `<a>`, or allowed inner wrapper (`div`, `em`, `span`, `strong`)
-  with no effective JSX children and a spread attribute that could supply or
-  overwrite `children` (such as `<button {...props} />` or
-  `<button><span {...props} /></button>`).
-- A non-literal JSX child expression, `children` prop expression, or spread
-  child inside a tracked button or link (such as `<button>{label}</button>` or
-  `<button>{t("save")}</button>`), other than a component's own `children`.
-- Any component, member tag, or native wrapper element outside `a`, `button`,
-  `div`, `em`, `span`, and `strong` (other than `svg` and `math`) inside a
-  tracked button or link (such as `<a href="/items"><Icon /></a>`). A native
-  `<img>` with no JSX children, `children` attribute or spread passes because
-  it cannot contain a nested control.
+A spread on an element that writes none of those attributes, such as
+`<span {...props}>text</span>`, is not checked, although `props` could supply
+one. Reporting every ordinary wrapper would hide the useful advisories.
+
+The check follows simple function components through stable bindings,
+imports and explicit re-exports. It looks at the returned markup, including
+braced early returns, both sides of an `if`/`else` and forwarded children.
+A hook call before a return does not hide that return. A component that returns
+a button or linked anchor produces a finding at the use inside the outer control.
+
+```tsx
+const Frame = ({ children }) => <time>{children}</time>;
+const Mark = () => <svg><circle r="1" /></svg>;
+const More = () => <a href="/more">More</a>;
+const safe = <button><Frame><Mark /></Frame></button>;
+const nested = <button><Frame><More /></Frame></button>;
+```
+
+Primitive literals, template strings, stable constants derived from them and
+primitive operator results cannot render controls. The check uses explicit
+TypeScript string and number parameter contracts for stable bindings, including
+destructured fields. It still checks the caller's `children`. It can follow
+a JSX constant read once and inspect inline arrow returns in `.map()` on
+array literals and single-use local arrays of primitives. Conditional children
+pass when each possible value passes. A proven control in one branch remains
+a finding even if a different branch is unknown.
+
+The `unanalyzable` policy (`advise` by default, or `report` / `ignore`) applies
+when the check cannot establish what renders. This includes the following cases.
+
+- An anchor with a dynamic or spread-overwritten `href` inside a control or
+  around a possible control.
+- HTML supplied by `dangerouslySetInnerHTML` on a native element, whether
+  written directly or returned by a component. The check cannot tell which
+  controls the injected markup contains.
+- Spreads that can supply children, unresolved
+  components, recursive calls, and children such as `{format(value)}` or
+  `{items?.map(render)}` whose result is unknown.
 - A dynamic `import()` or `require()` call with a non-literal specifier (such as
   a variable or a template literal with substitutions), which cannot be followed
   to check shared components. A template literal without substitutions is read
@@ -75,14 +104,14 @@ export function ActionButton({ children }: { children: ReactNode }) {
 <ActionButton><a href="/items">Items</a></ActionButton>
 ```
 
-A use with text or supported wrappers passes, and a use with a component or an
-unknown value is `unanalyzable`. A finding needs proof that every render path
+A use with proven text or transparent wrappers passes. A use with an
+unresolved component or unknown value is `unanalyzable`. A finding needs proof that every render path
 keeps `children` inside a control. When a component may also render them
 elsewhere (`cloneElement(children)`, `asChild ? children : <button>…`,
 `children || "-"` outside the button, `children` wrapped in an unsupported tag
 or component inside a button or link, or `children` passed to a function), or
 the link's `href` is not literal, plain text and supported wrappers pass, while
-a use that passes a button, link, component, spread, or unknown expression is
+a use that passes a control, unresolved component, spread or unknown expression is
 `unanalyzable`. Testing `children`, as in
 `if (!children)`, renders nothing and proves nothing either way.
 
@@ -142,15 +171,16 @@ export function ItemActions() {
 
 ## Limits
 
-This check proves ancestry of native `<button>` and `<a>` elements, directly or
-through components that render their `children` in one. It does not follow class
-components, other props, an element chosen through a variable, wrapper factories other than `memo` and `forwardRef`,
-or a component passed as a value.
-SVG and MathML subtrees, other interactive native tags, and ARIA or
-handler-based controls are outside that scope. Component wrappers, non-literal
-child expressions, spreads that may supply `children`, and uncertain `href`
-values inside or around controls are surfaced through `unanalyzable` instead of
-passed silently.
+The outer control must be a native button or a statically linked anchor,
+possibly inside a component that renders its children there. Class components,
+arbitrary props and opaque factories cannot prove a safe return. A type
+assertion alone cannot establish what a child renders.
+
+Static SVG icons can use sprites (`<use>`), text, gradients and masks.
+The check still inspects their JSX children for controls. With
+`options.checkInteractiveDescendants: true`, interactive ARIA roles,
+`tabIndex`, and `contentEditable` on `<svg>` elements are reported as well.
+Unsupported namespaces and dynamic render paths inside controls remain unproven.
 
 ## Related rules
 

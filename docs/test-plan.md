@@ -237,16 +237,39 @@ Swift and Dotnet dependency files use the same policy. Static `Package.swift`
 dependency declarations, `Package.resolved` pins, `.csproj` package references,
 `Directory.Packages.props`, and `packages.lock.json` (including TFM/RID variants
 such as `packages.net10.0-maccatalyst.arm64.lock.json`) changes seed their owning
-projects and downstream dependents. Unsupported dynamic declarations,
-malformed files, and missing revisions emit typed warnings and require explicit
-global fallback opt-in for full-suite selection, except for `Package.swift` as
-described below. Diff-only mode also needs `--head` before the new file content
-can be compared.
+projects and downstream dependents. The planner warns when a declaration is
+dynamic, a file is malformed, or a revision is missing. If the planner lacks
+a revision for any of these Swift or .NET inputs, a matching
+`fullSuiteTriggers` pattern still selects the suite. The missing revision
+alone does not request it. Diff-only mode needs `--head` to compare new content.
 
 An unsupported dynamic declaration in `Package.swift` still seeds the owning
 package and its downstream dependents, because a plan prefers one test too many
-to a missed one. A configured `fullSuiteTriggers` pattern that matches the
+to a missed one. A missing `--base` or unreadable revision for `Package.swift`
+likewise seeds the package and its downstream dependents while keeping
+`swift-manifest-no-baseline` and `dependency-baseline-missing` without enabling
+the global fallback. A configured `fullSuiteTriggers` pattern that matches the
 manifest also still selects the full suite, without the global fallback.
+A deleted Swift manifest also honors a matching trigger. Without a match,
+native fallback selects the affected package's tests. A full-suite plan can
+have an empty test list when the selection exceeds the configured threshold.
+
+Static source and data file reads in C# (`File.ReadAllText`, `File.ReadAllLines`,
+`File.ReadLines`, `File.ReadAllBytes`, `File.OpenRead`, `File.OpenText`,
+`XDocument.Load`, `XElement.Load`, `XmlDocument.Load`, `new StreamReader(...)`)
+and Swift (`String(contentsOf:)`, `String(contentsOfFile:)`, `Data(contentsOf:)`,
+`NSString(contentsOf:)`, `NSData(contentsOf:)`, `FileManager.default.contents(atPath:)`)
+emit `resource` edges so tests that read a changed source or markup file stay
+in `selected_tests` even without a project reference. The graph follows static
+path and reader helpers across visible files.
+
+For example, `[InlineData(1, "Views/Page.xaml")]` binds the path to the second
+parameter. C# keeps argument positions through nested helper calls and recognizes
+`Load` on local `XmlDocument` instances. A different object's `Load` method or
+a test case's display name is not evidence of a read. Swift follows the inner
+read in `String(data: try Data(contentsOf: url), encoding: .utf8)`. An unrelated
+constructor or a helper in an inaccessible sibling target does not establish a
+read. Temporary paths and dynamic paths do not create speculative edges.
 
 ## Breaking Change: Implicit Git Removed
 

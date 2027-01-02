@@ -466,3 +466,33 @@ fn declared_navigation_blocks() {
         )],
     );
 }
+
+#[test]
+fn dynamic_flow_bindings() {
+    assert_saved_fixture(
+        "playwright_test_flow_dynamic",
+        &[c(
+            "dynamic",
+            "playwright-test-flow/dynamic",
+            ".no-mistakes.yml",
+        )],
+    );
+}
+
+#[test]
+fn flow_proofs() {
+    assert_saved_fixture(
+        "playwright_test_flow_proofs",
+        &[c(
+            "proofs",
+            "playwright-test-flow/proofs",
+            ".no-mistakes.yml",
+        )],
+    );
+}
+
+#[test]
+fn navigation_response_status() {
+    let dir = "playwright-test-flow/status";
+    assert_saved_fixture("playwright_status", &[c("status", dir, ".no-mistakes.yml")]);
+}

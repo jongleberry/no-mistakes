@@ -1,0 +1,1 @@
+{"scripts": {"test": "playwright test", "lint": "commitlint"}, "devDependencies": {"@playwright/test": "1", "@commitlint/cli": "21"}}

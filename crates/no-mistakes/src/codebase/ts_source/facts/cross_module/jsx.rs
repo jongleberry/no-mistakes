@@ -1,5 +1,7 @@
 mod factory;
+mod inputs;
 mod render;
+mod selection;
 mod syntax;
 
 use crate::fx::FxHashMap;
@@ -19,6 +21,7 @@ use oxc_span::GetSpan;
 pub struct FileFacts {
     pub roots: FxHashMap<String, SymbolId>,
     pub objects: FxHashMap<SymbolId, Shape>,
+    pub inputs: FxHashMap<SymbolId, inputs::Input>,
     pub components: FxHashMap<SymbolId, Component>,
     pub default_component: Option<Component>,
     pub uses: Vec<Site>,
@@ -63,6 +66,7 @@ pub struct Parameter {
 
 #[derive(Clone, Debug)]
 pub struct Component {
+    pub selected_keys: Option<Vec<String>>,
     pub parameter: Option<Parameter>,
     pub sites: Vec<Site>,
     pub complete: bool,
@@ -102,10 +106,7 @@ impl<'a> Visit<'a> for Collector<'_, 'a> {
         if matches!(
             opening.name,
             JSXElementName::IdentifierReference(_) | JSXElementName::MemberExpression(_)
-        ) && opening
-            .attributes
-            .iter()
-            .any(|attr| matches!(attr, JSXAttributeItem::SpreadAttribute(_)))
+        ) && !opening.attributes.is_empty()
         {
             self.facts.uses.push(self.site(opening));
         }
@@ -116,7 +117,12 @@ impl<'a> Visit<'a> for Collector<'_, 'a> {
         if let Some(binding) = function.id.as_ref().and_then(|id| id.symbol_id.get()) {
             if !self.semantic.scoping().symbol_is_mutated(binding) {
                 let component = self.function_component(function);
-                self.facts.components.insert(binding, component);
+                let exported = !function.is_function_declaration()
+                    || matches!(
+                        self.semantic.nodes().parent_kind(function.node_id()),
+                        AstKind::ExportDeclaration(_) | AstKind::ExportDefaultDeclaration(_)
+                    );
+                self.record_component(binding, component, &function.params, exported);
             }
         }
         walk::walk_function(self, function, flags);
@@ -162,17 +168,29 @@ impl<'a> Visit<'a> for Collector<'_, 'a> {
 impl<'a> Collector<'_, 'a> {
     fn record_const(&mut self, binding: SymbolId, init: &Expression<'a>, exported: bool) {
         let component = match init {
-            Expression::ArrowFunctionExpression(arrow) => Some(self.arrow_component(arrow)),
-            Expression::FunctionExpression(function) => Some(self.function_component(function)),
+            Expression::ArrowFunctionExpression(arrow) => {
+                Some((self.arrow_component(arrow), &arrow.params))
+            }
+            Expression::FunctionExpression(function) => {
+                Some((self.function_component(function), &function.params))
+            }
             _ => None,
         };
-        if let Some(component) = component {
-            self.facts.components.insert(binding, component);
+        if let Some((component, params)) = component {
+            self.record_component(binding, component, params, exported);
         } else if !exported
-            && matches!(init, Expression::ObjectExpression(_))
-            && self.spread_only_binding(binding, false)
+            && matches!(
+                init,
+                Expression::ObjectExpression(_)
+                    | Expression::CallExpression(_)
+                    | Expression::ConditionalExpression(_)
+                    | Expression::LogicalExpression(_)
+            )
+            && (self.stable_object(binding)
+                || (matches!(init, Expression::ObjectExpression(_))
+                    && self.spread_only_binding(binding, false)))
         {
-            self.facts.objects.insert(binding, self.shape(init));
+            self.facts.objects.insert(binding, self.jsx_spread(init));
         }
     }
 }

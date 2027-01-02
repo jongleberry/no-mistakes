@@ -10,17 +10,21 @@ impl Collector<'_, '_, '_> {
         let newlines = memchr::memchr_iter(b'\n', source.as_bytes()).collect::<Vec<_>>();
         let line = |offset: usize| newlines.partition_point(|newline| *newline < offset) + 1;
         // Two branches of one expression give one finding; defaults may arrive out of order.
-        self.matches.sort_by_key(|(offset, _)| *offset);
+        self.matches.sort_by_key(|(offset, _, _)| *offset);
         self.matches
-            .dedup_by(|next, last| next.0 == last.0 && next.1 == last.1);
+            .dedup_by(|next, last| next.0 == last.0 && next.1 == last.1 && next.2 == last.2);
         self.facts.locations = self
             .matches
             .into_iter()
-            .map(|(offset, kind)| Location {
+            .map(|(offset, kind, mode)| Location {
                 line: line(offset as usize),
                 kind,
+                mode,
             })
             .collect();
+        for (offset, _, _) in &mut self.facts.rendered {
+            *offset = line(*offset);
+        }
         for found in &mut self.facts.uses {
             for (offset, _) in &mut found.items {
                 *offset = line(*offset);

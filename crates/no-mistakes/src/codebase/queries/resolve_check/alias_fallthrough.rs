@@ -1,7 +1,9 @@
 //! What else can provide a bare import whose alias has no file. TypeScript goes on
 //! to `node_modules` then, so the alias alone does not make the import wrong.
 use crate::codebase::ts_resolver::alternate_node_builtin_specifier;
-use crate::codebase::ts_resolver::declarations_package::{installed_package, InstalledPackage};
+use crate::codebase::ts_resolver::declarations_package::{
+    installed_package_with_options, DiskProbeOptions, InstalledPackage,
+};
 use crate::codebase::ts_source::SourceStore;
 use crate::codebase::workspace_resolution::{package_name_and_subpath, IndexedWorkspaceMap};
 use std::path::Path;
@@ -11,11 +13,12 @@ pub(super) fn is_provided_without_alias(
     importing_file: &Path,
     workspace: &IndexedWorkspaceMap,
     sources: &SourceStore,
+    options: DiskProbeOptions<'_>,
 ) -> bool {
     if is_runtime_builtin(specifier) {
         return true;
     }
-    match installed_package(specifier, importing_file, sources) {
+    match installed_package_with_options(specifier, importing_file, options, sources) {
         InstalledPackage::Found => true,
         InstalledPackage::MissingPath => false,
         // A checkout without an install, or a package manager without `node_modules`.

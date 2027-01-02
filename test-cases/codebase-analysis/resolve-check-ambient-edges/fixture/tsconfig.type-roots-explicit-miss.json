@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "moduleResolution": "bundler",
+    "module": "esnext",
+    "typeRoots": ["./type-roots-primary"],
+    "types": ["missing-in-root"]
+  },
+  "include": ["src/valid.ts"]
+}

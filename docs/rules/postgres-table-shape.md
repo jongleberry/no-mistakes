@@ -19,6 +19,47 @@ when a primary key column defaults to a call to that function, and
 evaluating `matchColumns`, `matchColumnPattern`, and `forbiddenColumns`. A table
 may match several shapes.
 
+### Check declarations before replay
+
+Source mode checks each explicit `CREATE TABLE` independently. For example,
+a policy can forbid storing both a link kind and a key. This declaration
+violates it even though the table disappears from the final schema.
+
+```sql
+CREATE TABLE parcels (
+  link_kind text,
+  link_key bigint
+);
+DROP TABLE parcels;
+```
+
+With the policy limited to stored values, a generated alias is exempt, as is
+a query projection. The following declaration passes.
+
+```sql
+CREATE TABLE parcels (
+  link_kind text,
+  link_key bigint GENERATED ALWAYS AS (1) STORED
+);
+```
+
+A policy can also require a companion for a matching column, limit its type,
+or require a generated expression when a specific primary key member has a
+particular default function. Findings point to the original declaration.
+Later additions, renames and drops only affect the default catalog mode.
+
+A declaration such as `CREATE TABLE child (paused boolean) INHERITS (base)`
+cannot prove whether `resumed_on` is missing. Source mode reports that gap
+even if the transaction rolls back. The same applies to copied columns
+(`LIKE`), typed tables (`OF`) and a later `ALTER TABLE … INHERIT`.
+
+Suppose either `resumed_on` or `cancelled_on` must be a timestamp.
+An explicit `resumed_on text` alone cannot prove a violation when a parent
+could supply `cancelled_on timestamp`. If the child declares both as text,
+the check reports the violation. A name pattern always leaves room for
+another copied or inherited match. A `PARTITION OF` child
+introduces no independent columns, so the parent declaration covers it.
+
 With `reportWriteOnlyColumns` enabled, an unavailable migration view definition
 produces a finding at the catalog path naming the view, including views outside
 the rule's file scope. Write-only analysis needs those definitions to rule out

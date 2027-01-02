@@ -65,7 +65,10 @@ fn callee_name<'a>(call: &'a CallExpression<'_>) -> Option<&'a str> {
 
 /// The specifier and export that a loader for `lazy` or `dynamic` gives.
 pub(crate) fn loaded(loader: &Expression<'_>) -> Option<(String, String)> {
-    let body = returned(loader)?;
+    loaded_result(returned(loader)?)
+}
+
+pub(crate) fn loaded_result(body: &Expression<'_>) -> Option<(String, String)> {
     if let Some(specifier) = imported(body) {
         return Some((specifier, "default".to_string()));
     }
@@ -116,7 +119,7 @@ pub(crate) fn loaded(loader: &Expression<'_>) -> Option<(String, String)> {
     (receiver.name == parameter.name).then(|| (specifier, picked.property.name.to_string()))
 }
 
-fn imported(expression: &Expression<'_>) -> Option<String> {
+pub(crate) fn imported(expression: &Expression<'_>) -> Option<String> {
     let Expression::ImportExpression(import) = expression.get_inner_expression() else {
         return None;
     };
@@ -124,7 +127,7 @@ fn imported(expression: &Expression<'_>) -> Option<String> {
 }
 
 /// What a function with one result returns.
-fn returned<'a, 'b>(function: &'b Expression<'a>) -> Option<&'b Expression<'a>> {
+pub(crate) fn returned<'a, 'b>(function: &'b Expression<'a>) -> Option<&'b Expression<'a>> {
     let body = match function.get_inner_expression() {
         Expression::ArrowFunctionExpression(arrow) => {
             if let Some(expression) = arrow.get_expression() {

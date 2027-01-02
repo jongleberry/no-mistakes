@@ -484,7 +484,7 @@ through the selected unanalyzable policy. This remains independent of
 `tests.playwright.selectors.htmlIds`, which controls coverage analysis.
 Use rule scope and path filters to select the type re-export statements or JSX callers to check. The shared graph supplies the target modules. Both rules default to `unanalyzable: advise`. [`no-placeholder-never-type-reexports`](../../rules/no-placeholder-never-type-reexports.md), [`playwright-consistent-component-attribute`](../../rules/playwright-consistent-component-attribute.md)
 
-[`react-no-nested-buttons-and-links`](../../rules/react-no-nested-buttons-and-links.md) checks native control nesting in selected JSX and TSX files. Use common scope and path filters. Its `options.unanalyzable` inherits repository `unanalyzable` when set and otherwise defaults to `advise`.
+[`react-no-nested-buttons-and-links`](../../rules/react-no-nested-buttons-and-links.md) checks native control nesting in selected JSX and TSX files. Use common scope and path filters. Its `options.checkInteractiveDescendants` defaults to `false`; set it to `true` to also report other interactive, focusable, and editable descendants inside buttons and linked anchors. Its `options.unanalyzable` inherits repository `unanalyzable` when set and otherwise defaults to `advise`.
 
 [`react-no-shared-pending-id`](../../rules/react-no-shared-pending-id.md) checks React lists for a single shared scalar `useState` pending ID across concurrent row writes. Use common scope and path filters. Its `options.unanalyzable` inherits repository `unanalyzable` when set and otherwise defaults to `advise`.
 

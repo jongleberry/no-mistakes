@@ -1,0 +1,130 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "static-append": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/unsafe.mts",
+          "line": 10,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT id FROM items`.append(dynamic)); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unsafe.mts",
+          "line": 11,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT id FROM items`.append(mutable)); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unsafe.mts",
+          "line": 13,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT id FROM items`.append(shadow)); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unsafe.mts",
+          "line": 17,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT id FROM items`.append(lazy)); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unsafe.mts",
+          "line": 21,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT id FROM items`.append(reassigned)); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unsafe.mts",
+          "line": 7,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT id FROM items`.append(exposed)); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unsafe.mts",
+          "line": 8,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT id FROM items`.append(forwarded)); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/unsafe.mts",
+          "line": 9,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT id FROM items`.append?.(optional)); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 10,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT id FROM items`.append(local)); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 11,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT id FROM items`.append(missing)); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 7,
+          "message": "new PostgreSQL lock site (for-update, 017ac5fa170725c900216c55105c3d0e#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT id FROM items`.append(suffix)); // LOCK",
+          "target": "for-update"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 8,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT id FROM items`.append(unknown)); // GAP",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/use.mts",
+          "line": 9,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT id FROM items`.append(changed)); // GAP",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

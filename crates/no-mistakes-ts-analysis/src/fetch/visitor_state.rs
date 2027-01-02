@@ -36,7 +36,8 @@ pub struct FetchVisitor<'a> {
     pub(crate) deferring_names: rustc_hash::FxHashSet<String>,
     /// Default or namespace import of `react`, so `React.cache` can name an export.
     pub(crate) react_cache_objects: rustc_hash::FxHashSet<String>,
-    pub(crate) helper_references: rustc_hash::FxHashMap<ReferenceId, Vec<(String, usize)>>,
+    pub(crate) helper_references:
+        rustc_hash::FxHashMap<ReferenceId, Vec<crate::fetch::helpers::HttpClientHelper>>,
     pub(crate) const_url_bindings: rustc_hash::FxHashMap<SymbolId, ConstUrlExpr>,
     pub(crate) const_url_references: rustc_hash::FxHashMap<ReferenceId, SymbolId>,
     pub(crate) fetch_env: crate::fetch_method::FetchMethodEnv<'static, 'static>,

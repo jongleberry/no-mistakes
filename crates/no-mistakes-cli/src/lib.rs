@@ -105,7 +105,7 @@ pub mod codebase {
     }
 }
 
-pub use no_mistakes_register_postgres::postgres_idempotent_insert;
+pub use no_mistakes_register_postgres::{postgres_idempotent_insert, postgres_required_predicates};
 pub use no_mistakes_test_plan::audit::{
     audit_test_selection, TestAuditExecutionEvidence, TestAuditObservation,
     TestAuditObservationsArtifact, TestAuditPlanArtifact, TestAuditProvenance, TestAuditReport,

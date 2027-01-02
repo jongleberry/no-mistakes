@@ -1,7 +1,9 @@
 //! The findings of one selected file.
 
-use super::extract::{FileControls, Kind, Location, UnanalyzableReason};
-use super::link::{EscapeCause, Link, Slot};
+mod extra;
+
+use super::extract::{Kind, ReportMode};
+use super::link::Link;
 use super::RULE_ID;
 use anyhow::{Context, Result};
 use no_mistakes_core::codebase::check_outcome::CheckInputFailure;
@@ -13,101 +15,6 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::source_access::reread_source;
 use std::path::{Path, PathBuf};
 
-/// What each JSX use in `file` passes into a component's control.
-fn used(link: &Link<'_>, path: &Path, file: &FileControls) -> Vec<Location> {
-    let mut locations = Vec::new();
-    for found in file.uses.iter().filter(|found| !found.items.is_empty()) {
-        match link.slot(path, &found.target) {
-            Slot::Open => {}
-            Slot::Inside(outer) => {
-                locations.extend(found.items.iter().map(|(line, item)| Location {
-                    line: *line,
-                    kind: item.inside(outer),
-                }));
-            }
-            Slot::Possible => {
-                locations.extend(found.items.iter().map(|(line, item)| Location {
-                    line: *line,
-                    kind: item.possible(),
-                }));
-            }
-        }
-    }
-    locations
-}
-
-/// The advisories of components whose uses cannot all be checked: handed on in
-/// a form that is not followed, or exported when there is no graph.
-fn unfollowed(link: &Link<'_>, path: &Path, file: &FileControls) -> Vec<Location> {
-    if !file
-        .components
-        .values()
-        .any(|component| !component.unfollowed.is_empty())
-    {
-        return Vec::new();
-    }
-    let escaped = link.escaped();
-    file.components
-        .iter()
-        .filter(|(_, component)| !component.unfollowed.is_empty())
-        .filter_map(|(name, component)| {
-            let exported = !link.has_graph()
-                && file
-                    .exports
-                    .keys()
-                    .any(|export_name| link.export_resolves_to(path, export_name, name));
-            let reason = match escaped.get(&(path.to_path_buf(), (*name).clone())) {
-                Some(EscapeCause::Direct) => UnanalyzableReason::ChildExpression,
-                Some(EscapeCause::DynamicLoad {
-                    file,
-                    line,
-                    has_prefix,
-                }) => UnanalyzableReason::UnfollowedDynamicLoad {
-                    file: file.clone(),
-                    line: *line,
-                    has_prefix: *has_prefix,
-                },
-                Some(EscapeCause::UnreadGlob { file, line }) => {
-                    UnanalyzableReason::UnfollowedUnreadGlob {
-                        file: file.clone(),
-                        line: *line,
-                    }
-                }
-                None if exported => UnanalyzableReason::ChildExpression,
-                None => return None,
-            };
-            Some((component, reason))
-        })
-        .flat_map(|(component, reason)| {
-            component.unfollowed.iter().map(move |line| Location {
-                line: *line,
-                kind: Kind::Unanalyzable(reason.clone()),
-            })
-        })
-        .collect()
-}
-
-fn unread_globs(
-    link: &Link<'_>,
-    path: &Path,
-    ts: &no_mistakes_core::codebase::ts_source::facts::TsFileFacts,
-) -> Vec<Location> {
-    let mut lines: Vec<usize> = link
-        .unread_globs(path, ts)
-        .into_iter()
-        .map(|glob| glob.line.max(1) as usize)
-        .collect();
-    lines.sort_unstable();
-    lines.dedup();
-    lines
-        .into_iter()
-        .map(|line| Location {
-            line,
-            kind: Kind::Unanalyzable(UnanalyzableReason::UnreadGlob),
-        })
-        .collect()
-}
-
 pub(super) fn check_file(
     root: &Path,
     path: &Path,
@@ -115,6 +22,7 @@ pub(super) fn check_file(
     sources: &SourceStore,
     custom_message: Option<&str>,
     policy: Unanalyzable,
+    check_interactive: bool,
 ) -> Result<AnalysisDiagnostics> {
     let file = relative_slash_path(root, path);
     let (link, file_facts) = link
@@ -136,16 +44,27 @@ pub(super) fn check_file(
     let controls = link
         .file(path)
         .with_context(|| format!("{RULE_ID}: missing prepared nesting facts for {file}"))?;
-    let mut extra = used(link, path, controls);
-    extra.extend(unfollowed(link, path, controls));
-    extra.extend(unread_globs(link, path, &file_facts.ts));
+    let mut extra = extra::used(link, path, controls, check_interactive);
+    extra.extend(extra::unfollowed(link, path, controls));
+    extra.extend(extra::unread_globs(link, path, &file_facts.ts));
     let mut diagnostics = AnalysisDiagnostics::default();
-    for location in controls.locations.iter().chain(&extra) {
+    let active = |mode: ReportMode| match mode {
+        ReportMode::Always => true,
+        ReportMode::InteractiveOnly => check_interactive,
+        ReportMode::NonInteractiveOnly => !check_interactive,
+    };
+    for location in controls
+        .locations
+        .iter()
+        .filter(|loc| active(loc.mode))
+        .chain(&extra)
+    {
         let (target, default_message) = match &location.kind {
             Kind::Nested { inner, outer } => (
                 None,
                 format!("<{inner}> is nested inside <{outer}>. Move the inner control outside the outer control and render them as sibling elements."),
             ),
+            Kind::NestedInteractive { inner, outer } => (None, inner.finding_message(outer)),
             Kind::Unanalyzable(reason) => (Some("unanalyzable".into()), reason.message()),
         };
         let finding = RuleFinding {

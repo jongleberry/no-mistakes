@@ -327,17 +327,36 @@ fn readable_advisories_keep_json_verdict_codes_and_format_human_prose() {
             "{forbidden} leaked in:\n{stdout}"
         );
     }
-    assert!(stdout.contains("${\u{2026}}"), "{stdout}");
-    assert!(stdout.contains("application #1:"), "{stdout}");
-    assert!(stdout.contains("application \"audit\" (#2):"), "{stdout}");
+    let mut queries = stdout.lines().filter(|line| line.starts_with("advisory "));
+    let dynamic = queries.next().unwrap();
+    let invalid = queries.next().unwrap();
+    assert!(queries.next().is_none(), "{stdout}");
     assert!(
-        stdout.contains("advisory postgres-no-offset src/queries.ts:4 executed SQL is not statically recoverable"),
+        dynamic.starts_with("advisory src/queries.ts:4 The executor SQL could not be resolved."),
+        "{stdout}"
+    );
+    assert_eq!(dynamic.matches("known SQL prefix").count(), 1, "{stdout}");
+    assert!(
+        dynamic.contains("SELECT id FROM posts WHERE status = ${\u{2026}}"),
         "{stdout}"
     );
     assert!(
-        stdout.contains("advisory postgres-idempotent-insert src/queries.ts:4 executed INSERT SQL is not statically recoverable"),
+        invalid.starts_with("advisory src/queries.ts:8 The SQL could not be parsed."),
         "{stdout}"
     );
+    for line in [dynamic, invalid] {
+        let (_, rules) = line.split_once("Affected rules: ").unwrap();
+        assert_eq!(
+            rules.split(", ").collect::<Vec<_>>(),
+            [
+                "application \"audit\" (#2): postgres-sql-statement-policy",
+                "application #1: postgres-sql-statement-policy",
+                "postgres-idempotent-insert",
+                "postgres-no-offset",
+            ],
+            "{stdout}"
+        );
+    }
 
     let json = fixture_report(&root, ".no-mistakes.yml", true, 0);
     let verdicts = json["sqlVerdicts"].as_array().unwrap();

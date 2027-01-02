@@ -58,7 +58,9 @@ impl<'a> QueueVisitor<'a> {
                             name if crate::extract_helpers::is_queue_class(&source, name) => {
                                 Some(&mut self.queue_classes)
                             }
-                            "Worker" | "TestWorker" => Some(&mut self.worker_classes),
+                            name if crate::extract_helpers::is_worker_class(&source, name) => {
+                                Some(&mut self.worker_classes)
+                            }
                             "FlowProducer" => Some(&mut self.flow_classes),
                             _ => None,
                         } {
@@ -75,6 +77,11 @@ impl<'a> QueueVisitor<'a> {
                     });
                 }
                 ImportDeclarationSpecifier::ImportDefaultSpecifier(spec) => {
+                    let local = spec.local.name.as_str();
+                    if let Some(role) = self.roles.worker.iter().find(|r| r.callee == local) {
+                        self.worker_factories
+                            .insert(local.to_owned(), (role.name, role.processor));
+                    }
                     self.facts.imports.push(ImportBinding {
                         local: spec.local.name.as_str().to_string(),
                         imported: "default".to_string(),
@@ -103,18 +110,6 @@ impl<'a> QueueVisitor<'a> {
         (is_queue_package(source)
             && crate::extract_helpers::is_queue_class(source, member.property.name.as_str()))
         .then_some(source)
-    }
-
-    pub fn is_queue_constructor(&self, expr: &Expression<'_>) -> bool {
-        self.requires.resolve(expr).is_some_and(|(source, name)| {
-            is_queue_package(&source) && crate::extract_helpers::is_queue_class(&source, &name)
-        }) || self.namespace_queue_source(expr).is_some()
-            || matches!(expr, Expression::Identifier(id) if self.queue_classes.contains(id.name.as_str()))
-    }
-
-    pub fn is_worker_constructor(&self, expr: &Expression<'_>) -> bool {
-        self.required_constructor(expr, "Worker")
-            || super::super::extract_worker_rate_limit::is_worker_constructor_callee(self, expr)
     }
 
     pub fn is_flow_constructor(&self, expr: &Expression<'_>) -> bool {

@@ -1,4 +1,7 @@
+mod batches;
+mod sql_outputs;
 use super::{async_task, AsyncTask};
+use batches::{postgres_require_matches_json_impl, postgres_table_inventory_json_impl};
 #[cfg(not(test))]
 use napi_derive::napi;
 use no_mistakes::codebase::analysis_session::AnalysisSession;
@@ -37,7 +40,19 @@ json_binding!(
     pure
 );
 
-mod sql_outputs;
+json_binding!(
+    postgres_table_inventory_json,
+    "postgresTableInventoryJson",
+    postgres_table_inventory_json_impl,
+    pure
+);
+
+json_binding!(
+    postgres_require_matches_json,
+    "postgresRequireMatchesJson",
+    postgres_require_matches_json_impl,
+    pure
+);
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

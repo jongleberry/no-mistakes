@@ -19,7 +19,8 @@ pub fn check_with_graph_and_session(
     let mut diagnostics = AnalysisDiagnostics::default();
     let mut baseline_selectors = AnalysisDiagnostics::default();
     let mut compressed_selectors = AnalysisDiagnostics::default();
-    let incomplete = traversal::incomplete_sources(graph, facts);
+    let gaps = traversal::incomplete_sources(graph, facts);
+    let incomplete = gaps.rows;
     prerequisites::record_incomplete(&incomplete, facts, session)?;
     for application in config.rule_applications(RULE_ID) {
         let mut chunk = AnalysisDiagnostics::default();
@@ -38,13 +39,15 @@ pub fn check_with_graph_and_session(
                 |path| options.production(path),
                 &incomplete,
             );
-            for (file, line, reason) in &incomplete {
+            let loads = super::test_loads::TestLoads::collect(facts, &options);
+            for (index, (file, line, reason)) in incomplete.iter().enumerate() {
                 if runtime_reachability::is_runtime_resolved_unknown(reason)
                     && !reachability.reports(file, reason)
                 {
                     continue;
                 }
-                chunk.unanalyzable(policy, uncertain(&root, application, file, *line, reason));
+                let reason = options.gap_reason(gaps.modules.get(&index), reason);
+                chunk.unanalyzable(policy, uncertain(&root, application, file, *line, &reason));
             }
             let chunks: Vec<_> = files
                 .par_iter()
@@ -106,13 +109,13 @@ pub fn check_with_graph_and_session(
                         let undetermined = consumers.settle(kind, |file| options.test(file));
                         let exposed = consumers.exposed.iter();
                         let globs = exposed.flat_map(|export| graph.glob_readers(export));
-                        let mut loaded = consumers.files.iter().chain(globs);
-                        if loaded.any(|file| !options.test(file)) {
+                        if consumers.files.iter().chain(globs).any(|file| !options.test(file)) {
                             continue;
                         }
                         if bases.extends_class(ts, file, export) {
                             continue;
                         }
+                        loads.settle(graph, &mut consumers);
                         if !consumers.unknown.is_empty() {
                             selectors.insert(graph, file, name, &export.name, &consumers.unknown);
                         } else if let Some(path) = consumers.ambiguous.first() {

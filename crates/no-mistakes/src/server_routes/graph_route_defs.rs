@@ -25,7 +25,7 @@ pub(crate) fn routes_from_prepared_facts_with_catalog(
         files.metadata_apps,
         files.all_files,
         &mut facts,
-        crate::server_routes::next_metadata::generator_lookup(prepared, files.all_files),
+        prepared,
         |path| {
             prepared.get_ts_facts(path).map(|facts| {
                 if facts.parse_error.is_some() {
@@ -45,6 +45,28 @@ pub(crate) fn routes_from_prepared_facts_with_catalog(
         paths: prepared.graph_files().unwrap_or(files.route_files),
         lookup: prepared,
     });
+    if facts.values().any(|file| !file.loop_paths.is_empty()) {
+        let visible = files
+            .all_files
+            .iter()
+            .cloned()
+            .collect::<crate::fx::PathSet>();
+        let workspace = session.workspace(&root);
+        let mut expand = |resolver: &dyn ImportResolution| {
+            iterations::expand(&mut facts, prepared, resolver, &workspace, &visible);
+        };
+        if let Some(catalog) = tsconfig_catalog {
+            expand(&ScopedImportResolver::new_in_session(
+                catalog, &visible, session,
+            ));
+        } else {
+            expand(&ImportResolver::new_in_session(
+                tsconfig,
+                Some(&visible),
+                session,
+            ));
+        }
+    }
     let visible = facts.keys().cloned().collect::<crate::fx::PathSet>();
     if let Some(catalog) = tsconfig_catalog {
         let resolver = ScopedImportResolver::new_in_session(catalog, &visible, session);

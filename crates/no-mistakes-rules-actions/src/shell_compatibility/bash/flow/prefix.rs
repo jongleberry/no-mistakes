@@ -24,9 +24,8 @@ impl<'a> Flow<'a> {
         let mut compound = false;
         while let Some((first, rest)) = words.split_first() {
             match first.raw {
-                "!" if rest
-                    .first()
-                    .is_some_and(|word| matches!(word.raw, "case" | "while")) =>
+                "!" if rest.first().is_some_and(|word| word.raw == "case")
+                    || super::super::condition_loop(rest.iter().map(|w| w.raw)) =>
                 {
                     words = rest;
                     continue;
@@ -35,6 +34,20 @@ impl<'a> Flow<'a> {
                     if let Some(Frame::If(branch)) = self.frames.last_mut() {
                         branch.then(&mut self.state);
                     }
+                }
+                "if" | "elif" if super::super::condition_loop(rest.iter().map(|w| w.raw)) => {
+                    // Loop replay starts at this same command. Enter the branch only once.
+                    if !matches!(self.frames.last(), Some(Frame::Repeat(frame)) if frame.header_index == index)
+                    {
+                        if first.raw == "if" {
+                            self.enter_if(index, &[], outgoing, redirected);
+                        } else if let Some(Frame::If(branch)) = self.frames.last_mut() {
+                            branch.next_branch(&mut self.state, false, None);
+                        }
+                    }
+                    // Continue through the normal loop production, including negation.
+                    words = rest;
+                    continue;
                 }
                 "elif" | "else" => {
                     compound = first.raw == "elif";
@@ -55,21 +68,6 @@ impl<'a> Flow<'a> {
                     }
                 }
                 "if" => {
-                    if let Some(condition) = negated_while(rest) {
-                        // A replay starts at the same header. Only the loop repeats.
-                        if !matches!(self.frames.last(), Some(Frame::Repeat(frame)) if frame.header_index == index)
-                        {
-                            self.enter_if(index, &[], outgoing, redirected);
-                        }
-                        self.enter_loop(
-                            (index, hits_len),
-                            ("while", condition),
-                            outgoing,
-                            redirected,
-                            write_sets,
-                        );
-                        return (condition, true);
-                    }
                     self.enter_if(index, rest, outgoing, redirected);
                     return (rest, true);
                 }
@@ -156,12 +154,5 @@ impl<'a> Flow<'a> {
                 self.observe_statement(leave);
             }
         }
-    }
-}
-
-fn negated_while<'s, 'w, 'a>(words: &'s [&'w Word<'a>]) -> Option<&'s [&'w Word<'a>]> {
-    match words {
-        [bang, keyword, rest @ ..] if bang.raw == "!" && keyword.raw == "while" => Some(rest),
-        _ => None,
     }
 }

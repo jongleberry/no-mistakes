@@ -18,6 +18,24 @@ rules:
       unanalyzable: report
 ```
 
+A literal `import("./format")` in a configured test can only add a test
+consumer. When tests also import `format` by name, an unknown selection
+from that test load cannot hide a production use. The load alone does
+not prove which sibling exports the test reads. A production loader with
+an unknown selection still prevents a verdict.
+
+A missing module leaves its consumers unknown. Declaring a generated module
+gives the importer a specific generation diagnostic and preserves the
+configured uncertainty policy. A resolved module still undergoes normal
+export checks.
+
+Set `options.generatedModules` to exact, nonempty import specifiers, for
+example `generatedModules: ["./schema.mjs", "@example/generated"]`.
+Relative strings match the import spelling across this rule application.
+They are not paths relative to the root or globs. Generate the files before
+running `check` to resolve the diagnostic. A misspelled export on an existing
+module still gets the unresolved-symbol diagnostic.
+
 ## What it catches
 
 Counterexample: `packages/api/src/link.mts` exports `createLinkPost`, but only
@@ -580,6 +598,12 @@ depth limit; cached results include that depth so earlier imports cannot change
 whether a later import resolves.
 
 ## Incomplete analysis
+
+With `--only production-exports-only-used-by-tests`, the importer graph keeps
+directories reopened by other enabled rules' explicit includes. Those rules
+stay skipped. A disabled rule cannot reopen a directory. For an unknown selector,
+import the used names directly or destructure them from the load instead of
+forwarding the namespace or indexing it with a computed key.
 
 Dynamic or unresolved module/symbol relationships cannot prove exclusive test
 consumption. Uncertain analysis follows `unanalyzable`: `report` creates a failing

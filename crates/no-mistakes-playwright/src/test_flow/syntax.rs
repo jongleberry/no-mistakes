@@ -6,10 +6,12 @@ use oxc_semantic::{Semantic, SymbolId};
 use oxc_span::GetSpan;
 mod callback;
 pub(super) use callback::{
-    console_method, forwards_handle_call, is_sync_builtin_call, method_use, param_use,
+    console_method, forwards_handle_call, inert_predicate, is_sync_builtin_call, method_use,
+    param_use,
 };
 mod console;
 mod control_flow;
+mod dynamic;
 mod lower;
 mod navigation;
 mod patterns;
@@ -20,7 +22,6 @@ pub(super) use patterns::collect_all_for_of_symbols;
 use record::literal;
 pub(super) use record::static_key;
 pub(super) use registrar::{custom_fixtures, fixture};
-
 pub(super) struct Syntax<'a, 'ast> {
     pub navigation_helpers: &'a [String],
     pub packages: Option<&'a std::collections::BTreeSet<String>>,
@@ -30,7 +31,6 @@ pub(super) struct Syntax<'a, 'ast> {
     pub hook_objects: no_mistakes_ts_facts::fx::FxHashSet<SymbolId>,
     pub loop_head_symbols: no_mistakes_ts_facts::fx::FxHashSet<SymbolId>,
 }
-
 impl Syntax<'_, '_> {
     pub fn symbol(&self, id: &IdentifierReference<'_>) -> Option<SymbolId> {
         let scope = self.semantic.scoping();
@@ -86,13 +86,7 @@ impl Syntax<'_, '_> {
                         });
                     }
                     for item in &declaration.declarations {
-                        let item_line = self.line(item.span.start);
-                        let target = self.binding_target(&item.id, item_line)?;
-                        let init = item.init.as_ref().ok_or(LowerError {
-                            line: item_line,
-                            reason: "could not lower a variable declaration without an initializer",
-                        })?;
-                        output.push(Event::Bind(target, item_line, self.value(init)?));
+                        self.declaration(item, &mut output)?;
                     }
                 }
                 Statement::ReturnStatement(statement) => {
@@ -123,28 +117,37 @@ impl Syntax<'_, '_> {
         self.expression(expression.get_inner_expression(), false)
     }
 
+    fn identifier_value(&self, id: &IdentifierReference<'_>) -> Value {
+        match self.symbol(id) {
+            Some(symbol) => self
+                .imports
+                .get(&symbol)
+                .map_or(Value::Binding(symbol), |import| {
+                    Value::Import(import.clone())
+                }),
+            None if self.is_hook_object(id) => Value::OpaqueFixture,
+            None => self
+                .loop_head_symbol(id)
+                .map_or(Value::Other, Value::Binding),
+        }
+    }
+
     fn expression(&self, expression: &Expression<'_>, awaited: bool) -> Result<Value, LowerError> {
         Ok(match expression {
-            Expression::Identifier(id) => match self.symbol(id) {
-                Some(symbol) => self
-                    .imports
-                    .get(&symbol)
-                    .map_or(Value::Binding(symbol), |import| {
-                        Value::Import(import.clone())
-                    }),
-                None if self.is_hook_object(id) => Value::OpaqueFixture,
-                None => self
-                    .loop_head_symbol(id)
-                    .map_or(Value::Other, Value::Binding),
-            },
+            Expression::Identifier(id) => self.identifier_value(id),
             Expression::ComputedMemberExpression(member) if !member.optional => self
                 .rest_item(member)
                 .ok_or_else(|| self.lower_err_for_expr(expression))?,
             Expression::ThisExpression(_) => Value::This,
-            Expression::StaticMemberExpression(member) if !member.optional => Value::Member(
-                Box::new(self.value(&member.object)?),
-                member.property.name.to_string(),
-            ),
+            Expression::StaticMemberExpression(member) if !member.optional => {
+                self.member_value(&member.object, &member.property.name)?
+            }
+            Expression::ChainExpression(chain) => self
+                .navigation_status(chain)
+                .ok_or_else(|| self.lower_err_for_expr(expression))?,
+            Expression::LogicalExpression(_) => self
+                .fallback(expression)
+                .ok_or_else(|| self.lower_err_for_expr(expression))?,
             Expression::AwaitExpression(await_expr) => {
                 let inner = await_expr.argument.get_inner_expression();
                 if matches!(
@@ -195,5 +198,3 @@ impl Syntax<'_, '_> {
         })
     }
 }
-
-pub(super) use callback::inert_predicate;

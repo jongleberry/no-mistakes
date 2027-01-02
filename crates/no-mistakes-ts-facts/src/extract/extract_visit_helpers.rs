@@ -33,7 +33,7 @@ impl ImportCollector {
         self.function_stack.last().cloned()
     }
 
-    fn push_value_symbol_reference(&mut self, name: String) {
+    fn push_value_symbol_reference(&mut self, name: String, offset: u32) {
         if !self.collect_symbol_references {
             return;
         }
@@ -48,7 +48,7 @@ impl ImportCollector {
             syntactic_caller: self.current_syntactic_caller(),
             callee: name,
             line: 0,
-            offset: 0,
+            offset,
             is_callback: false,
             invocation: InvocationKind::Call,
             target_identity: CallTargetIdentity::Unknown,

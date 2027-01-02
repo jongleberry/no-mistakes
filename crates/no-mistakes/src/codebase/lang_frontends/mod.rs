@@ -132,8 +132,9 @@ pub(crate) use go_testing::test_function as go_test_function;
 pub(crate) use http_clients::{extract_dotnet_facts_from_tree, normalize_route_pattern};
 pub use http_evidence::NativeRouteFact;
 pub(crate) use http_evidence::{
-    call_paths_from_facts, join_route_prefix, methods_compatible, normalize_http_method,
-    normalize_route_path, route_pairs_from_facts, static_client_path, NativeHttpCallFact,
+    call_method_matches_route, call_paths_from_facts, join_route_prefix, methods_compatible,
+    normalize_http_method, normalize_route_path, route_pairs_from_facts, static_client_path,
+    NativeHttpCallFact,
 };
 pub(crate) use java::collect_java_facts;
 pub(crate) use jvm::{extract_jvm_symbols, JvmSymbols};

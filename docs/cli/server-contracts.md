@@ -17,3 +17,7 @@ A named Hono middleware can require a query parameter before the last handler
 runs. The report counts keys read by a local `createMiddleware` callback on
 each route that passes it as a handler.
 A guard such as `if (!c.req.query("area"))` also counts as a read.
+
+`server contracts` compares native `fetch` calls only. It does not read
+configured HTTP client helpers (`tests.playwright.httpClientHelpers`) or emit
+their unresolved-URL warnings.

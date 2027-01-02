@@ -28,11 +28,11 @@ none covers it, the nearest valid ancestor config is used. An import crossing a 
 boundary continues with the target file's own config. Conflicting aliases
 therefore do not leak between packages.
 
-Without `--tsconfig`, `importers`, `exports-of`, `dead-exports` and
-`call-sites` consider rooted configs, nested configs with an effective
-`baseUrl`, and configs below those nested projects. Each importing file uses
-its nearest covering config, so a child project can supply its own aliases
-even when it has no `baseUrl` of its own.
+Without `--tsconfig`, `importers`, `exports-of` and `dead-exports`
+consider rooted configs, nested configs with an effective `baseUrl`, and
+configs below those nested projects. `call-sites` also considers nested
+projects that define only `paths` without a `baseUrl`. Each importing file
+uses its nearest covering config.
 
 ### Rooted configs
 

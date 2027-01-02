@@ -74,6 +74,7 @@ fn scan(
         opts,
         &inputs.embedded,
         &unanalyzable_message,
+        |file, index, finding| crate::query_gap::unread(prepared, file, index, finding),
     ));
     let mut dedup = VariantFindingDedup::for_root(root, sources);
     for (file_index, file) in inputs.statements.iter().copied().enumerate() {

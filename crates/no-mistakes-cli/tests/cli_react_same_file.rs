@@ -405,3 +405,59 @@ fn render_fetch_hook_values() {
         );
     }
 }
+
+#[test]
+fn selected_render_fetches() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-usages/selected-fetch/fixture");
+    for (target, expected) in [
+        ("Components.tsx#Button", Some("GET /button")),
+        ("Components.tsx#Icon", Some("GET /icon")),
+        ("Components.tsx#default", Some("GET /panel")),
+        ("Components.tsx#Factory", None),
+        ("barrel.ts#Button", Some("GET /button")),
+        ("barrel.ts#Action", Some("GET /button")),
+        ("barrel.ts#default", Some("GET /panel")),
+        ("index.ts#Action", Some("GET /button")),
+        ("index.ts#Panel", Some("GET /panel")),
+        ("barrel.ts#Missing", None),
+        ("barrel.ts#Typo", None),
+        ("external.ts#Public", Some("GET /remote")),
+        ("conflict.ts#Button", None),
+        ("conflict.ts#Cycle", None),
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["react", "usages", target, "--format", "json", "--root"])
+            .arg(&root)
+            .output()
+            .unwrap();
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        if expected.is_none() && target != "Components.tsx#Factory" {
+            let warning = String::from_utf8_lossy(&output.stderr);
+            assert!(warning.contains("Cannot resolve the declaring file for"));
+            assert!(!warning.contains("could not be read"));
+            assert_eq!(
+                report["incompleteFiles"][0]["file"],
+                report["target"]["file"]
+            );
+            assert_eq!(report["incompleteFiles"][0]["reason"], "missing-facts");
+            assert!(report["target"].get("fetches").is_none());
+            continue;
+        }
+        assert!(output.status.success(), "{target}: {report}");
+        assert!(
+            report.get("incompleteFiles").is_none(),
+            "{target}: {report}"
+        );
+        let shapes: Vec<_> = report["target"]["fetches"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|request| request["shape"].as_str().unwrap())
+            .collect();
+        assert_eq!(shapes, expected.into_iter().collect::<Vec<_>>(), "{target}");
+    }
+}
+
+#[path = "cli_react_same_file/classes.rs"]
+mod classes;

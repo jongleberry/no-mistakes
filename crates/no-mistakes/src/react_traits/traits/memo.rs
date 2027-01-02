@@ -1,7 +1,5 @@
 use crate::react_traits::analyze::components::ComponentDef;
-use oxc_ast::ast::{
-    BindingPattern, Declaration, ExportDefaultDeclarationKind, Expression, Program, Statement,
-};
+use oxc_ast::ast::{BindingPattern, Declaration, Expression, Program, Statement};
 
 pub(crate) fn call_is_use_memo(expr: &oxc_ast::ast::CallExpression<'_>) -> bool {
     memo_callee_name(&expr.callee) == "useMemo"
@@ -21,7 +19,11 @@ pub(crate) fn is_wrapped_in_memo(program: &Program<'_>, def: &ComponentDef) -> b
     for stmt in &program.body {
         match stmt {
             Statement::ExportDefaultDeclaration(e) if def.name == "default" => {
-                if let ExportDefaultDeclarationKind::CallExpression(call) = &e.declaration {
+                if let Some(Expression::CallExpression(call)) = e
+                    .declaration
+                    .as_expression()
+                    .map(Expression::get_inner_expression)
+                {
                     if memo_callee_name(&call.callee) == "memo" {
                         return true;
                     }

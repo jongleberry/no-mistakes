@@ -2,7 +2,6 @@ use crate::schema::ImportRef;
 use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_semantic::SymbolId;
 use std::sync::Arc;
-
 mod classes;
 mod containers;
 pub mod evaluate;
@@ -38,6 +37,7 @@ pub struct FileFacts {
     pub const_strings: FxHashMap<SymbolId, Arc<str>>,
     /// Top-level functions by local name, or `default` for an anonymous export.
     pub functions: FxHashMap<Arc<str>, Result<Function, &'static str>>,
+    pub nested: FxHashMap<SymbolId, Result<Function, &'static str>>,
     /// Binding names, and whether the binding is top-level.
     pub names: FxHashMap<SymbolId, (Arc<str>, bool)>,
 }
@@ -137,6 +137,7 @@ pub enum CallbackKind {
     #[default]
     Safe,
     Awaited,
+    RequestSource,
     Response,
     Request,
     Dialog,
@@ -149,7 +150,9 @@ impl CallbackKind {
     // Only a matching registration on a tracked page establishes the event type.
     pub(super) fn without_event(self) -> Self {
         match self {
-            Self::Response | Self::Request | Self::Dialog | Self::Route => Self::ImmediateOp,
+            Self::RequestSource | Self::Response | Self::Request | Self::Dialog | Self::Route => {
+                Self::ImmediateOp
+            }
             other => other,
         }
     }
@@ -164,9 +167,13 @@ pub struct CallbackParamUse {
 
 pub enum Value {
     Navigation(Box<NavigationCall>),
+    UrlPredicate(SymbolId, ImportRef),
+    NavigationStatus(SymbolId, SymbolId),
     RestItem(SymbolId, usize),
     Binding(SymbolId),
     Import(ImportRef),
+    Dynamic(Option<ImportRef>),
+    Fallback(SymbolId, Box<Value>),
     This,
     Boolean(bool),
     Text(Arc<str>),
@@ -184,7 +191,6 @@ pub enum Value {
     OpaqueFixture,
     Other,
 }
-
 pub struct NavigationCall {
     name: Arc<str>,
     pub callee: Value,

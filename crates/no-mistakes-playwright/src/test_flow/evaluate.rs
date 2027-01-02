@@ -65,6 +65,13 @@ pub trait Modules<'a> {
     fn export(&self, _importer: &'a Path, _import: &ImportRef) -> Option<(&'a Path, &'a str)> {
         None
     }
+    fn dynamic(
+        &self,
+        _file: &'a Path,
+        _import: &ImportRef,
+    ) -> Result<(&'a Path, &'a str), &'static str> {
+        Err("could not resolve the dynamic import")
+    }
     fn const_strings(
         &self,
         _file: &'a Path,
@@ -77,6 +84,7 @@ const MAX_OBJECT_EXPANSIONS: usize = 256;
 
 #[derive(Clone)]
 enum Runtime<'a> {
+    Imported(&'a Path, &'a str),
     Other,
     Absent,
     Context,
@@ -185,3 +193,6 @@ pub fn check_tests<'a>(
     }
     findings
 }
+
+const NON_LITERAL: &str = "the dynamic import needs a string literal without import options";
+const OVERRIDE: &str = "could not prove that the override of the imported value was omitted";

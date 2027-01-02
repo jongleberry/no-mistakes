@@ -67,7 +67,8 @@ impl Owners<'_> {
                 .collect::<Option<Vec<_>>>()?;
             Some(PathOrigin::alternatives(atoms))
         });
-        let argument = argument.or(forwarded.as_ref());
+        let temp = self.temp_argument(caller, &parameter, provenance, facts);
+        let argument = argument.or(forwarded.as_ref()).or(temp.as_ref());
         let present = argument_present(provenance, caller.offset, index);
         let text = argument_text(provenance, caller.offset, index, member);
         let use_default = argument.is_none()
@@ -99,15 +100,30 @@ impl Owners<'_> {
             }
         }
         let glob = glob_site.is_some();
-        if argument.is_none() {
-            if let Some(observed) = unproven_argument(provenance, caller.offset, index) {
-                if matches!(
-                    classify_path(Some(observed), fixture_dirs, glob),
+        let argument = argument.or_else(|| {
+            let observed = unproven_argument(provenance, caller.offset, index)?;
+            // A literal fixture root still goes through link and suffix checks.
+            (member.is_none()
+                && !relative
+                && !glob
+                && !require_exact
+                && parents == 0
+                && provenance
+                    .literal_path_args
+                    .contains(&(caller.offset, index, None))
+                && !observed.raw_parent_steps
+                && classify_path(Some(observed), fixture_dirs, false) == Verdict::Allowed)
+                .then_some(observed)
+        });
+        if argument.is_none()
+            && unproven_argument(provenance, caller.offset, index).is_some_and(|path| {
+                matches!(
+                    classify_path(Some(path), fixture_dirs, glob),
                     Verdict::Live(_)
-                ) {
-                    return vec![Step::Block(caller_cause(caller, ArgBlock::Live, text))];
-                }
-            }
+                )
+            })
+        {
+            return vec![Step::Block(caller_cause(caller, ArgBlock::Live, text))];
         }
         let Some(argument) = argument else {
             return vec![Step::Block(caller_cause(
@@ -168,33 +184,7 @@ impl Owners<'_> {
     }
 }
 
-pub(in super::super) fn caller_cause(
-    caller: &ResolvedCallSite,
-    block: ArgBlock,
-    text: Option<&ArgumentText>,
-) -> Cause {
-    let kind = match block {
-        ArgBlock::GlobSyntax => CauseKind::GlobSyntax,
-        ArgBlock::GlobSuffix => CauseKind::GlobSuffix,
-        ArgBlock::Live => CauseKind::LivePath,
-        ArgBlock::Omitted => CauseKind::OmittedArgument,
-        ArgBlock::Variable => CauseKind::UnprovenVariable,
-        ArgBlock::Forwarded => CauseKind::ForwardedParameter,
-    };
-    Cause::new(
-        kind,
-        caller.file.to_path_buf(),
-        text.map_or(caller.line, |argument| argument.line),
-        text.map_or("", |argument| argument.text.as_str()),
-    )
-    .with_property(text.and_then(|argument| argument.property.clone()))
-}
-
-pub(super) fn not_named(site: &ResolvedCallSite, origin: &PathOrigin) -> Cause {
-    Cause::new(
-        CauseKind::NotNamedFunction,
-        site.file.to_path_buf(),
-        origin.owner_line.unwrap_or(1),
-        "",
-    )
-}
+#[path = "parameter_diagnostic.rs"]
+mod diagnostic;
+pub(in super::super) use diagnostic::caller_cause;
+pub(super) use diagnostic::not_named;

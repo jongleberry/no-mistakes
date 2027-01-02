@@ -1,3 +1,14 @@
+impl ServerContractsReport {
+    pub fn warn_diagnostics(&self) {
+        for diagnostic in &self.diagnostics {
+            eprintln!(
+                "warning: {}:{}: {}",
+                diagnostic.file, diagnostic.line, diagnostic.message
+            );
+        }
+    }
+}
+
 struct ClientContractCollector<'a> {
     root: &'a Path,
     patterns: &'a [(&'a ServerRoute, String)],

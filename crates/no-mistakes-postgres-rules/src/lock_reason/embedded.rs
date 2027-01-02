@@ -5,6 +5,7 @@ use super::comments_index::TsComments;
 use super::findings::{push_undeclared_executors, unanalyzable_finding, FileOutcome};
 use super::Policy;
 use no_mistakes_postgres_engine::fx::FxHashSet;
+use no_mistakes_postgres_engine::SqlResidualReason;
 use no_mistakes_postgres_engine::{EmbeddedSqlCall, EmbeddedSqlKind};
 use no_mistakes_postgres_engine::{EmbeddedSqlFileFacts, SqlStatementFileFacts};
 
@@ -114,7 +115,7 @@ pub(super) fn check_call_list(
         if unresolved {
             let silent = followed.as_ref().map(|hand_offs| hand_offs.silent);
             if !silent.is_some_and(|spans| spans.contains(&call.execution_range)) {
-                push_unresolved(ctx.out, ctx.rel, call);
+                push_unresolved(ctx.out, ctx.rel, call, span);
             }
         } else {
             for (variant_index, (statement, positions)) in
@@ -136,17 +137,21 @@ pub(super) fn check_call_list(
     }
     debug_assert!(statements.is_empty());
     for call in followed.iter().flat_map(|hand_offs| &hand_offs.unlisted) {
-        push_unresolved(ctx.out, ctx.rel, call);
+        push_unresolved(ctx.out, ctx.rel, call, call.execution_range);
         record_gap(call.execution_range, call);
     }
 }
 
-fn push_unresolved(out: &mut FileOutcome, rel: &str, call: &EmbeddedSqlCall) {
-    out.unanalyzable.push(unanalyzable_finding(
-        rel,
-        call.line as usize,
-        "executor SQL could not be resolved",
-    ));
+fn push_unresolved(out: &mut FileOutcome, rel: &str, call: &EmbeddedSqlCall, span: (u32, u32)) {
+    out.query_gap(
+        span,
+        SqlResidualReason::OpaqueSqlTail,
+        unanalyzable_finding(
+            rel,
+            call.line as usize,
+            "executor SQL could not be resolved",
+        ),
+    );
 }
 
 fn variant_count(call: &EmbeddedSqlCall) -> usize {

@@ -20,6 +20,17 @@ pub(in crate::embedded::walk) use break_targets::BreakTarget;
 pub(in crate::embedded::walk) use try_leaving::TryLeaving;
 
 impl ScopeVisitor<'_> {
+    /// Only promote a pending result at the append, never where it might
+    /// instead stand for a value in another template.
+    pub(super) fn prepare_append(&self, values: &mut [Recovered]) -> Option<()> {
+        for value in values.iter_mut().filter(|value| !value.fragment) {
+            let (text, start) = self.imported_sites.borrow_mut().fresh_builder(&value.sql)?;
+            replace(value, &text, start);
+            value.fragment = true;
+        }
+        Some(())
+    }
+
     /// Each returned statement that `call` gets, by name, except `composed`,
     /// whose new text the walk already wrote.
     pub(in crate::embedded::walk) fn given_calls(

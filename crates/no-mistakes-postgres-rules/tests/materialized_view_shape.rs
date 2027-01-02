@@ -169,6 +169,16 @@ fn edges_legacy_indexes_and_view_paths_keep_expected_findings() {
     assert!(!lookup_windows.contains("materialized-view:good_view_pushdown_pk"));
     assert!(lookup_windows.contains("materialized-view:bad_view_pushdown_distinct"));
     assert!(lookup_windows.contains("materialized-view:bad_view_pushdown_mixed"));
+    assert!(!lookup_windows.contains("materialized-view:good_in_subquery_unique_constraint"));
+    assert!(!lookup_windows.contains("materialized-view:good_in_subquery_unique_index"));
+    assert!(lookup_windows.contains("materialized-view:bad_in_subquery_nonunique"));
+    assert!(lookup_windows.contains("materialized-view:bad_in_subquery_unbounded_lhs"));
+    assert!(lookup_windows.contains("materialized-view:bad_in_subquery_bare_lhs"));
+    assert!(!lookup_windows.contains("materialized-view:good_mixed_values_window"));
+    assert!(lookup_windows.contains("materialized-view:bad_mixed_values_equality"));
+    assert!(!lookup_windows.contains("materialized-view:good_select_from_values_bare"));
+    assert!(!lookup_windows.contains("materialized-view:good_view_pushdown_or_pk"));
+    assert!(!lookup_windows.contains("materialized-view:good_correlated_exists_combined_pin"));
 }
 
 #[test]

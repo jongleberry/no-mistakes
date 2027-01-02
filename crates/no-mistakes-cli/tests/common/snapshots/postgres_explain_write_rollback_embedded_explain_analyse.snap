@@ -9,7 +9,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "q.ts",
           "line": 5,
-          "message": "q.ts:5: cannot verify postgres-explain-write-rollback (EXPLAIN options could not be statically evaluated). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "message": "q.ts:5: cannot verify postgres-explain-write-rollback (EXPLAIN options could not be statically evaluated). Rewrite the query so its SQL can be statically analyzed. Suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason` or set options.unanalyzable to advise or ignore.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "query(\"EXPLAIN (ANALYSE, RANGE_TABLE) DELETE FROM posts\");",
           "target": "unanalyzable"

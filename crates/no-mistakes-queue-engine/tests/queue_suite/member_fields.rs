@@ -364,3 +364,8 @@ fn review_missing_factories_and_import_only_wrappers_keep_sends_unresolved() {
         [5, 7, 9, 11, 13, 15, 17, 26, 28, 30, 32]
     );
 }
+
+#[test]
+fn review_unread_modules_keep_only_runtime_queue_candidates() {
+    assert_eq!(unresolved_sends("member-unread"), [7, 9]);
+}

@@ -37,16 +37,20 @@ impl<'a> QueueVisitor<'a> {
     pub(super) fn register_import(&mut self, import: &ImportDeclaration<'a>) {
         let source = js_literal(&import.source).into_owned();
         let queue_pkg = is_queue_package(&source);
-        self.facts.has_queue_package_import |= queue_pkg;
+        let type_only = import.import_kind.is_type();
+        let side_effect = import.specifiers.as_ref().is_none_or(|s| s.is_empty());
+        self.facts.has_queue_package_import |= queue_pkg && !type_only && side_effect;
         self.note_rate_limit_import(import, queue_pkg);
         for specifier in import.specifiers.iter().flatten() {
+            let erased = self.facts.class_fields.record_import(specifier, type_only);
+            self.facts.has_queue_package_import |= queue_pkg && !erased;
             self.sender_imports
                 .note(specifier, self.facts.imports.len());
             match specifier {
                 ImportDeclarationSpecifier::ImportSpecifier(spec) => {
                     let imported = export_name(&spec.imported);
                     let local = spec.local.name.to_string();
-                    if !import.import_kind.is_type() && !spec.import_kind.is_type() {
+                    if !erased {
                         self.note_wait_import(&spec.local, &imported, import.span.end);
                     } else if self.scoping.is_none() {
                         self.sender_imports

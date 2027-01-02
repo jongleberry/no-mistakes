@@ -1,4 +1,5 @@
 use super::{imported_origin, FileFacts, HashMap, ImportResolverFacade, Path, PathBuf};
+use no_mistakes_ts_analysis::ts_resolver::has_explicit_non_source_extension;
 
 fn evidence(file: &FileFacts) -> bool {
     file.has_queue_package_import
@@ -27,6 +28,9 @@ pub(super) fn local<R: ImportResolverFacade>(
     let mut visited = std::collections::HashSet::new();
     while let Some((from, name)) = pending.pop() {
         let file = &facts[from];
+        if file.class_fields.members.type_only_imports.contains(name) {
+            continue;
+        }
         let (source, target) = if let Some(source) = file.namespace_imports.get(name) {
             let target = resolver
                 .resolve(source, from)
@@ -41,7 +45,9 @@ pub(super) fn local<R: ImportResolverFacade>(
             continue;
         };
         let Some((path, wrapper)) = target.as_ref().and_then(|p| facts.get_key_value(p)) else {
-            if source.starts_with('.') || resolver.matches_paths_alias(source, from) {
+            if !has_explicit_non_source_extension(Path::new(source))
+                && (source.starts_with('.') || resolver.matches_paths_alias(source, from))
+            {
                 return true;
             }
             continue;

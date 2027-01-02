@@ -43,6 +43,8 @@ pub(crate) struct Members {
     pub reads: HashMap<u32, (Owner, Option<String>)>,
     /// Imports reached from a local owner, before its identity became uncertain.
     pub sources: HashMap<u32, Vec<String>>,
+    /// Shared import tables retain erased bindings for type-aware analyses.
+    pub type_only_imports: HashSet<String>,
     pub queue_factory_or_require: bool,
     pub unknown_commonjs: bool,
     pub flow_calls: HashMap<u32, Vec<super::ProducerSite>>,
@@ -91,5 +93,24 @@ impl std::ops::Deref for MemberIndex {
 impl std::ops::DerefMut for MemberIndex {
     fn deref_mut(&mut self) -> &mut Members {
         self.0.get_or_insert_default()
+    }
+}
+
+impl ClassFieldFacts {
+    /// Return whether the binding disappears at runtime.
+    pub(crate) fn record_import(
+        &mut self,
+        specifier: &oxc_ast::ast::ImportDeclarationSpecifier<'_>,
+        type_only: bool,
+    ) -> bool {
+        use oxc_ast::ast::ImportDeclarationSpecifier::ImportSpecifier;
+        let erased =
+            type_only || matches!(specifier, ImportSpecifier(s) if s.import_kind.is_type());
+        if erased {
+            self.members
+                .type_only_imports
+                .insert(specifier.local().name.to_string());
+        }
+        erased
     }
 }

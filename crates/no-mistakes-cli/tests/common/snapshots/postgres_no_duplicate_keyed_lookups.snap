@@ -327,7 +327,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/queries.ts",
           "line": 44,
-          "message": "src/queries.ts:44: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore",
+          "message": "src/queries.ts:44: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; cannot determine SQL from `rawSql`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "return query(rawSql);",
           "target": "duplicate-keyed-lookups"
@@ -563,7 +563,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "queries.ts",
           "line": 12,
-          "message": "queries.ts:12: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 LIMIT ${…}\"",
+          "message": "queries.ts:12: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 LIMIT ${…}\"; cannot determine SQL from `size`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "query(`SELECT 1 LIMIT ${size}`);",
           "target": "duplicate-keyed-lookups"
@@ -571,7 +571,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "queries.ts",
           "line": 13,
-          "message": "queries.ts:13: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 LIMIT ${…}\"",
+          "message": "queries.ts:13: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 LIMIT ${…}\"; cannot determine SQL from `alias`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "query(`SELECT 1 LIMIT ${alias}`);",
           "target": "duplicate-keyed-lookups"
@@ -579,7 +579,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "queries.ts",
           "line": 14,
-          "message": "queries.ts:14: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 LIMIT ${…}\"",
+          "message": "queries.ts:14: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 LIMIT ${…}\"; cannot determine SQL from `count`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "query(`SELECT 1 LIMIT ${count}`);",
           "target": "duplicate-keyed-lookups"
@@ -587,7 +587,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "queries.ts",
           "line": 15,
-          "message": "queries.ts:15: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 LIMIT ${…}\"",
+          "message": "queries.ts:15: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 LIMIT ${…}\"; cannot determine SQL from `options?.size`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "query(`SELECT 1 LIMIT ${options?.size}`);",
           "target": "duplicate-keyed-lookups"
@@ -595,7 +595,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "queries.ts",
           "line": 16,
-          "message": "queries.ts:16: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 LIMIT ${…}\"",
+          "message": "queries.ts:16: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 LIMIT ${…}\"; cannot determine SQL from `options`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "query(`SELECT 1 LIMIT ${options ? size : 2}`);",
           "target": "duplicate-keyed-lookups"
@@ -603,7 +603,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "queries.ts",
           "line": 17,
-          "message": "queries.ts:17: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 LIMIT ${…}\"",
+          "message": "queries.ts:17: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; known SQL prefix \"SELECT 1 LIMIT ${…}\"; cannot determine SQL from `missing`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "query(`SELECT 1 LIMIT ${missing}`);",
           "target": "duplicate-keyed-lookups"

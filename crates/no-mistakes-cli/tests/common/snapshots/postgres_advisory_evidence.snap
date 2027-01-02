@@ -33,7 +33,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "run.ts",
           "line": 4,
-          "message": "run.ts:4: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore",
+          "message": "run.ts:4: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; cannot determine SQL from `fragment`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "void run(fragment());",
           "target": "duplicate-keyed-lookups"
@@ -49,7 +49,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "run.ts",
           "line": 8,
-          "message": "run.ts:8: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore",
+          "message": "run.ts:8: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; cannot determine SQL from `lookup`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "await run(lookup);",
           "target": "duplicate-keyed-lookups"
@@ -65,7 +65,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "run.ts",
           "line": 9,
-          "message": "run.ts:9: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore",
+          "message": "run.ts:9: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; cannot determine SQL from `text`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "await run?.(text);",
           "target": "duplicate-keyed-lookups"

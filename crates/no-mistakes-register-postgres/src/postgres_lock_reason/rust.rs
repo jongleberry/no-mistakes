@@ -47,6 +47,7 @@ pub(super) fn scan(
         ..Default::default()
     };
     let input = TypeScriptFile {
+        fragments: &Default::default(),
         path,
         sources,
         syntax: Some(&syntax),

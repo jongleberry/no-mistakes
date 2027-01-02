@@ -6,10 +6,15 @@ use crate::codebase::queries::shared::resolve_target_with_config;
 
 #[test]
 fn unreadable_remix_vite_and_flat_options_stay_uncertain() {
-    let ns = report("remix-vite-namespace/web/routes/login.tsx");
-    assert!(!ns.any_dead && ns.results.len() == 1);
-    assert_eq!(ns.results[0].reason, Some("react-router-route"));
-    assert!(!ns.results[0].uncertain);
+    for file in [
+        "remix-vite-namespace/web/routes/login.tsx",
+        "remix-vite-cjs-require/web/routes/login.tsx",
+    ] {
+        let res = report(file);
+        assert!(!res.any_dead && res.results.len() == 1, "{file}");
+        assert_eq!(res.results[0].reason, Some("react-router-route"), "{file}");
+        assert!(!res.results[0].uncertain, "{file}");
+    }
 
     for file in [
         "flat-ignored-dynamic/app/helpers/unused.ts",
@@ -44,6 +49,19 @@ fn unreadable_remix_vite_and_flat_options_stay_uncertain() {
         ("remix-vite-reassigned/web/routes/login.tsx", &["helper"]),
         ("remix-vite-function-decl/web/routes/login.tsx", &["helper"]),
         (
+            "remix-vite-helper-mutation/web/routes/login.tsx",
+            &["helper"],
+        ),
+        ("remix-vite-init-mutation/web/routes/login.tsx", &["helper"]),
+        (
+            "remix-vite-block-mutation/web/routes/login.tsx",
+            &["helper"],
+        ),
+        (
+            "remix-vite-export-default-specifier/web/routes/login.tsx",
+            &["helper"],
+        ),
+        (
             "remix-vite-ignored-dynamic/web/routes/login.tsx",
             &["helper"],
         ),
@@ -51,7 +69,7 @@ fn unreadable_remix_vite_and_flat_options_stay_uncertain() {
         ("flat-root-dynamic/app/routes/login.tsx", &["helper"]),
     ] {
         let result = report(file);
-        assert!(result.any_dead, "{file}");
+        assert!(result.any_dead && !result.results.is_empty(), "{file}");
         for row in result.results {
             if dead.contains(&row.name.as_str()) {
                 assert!(row.dead(), "{file} {}", row.name);
@@ -88,7 +106,9 @@ fn remix_vite_near_misses_and_react_mode_callbacks() {
         let consumer = router::select(&target, &analysis);
         let symbols = analysis.symbols(&target).unwrap();
         assert_eq!(consumer.is_some(), expected.is_some(), "{file}");
-        for export in symbols.listed_exports() {
+        let listed: Vec<_> = symbols.listed_exports().collect();
+        assert!(!listed.is_empty(), "{file}");
+        for export in listed {
             assert_eq!(
                 consumer.as_ref().and_then(|c| c.reason(export)),
                 expected,
@@ -99,6 +119,7 @@ fn remix_vite_near_misses_and_react_mode_callbacks() {
         options.root = Some(root.clone());
         let result = compute(&options).unwrap();
         assert_eq!(result.any_dead, expected.is_none(), "{file}");
+        assert!(!result.results.is_empty(), "{file}");
         assert!(result
             .results
             .iter()

@@ -1,17 +1,21 @@
 use super::vite_bindings::{
-    collect_bindings, collect_define_config, has_remix_import, is_define_config_call, is_mutated,
-    resolve_ref, RemixBindings,
+    collect_bindings, collect_define_config, is_define_config_call, is_mutated, resolve_ref,
+    RemixBindings,
 };
 use super::vite_reach::ReachGraph;
+use super::vite_require::{has_remix_import, is_remix_require_plugin};
+use no_mistakes_ts_facts::ast::module_export_name;
 use oxc_ast::ast::{
     ArrayExpressionElement, AssignmentTarget, CallExpression, ExportDefaultDeclarationKind,
-    Expression, Function, ObjectPropertyKind, Program, Statement,
+    Expression, Function, IdentifierReference, ModuleExportName, ObjectPropertyKind, Program,
+    Statement,
 };
 use oxc_semantic::{Scoping, SemanticBuilder, SemanticBuilderReturn};
 
 pub(super) enum DefaultExport<'a> {
     Expr(&'a Expression<'a>),
     Func(&'a Function<'a>),
+    Named(&'a IdentifierReference<'a>),
 }
 
 fn find_default<'a>(program: &'a Program<'a>) -> Option<DefaultExport<'a>> {
@@ -20,6 +24,18 @@ fn find_default<'a>(program: &'a Program<'a>) -> Option<DefaultExport<'a>> {
             ExportDefaultDeclarationKind::FunctionDeclaration(f) => Some(DefaultExport::Func(f)),
             _ => d.declaration.as_expression().map(DefaultExport::Expr),
         },
+        Statement::ExportNamedDeclaration(e) if !e.export_kind.is_type() => {
+            e.specifiers.iter().find_map(|spec| {
+                let is_default =
+                    !spec.export_kind.is_type() && module_export_name(&spec.exported) == "default";
+                match (is_default, &spec.local) {
+                    (true, ModuleExportName::IdentifierReference(id)) => {
+                        Some(DefaultExport::Named(id))
+                    }
+                    _ => None,
+                }
+            })
+        }
         Statement::ExpressionStatement(s) => {
             let Expression::AssignmentExpression(a) = &s.expression else {
                 return None;
@@ -49,7 +65,11 @@ fn direct_remix_call<'a>(
     let Expression::CallExpression(call) = expr.get_inner_expression() else {
         return None;
     };
-    match call.callee.get_inner_expression() {
+    let callee = call.callee.get_inner_expression();
+    if is_remix_require_plugin(callee, scoping) {
+        return Some(call);
+    }
+    match callee {
         Expression::Identifier(id) => {
             let sym = resolve_ref(scoping, id)?;
             (bindings.named.contains(&sym) && !is_mutated(scoping, sym)).then_some(call)
@@ -141,35 +161,23 @@ pub(super) fn remix(
                     let mut direct = None;
                     let mut ambiguous = false;
                     for elem in &items.elements {
-                        let maybe_call = elem
+                        if let Some(call) = elem
                             .as_expression()
-                            .and_then(|e| direct_remix_call(e, scoping, &bindings));
-                        if let Some(call) = maybe_call {
-                            if direct.is_some() {
-                                ambiguous = true;
-                            } else {
-                                direct = Some(call);
-                            }
+                            .and_then(|e| direct_remix_call(e, scoping, &bindings))
+                        {
+                            ambiguous |= direct.replace(call).is_some();
                         } else {
                             let child = match elem {
                                 ArrayExpressionElement::SpreadElement(s) => Some(&s.argument),
                                 _ => elem.as_expression(),
                             };
-                            if child.is_some_and(|e| reach.expr_reaches_remix(e)) {
-                                ambiguous = true;
-                            }
+                            ambiguous |= child.is_some_and(|e| reach.expr_reaches_remix(e));
                         }
                     }
                     if ambiguous {
                         return mark_unknown(config);
                     }
-                    return match direct {
-                        Some(call) => {
-                            parse_direct_call(call, config);
-                            Some(())
-                        }
-                        None => None,
-                    };
+                    return direct.map(|call| parse_direct_call(call, config));
                 }
             }
         }

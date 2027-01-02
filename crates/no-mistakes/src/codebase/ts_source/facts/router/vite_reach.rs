@@ -1,10 +1,72 @@
 use super::vite::DefaultExport;
-use super::vite_bindings::RemixBindings;
-use super::vite_walk::{collect_binding_ids, MutationCollector, RefCollector};
+use super::vite_bindings::{resolve_ref, RemixBindings};
+use super::vite_require::{is_unshadowed_remix_require, is_unshadowed_remix_require_call};
+use super::vite_walk::EdgeCollector;
 use crate::fx::{FxHashMap, FxHashSet};
-use oxc_ast::ast::{Declaration, Expression, Function, Program, Statement, VariableDeclaration};
-use oxc_ast_visit::Visit;
+use oxc_ast::ast::{
+    CallExpression, Expression, IdentifierReference, Program, StaticMemberExpression,
+};
+use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{ScopeFlags, Scoping, SymbolId};
+
+pub(super) struct RefCollector<'a> {
+    scoping: &'a Scoping,
+    namespaces: &'a FxHashSet<SymbolId>,
+    pub(super) refs: FxHashSet<SymbolId>,
+    pub(super) hit_ns: bool,
+}
+
+impl<'a> RefCollector<'a> {
+    pub(super) fn new(scoping: &'a Scoping, namespaces: &'a FxHashSet<SymbolId>) -> Self {
+        Self {
+            scoping,
+            namespaces,
+            refs: FxHashSet::default(),
+            hit_ns: false,
+        }
+    }
+}
+
+impl<'a> Visit<'a> for RefCollector<'a> {
+    fn visit_static_member_expression(&mut self, expr: &StaticMemberExpression<'a>) {
+        if let Expression::Identifier(id) = expr.object.get_inner_expression() {
+            if let Some(sym) = resolve_ref(self.scoping, id) {
+                if self.namespaces.contains(&sym) {
+                    if expr.property.name == "vitePlugin" {
+                        self.hit_ns = true;
+                    }
+                    return;
+                }
+            }
+        }
+        if is_unshadowed_remix_require(&expr.object, self.scoping) {
+            if expr.property.name == "vitePlugin" {
+                self.hit_ns = true;
+            }
+            return;
+        }
+        walk::walk_static_member_expression(self, expr);
+    }
+
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        if is_unshadowed_remix_require_call(call, self.scoping) {
+            self.hit_ns = true;
+            return;
+        }
+        walk::walk_call_expression(self, call);
+    }
+
+    fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
+        if let Some(sym) = resolve_ref(self.scoping, id) {
+            if self.namespaces.contains(&sym) {
+                self.hit_ns = true;
+            } else {
+                self.refs.insert(sym);
+            }
+        }
+        walk::walk_identifier_reference(self, id);
+    }
+}
 
 pub(super) struct ReachGraph<'a> {
     pub(super) scoping: &'a Scoping,
@@ -23,47 +85,9 @@ impl<'a> ReachGraph<'a> {
             bindings,
             edges: FxHashMap::default(),
         };
-        for stmt in &program.body {
-            match stmt {
-                Statement::VariableDeclaration(d) => graph.add_var_decl(d),
-                Statement::FunctionDeclaration(f) => graph.add_fn_decl(f),
-                Statement::ExportDeclaration(e) => match &e.declaration {
-                    Declaration::VariableDeclaration(d) => graph.add_var_decl(d),
-                    Declaration::FunctionDeclaration(f) => graph.add_fn_decl(f),
-                    _ => {}
-                },
-                Statement::ExportDefaultDeclaration(_) => {}
-                other => {
-                    let mut m = MutationCollector { graph: &mut graph };
-                    m.visit_statement(other);
-                }
-            }
-        }
+        let mut collector = EdgeCollector { graph: &mut graph };
+        collector.visit_program(program);
         graph
-    }
-
-    fn add_var_decl(&mut self, d: &VariableDeclaration<'a>) {
-        for item in &d.declarations {
-            let Some(init) = &item.init else {
-                continue;
-            };
-            let ids = collect_binding_ids(&item.id);
-            if ids.is_empty() {
-                continue;
-            }
-            let (refs, hit) = self.collect_expr(init);
-            for id in ids {
-                self.add_edges(id, &refs, hit);
-            }
-        }
-    }
-
-    fn add_fn_decl(&mut self, f: &Function<'a>) {
-        if let Some(id) = f.id.as_ref().and_then(|b| b.symbol_id.get()) {
-            let mut c = RefCollector::new(self.scoping, &self.bindings.namespaces);
-            c.visit_function(f, ScopeFlags::empty());
-            self.add_edges(id, &c.refs, c.hit_ns);
-        }
     }
 
     pub(super) fn expr_reaches_remix(&self, expr: &Expression<'_>) -> bool {
@@ -76,6 +100,7 @@ impl<'a> ReachGraph<'a> {
         match default {
             DefaultExport::Expr(e) => c.visit_expression(e),
             DefaultExport::Func(f) => c.visit_function(f, ScopeFlags::empty()),
+            DefaultExport::Named(id) => c.visit_identifier_reference(id),
         }
         self.reaches(c.refs, c.hit_ns)
     }

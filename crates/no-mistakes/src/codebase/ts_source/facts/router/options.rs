@@ -8,24 +8,21 @@ pub(super) fn string(expr: &Expression<'_>) -> Option<String> {
     }
 }
 
-pub(super) fn parse_flat(expr: &Expression<'_>, flat: &mut Flat) -> bool {
+pub(super) fn parse_flat(expr: &Expression<'_>, flat: &mut Flat) {
     let Expression::ObjectExpression(obj) = expr else {
         flat.root_unknown = true;
         flat.ignored_unknown = true;
-        return true;
+        return;
     };
-    let mut incomplete = false;
     for prop in &obj.properties {
         let ObjectPropertyKind::ObjectProperty(p) = prop else {
             flat.root_unknown = true;
             flat.ignored_unknown = true;
-            incomplete = true;
             continue;
         };
         let Some(name) = p.key.static_name() else {
             flat.root_unknown = true;
             flat.ignored_unknown = true;
-            incomplete = true;
             continue;
         };
         match name.as_str() {
@@ -37,7 +34,6 @@ pub(super) fn parse_flat(expr: &Expression<'_>, flat: &mut Flat) -> bool {
                 None => {
                     flat.root = None;
                     flat.root_unknown = true;
-                    incomplete = true;
                 }
             },
             Some("ignoredRouteFiles") => match string_array(&p.value) {
@@ -48,13 +44,11 @@ pub(super) fn parse_flat(expr: &Expression<'_>, flat: &mut Flat) -> bool {
                 None => {
                     flat.ignored.clear();
                     flat.ignored_unknown = true;
-                    incomplete = true;
                 }
             },
             _ => {}
         }
     }
-    incomplete
 }
 
 pub(super) fn parse_config(expr: &Expression<'_>, flat: &mut Flat, config: &mut Config) {

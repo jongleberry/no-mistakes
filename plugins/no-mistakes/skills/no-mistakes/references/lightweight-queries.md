@@ -127,8 +127,10 @@ helpers; direct files use the same route extension list. For
 `react-router-unknown`, inspect custom factories, presets, spreads, mutated
 route arrays, unreadable `flatRoutes` options (`ignoredRouteFiles` or
 `rootDirectory`), or unreadable Remix Vite configs (`defineConfig` callbacks,
-`export default config`, or conditional/wrapped plugin entries) before deleting
-exports.
+`export default config`, `export { config as default }`, mutated plugin arrays,
+or conditional/wrapped plugin entries) before deleting exports. When only
+`ignoredRouteFiles` is unreadable and `rootDirectory` is known, files outside
+`rootDirectory` and dot-prefixed entries are reported dead.
 Only the root consumes `Layout`. The client entry runs for side effects.
 
 Yes/no on whether anything still imports the given exports (all exports if no

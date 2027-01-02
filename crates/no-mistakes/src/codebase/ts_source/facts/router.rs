@@ -7,6 +7,7 @@ mod routes;
 mod vite;
 mod vite_bindings;
 mod vite_reach;
+mod vite_require;
 mod vite_walk;
 
 #[derive(Default, Debug, Clone, PartialEq, Eq)]

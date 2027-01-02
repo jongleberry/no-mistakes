@@ -116,10 +116,13 @@ or contributes a name to paths output.
   A custom route factory, a mutated route array, a non-literal `appDirectory`,
   unreadable `flatRoutes` options (`ignoredRouteFiles` or `rootDirectory`), or
   unreadable Remix Vite configs (`defineConfig` callbacks, `export default
-  config`, conditional or locally wrapped plugin entries, or non-literal plugin
-  options such as `routes`, `presets`, or spreads) leave possible framework
-  exports uncertain (`react-router-unknown`). Known registrations in the same
-  list still count.
+  config`, `export { config as default }`, mutated plugin arrays, conditional or
+  locally wrapped plugin entries, or non-literal plugin options such as
+  `routes`, `presets`, or spreads) leave possible framework exports uncertain
+  (`react-router-unknown`). When only `ignoredRouteFiles` is unreadable while
+  `rootDirectory` is known, files outside `rootDirectory` and dot-prefixed
+  entries are still reported dead. Known registrations in the same list still
+  count.
   For Remix, `app/routes.ts` applies only when `future.v3_routeConfig` is
   enabled. Flat routes recognize only supported route extensions for both
   direct files and directory `route`/`index` entries.

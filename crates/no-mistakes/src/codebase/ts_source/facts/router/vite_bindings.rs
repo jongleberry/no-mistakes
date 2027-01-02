@@ -1,18 +1,22 @@
+use super::vite_require::{
+    has_unshadowed_remix_require, is_remix_require_plugin, is_unshadowed_remix_require,
+};
 use crate::fx::FxHashSet;
 use oxc_ast::ast::{
-    BindingPattern, CallExpression, Expression, IdentifierReference, ImportDeclarationSpecifier,
-    Program, Statement,
+    BindingPattern, CallExpression, Declaration, Expression, IdentifierReference,
+    ImportDeclaration, ImportDeclarationSpecifier, Program, Statement, VariableDeclaration,
 };
 use oxc_semantic::{Scoping, SymbolId};
 
 pub(super) struct RemixBindings {
     pub named: FxHashSet<SymbolId>,
     pub namespaces: FxHashSet<SymbolId>,
+    pub has_require: bool,
 }
 
 impl RemixBindings {
     pub(super) fn is_empty(&self) -> bool {
-        self.named.is_empty() && self.namespaces.is_empty()
+        self.named.is_empty() && self.namespaces.is_empty() && !self.has_require
     }
 }
 
@@ -29,37 +33,12 @@ pub(super) fn is_mutated(scoping: &Scoping, sym: SymbolId) -> bool {
     scoping.get_resolved_references(sym).any(|r| r.is_write())
 }
 
-fn require_source<'a>(expr: &'a Expression<'a>) -> Option<&'a str> {
-    let Expression::CallExpression(call) = expr.get_inner_expression() else {
-        return None;
-    };
-    if !call.callee.is_specific_id("require") {
-        return None;
+fn unwrap_binding_id(pat: &BindingPattern<'_>) -> Option<SymbolId> {
+    match pat {
+        BindingPattern::BindingIdentifier(b) => b.symbol_id.get(),
+        BindingPattern::AssignmentPattern(a) => unwrap_binding_id(&a.left),
+        _ => None,
     }
-    let Expression::StringLiteral(s) = call
-        .arguments
-        .first()?
-        .as_expression()?
-        .get_inner_expression()
-    else {
-        return None;
-    };
-    s.value.as_str()
-}
-
-pub(super) fn has_remix_import(program: &Program<'_>) -> bool {
-    program.body.iter().any(|stmt| match stmt {
-        Statement::ImportDeclaration(i) => {
-            !i.import_kind.is_type() && i.source.value.as_str() == Some("@remix-run/dev")
-        }
-        Statement::VariableDeclaration(d) => d.declarations.iter().any(|item| {
-            item.init
-                .as_ref()
-                .and_then(require_source)
-                .is_some_and(|s| s == "@remix-run/dev")
-        }),
-        _ => false,
-    })
 }
 
 pub(super) fn collect_bindings(program: &Program<'_>, scoping: &Scoping) -> RemixBindings {
@@ -71,35 +50,53 @@ pub(super) fn collect_bindings(program: &Program<'_>, scoping: &Scoping) -> Remi
                 if !import.import_kind.is_type()
                     && import.source.value.as_str() == Some("@remix-run/dev") =>
             {
-                for spec in import.specifiers.iter().flatten() {
-                    match spec {
-                        ImportDeclarationSpecifier::ImportSpecifier(s)
-                            if !s.import_kind.is_type() && s.imported.name() == "vitePlugin" =>
-                        {
-                            if let Some(id) = s.local.symbol_id.get() {
-                                named.insert(id);
-                            }
-                        }
-                        ImportDeclarationSpecifier::ImportNamespaceSpecifier(s) => {
-                            if let Some(id) = s.local.symbol_id.get() {
-                                namespaces.insert(id);
-                            }
-                        }
-                        _ => {}
-                    }
-                }
+                collect_import_specifiers(import, "vitePlugin", &mut named, &mut namespaces);
             }
             Statement::VariableDeclaration(decl) => {
                 collect_require_bindings(decl, scoping, &mut named, &mut namespaces);
             }
+            Statement::ExportDeclaration(e) => {
+                if let Declaration::VariableDeclaration(decl) = &e.declaration {
+                    collect_require_bindings(decl, scoping, &mut named, &mut namespaces);
+                }
+            }
             _ => {}
         }
     }
-    RemixBindings { named, namespaces }
+    RemixBindings {
+        named,
+        namespaces,
+        has_require: has_unshadowed_remix_require(program, scoping),
+    }
+}
+
+fn collect_import_specifiers(
+    import: &ImportDeclaration<'_>,
+    export_name: &str,
+    named: &mut FxHashSet<SymbolId>,
+    namespaces: &mut FxHashSet<SymbolId>,
+) {
+    for spec in import.specifiers.iter().flatten() {
+        match spec {
+            ImportDeclarationSpecifier::ImportSpecifier(s)
+                if !s.import_kind.is_type() && s.imported.name() == export_name =>
+            {
+                if let Some(id) = s.local.symbol_id.get() {
+                    named.insert(id);
+                }
+            }
+            ImportDeclarationSpecifier::ImportNamespaceSpecifier(s) => {
+                if let Some(id) = s.local.symbol_id.get() {
+                    namespaces.insert(id);
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 fn collect_require_bindings(
-    decl: &oxc_ast::ast::VariableDeclaration<'_>,
+    decl: &VariableDeclaration<'_>,
     scoping: &Scoping,
     named: &mut FxHashSet<SymbolId>,
     namespaces: &mut FxHashSet<SymbolId>,
@@ -108,16 +105,14 @@ fn collect_require_bindings(
         let Some(init) = item.init.as_ref() else {
             continue;
         };
-        if require_source(init) != Some("@remix-run/dev") {
+        if is_remix_require_plugin(init, scoping) {
+            if let Some(id) = unwrap_binding_id(&item.id) {
+                named.insert(id);
+            }
             continue;
         }
-        let Expression::CallExpression(call) = init.get_inner_expression() else {
+        if !is_unshadowed_remix_require(init, scoping) {
             continue;
-        };
-        if let Expression::Identifier(req) = call.callee.get_inner_expression() {
-            if resolve_ref(scoping, req).is_some() {
-                continue;
-            }
         }
         match &item.id {
             BindingPattern::BindingIdentifier(b) => {
@@ -128,10 +123,8 @@ fn collect_require_bindings(
             BindingPattern::ObjectPattern(obj) => {
                 for prop in &obj.properties {
                     if prop.key.is_specific_static_name("vitePlugin") {
-                        if let BindingPattern::BindingIdentifier(b) = &prop.value {
-                            if let Some(id) = b.symbol_id.get() {
-                                named.insert(id);
-                            }
+                        if let Some(id) = unwrap_binding_id(&prop.value) {
+                            named.insert(id);
                         }
                     }
                 }
@@ -148,27 +141,10 @@ pub(super) fn collect_define_config(program: &Program<'_>) -> DefineConfigBindin
         let Statement::ImportDeclaration(import) = stmt else {
             continue;
         };
-        if import.import_kind.is_type()
-            || !matches!(import.source.value.as_str(), Some("vite" | "vitest/config"))
+        if !import.import_kind.is_type()
+            && matches!(import.source.value.as_str(), Some("vite" | "vitest/config"))
         {
-            continue;
-        }
-        for spec in import.specifiers.iter().flatten() {
-            match spec {
-                ImportDeclarationSpecifier::ImportSpecifier(s)
-                    if !s.import_kind.is_type() && s.imported.name() == "defineConfig" =>
-                {
-                    if let Some(id) = s.local.symbol_id.get() {
-                        named.insert(id);
-                    }
-                }
-                ImportDeclarationSpecifier::ImportNamespaceSpecifier(s) => {
-                    if let Some(id) = s.local.symbol_id.get() {
-                        namespaces.insert(id);
-                    }
-                }
-                _ => {}
-            }
+            collect_import_specifiers(import, "defineConfig", &mut named, &mut namespaces);
         }
     }
     DefineConfigBindings { named, namespaces }

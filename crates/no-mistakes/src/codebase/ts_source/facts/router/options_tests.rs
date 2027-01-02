@@ -39,7 +39,7 @@ fn parse_flat_covers_invalid_and_dynamic_options() {
     ] {
         with_default_expr(src, |expr| {
             let mut flat = Flat::default();
-            assert!(parse_flat(expr, &mut flat), "{src}");
+            parse_flat(expr, &mut flat);
             assert_eq!(flat.root_unknown, root_unknown, "{src}");
             assert_eq!(flat.ignored_unknown, ignored_unknown, "{src}");
         });
@@ -48,7 +48,7 @@ fn parse_flat_covers_invalid_and_dynamic_options() {
         "export default { rootDirectory: 'pages', ignoredRouteFiles: ['**/*.test.ts'] }",
         |expr| {
             let mut flat = Flat::default();
-            assert!(!parse_flat(expr, &mut flat));
+            parse_flat(expr, &mut flat);
             assert!(!flat.root_unknown && !flat.ignored_unknown);
             assert_eq!(flat.root.as_deref(), Some("pages"));
             assert_eq!(flat.ignored, vec!["**/*.test.ts"]);

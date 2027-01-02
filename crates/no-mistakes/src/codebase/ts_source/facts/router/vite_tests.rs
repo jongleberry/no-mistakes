@@ -17,6 +17,15 @@ fn cjs_require_and_mutations_reach_remix_plugin() {
            module.exports = { plugins: [remix({ appDirectory: "web" })] };"#,
         r#"const remixDev = require("@remix-run/dev");
            module.exports = { plugins: [remixDev.vitePlugin({ appDirectory: "web" })] };"#,
+        r#"const remix = require("@remix-run/dev").vitePlugin;
+           module.exports = { plugins: [remix({ appDirectory: "web" })] };"#,
+        r#"const remix = require("@remix-run/dev")["vitePlugin"];
+           module.exports = { plugins: [remix({ appDirectory: "web" })] };"#,
+        r#"const { vitePlugin: remix = fallback } = require("@remix-run/dev");
+           module.exports = { plugins: [remix({ appDirectory: "web" })] };"#,
+        r#"module.exports = { plugins: [require("@remix-run/dev").vitePlugin({ appDirectory: "web" })] };"#,
+        r#"export const { vitePlugin: remix } = require("@remix-run/dev");
+           export default { plugins: [remix({ appDirectory: "web" })] };"#,
         r#"import { vitePlugin as remix } from "@remix-run/dev";
            import * as vite from "vite";
            const base = {};
@@ -34,6 +43,16 @@ fn cjs_require_and_mutations_reach_remix_plugin() {
         r#"import { vitePlugin as remix } from "@remix-run/dev";
            const unused = remix({ appDirectory: "web" });
            export default { server: { port: 3000 } };"#,
+        r#"import { vitePlugin as remix } from "@remix-run/dev";
+           const unused = remix({ appDirectory: "web" });
+           const config = { server: { port: 3000 } };
+           export { config as default };"#,
+        r#"const other = require("@remix-run/dev").installGlobals;
+           module.exports = () => ({ define: { hasOther: Boolean(other) } });"#,
+        r#"const { installGlobals } = require("@remix-run/dev");
+           module.exports = () => ({ define: { hasOther: Boolean(installGlobals) } });"#,
+        r#"const unused = require("@remix-run/dev").vitePlugin({ appDirectory: "web" });
+           module.exports = { server: { port: 3000 } };"#,
     ] {
         assert!(parse_vite(src).is_none(), "{src}");
     }
@@ -47,6 +66,39 @@ fn spreads_mutations_and_exported_bindings_stay_uncertain() {
            const plugins = [];
            plugins.push(remix({ appDirectory: "web" }));
            export default defineConfig({ plugins });"#,
+        r#"import { vitePlugin as remix } from "@remix-run/dev";
+           import { defineConfig } from "vite";
+           const plugins = [];
+           function add() { plugins.push(remix({ appDirectory: "web" })); }
+           add();
+           export default defineConfig({ plugins });"#,
+        r#"import { vitePlugin as remix } from "@remix-run/dev";
+           import { defineConfig } from "vite";
+           const plugins = [];
+           function addTo(list: unknown[]) { list.push(remix({ appDirectory: "web" })); }
+           addTo(plugins);
+           export default defineConfig({ plugins });"#,
+        r#"import { vitePlugin as remix } from "@remix-run/dev";
+           import { defineConfig } from "vite";
+           const plugins = [];
+           const n = plugins.push(remix({ appDirectory: "web" }));
+           export default defineConfig({ plugins });"#,
+        r#"import { vitePlugin as remix } from "@remix-run/dev";
+           import { defineConfig } from "vite";
+           const plugins = [];
+           if (process.env.USE_REMIX) { const p = remix({ appDirectory: "web" }); plugins.push(p); }
+           export default defineConfig({ plugins });"#,
+        r#"import { vitePlugin as remix } from "@remix-run/dev";
+           const config = { plugins: [remix({ appDirectory: "web" })] };
+           export { config as default };"#,
+        r#"module.exports = () => ({ plugins: [require("@remix-run/dev").vitePlugin({ appDirectory: "web" })] });"#,
+        r#"const { ...rest } = require("@remix-run/dev");
+           module.exports = () => ({ plugins: [rest.vitePlugin({ appDirectory: "web" })] });"#,
+        r#"function getPlugin() {
+             const dev = require("@remix-run/dev");
+             return dev.vitePlugin({ appDirectory: "web" });
+           }
+           module.exports = { plugins: [getPlugin()] };"#,
         r#"import { vitePlugin as remix } from "@remix-run/dev";
            const cfg = { plugins: [] };
            Object.assign(cfg, { plugins: [remix({ appDirectory: "web" })] });

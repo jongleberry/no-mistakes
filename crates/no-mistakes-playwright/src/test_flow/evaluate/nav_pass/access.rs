@@ -1,5 +1,5 @@
 use super::super::expr_ops::{ExprValue, COMPUTED_ERR, KEY_HOOK, OPTIONAL_CONTAINER, OPTIONAL_ERR};
-use super::super::helpers::eval_record;
+use super::super::helpers::{eval_record, is_object_proto_key};
 use super::expr::{carries_fixture, is_pending_or_awaited_callback};
 use super::{NavCount, NavFrame, NavPass, NavValue};
 use crate::test_flow::Value;
@@ -52,7 +52,11 @@ impl<'a> NavPass<'a, '_, '_> {
             NavValue::Absent => NavValue::Absent,
             NavValue::Record(rec) if rec.any(carries_fixture) => return Err(OPTIONAL_CONTAINER),
             NavValue::Record(rec) if rec.is_escaped() => NavValue::Other,
-            NavValue::Record(rec) => rec.get(name).unwrap_or(NavValue::Absent),
+            NavValue::Record(rec) => rec.get(name).unwrap_or(if is_object_proto_key(name) {
+                NavValue::Other
+            } else {
+                NavValue::Absent
+            }),
             NavValue::Other | NavValue::Text(_) | NavValue::Number(_) | NavValue::Boolean(_) => {
                 NavValue::Other
             }

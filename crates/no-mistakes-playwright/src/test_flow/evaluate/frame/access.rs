@@ -1,6 +1,6 @@
 use super::super::calls::{carries_fixture, is_pending_or_awaited_callback};
 use super::super::expr_ops::{ExprValue, COMPUTED_ERR, KEY_HOOK, OPTIONAL_CONTAINER, OPTIONAL_ERR};
-use super::super::helpers::eval_record;
+use super::super::helpers::{eval_record, is_object_proto_key};
 use super::{Effects, Frame, Modules, Runtime};
 use crate::test_flow::{CallbackKind, Value};
 
@@ -57,7 +57,11 @@ impl<'a> Frame<'a> {
                 Ok(if rec.is_escaped() {
                     Runtime::Other
                 } else {
-                    rec.get(name).unwrap_or(Runtime::Absent)
+                    rec.get(name).unwrap_or(if is_object_proto_key(name) {
+                        Runtime::Other
+                    } else {
+                        Runtime::Absent
+                    })
                 })
             }
             Runtime::Other

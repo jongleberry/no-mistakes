@@ -151,9 +151,7 @@ pub(super) fn check_thrown(value: &NavValue<'_>) -> Result<(), &'static str> {
 
 pub(super) fn check_unknown_args(args: &[NavValue<'_>]) -> Result<(), &'static str> {
     for arg in args {
-        if let NavValue::Record(record) = arg {
-            record.escape();
-        }
+        crate::test_flow::evaluate::helpers::escape_value(arg);
     }
     if args.iter().any(|arg| matches!(arg, NavValue::UnknownEvent)) {
         return Err("could not resolve the Playwright event name");

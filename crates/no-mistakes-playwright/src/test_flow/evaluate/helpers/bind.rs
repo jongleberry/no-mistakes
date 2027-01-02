@@ -5,6 +5,8 @@ use oxc_semantic::SymbolId;
 use std::{cell::Cell, rc::Rc};
 
 const OPAQUE_DEFAULT: &str = "the helper has a parameter default the check cannot follow";
+const FIXTURE_DESTRUCT: &str =
+    "could not follow destructuring of a value holding a Playwright fixture";
 
 /// Replaces each object-literal argument with its properties.
 pub(in crate::test_flow::evaluate) fn with_records<T: HelperValue>(
@@ -66,6 +68,16 @@ fn resolve_param<T: HelperValue>(
     }
 }
 
+fn unknown_field<T: HelperValue>(
+    arg: Option<&T>,
+    default: &ParamDefault,
+) -> Result<T, &'static str> {
+    if matches!(default, ParamDefault::Opaque) {
+        return Err(OPAQUE_DEFAULT);
+    }
+    resolve_param(arg.cloned(), default, |v| unknown_fill(&v))
+}
+
 pub(in crate::test_flow::evaluate) fn bind<T: HelperValue>(
     params: &[Param],
     rest: Option<SymbolId>,
@@ -91,16 +103,12 @@ pub(in crate::test_flow::evaluate) fn bind<T: HelperValue>(
                 }
                 for (key, symbol, default) in fields {
                     let value = match record {
-                        Some(r) if r.escaped.get() => {
-                            if matches!(default, ParamDefault::Opaque) {
-                                return Err(OPAQUE_DEFAULT);
-                            }
-                            arg.map_or_else(T::unknown, unknown_fill)
-                        }
-                        Some(r) => {
-                            resolve_param(r.get(key).filter(|v| !v.is_absent()), default, |v| v)?
-                        }
-                        None => resolve_param(arg.cloned(), default, |v| unknown_fill(&v))?,
+                        Some(r) if r.escaped.get() => unknown_field(arg, default)?,
+                        Some(r) => match r.get(key).filter(|v| !v.is_absent()) {
+                            None if super::is_object_proto_key(key) => unknown_field(arg, default)?,
+                            field => resolve_param(field, default, |v| v)?,
+                        },
+                        None => unknown_field(arg, default)?,
                     };
                     bindings.insert(*symbol, value);
                 }
@@ -127,7 +135,7 @@ pub(in crate::test_flow::evaluate) fn rest_item<T: HelperValue>(
 
 fn reject_opaque_destructure<T: HelperValue>(value: &T) -> Result<(), &'static str> {
     if value.carries() {
-        Err("could not follow destructuring of a value holding a Playwright fixture")
+        Err(FIXTURE_DESTRUCT)
     } else if value.is_unknown_event() {
         Err("could not resolve the Playwright event name")
     } else {
@@ -162,8 +170,7 @@ pub(in crate::test_flow::evaluate) fn bind_target<T: HelperValue>(
             if let Some(items) = value.as_sequence() {
                 for (index, slot) in slots.iter().enumerate() {
                     if let Some(id) = slot {
-                        let item = items.get(index).cloned().unwrap_or_else(T::unknown);
-                        bindings.insert(*id, item);
+                        bindings.insert(*id, items.get(index).cloned().unwrap_or_else(T::unknown));
                     }
                 }
             } else {
@@ -176,13 +183,10 @@ pub(in crate::test_flow::evaluate) fn bind_target<T: HelperValue>(
         BindingTarget::Object(fields) => {
             if let Some(record) = value.as_record() {
                 if record.escaped.get() && record.any(HelperValue::carries) {
-                    return Err(
-                        "could not follow destructuring of a value holding a Playwright fixture",
-                    );
+                    return Err(FIXTURE_DESTRUCT);
                 }
                 for (key, id) in fields {
-                    let item = record.get(key).unwrap_or_else(|| unknown_fill(&value));
-                    bindings.insert(*id, item);
+                    bindings.insert(*id, record.get(key).unwrap_or_else(|| unknown_fill(&value)));
                 }
             } else {
                 reject_opaque_destructure(&value)?;

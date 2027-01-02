@@ -124,7 +124,7 @@ and array values), `for…of` loops over non-empty literal arrays, and
 `typeof`, strict equality (`===`, `!==`), binary operations whose operands are
 provably primitive, side-effect-free conditional (`? :`) and logical (`&&`,
 `||`, `??`) expressions, computed reads on unescaped plain maps
-(including non-exported, read-only top-level `const` maps) with provably
+(including non-exported, read-only top-level `const` flat maps of primitives) with provably
 primitive keys, and optional property reads (`?.prop`) on plain values.
 Unprovable keys, conversion hooks, escaped containers, optional calls outside
 `reply?.status()`, and fixture-bearing branches stay `incomplete`. Tests with `if`, `switch`,

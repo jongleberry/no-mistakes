@@ -46,10 +46,6 @@ impl<T: Clone> Record<T> {
         (!self.escaped.get()).then_some(&self.written)
     }
 
-    pub(super) fn escape(&self) {
-        self.escaped.set(true);
-    }
-
     pub(super) fn is_escaped(&self) -> bool {
         self.escaped.get()
     }
@@ -64,6 +60,39 @@ impl<T: Clone> Record<T> {
             .map(kind)
             .fold(kind(&self.written), Ord::max)
     }
+}
+
+pub(in crate::test_flow::evaluate) fn escape_value<T: HelperValue>(value: &T) {
+    if let Some(record) = value.as_record() {
+        if !record.escaped.replace(true) {
+            for field in record.fields.values() {
+                escape_value(field);
+            }
+            escape_value(&record.written);
+        }
+    } else if let Some(items) = value.as_sequence() {
+        for item in items {
+            escape_value(item);
+        }
+    }
+}
+
+pub(in crate::test_flow::evaluate) fn is_object_proto_key(name: &str) -> bool {
+    matches!(
+        name,
+        "constructor"
+            | "toString"
+            | "valueOf"
+            | "hasOwnProperty"
+            | "isPrototypeOf"
+            | "propertyIsEnumerable"
+            | "toLocaleString"
+            | "__proto__"
+            | "__defineGetter__"
+            | "__defineSetter__"
+            | "__lookupGetter__"
+            | "__lookupSetter__"
+    )
 }
 
 pub(super) trait HelperValue: Clone {
@@ -101,7 +130,7 @@ macro_rules! impl_helper_value {
             fn is_pending_callback(&self) -> bool { matches!(self, Self::PendingCallback) }
             fn is_absent(&self) -> bool { matches!(self, Self::Absent) }
             fn is_defined(&self) -> bool {
-                !matches!(self, Self::Absent | Self::Other | Self::OpaqueFixture)
+                !matches!(self, Self::Absent | Self::Other | Self::OpaqueFixture | Self::UnknownEvent)
             }
             fn is_unknown_event(&self) -> bool { matches!(self, Self::UnknownEvent) }
             fn opaque_fixture() -> Self { Self::OpaqueFixture }

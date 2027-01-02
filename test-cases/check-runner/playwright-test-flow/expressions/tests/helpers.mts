@@ -1,5 +1,5 @@
-const SIZES: Record<string, { width: number; height: number }> = {
-  sm: { width: 320, height: 480 },
+const LABELS: Record<string, string> = {
+  sm: 'Small',
 };
 
 export async function helperBinary(page: any, mode: string) {
@@ -9,7 +9,7 @@ export async function helperBinary(page: any, mode: string) {
 }
 
 export async function helperComputed(page: any, key: string) {
-  await page.setViewportSize(SIZES[key]);
+  await page.getByText(LABELS[key]).click();
 }
 
 export async function helperTernary(page: any, ok: boolean) {

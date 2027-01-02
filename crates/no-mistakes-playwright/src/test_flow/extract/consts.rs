@@ -6,10 +6,9 @@ use oxc_ast::ast::{
     VariableDeclaration,
 };
 use oxc_ast::AstKind;
-use oxc_semantic::{Semantic, SymbolId};
+use oxc_semantic::{AstNodes, NodeId, Semantic, SymbolId};
+use oxc_span::GetSpan;
 use std::sync::Arc;
-
-const MAX_STATIC_DEPTH: usize = 4;
 
 pub(super) fn initial_facts<'ast>(
     program: &'ast Program<'ast>,
@@ -75,7 +74,7 @@ fn record_const_declaration<'ast>(
         } else if let Some(val) = static_primitive(expr) {
             values.insert(symbol, val);
         } else if !exported && only_member_reads(semantic, symbol) {
-            if let Some(val) = static_container(expr, 0) {
+            if let Some(val) = static_flat_map(expr) {
                 values.insert(symbol, val);
             }
         }
@@ -88,17 +87,46 @@ fn only_member_reads(semantic: &Semantic<'_>, symbol: SymbolId) -> bool {
         if !reference.is_read() || reference.is_write() {
             return false;
         }
-        let node_id = reference.node_id();
-        match nodes.parent_kind(node_id) {
-            AstKind::StaticMemberExpression(member) => {
-                member.object.get_inner_expression().node_id() == node_id
-            }
-            AstKind::ComputedMemberExpression(member) => {
-                member.object.get_inner_expression().node_id() == node_id
-            }
-            _ => false,
+        let mut node = reference.node_id();
+        let mut members = 0usize;
+        loop {
+            let span = nodes.kind(node).span();
+            let step = match nodes.parent_kind(node) {
+                AstKind::StaticMemberExpression(m) if m.object.span() == span => true,
+                AstKind::ComputedMemberExpression(m) if m.object.span() == span => true,
+                AstKind::ParenthesizedExpression(_)
+                | AstKind::TSAsExpression(_)
+                | AstKind::TSSatisfiesExpression(_)
+                | AstKind::TSNonNullExpression(_)
+                | AstKind::TSTypeAssertion(_)
+                | AstKind::ChainExpression(_) => false,
+                _ => break,
+            };
+            members += usize::from(step);
+            node = nodes.parent_id(node);
         }
+        members > 0 && !is_mutated_or_called_member(nodes, node, members)
     })
+}
+
+fn is_mutated_or_called_member(nodes: &AstNodes<'_>, node: NodeId, members: usize) -> bool {
+    let span = nodes.kind(node).span();
+    match nodes.parent_kind(node) {
+        AstKind::AssignmentExpression(a) => a.left.span() == span,
+        AstKind::ForOfStatement(s) => s.left.span() == span,
+        AstKind::ForInStatement(s) => s.left.span() == span,
+        AstKind::UnaryExpression(u) => u.operator == UnaryOperator::Delete,
+        AstKind::UpdateExpression(_)
+        | AstKind::ArrayAssignmentTarget(_)
+        | AstKind::ObjectAssignmentTarget(_)
+        | AstKind::AssignmentTargetRest(_) => true,
+        AstKind::AssignmentTargetWithDefault(d) => d.binding.span() == span,
+        AstKind::AssignmentTargetPropertyProperty(p) => p.binding.span() == span,
+        AstKind::CallExpression(c) => members == 1 && c.callee.span() == span,
+        AstKind::NewExpression(c) => members == 1 && c.callee.span() == span,
+        AstKind::TaggedTemplateExpression(t) => members == 1 && t.tag.span() == span,
+        _ => false,
+    }
 }
 
 fn static_string(expression: &Expression<'_>) -> Option<Arc<str>> {
@@ -131,28 +159,21 @@ fn static_primitive(expression: &Expression<'_>) -> Option<StaticValue> {
     }
 }
 
-fn static_container(expression: &Expression<'_>, depth: usize) -> Option<StaticValue> {
-    if depth >= MAX_STATIC_DEPTH {
+fn static_flat_map(expression: &Expression<'_>) -> Option<StaticValue> {
+    let Expression::ObjectExpression(object) = expression.get_inner_expression() else {
         return None;
-    }
-    match expression.get_inner_expression() {
-        Expression::ObjectExpression(object) => {
-            let mut fields = FxHashMap::default();
-            for prop in &object.properties {
-                let ObjectPropertyKind::ObjectProperty(prop) = prop else {
-                    return None;
-                };
-                if prop.key.is_computed() || prop.key.is_specific_static_name("__proto__") {
-                    return None;
-                }
-                let key: Arc<str> = prop.key.static_name()?.as_str()?.into();
-                let value = prop.value.get_inner_expression();
-                let parsed =
-                    static_primitive(value).or_else(|| static_container(value, depth + 1))?;
-                fields.insert(key, parsed);
-            }
-            Some(StaticValue::Object(fields))
+    };
+    let mut fields = FxHashMap::default();
+    for prop in &object.properties {
+        let ObjectPropertyKind::ObjectProperty(prop) = prop else {
+            return None;
+        };
+        if prop.key.is_computed() || prop.key.is_specific_static_name("__proto__") {
+            return None;
         }
-        _ => None,
+        let key: Arc<str> = prop.key.static_name()?.as_str()?.into();
+        let parsed = static_primitive(prop.value.get_inner_expression())?;
+        fields.insert(key, parsed);
     }
+    Some(StaticValue::Object(fields))
 }

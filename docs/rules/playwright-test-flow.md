@@ -111,7 +111,7 @@ literal arrays, and `try`/`finally` without `catch`. Pure expressions are also
 evaluated: `!` and `typeof`, strict equality (`===`, `!==`), binary operations
 whose operands are provably primitive, side-effect-free conditional (`? :`) and
 logical (`&&`, `||`, `??`) expressions, computed property reads on unescaped
-plain maps (including non-exported, read-only top-level `const` maps)
+plain maps (including non-exported, read-only top-level `const` flat maps of primitives)
 with provably primitive keys, and optional property reads (`?.prop`) on plain
 values. Ambiguous keys, conversion hooks, escaped containers, optional calls
 outside `reply?.status()`, and fixture-bearing branches remain `incomplete`. Tests containing `if`,

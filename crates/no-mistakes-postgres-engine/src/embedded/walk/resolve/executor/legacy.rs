@@ -130,3 +130,36 @@ pub(super) fn legacy_executor_call(
         }
     }
 }
+
+/// Keep this fallback at the executor. A helper may change its arguments even
+/// when its own return is fixed, so this is not a summary of builder effects.
+pub(super) fn bound_return_site(
+    visitor: &ScopeVisitor<'_>,
+    argument: &Expression<'_>,
+) -> Option<String> {
+    use crate::embedded::helpers::{sentinel, ImportedSite, SiteKind};
+    let Expression::CallExpression(call) = unwrap_ts_wrappers(argument) else {
+        return None;
+    };
+    let Expression::Identifier(id) = unwrap_ts_wrappers(&call.callee) else {
+        return None;
+    };
+    if call.optional || !visitor.is_hole_helper(id.name.as_str()) {
+        return None;
+    }
+    let site = ImportedSite {
+        local: id.name.to_string(),
+        kind: SiteKind::BoundReturn,
+        member: None,
+        constant: None,
+        args: Vec::new(),
+        given: Vec::new(),
+        value_used: true,
+        line: byte_offset_to_line(visitor.source, call.span.start as usize),
+    };
+    let index = visitor
+        .imported_sites
+        .borrow_mut()
+        .intern(call.span.start, site);
+    Some(sentinel::encode(index))
+}

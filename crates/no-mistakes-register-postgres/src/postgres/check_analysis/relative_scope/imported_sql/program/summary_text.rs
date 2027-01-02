@@ -1,12 +1,41 @@
 //! The fixed-shape summary fill of an imported helper.
 
-use super::Shared;
+use super::{frame, Filled, Shared};
 use crate::postgres::embedded::helpers::{ImportedSite, SiteKind};
-use crate::postgres::{EmbeddedSqlOptions, RecoveredSql};
+use crate::postgres::{EmbeddedSqlOptions, RecoveredSql, SiteArg};
 use crate::CheckFileFactsPostgresExt as _;
 use std::path::{Path, PathBuf};
 
 impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'_, R> {
+    /// Only the helper result itself, never a suffix, escaped value, or
+    /// property of the result. Reuse the same resolved binding and profile.
+    pub(in super::super) fn bound_return(
+        &mut self,
+        options: &EmbeddedSqlOptions,
+        from: &Path,
+        site: &ImportedSite,
+    ) -> Option<Filled> {
+        if site.constant.is_some()
+            || site.member.is_some()
+            || !site.given.is_empty()
+            || site.args.contains(&SiteArg::Builder)
+            || !site.value_used
+        {
+            return None;
+        }
+        let (origin, local) = self.find(from, &site.local, None)?;
+        let program = frame::helper_program(self, options, &origin, &local)?;
+        let mut text = program.bound_return()?;
+        if origin != from {
+            text = text.with_source_file(&origin);
+        }
+        Some(Filled {
+            texts: vec![text],
+            contributes_sql: true,
+            replaces_base: false,
+        })
+    }
+
     /// The fixed-shape summary of an imported helper, which fills a hole with
     /// exactly one text and says nothing about where a fragment argument goes.
     pub(super) fn summary_text(

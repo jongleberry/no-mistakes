@@ -115,6 +115,12 @@ pub(crate) fn argument_call(
             .map(|argument| variants::argument(visitor, argument, recovered.kind))
             .unwrap_or_default();
     }
+    if recovered.sql_text.is_none() && recovered.variants.is_empty() {
+        if let Some(hole) = argument.and_then(|arg| legacy::bound_return_site(visitor, arg)) {
+            recovered.sql_text = Some(hole);
+            recovered.kind = EmbeddedSqlKind::Composed;
+        }
+    }
     recovered
 }
 pub(in crate::embedded::walk) fn executor_call_from_binding(

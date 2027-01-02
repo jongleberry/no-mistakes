@@ -40,6 +40,7 @@ pub(crate) struct ImportReachability {
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct CallDemandState {
+    pub(crate) possible_mock_factory: bool,
     pub(crate) vitest_import_calls: Vec<VitestImportCallFact>,
     pub(crate) vitest_import_calls_collected: bool,
     pub(crate) injected_calls: Vec<InjectedCallFact>,
@@ -70,7 +71,10 @@ impl TsFileFacts {
 
     pub(crate) fn apply_call_demand(&mut self, plan: TsFactPlan, injected_require: bool) {
         if plan.imports || plan.function_calls {
-            self.call_demand.vitest_import_calls = collect_vitest_import_calls(self);
+            (
+                self.call_demand.vitest_import_calls,
+                self.call_demand.possible_mock_factory,
+            ) = collect_vitest_import_calls(self);
             self.call_demand.vitest_import_calls_collected = true;
         }
         if !plan.function_calls && injected_require {
@@ -92,70 +96,7 @@ impl TsFileFacts {
     }
 }
 
-fn collect_vitest_import_calls(facts: &TsFileFacts) -> Vec<VitestImportCallFact> {
-    facts
-        .function_calls
-        .raw_slice()
-        .iter()
-        .filter_map(|call| {
-            let receiver = match classify_vitest_receiver_ref(call, facts)? {
-                VitestReceiverRef::Direct => VitestImportReceiver::Direct,
-                VitestReceiverRef::Unproven { imported_from } => VitestImportReceiver::Unproven {
-                    imported_from: imported_from.map(str::to_owned),
-                },
-            };
-            Some(VitestImportCallFact {
-                line: call.line,
-                specifier: call.static_arg.clone(),
-                receiver,
-                caller: call.caller.clone(),
-                caller_id: call.caller_id,
-            })
-        })
-        .collect()
-}
-
-pub(crate) fn classify_vitest_receiver_ref<'a>(
-    call: &FunctionCall,
-    facts: &'a TsFileFacts,
-) -> Option<VitestReceiverRef<'a>> {
-    let (receiver, method) = call.callee.rsplit_once('.')?;
-    if call.invocation != InvocationKind::Call
-        || !matches!(method, "importActual" | "importMock")
-        || call.target_identity == CallTargetIdentity::RepositoryFunction
-    {
-        return None;
-    }
-    let (head, member) = receiver
-        .split_once('.')
-        .map_or((receiver, None), |(head, member)| (head, Some(member)));
-    let binding = facts
-        .imported_bindings
-        .iter()
-        .find(|b| call.callee_binding_scope.is_none() && !b.is_type_only && b.local == head);
-    if let Some(binding) = binding {
-        if binding.specifier == "vitest" {
-            let direct = match member {
-                Some("vi" | "vitest") => binding.kind == ImportedBindingKind::Namespace,
-                None => {
-                    binding.kind == ImportedBindingKind::Named
-                        && matches!(binding.imported.as_str(), "vi" | "vitest")
-                }
-                _ => false,
-            };
-            return direct.then_some(VitestReceiverRef::Direct);
-        }
-        return Some(VitestReceiverRef::Unproven {
-            imported_from: Some(binding.specifier.as_str()),
-        });
-    }
-    if call.callee_binding_scope.is_none() && receiver == "vi" {
-        return Some(VitestReceiverRef::Direct);
-    }
-    Some(VitestReceiverRef::Unproven {
-        imported_from: None,
-    })
-}
+include!("call_demand_vitest.rs");
 
 fn precompute_import_reachability(
     facts: &TsFileFacts,

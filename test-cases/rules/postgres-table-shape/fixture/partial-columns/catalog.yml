@@ -1,0 +1,15 @@
+postgresCatalog:
+  schema: public
+  sqlInclude: [inherits.sql]
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      shapes:
+        - name: companion
+          tablePattern: '^child$'
+          matchColumns: [paused]
+          requiredColumns: [{name: resumed_on}]
+        - name: forbidden
+          tablePattern: '^restricted$'
+          forbiddenColumns: [secret]

@@ -14,7 +14,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/catalog-versions.ts",
           "line": 10,
-          "message": "src/catalog-versions.ts:10: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/catalog-versions.ts:10: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE payload IS NOT NULL FOR UPDATE)\");",
           "target": "guard-exists-lock"
@@ -22,7 +22,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/catalog-versions.ts",
           "line": 15,
-          "message": "src/catalog-versions.ts:15: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/catalog-versions.ts:15: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE payload IS NOT NULL FOR UPDATE)\");",
           "target": "guard-exists-lock"
@@ -38,7 +38,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/catalog-versions.ts",
           "line": 30,
-          "message": "src/catalog-versions.ts:30: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/catalog-versions.ts:30: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query(\"DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE payload IS NOT NULL FOR UPDATE)\");",
           "target": "guard-exists-lock"
@@ -46,7 +46,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/catalog-versions.ts",
           "line": 32,
-          "message": "src/catalog-versions.ts:32: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/catalog-versions.ts:32: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE payload IS NOT NULL FOR UPDATE)\");",
           "target": "guard-exists-lock"
@@ -54,7 +54,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/catalog-versions.ts",
           "line": 39,
-          "message": "src/catalog-versions.ts:39: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/catalog-versions.ts:39: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE balance > 0 AND payload IS NOT NULL FOR UPDATE)\");",
           "target": "guard-exists-lock"
@@ -62,7 +62,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/catalog-versions.ts",
           "line": 45,
-          "message": "src/catalog-versions.ts:45: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/catalog-versions.ts:45: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query(\"DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE balance > 0 AND payload IS NOT NULL FOR UPDATE)\");",
           "target": "guard-exists-lock"
@@ -78,7 +78,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/catalog-versions.ts",
           "line": 54,
-          "message": "src/catalog-versions.ts:54: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/catalog-versions.ts:54: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE balance > 0 AND payload IS NOT NULL FOR UPDATE)\");",
           "target": "guard-exists-lock"
@@ -86,7 +86,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/catalog-versions.ts",
           "line": 61,
-          "message": "src/catalog-versions.ts:61: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/catalog-versions.ts:61: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE balance > 0 AND payload IS NOT NULL FOR UPDATE)\");",
           "target": "guard-exists-lock"
@@ -94,7 +94,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/catalog-versions.ts",
           "line": 66,
-          "message": "src/catalog-versions.ts:66: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/catalog-versions.ts:66: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE balance > 0 AND payload IS NOT NULL FOR UPDATE)\");",
           "target": "guard-exists-lock"
@@ -102,7 +102,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/catalog-versions.ts",
           "line": 78,
-          "message": "src/catalog-versions.ts:78: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/catalog-versions.ts:78: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx.query(\"DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE balance > 0 AND payload IS NOT NULL FOR UPDATE)\");",
           "target": "guard-exists-lock"
@@ -110,7 +110,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/catalog-versions.ts",
           "line": 87,
-          "message": "src/catalog-versions.ts:87: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/catalog-versions.ts:87: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE balance > 0 AND payload IS NOT NULL FOR UPDATE)\");",
           "target": "guard-exists-lock"
@@ -126,7 +126,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/catalog-versions.ts",
           "line": 99,
-          "message": "src/catalog-versions.ts:99: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/catalog-versions.ts:99: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM scores WHERE payload IN (SELECT payload FROM scores WHERE balance > 0 AND payload IS NOT NULL FOR UPDATE)\");",
           "target": "guard-exists-lock"
@@ -155,7 +155,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/precedence.ts",
           "line": 3,
-          "message": "src/precedence.ts:3: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/precedence.ts:3: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH locked AS (SELECT id FROM scores WHERE id = 1 FOR UPDATE) DELETE FROM scores USING locked WHERE scores.id = locked.id\");",
           "target": "guard-exists-lock"
@@ -163,7 +163,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/precedence.ts",
           "line": 4,
-          "message": "src/precedence.ts:4: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/precedence.ts:4: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING p.balance\");",
           "target": "guard-exists-lock"
@@ -192,7 +192,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 3,
-          "message": "src/query.ts:3: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:3: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM scores WHERE id IN (SELECT id FROM scores WHERE id = 1 FOR UPDATE)\");",
           "target": "guard-exists-lock"
@@ -200,7 +200,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 4,
-          "message": "src/query.ts:4: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:4: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING p.balance\");",
           "target": "guard-exists-lock"
@@ -208,7 +208,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 5,
-          "message": "src/query.ts:5: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:5: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH locked AS (SELECT id FROM scores WHERE id = 1 FOR UPDATE) DELETE FROM scores USING locked WHERE scores.id = locked.id\");",
           "target": "guard-exists-lock"
@@ -284,7 +284,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 100,
-          "message": "src/query.ts:100: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:100: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR SHARE) UPDATE scores s SET balance = (SELECT count(*)::int FROM jobs TABLESAMPLE BERNOULLI ((SELECT p.balance)) CROSS JOIN (VALUES (0)) AS p(spare)) FROM prior p WHERE s.id = p.id RETURNING p.balance\");",
           "target": "guard-exists-lock"
@@ -300,7 +300,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 103,
-          "message": "src/query.ts:103: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:103: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM scores WHERE id IN (SELECT id FROM scores WHERE balance > 0 FOR UPDATE) OR balance < 0\");",
           "target": "guard-exists-lock"
@@ -308,7 +308,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 104,
-          "message": "src/query.ts:104: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:104: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM scores WHERE NOT (id IN (SELECT id FROM scores WHERE balance > 0 FOR UPDATE))\");",
           "target": "guard-exists-lock"
@@ -316,7 +316,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 105,
-          "message": "src/query.ts:105: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:105: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores s SET balance = p.id FROM prior p WHERE s.id = p.id RETURNING p.balance\");",
           "target": "guard-exists-lock"
@@ -324,7 +324,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 106,
-          "message": "src/query.ts:106: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:106: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING p.id, p.balance\");",
           "target": "guard-exists-lock"
@@ -332,7 +332,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 107,
-          "message": "src/query.ts:107: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:107: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id AS row_key, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores s SET balance = row_key FROM prior p WHERE s.id = p.row_key RETURNING p.balance\");",
           "target": "guard-exists-lock"
@@ -340,7 +340,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 13,
-          "message": "src/query.ts:13: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:13: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: guards.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"UPDATE scores SET balance = 0 WHERE EXISTS (SELECT generate_series(1, (SELECT id FROM guards FOR UPDATE)) FROM jobs)\");",
           "target": "guard-exists-lock"
@@ -348,7 +348,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 16,
-          "message": "src/query.ts:16: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:16: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: guards, jobs.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"UPDATE scores SET balance = 0 WHERE EXISTS (SELECT 1 FROM jobs j CROSS JOIN ((SELECT id FROM guards FOR UPDATE) j CROSS JOIN (VALUES (1)) v(n)) AS nested FOR UPDATE OF j SKIP LOCKED)\");",
           "target": "guard-exists-lock"
@@ -356,7 +356,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 18,
-          "message": "src/query.ts:18: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:18: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: guards.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"MERGE INTO scores s USING jobs j ON s.id = j.id WHEN MATCHED AND EXISTS (SELECT 1 FROM guards FOR UPDATE) THEN UPDATE SET balance = 0\");",
           "target": "guard-exists-lock"
@@ -364,7 +364,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 19,
-          "message": "src/query.ts:19: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:19: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: guards.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"UPDATE scores SET balance = 0 FROM (SELECT id FROM jobs WHERE EXISTS (SELECT 1 FROM guards FOR UPDATE)) j WHERE scores.id = j.id\");",
           "target": "guard-exists-lock"
@@ -372,7 +372,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 20,
-          "message": "src/query.ts:20: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:20: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: guards.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM scores USING (WITH g AS (SELECT id FROM guards FOR UPDATE) SELECT id FROM jobs WHERE EXISTS (SELECT 1 FROM g)) j WHERE scores.id = j.id\");",
           "target": "guard-exists-lock"
@@ -404,7 +404,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 25,
-          "message": "src/query.ts:25: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:25: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH locked AS (SELECT id AS candidate FROM scores WHERE id = 1 FOR UPDATE) DELETE FROM scores WHERE id IN (SELECT candidate + 1 FROM locked)\");",
           "target": "guard-exists-lock"
@@ -420,7 +420,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 27,
-          "message": "src/query.ts:27: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:27: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH locked AS (SELECT id FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = 0 FROM locked AS p WHERE s.id = p.id\");",
           "target": "guard-exists-lock"
@@ -428,7 +428,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 30,
-          "message": "src/query.ts:30: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:30: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: secured.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM secured WHERE id IN (SELECT id FROM secured WHERE id = 1 FOR UPDATE)\");",
           "target": "guard-exists-lock"
@@ -436,7 +436,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 31,
-          "message": "src/query.ts:31: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:31: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: secured.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM secured WHERE id = 1 FOR NO KEY UPDATE) UPDATE secured AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING p.balance\");",
           "target": "guard-exists-lock"
@@ -444,7 +444,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 33,
-          "message": "src/query.ts:33: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:33: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET payload = to_jsonb(p.*) FROM prior p WHERE s.id = p.id RETURNING p.balance\");",
           "target": "guard-exists-lock"
@@ -460,7 +460,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 35,
-          "message": "src/query.ts:35: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:35: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id AS p, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.p RETURNING p\");",
           "target": "guard-exists-lock"
@@ -476,7 +476,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 37,
-          "message": "src/query.ts:37: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:37: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET payload = (SELECT to_jsonb(q) FROM LATERAL (SELECT p.*) q) FROM prior p WHERE s.id = p.id RETURNING p.balance\");",
           "target": "guard-exists-lock"
@@ -492,7 +492,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 39,
-          "message": "src/query.ts:39: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:39: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance AS previous FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING (SELECT previous FROM (VALUES (1)) v(previous))\");",
           "target": "guard-exists-lock"
@@ -500,7 +500,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 40,
-          "message": "src/query.ts:40: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:40: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance AS previous FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = (SELECT previous FROM (VALUES (1)) v(n)) FROM prior p WHERE s.id = p.id RETURNING p.previous\");",
           "target": "guard-exists-lock"
@@ -524,7 +524,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 43,
-          "message": "src/query.ts:43: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:43: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING (SELECT p.balance FROM LATERAL generate_series(1, 1) p(balance))\");",
           "target": "guard-exists-lock"
@@ -540,7 +540,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 45,
-          "message": "src/query.ts:45: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:45: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING (SELECT p.balance FROM (VALUES (1)) a(balance) JOIN (VALUES (1)) b(balance) USING (balance) AS p)\");",
           "target": "guard-exists-lock"
@@ -556,7 +556,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 47,
-          "message": "src/query.ts:47: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:47: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance AS previous FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING (SELECT 1 AS previous ORDER BY previous LIMIT 1)\");",
           "target": "guard-exists-lock"
@@ -564,7 +564,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 48,
-          "message": "src/query.ts:48: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:48: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id AS join_id, balance AS id FROM scores WHERE id = 1 ORDER BY id FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.join_id RETURNING p.id\");",
           "target": "guard-exists-lock"
@@ -580,7 +580,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 5,
-          "message": "src/query.ts:5: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:5: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: guards.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"UPDATE scores SET balance = 0 WHERE EXISTS (SELECT 1 FROM jobs LIMIT 0 OFFSET (SELECT id FROM guards FOR UPDATE))\");",
           "target": "guard-exists-lock"
@@ -588,7 +588,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 50,
-          "message": "src/query.ts:50: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:50: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = (SELECT p.balance FROM (LATERAL (SELECT p.balance) q CROSS JOIN (VALUES (1)) v(n)) p) FROM prior p WHERE s.id = p.id RETURNING p.balance\");",
           "target": "guard-exists-lock"
@@ -612,7 +612,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 53,
-          "message": "src/query.ts:53: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:53: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = (SELECT g.balance FROM (VALUES (1)) p(balance), ((SELECT p.balance) q CROSS JOIN (VALUES (1)) v(n)) g) FROM prior p WHERE s.id = p.id RETURNING p.balance\");",
           "target": "guard-exists-lock"
@@ -628,7 +628,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 55,
-          "message": "src/query.ts:55: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:55: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance AS previous FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = (SELECT x.n FROM (VALUES (1)) x(n) JOIN (VALUES (1)) y(m) ON previous > 0 CROSS JOIN (VALUES (1)) z(previous)) FROM prior p WHERE s.id = p.id RETURNING p.previous\");",
           "target": "guard-exists-lock"
@@ -644,7 +644,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 57,
-          "message": "src/query.ts:57: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:57: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance AS previous FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = (SELECT x.n FROM (VALUES (1)) z(previous), (VALUES (1)) x(n) JOIN (VALUES (1)) y(m) ON previous > 0) FROM prior p WHERE s.id = p.id RETURNING p.previous\");",
           "target": "guard-exists-lock"
@@ -652,7 +652,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 59,
-          "message": "src/query.ts:59: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:59: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: guards.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH g AS (SELECT id FROM guards FOR UPDATE) UPDATE scores AS s SET balance = 0 FROM g WHERE s.id = g.id\");",
           "target": "guard-exists-lock"
@@ -660,7 +660,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 60,
-          "message": "src/query.ts:60: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:60: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: guards.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH g AS (SELECT id FROM guards FOR UPDATE) UPDATE scores AS s SET balance = 0 FROM (SELECT id FROM g) p WHERE s.id = p.id\");",
           "target": "guard-exists-lock"
@@ -668,7 +668,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 61,
-          "message": "src/query.ts:61: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:61: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: guards.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH g AS (SELECT id FROM guards FOR UPDATE) DELETE FROM scores AS s USING g WHERE s.id = g.id\");",
           "target": "guard-exists-lock"
@@ -676,7 +676,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 62,
-          "message": "src/query.ts:62: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:62: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: guards.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH g AS (SELECT id FROM guards FOR UPDATE) MERGE INTO scores AS s USING g ON s.id = g.id WHEN MATCHED THEN DELETE\");",
           "target": "guard-exists-lock"
@@ -684,7 +684,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 63,
-          "message": "src/query.ts:63: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:63: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: guards.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH g AS (SELECT id FROM guards FOR UPDATE) UPDATE scores AS s SET balance = 0 FROM jobs j JOIN g ON j.id = g.id WHERE s.id = g.id\");",
           "target": "guard-exists-lock"
@@ -692,7 +692,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 64,
-          "message": "src/query.ts:64: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:64: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING p.balance\");",
           "target": "guard-exists-lock"
@@ -700,7 +700,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 65,
-          "message": "src/query.ts:65: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:65: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: secured.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH locked AS (SELECT id FROM secured WHERE id = 1 FOR UPDATE) DELETE FROM secured USING locked WHERE secured.id = locked.id\");",
           "target": "guard-exists-lock"
@@ -708,7 +708,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 66,
-          "message": "src/query.ts:66: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:66: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT balance, payload FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.balance = p.balance RETURNING p.payload\");",
           "target": "guard-exists-lock"
@@ -716,7 +716,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 67,
-          "message": "src/query.ts:67: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:67: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM scores WHERE balance IN (SELECT balance FROM scores WHERE balance > 0 AND balance IS NOT NULL FOR UPDATE)\");",
           "target": "guard-exists-lock"
@@ -724,7 +724,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 68,
-          "message": "src/query.ts:68: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:68: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM scores WHERE id IN (SELECT id FROM scores WHERE balance > 0 LIMIT 1 FOR UPDATE)\");",
           "target": "guard-exists-lock"
@@ -732,7 +732,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 70,
-          "message": "src/query.ts:70: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:70: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH locked AS (SELECT id FROM scores LIMIT 1 FOR UPDATE) DELETE FROM scores USING locked WHERE scores.id = locked.id\");",
           "target": "guard-exists-lock"
@@ -740,7 +740,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 71,
-          "message": "src/query.ts:71: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:71: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH locked AS (SELECT id FROM scores LIMIT 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM locked p WHERE s.id = p.id\");",
           "target": "guard-exists-lock"
@@ -756,7 +756,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 73,
-          "message": "src/query.ts:73: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:73: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH locked AS (SELECT balance FROM scores WHERE balance > 0 AND balance IS NOT NULL FOR UPDATE) DELETE FROM scores USING locked WHERE scores.balance = locked.balance\");",
           "target": "guard-exists-lock"
@@ -764,7 +764,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 75,
-          "message": "src/query.ts:75: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:75: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: guards.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"UPDATE scores s SET balance = 0 FROM unnest(ARRAY(SELECT id FROM guards FOR UPDATE)) AS u(id) WHERE s.id = u.id\");",
           "target": "guard-exists-lock"
@@ -772,7 +772,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 76,
-          "message": "src/query.ts:76: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:76: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: guards.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM scores s USING generate_series(1, (SELECT id FROM guards FOR UPDATE)) AS g(id) WHERE s.id = g.id\");",
           "target": "guard-exists-lock"
@@ -780,7 +780,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 77,
-          "message": "src/query.ts:77: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:77: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance, payload AS prior_payload FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING balance, p.prior_payload\");",
           "target": "guard-exists-lock"
@@ -788,7 +788,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 78,
-          "message": "src/query.ts:78: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:78: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance, payload AS prior_payload FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING p.prior_payload, balance\");",
           "target": "guard-exists-lock"
@@ -804,7 +804,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 80,
-          "message": "src/query.ts:80: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:80: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM scores WHERE id IN (SELECT id FROM scores TABLESAMPLE BERNOULLI (10) WHERE balance > 0 FOR UPDATE)\");",
           "target": "guard-exists-lock"
@@ -812,7 +812,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 81,
-          "message": "src/query.ts:81: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:81: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores TABLESAMPLE BERNOULLI (10) WHERE id = 1 FOR SHARE) UPDATE scores AS s SET balance = 0 FROM prior p WHERE s.id = p.id RETURNING p.balance\");",
           "target": "guard-exists-lock"
@@ -828,7 +828,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 83,
-          "message": "src/query.ts:83: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:83: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: guards.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"UPDATE scores SET balance = 0 WHERE EXISTS (SELECT 1 FROM (jobs j JOIN guards g ON true) AS joined, (SELECT id FROM guards FOR UPDATE) j FOR UPDATE OF j SKIP LOCKED)\");",
           "target": "guard-exists-lock"
@@ -836,7 +836,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 85,
-          "message": "src/query.ts:85: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:85: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH locked AS (SELECT id FROM scores WHERE balance > 0 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = 0 FROM locked AS l WHERE s.id = l.id RETURNING l.id\");",
           "target": "guard-exists-lock"
@@ -844,7 +844,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 86,
-          "message": "src/query.ts:86: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:86: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH locked AS (SELECT id FROM scores WHERE balance > 0 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = l.id FROM locked AS l WHERE s.id = l.id\");",
           "target": "guard-exists-lock"
@@ -876,7 +876,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 91,
-          "message": "src/query.ts:91: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:91: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = (SELECT x.n FROM JSON_TABLE(to_jsonb(p.balance), '$' COLUMNS (n int PATH '$')) x CROSS JOIN (VALUES (0)) AS p(spare)) FROM prior p WHERE s.id = p.id RETURNING p.balance\");",
           "target": "guard-exists-lock"
@@ -884,7 +884,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 92,
-          "message": "src/query.ts:92: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:92: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR NO KEY UPDATE) UPDATE scores AS s SET balance = (SELECT x.n FROM XMLTABLE('/r' PASSING CAST(concat('<r>', p.balance, '</r>') AS xml) COLUMNS n int PATH 'text()') x CROSS JOIN (VALUES (0)) AS p(spare)) FROM prior p WHERE s.id = p.id RETURNING p.balance\");",
           "target": "guard-exists-lock"
@@ -908,7 +908,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 96,
-          "message": "src/query.ts:96: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:96: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: guards.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"DELETE FROM jobs WHERE EXISTS (SELECT 1 FROM (SELECT id FROM scores LIMIT 0 OFFSET (SELECT id FROM guards WHERE id = 1 FOR UPDATE)) s FOR UPDATE)\");",
           "target": "guard-exists-lock"
@@ -916,7 +916,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 97,
-          "message": "src/query.ts:97: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:97: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: guards.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"UPDATE scores w SET balance = 1 FROM jobs s TABLESAMPLE BERNOULLI ((SELECT id FROM guards WHERE id = 1 FOR UPDATE)) WHERE w.id = s.id\");",
           "target": "guard-exists-lock"
@@ -924,7 +924,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 99,
-          "message": "src/query.ts:99: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks",
+          "message": "src/query.ts:99: guard-exists-lock: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: scores.",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"WITH prior AS (SELECT id, balance FROM scores WHERE id = 1 FOR KEY SHARE) UPDATE scores w SET balance = w.balance + 1 FROM prior p WHERE w.id = p.id RETURNING p.balance\");",
           "target": "guard-exists-lock"

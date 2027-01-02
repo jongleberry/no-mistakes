@@ -30,7 +30,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 15,
-          "message": "src/query.ts:15: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions; helper optional locks at line 3",
+          "message": "src/query.ts:15: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock on `items` at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions; helper optional locks at line 3",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await optional(id, { query: write });",
           "target": "row-lock-outside-transaction"
@@ -46,7 +46,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 17,
-          "message": "src/query.ts:17: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions; helper guarded locks at line 6",
+          "message": "src/query.ts:17: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock on `items` at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions; helper guarded locks at line 6",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await guarded(id, true, { query: write });",
           "target": "row-lock-outside-transaction"
@@ -54,7 +54,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 18,
-          "message": "src/query.ts:18: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
+          "message": "src/query.ts:18: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock on `items` at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await write(sql`SELECT id FROM items WHERE id = ${id} FOR UPDATE`, { query: write });",
           "target": "row-lock-outside-transaction"
@@ -62,7 +62,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/query.ts",
           "line": 19,
-          "message": "src/query.ts:19: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
+          "message": "src/query.ts:19: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock on `items` at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await write(sql`SELECT id FROM items WHERE id = ${id} FOR UPDATE`);",
           "target": "row-lock-outside-transaction"
@@ -86,7 +86,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unsafe.ts",
           "line": 14,
-          "message": "src/unsafe.ts:14: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
+          "message": "src/unsafe.ts:14: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock on `items` at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await write(sql`SELECT id FROM items FOR UPDATE`, opts);",
           "target": "row-lock-outside-transaction"
@@ -102,7 +102,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unsafe.ts",
           "line": 3,
-          "message": "src/unsafe.ts:3: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
+          "message": "src/unsafe.ts:3: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock on `items` at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await write(sql`SELECT id FROM items FOR UPDATE`, opts);",
           "target": "row-lock-outside-transaction"
@@ -110,7 +110,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unsafe.ts",
           "line": 6,
-          "message": "src/unsafe.ts:6: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
+          "message": "src/unsafe.ts:6: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock on `items` at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await write(sql`SELECT id FROM items FOR UPDATE`, opts);",
           "target": "row-lock-outside-transaction"
@@ -155,7 +155,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unsupported.ts",
           "line": 15,
-          "message": "src/unsupported.ts:15: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
+          "message": "src/unsupported.ts:15: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock on `items` at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await write(sql`SELECT id FROM items WHERE id = ${id.toString()} FOR UPDATE`, opts);",
           "target": "row-lock-outside-transaction"
@@ -171,7 +171,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unsupported.ts",
           "line": 6,
-          "message": "src/unsupported.ts:6: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
+          "message": "src/unsupported.ts:6: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock on `items` at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await write(!flag ? sql`SELECT id FROM items FOR UPDATE` : sql`SELECT id FROM items`, opts);",
           "target": "row-lock-outside-transaction"
@@ -245,7 +245,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/bare-return.ts",
           "line": 3,
-          "message": "src/bare-return.ts:3: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
+          "message": "src/bare-return.ts:3: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock on `items` at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "return write(sql`SELECT id FROM items FOR UPDATE`, opts);",
           "target": "row-lock-outside-transaction"
@@ -261,7 +261,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/exports.ts",
           "line": 3,
-          "message": "src/exports.ts:3: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
+          "message": "src/exports.ts:3: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock on `items` at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await write(sql`SELECT id FROM items FOR UPDATE`, opts);",
           "target": "row-lock-outside-transaction"
@@ -293,7 +293,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/spread.ts",
           "line": 3,
-          "message": "src/spread.ts:3: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
+          "message": "src/spread.ts:3: row-lock-outside-transaction: the configured executor indicates autocommit, which releases the row lock on `items` at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await write(sql`SELECT id FROM items FOR UPDATE`, opts);",
           "target": "row-lock-outside-transaction"

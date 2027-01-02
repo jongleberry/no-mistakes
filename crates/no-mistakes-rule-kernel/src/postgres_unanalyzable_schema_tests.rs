@@ -31,3 +31,12 @@ fn parse_gap_matches_generated_diagnostic_with_optional_prefix() {
     no_target.target = None;
     assert_eq!(parse_gap(&no_target), None);
 }
+
+#[test]
+fn execute_policy_advice_preserves_the_statement_and_names_the_rewrite() {
+    let rule = "postgres-sql-statement-policy";
+    let message = diagnostic("audit.sql", 5, "execute command_text", rule);
+    assert!(message.contains("`execute command_text`"));
+    assert!(message.contains("static statement for each SQL shape"));
+    assert!(!diagnostic("audit.sql", 5, "EXECUTED", rule).contains("replace EXECUTE"));
+}

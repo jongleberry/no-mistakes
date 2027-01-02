@@ -1,7 +1,7 @@
 use no_mistakes_rule_kernel::baseline::BaselineIndex;
 use no_mistakes_rules_testing::coverage_patch::{
-    evaluate, measure, shards_omitting_zero_lines, CoveragePatchRuleOptions, PatchCoverage,
-    RULE_ID as PATCH_RULE_ID, TARGET,
+    evaluate, measure, shards_omitting_zero_lines, CoveragePatchRuleOptions, LcovProviderMode,
+    PatchCoverage, RULE_ID as PATCH_RULE_ID, TARGET,
 };
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -347,4 +347,42 @@ fn patch_coverage_head_and_ignore_whitespace_eol_validate_and_default() {
         .to_string();
         assert!(err.contains("options.head"), "{bad_head:?}: {err}");
     }
+}
+
+#[test]
+fn patch_coverage_lcov_provider_mode_defaults_and_validates() {
+    let defaults: CoveragePatchRuleOptions =
+        serde_json::from_str(r#"{"base":"HEAD~1","lcovFiles":["coverage.lcov"],"min":95}"#)
+            .unwrap();
+    assert_eq!(
+        defaults.validate().unwrap().lcov_provider_mode,
+        LcovProviderMode::PreserveHits
+    );
+
+    let preserve: CoveragePatchRuleOptions = serde_json::from_str(
+        r#"{"base":"HEAD~1","lcovFiles":["coverage.lcov"],"lcovProviderMode":"preserve-hits","min":95}"#,
+    )
+    .unwrap();
+    assert_eq!(
+        preserve.validate().unwrap().lcov_provider_mode,
+        LcovProviderMode::PreserveHits
+    );
+
+    let executable: CoveragePatchRuleOptions = serde_json::from_str(
+        r#"{"base":"HEAD~1","lcovFiles":["coverage.lcov"],"lcovProviderMode":"executable-lines","min":95}"#,
+    )
+    .unwrap();
+    assert_eq!(
+        executable.validate().unwrap().lcov_provider_mode,
+        LcovProviderMode::ExecutableLines
+    );
+
+    let err = serde_json::from_str::<CoveragePatchRuleOptions>(
+        r#"{"base":"HEAD~1","lcovFiles":["coverage.lcov"],"lcovProviderMode":"bogus","min":95}"#,
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(err.contains("unknown variant `bogus`"), "{err}");
+    assert!(err.contains("preserve-hits"), "{err}");
+    assert!(err.contains("executable-lines"), "{err}");
 }

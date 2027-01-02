@@ -15,11 +15,23 @@ fn compatible(value: &Recovered, paths: &[Vec<(u64, u32)>]) -> bool {
 }
 
 pub(super) fn reachable(values: &[Recovered], paths: &[Vec<(u64, u32)>]) -> Vec<Recovered> {
-    values
+    let mut kept = values
         .iter()
         .filter(|value| compatible(value, paths))
         .cloned()
-        .collect()
+        .collect::<Vec<_>>();
+    invalidate_filtered(&mut kept, values.len());
+    kept
+}
+
+// A repeated decision can select a combination pruned earlier. The
+// surviving arm alone cannot describe what was appended on the other arm.
+fn invalidate_filtered(kept: &mut [Recovered], previous: usize) {
+    if kept.len() != previous {
+        for value in kept {
+            value.lookup = Default::default();
+        }
+    }
 }
 
 // The omitted arm of a logical expression owns the last use of the entry snapshot.
@@ -29,7 +41,9 @@ pub(super) fn restrict(mut snapshot: Snapshot, paths: &[Vec<(u64, u32)>]) -> Sna
         .iter_mut()
         .flat_map(|scope| scope.values_mut())
     {
+        let previous = values.len();
         values.retain(|value| compatible(value, paths));
+        invalidate_filtered(values, previous);
     }
     snapshot
 }

@@ -2,6 +2,34 @@ use super::extract_migration_facts;
 use crate::{parse, statements};
 
 #[test]
+fn supplemental_policy_skips_plain_dml_but_keeps_settings_and_later_bodies() {
+    let query = include_str!(
+        "../../../../../fixtures/rules/postgres-migration-statement-lines/single-query.sql"
+    );
+    let setting = include_str!(
+        "../../../../../fixtures/rules/postgres-migration-statement-lines/query-settings.sql"
+    );
+    let batch = include_str!(
+        "../../../../../fixtures/rules/postgres-migration-statement-lines/query-batch.sql"
+    );
+    statements::work::begin();
+    let plain = statements::extract_sql_statement_facts(query);
+    assert_eq!(statements::work::finish().policy_tokenizations, 0);
+    assert_eq!(plain.inserts.len(), 1);
+    assert!(plain
+        .function_calls
+        .iter()
+        .any(|call| call.name_parts == ["lower"]));
+
+    statements::work::begin();
+    let settings = statements::extract_sql_statement_facts(setting);
+    assert_eq!(statements::work::finish().policy_tokenizations, 1);
+    assert_eq!(settings.setting_uses[0].name, "search_path");
+    let nested = statements::extract_sql_statement_facts(batch);
+    assert!(locations(&nested.statement_kinds).contains(&("CREATE TABLE", 3)));
+}
+
+#[test]
 fn recovered_policy_lines_match_with_and_without_schema_projection() {
     let sql = include_str!(
         "../../../../../fixtures/rules/postgres-migration-statement-lines/policy-parity.sql"

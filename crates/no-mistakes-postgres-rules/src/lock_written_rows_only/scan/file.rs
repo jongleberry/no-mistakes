@@ -78,12 +78,13 @@ pub fn evaluate<'a>(
                 if exemptions.contains(&(index, lock)) {
                     continue;
                 }
+                let target = lock_target(relation.as_deref());
                 output.emit(
                     &site,
                     CHECKS[1],
                     relation.as_deref(),
                     None,
-                    "LOCK TABLE widens contention. Check whether DDL requires this lock or a specific lock order before narrowing it to the rows being written",
+                    &format!("LOCK TABLE widens contention{target}. Check whether DDL requires this lock or a specific lock order before narrowing it to the rows being written"),
                 );
             }
             for keys in &access.advisory_keys {
@@ -151,7 +152,12 @@ fn scan_locks(
                 (written_by_trigger, lock_catalog),
             );
         } else if self_contained.is_none() {
-            output.emit(site, CHECKS[3], lock.relation.as_deref(), None, "the configured executor indicates autocommit, which releases the row lock at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions");
+            let target = lock_target(lock.relation.as_deref());
+            output.emit(site, CHECKS[3], lock.relation.as_deref(), None, &format!("the configured executor indicates autocommit, which releases the row lock{target} at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions"));
         }
     }
+}
+
+fn lock_target(relation: Option<&str>) -> String {
+    relation.map_or_else(String::new, |name| format!(" on `{name}`"))
 }

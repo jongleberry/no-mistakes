@@ -3,10 +3,11 @@ use super::super::super::ScopeVisitor;
 use super::super::inline_append::call_has_sentinel;
 use super::super::BuilderTrace;
 use super::{merged, whole_starts, DEPTH};
-use crate::embedded::{placeholders, EmbeddedSqlCall, QueryStart};
+use crate::embedded::{placeholders, tags, CallSqlFragment, EmbeddedSqlCall, QueryStart};
 use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
+use oxc_span::GetSpan;
 
 #[derive(Default)]
 pub(in crate::embedded::walk) struct QueryStarts {
@@ -94,7 +95,7 @@ impl ScopeVisitor<'_> {
         call: &CallExpression<'_>,
         recovered: &EmbeddedSqlCall,
         argument: &Expression<'_>,
-        pieces: bool,
+        pieces: &[CallSqlFragment],
     ) {
         let starts = self.starts_of(recovered, argument, pieces, Some(call.span.start));
         if !starts.is_empty() {
@@ -103,18 +104,22 @@ impl ScopeVisitor<'_> {
         }
     }
 
-    /// Every way a query that was not read completely can be written. Empty when
-    /// the other records say all that is known: `pieces` says that the walk keeps
-    /// pieces of the query, and those of one written text are all of it.
+    /// Return starts that add information to an incomplete query. Even for
+    /// one known template, a proven bind tuple list can fill the first hole
+    /// while retaining the suffix. A single CTE alone proves only an open WITH.
     pub(in crate::embedded::walk) fn starts_of(
         &self,
         recovered: &EmbeddedSqlCall,
         argument: &Expression<'_>,
-        pieces: bool,
+        pieces: &[CallSqlFragment],
         position: Option<u32>,
     ) -> Vec<QueryStart> {
         let read = !recovered.is_unanalyzable() && !call_has_sentinel(recovered);
-        let known = pieces || recovered.sql_text.is_some() || !recovered.variants.is_empty();
+        if read {
+            return Vec::new();
+        }
+        let known =
+            !pieces.is_empty() || recovered.sql_text.is_some() || !recovered.variants.is_empty();
         let one_text = !matches!(
             unwrap_ts_wrappers(argument),
             Expression::ConditionalExpression(_)
@@ -122,17 +127,69 @@ impl ScopeVisitor<'_> {
                 | Expression::Identifier(_)
                 | Expression::CallExpression(_)
         );
-        if self.head_calls_only || read || (known && one_text) {
-            return Vec::new();
+        let starts = if self.head_calls_only {
+            Vec::new()
+        } else if known && one_text {
+            self.with_rows(argument, pieces).into_iter().collect()
+        } else {
+            self.composed_start(argument, DEPTH, position)
+                .unwrap_or_default()
+        };
+        // Prefer the recovered suffix when both proofs apply.
+        if starts.is_empty()
+            && matches!(unwrap_ts_wrappers(argument), Expression::TemplateLiteral(template) if self.arrays.single_ctes.contains(&template.span))
+        {
+            return vec![QueryStart {
+                sql: "WITH".into(),
+                open: true,
+            }];
         }
-        let starts = self
-            .composed_start(argument, DEPTH, position)
-            .unwrap_or_default();
         (starts.into_iter())
             .map(|start| QueryStart {
                 sql: placeholders::publish_placeholders(start.sql),
                 ..start
             })
             .collect()
+    }
+
+    /// Fill only the first generated hole of this untagged template. Keep the
+    /// entire suffix so a later statement or upsert still gets checked.
+    fn with_rows(
+        &self,
+        argument: &Expression<'_>,
+        pieces: &[CallSqlFragment],
+    ) -> Option<QueryStart> {
+        let Expression::TemplateLiteral(template) = unwrap_ts_wrappers(argument) else {
+            return None;
+        };
+        let Expression::Identifier(id) = unwrap_ts_wrappers(template.expressions.first()?) else {
+            return None;
+        };
+        let name = id.name.as_str();
+        // A second raw interpolation could contain a statement of its own.
+        if !self.arrays.row_prefixes.contains(&id.span)
+            || self.is_written(name, id.span.start)
+            || !template
+                .expressions
+                .iter()
+                .skip(1)
+                .all(|hole| self.arrays.is_number(hole.span()))
+        {
+            return None;
+        }
+        let key = (self.lookup_scope(name)?, name.to_string());
+        let [start] = self.query_starts.texts.get(&key)?.as_slice() else {
+            return None;
+        };
+        let [piece] = pieces else { return None };
+        let before = tags::quasi_text(template.quasis.first()?, false);
+        let after = piece
+            .sql
+            .strip_prefix(before.as_ref())?
+            .strip_prefix(&placeholders::internal_placeholder(1))?;
+        Some(QueryStart {
+            sql: format!("{before}{}{after}", start.sql),
+            open: start.open,
+        })
     }
 }

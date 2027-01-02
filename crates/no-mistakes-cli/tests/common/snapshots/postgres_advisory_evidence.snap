@@ -17,7 +17,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "run.ts",
           "line": 14,
-          "message": "run.ts:14: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks; the configured executor indicates autocommit, which releases the row lock at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
+          "message": "run.ts:14: a write predicate or source takes an explicit row lock. Check whether it protects row selection or lock order against concurrent writes. Keep and document necessary locks. Locked relations in this statement: depots. the configured executor indicates autocommit, which releases the row lock on `depots` at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "void run(\"UPDATE parcels SET depot = $1 WHERE EXISTS (SELECT 1 FROM depots FOR UPDATE)\");",
           "target": "guard-exists-lock, row-lock-outside-transaction"
@@ -177,7 +177,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "run.ts",
           "line": 10,
-          "message": "run.ts:10: LOCK TABLE widens contention. Check whether DDL requires this lock or a specific lock order before narrowing it to the rows being written",
+          "message": "run.ts:10: LOCK TABLE widens contention on `depots`. Check whether DDL requires this lock or a specific lock order before narrowing it to the rows being written",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await tx(\"LOCK TABLE depots IN SHARE MODE\");",
           "target": "table-lock"
@@ -193,7 +193,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "run.ts",
           "line": 13,
-          "message": "run.ts:13: the configured executor indicates autocommit, which releases the row lock at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
+          "message": "run.ts:13: the configured executor indicates autocommit, which releases the row lock on `parcels` at statement end. Keep the lock and write in one transaction. If an option supplies the transaction, configure executorOptions",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await query(\"SELECT id FROM parcels FOR UPDATE\", options);",
           "target": "row-lock-outside-transaction"

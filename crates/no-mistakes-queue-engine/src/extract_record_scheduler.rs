@@ -26,12 +26,14 @@ pub(crate) fn record_scheduler<'a>(
         Sink {
             path: visitor.path,
             source: visitor.source,
-            consts: &visitor.const_strings,
+            names: crate::string_name::Names {
+                bindings: &visitor.object_bindings,
+                scoping: visitor.scoping,
+            },
             facts: &mut visitor.facts,
             call,
             binding,
             replaced,
-            bindings: &visitor.object_bindings,
         }
         .push((None, None), false, false);
     } else if let Some(template) = call
@@ -60,12 +62,14 @@ fn record_template<'a>(
     let mut sink = Sink {
         path: visitor.path,
         source: visitor.source,
-        consts: &visitor.const_strings,
+        names: crate::string_name::Names {
+            bindings: &visitor.object_bindings,
+            scoping: visitor.scoping,
+        },
         facts: &mut visitor.facts,
         call,
         binding,
         replaced,
-        bindings,
     };
     let members = crate::job_options::FlowReader::<true>::new(bindings).expression(template);
     if let Some(objects) = readable_templates(template, bindings, 0) {
@@ -96,12 +100,11 @@ fn record_template<'a>(
 struct Sink<'v, 'a> {
     path: &'v std::path::Path,
     source: &'v str,
-    consts: &'v std::collections::HashMap<String, String>,
+    names: crate::string_name::Names<'v, 'a>,
     facts: &'v mut crate::extract_model::FileData,
     call: &'v CallExpression<'a>,
     binding: &'v ProducerBinding,
     replaced: bool,
-    bindings: &'v ObjectBindings<'a>,
 }
 
 impl<'a> Sink<'_, 'a> {
@@ -115,7 +118,7 @@ impl<'a> Sink<'_, 'a> {
             self.binding,
             self.path,
             self.source,
-            self.consts,
+            self.names,
             self.facts,
             self.call,
             template,
@@ -128,9 +131,7 @@ impl<'a> Sink<'_, 'a> {
             scope::apply(
                 &mut site,
                 object,
-                self.bindings,
-                self.consts,
-                &self.facts.string_imports,
+                self.names.bindings,
                 &self.facts.const_numbers,
             );
         }

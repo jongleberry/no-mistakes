@@ -123,6 +123,7 @@ impl ScopeVisitor<'_> {
             first_append_offset: None,
             append_decisions: Vec::new(),
             decision_offs: Vec::new(),
+            lookup: Default::default(),
             variants_truncated: false,
         }];
         self.mark_append(&mut suffix, site);
@@ -158,12 +159,13 @@ impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn append_step(
         &self,
         name: &str,
-        prefix: Vec<Recovered>,
+        mut prefix: Vec<Recovered>,
         call: &CallExpression<'_>,
     ) -> Option<Vec<Recovered>> {
-        if self.append_crosses_function(name) || !prefix.iter().all(|value| value.fragment) {
+        if self.append_crosses_function(name) {
             return None;
         }
+        self.prepare_append(&mut prefix)?;
         let argument = super::super::super::first_call_argument(call)?;
         // A singleton already has the statement walk's exact source map.
         // Keep the imported marker here only to preserve alternative prefixes.

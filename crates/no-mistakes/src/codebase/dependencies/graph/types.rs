@@ -139,6 +139,7 @@ pub(crate) type Edge = (NodeId, NodeId, EdgeKind);
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ResourceCallSite {
+    pub(crate) url_start: Option<u32>,
     pub call_kind: String,
     pub line: usize,
 }
@@ -151,7 +152,7 @@ impl PartialOrd for ResourceCallSite {
 
 impl Ord for ResourceCallSite {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        (self.line, &self.call_kind).cmp(&(other.line, &other.call_kind))
+        (self.line, &self.call_kind, self.url_start).cmp(&(other.line, &other.call_kind, other.url_start))
     }
 }
 

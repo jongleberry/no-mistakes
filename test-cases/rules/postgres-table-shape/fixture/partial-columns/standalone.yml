@@ -1,0 +1,11 @@
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      mode: source
+      sqlInclude: [alter.sql, controls.sql, inherits.sql, typed.sql]
+      unanalyzable: error
+      shapes:
+        - name: companion
+          tablePattern: '^child$'
+          requiredColumns: [{name: resumed_on}]

@@ -1,5 +1,5 @@
 use super::sentinel;
-use super::summary::{ImportedSite, PendingImportedSql};
+use super::summary::{ImportedSite, PendingImportedSql, SiteKind};
 use crate::embedded::relative::PendingRelativeCall;
 use crate::embedded::EmbeddedSqlVariant;
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlFragment, EmbeddedSqlKind, QueryStart};
@@ -85,6 +85,23 @@ pub(crate) fn take_pending(
         .any(|variant| sentinel::contains(&variant.sql_text));
     if !in_text && !in_variants {
         return None;
+    }
+    // A straight-line append already has the statement walk's complete
+    // text. Its alternative uses a different site for the freshness proof,
+    // so it cannot mirror the original hole. Keep the original projection.
+    if in_text
+        && call.kind == EmbeddedSqlKind::Composed
+        && call.variants.len() == 1
+        && !call.variants_truncated()
+        && sentinel::find_all(&call.variants[0].sql_text)
+            .iter()
+            .any(|(_, index)| {
+                sites
+                    .get(*index)
+                    .is_some_and(|site| site.kind == SiteKind::BoundReturn)
+            })
+    {
+        call.variants.clear();
     }
     // A deterministic singleton mirrors complete SQL in both representations.
     // Keep only the variant: splice fills variants and otherwise clones raw SQL.

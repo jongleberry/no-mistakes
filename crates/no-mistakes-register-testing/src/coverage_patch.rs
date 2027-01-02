@@ -27,11 +27,17 @@ pub(super) const RULE: CoveragePatchRule = CoveragePatchRule {
             &canonical_root,
             &request.options.lcov_files,
         )?;
-        let reports = no_mistakes_core::codebase::rules::lcov_reports::Reports::new(
-            request.root,
-            request.facts.filter(|_| request.options.head.is_none()),
-            RULE_ID,
-            &request.options.lcov_providers,
+        let reports = no_mistakes_core::codebase::rules::lcov_reports::PatchReports::new(
+            no_mistakes_core::codebase::rules::lcov_reports::PatchReportsRequest {
+                root: request.root,
+                facts: request.facts,
+                sources: request.sources,
+                rule: RULE_ID,
+                providers: &request.options.lcov_providers,
+                mode: request.options.lcov_provider_mode,
+                head: request.options.head.as_deref(),
+                changed_added: request.changed_added,
+            },
             resolved_lcovs.iter().map(|(name, _)| name.as_str()),
         )?;
         if request.options.require_records {
@@ -46,7 +52,8 @@ pub(super) const RULE: CoveragePatchRule = CoveragePatchRule {
             request.sources,
             &mut output,
         )?;
-        let measured = measure_files::measure_changed(
+        let unverified = reports.into_unverified();
+        let mut measured = measure_files::measure_changed(
             request.root,
             request.policy,
             &coverage,
@@ -55,6 +62,19 @@ pub(super) const RULE: CoveragePatchRule = CoveragePatchRule {
             request.sources,
             &mut output,
         );
+        for (file, (line, reason)) in unverified {
+            output.unanalyzable(
+                request.policy,
+                coverage_patch::unavailable(
+                    &file,
+                    line as usize,
+                    &format!(
+                        "cannot verify Bun LCOV source: {reason}; keeping LCOV counts as reported"
+                    ),
+                ),
+            );
+            measured.unproven_files.insert(file);
+        }
         for finding in output.findings.iter_mut().chain(&mut output.advisories) {
             finding.message = with_message(request.message, std::mem::take(&mut finding.message));
         }

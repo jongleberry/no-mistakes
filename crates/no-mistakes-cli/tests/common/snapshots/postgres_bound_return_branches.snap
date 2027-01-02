@@ -1,0 +1,91 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "max": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "run.mts",
+          "line": 18,
+          "message": "run.mts:18: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(dynamic)",
+          "target": "offset"
+        },
+        {
+          "file": "run.mts",
+          "line": 22,
+          "message": "run.mts:22: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(shared)",
+          "target": "offset"
+        },
+        {
+          "file": "run.mts",
+          "line": 28,
+          "message": "run.mts:28: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(escaped)",
+          "target": "offset"
+        },
+        {
+          "file": "run.mts",
+          "line": 40,
+          "message": "run.mts:40: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(lookup(row.tags))",
+          "target": "offset"
+        },
+        {
+          "file": "run.mts",
+          "line": 44,
+          "message": "run.mts:44: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzable: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(lookup(new Date(stamp * 2)))",
+          "target": "offset"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "run.mts",
+          "line": 13,
+          "message": "run.mts:13: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "if (flag) paged.append(sql` OFFSET 3`)",
+          "target": "offset"
+        },
+        {
+          "file": "run.mts",
+          "line": 32,
+          "message": "run.mts:32: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "const statement = start().append(sql` OFFSET 4`)",
+          "target": "offset#2"
+        },
+        {
+          "file": "run.mts",
+          "line": 34,
+          "message": "run.mts:34: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "query(start().append(sql` OFFSET 5`))",
+          "target": "offset#3"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

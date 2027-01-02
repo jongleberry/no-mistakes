@@ -72,9 +72,14 @@ pub(super) fn scan(
         }
         if opts.fail_unanalyzable {
             if let Some(file) = embedded {
-                for call in &file.calls {
+                for (index, call) in file.calls.iter().enumerate() {
                     if call.is_unanalyzable() {
-                        findings.push(unanalyzable_call(&rel, call));
+                        findings.push(crate::query_gap::unread(
+                            facts,
+                            file,
+                            index,
+                            unanalyzable_call(&rel, call),
+                        ));
                     }
                 }
             }

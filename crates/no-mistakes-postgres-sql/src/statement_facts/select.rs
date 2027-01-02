@@ -131,6 +131,8 @@ pub struct SqlInnerScopePredicateFact {
 /// multi-relation FROM whose owner a configured catalog may still prove.
 #[derive(Clone, PartialEq, Eq)]
 pub struct SqlRelationPredicateFact {
+    #[doc(hidden)]
+    pub joined_guards: Vec<Arc<crate::statements::joined_nulls::JoinedGuard>>,
     pub index_filter: Option<Arc<super::index_filter::IndexFilter>>,
     /// Visible IS NULL columns and whether ownership is proven without a catalog.
     pub null_columns: Vec<(SqlNullColumn, bool)>,

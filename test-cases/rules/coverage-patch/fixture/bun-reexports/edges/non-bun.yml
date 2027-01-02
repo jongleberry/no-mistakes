@@ -1,0 +1,12 @@
+rules:
+  - rule: coverage-patch
+    scope: repository
+    include: ["src/non-bun.mts"]
+    options:
+      base: HEAD^
+      head: HEAD
+      min: 95
+      lcovFiles: ["v8.info"]
+      lcovProviders:
+        "v8.info": vitest-v8
+      lcovProviderMode: executable-lines

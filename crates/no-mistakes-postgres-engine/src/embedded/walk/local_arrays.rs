@@ -11,10 +11,12 @@ use oxc_ast::AstKind;
 use oxc_semantic::SemanticBuilder;
 use oxc_span::{GetSpan, Span};
 
+mod batch;
 mod guard;
 mod length;
 mod lists;
 mod numbers;
+mod rows;
 
 #[derive(Clone, Default)]
 pub(super) struct LocalArrays {
@@ -22,6 +24,8 @@ pub(super) struct LocalArrays {
     /// declared name and of each call that pushes to it.
     separators: FxHashMap<Span, String>,
     joins: FxHashSet<Span>,
+    pub(super) single_ctes: FxHashSet<Span>,
+    pub(super) row_prefixes: FxHashSet<Span>,
     pub(super) nonempty_joins: FxHashSet<Span>,
     /// Reads of the `length` of a list.
     lengths: FxHashSet<Span>,
@@ -48,10 +52,17 @@ impl LocalArrays {
                     let BindingPattern::BindingIdentifier(name) = &declarator.id else {
                         continue;
                     };
-                    let Some(list) = handle_syntax::is_const(&semantic, node.id())
-                        .then(|| lists::list(&semantic, node.id(), declarator, name))
-                        .flatten()
-                    else {
+                    if !handle_syntax::is_const(&semantic, node.id()) {
+                        continue;
+                    }
+                    rows::record(
+                        &semantic,
+                        node.id(),
+                        declarator,
+                        name,
+                        &mut found.row_prefixes,
+                    );
+                    let Some(list) = lists::list(&semantic, node.id(), declarator, name) else {
                         continue;
                     };
                     found
@@ -64,6 +75,9 @@ impl LocalArrays {
                     found.lengths.extend(list.lengths);
                 }
                 AstKind::TemplateLiteral(template) => {
+                    if batch::single_cte(&semantic, template).is_some() {
+                        found.single_ctes.insert(template.span);
+                    }
                     for (quasi, hole) in template.quasis.iter().zip(&template.expressions) {
                         if quasi.value.raw.ends_with('$') && numbers::whole(&semantic, hole, 8) {
                             found.numbers.insert(hole.span());

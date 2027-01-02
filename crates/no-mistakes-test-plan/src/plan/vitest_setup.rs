@@ -41,6 +41,17 @@ pub(super) fn apply_union_fallback(
                 .tests
                 .retain(|test| include_glob.is_match(&relative_path(root, test)));
         }
+        if framework == TestFramework::Vitest {
+            crate::configured_plan::vitest_alias_fallback::apply_union(
+                root,
+                (changed_files, deleted_files),
+                projects,
+                (&discovered, Some(prepared.test_filter())),
+                selected_map,
+                (warnings, warnings_seen),
+                &mut reasons,
+            );
+        }
         let used = selected_map
             .values()
             .map(|test| test.test_file.clone())

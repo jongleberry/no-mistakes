@@ -64,6 +64,7 @@ pub(super) fn scan(
         let source =
             no_mistakes_rule_kernel::source_access::read_language_source(sources, &statement.path);
         let mut residuals = std::collections::BTreeMap::new();
+        let before = findings.len();
         for (site, line) in statement.parse_failure_sites() {
             residuals.insert(line, "invalid-sql");
             if opts.fail_unanalyzable {
@@ -76,6 +77,7 @@ pub(super) fn scan(
                 );
             }
         }
+        crate::query_gap::invalid_since(context, statement, &rel, &mut findings, before);
         for (index, use_) in statement.transformed_column_uses.iter().enumerate() {
             match columns.resolve(use_) {
                 Ok((table, true)) => {

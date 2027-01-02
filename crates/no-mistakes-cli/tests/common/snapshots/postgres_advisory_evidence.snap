@@ -7,6 +7,54 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "affectedRules": [
+            "postgres-lock-written-rows-only",
+            "postgres-no-duplicate-keyed-lookups"
+          ],
+          "file": "run.ts",
+          "line": 4,
+          "message": "run.ts:4 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `fragment`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-written-rows-only, postgres-no-duplicate-keyed-lookups",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            88,
+            103
+          ],
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "void run(fragment());"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-written-rows-only",
+            "postgres-no-duplicate-keyed-lookups"
+          ],
+          "file": "run.ts",
+          "line": 8,
+          "message": "run.ts:8 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `lookup`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-written-rows-only, postgres-no-duplicate-keyed-lookups",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            234,
+            245
+          ],
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await run(lookup);"
+        },
+        {
+          "affectedRules": [
+            "postgres-lock-written-rows-only",
+            "postgres-no-duplicate-keyed-lookups"
+          ],
+          "file": "run.ts",
+          "line": 9,
+          "message": "run.ts:9 The executor SQL could not be resolved. Pass a SQL literal; cannot determine SQL from `text`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately. Affected rules: postgres-lock-written-rows-only, postgres-no-duplicate-keyed-lookups",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            255,
+            266
+          ],
+          "rule": "postgres-lock-written-rows-only",
+          "sourceLine": "await run?.(text);"
+        },
+        {
           "file": "read.sql",
           "line": 35,
           "message": "read.sql:35: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
@@ -21,54 +69,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "void run(\"UPDATE parcels SET depot = $1 WHERE EXISTS (SELECT 1 FROM depots FOR UPDATE)\");",
           "target": "guard-exists-lock, row-lock-outside-transaction"
-        },
-        {
-          "file": "run.ts",
-          "line": 4,
-          "message": "run.ts:4: executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked",
-          "rule": "postgres-lock-written-rows-only",
-          "sourceLine": "void run(fragment());",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "run.ts",
-          "line": 4,
-          "message": "run.ts:4: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; cannot determine SQL from `fragment`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "void run(fragment());",
-          "target": "duplicate-keyed-lookups"
-        },
-        {
-          "file": "run.ts",
-          "line": 8,
-          "message": "run.ts:8: executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked",
-          "rule": "postgres-lock-written-rows-only",
-          "sourceLine": "await run(lookup);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "run.ts",
-          "line": 8,
-          "message": "run.ts:8: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; cannot determine SQL from `lookup`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "await run(lookup);",
-          "target": "duplicate-keyed-lookups"
-        },
-        {
-          "file": "run.ts",
-          "line": 9,
-          "message": "run.ts:9: executed SQL cannot be recovered completely; use static SQL so lock scope and writes can be checked",
-          "rule": "postgres-lock-written-rows-only",
-          "sourceLine": "await run?.(text);",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "run.ts",
-          "line": 9,
-          "message": "run.ts:9: executed SQL is not statically recoverable, so duplicate keyed lookups cannot be checked; write each query shape as a SQL literal and bind runtime values as parameters, or set unanalyzable: ignore; cannot determine SQL from `text`. Replace it with a literal SQL fragment or branch between complete statements and bind data separately",
-          "rule": "postgres-no-duplicate-keyed-lookups",
-          "sourceLine": "await run?.(text);",
-          "target": "duplicate-keyed-lookups"
         }
       ],
       "codebase": [],

@@ -61,13 +61,17 @@ fn parameterized_low_results_do_not_borrow_max_sql_or_source_positions() {
         rows.into_iter()
             .map(|mut row| {
                 let message = row["message"].as_str().unwrap();
-                let (prefix, rest) = message
-                    .split_once(" (#")
-                    .unwrap_or_else(|| panic!("expected multi-application index: {message}"));
-                let (_, tail) = rest
-                    .split_once("): ")
-                    .unwrap_or_else(|| panic!("expected closing index paren: {message}"));
-                row["message"] = Value::String(format!("{prefix}: {tail}"));
+                let mut normalized = String::new();
+                let mut parts = message.split(" (#");
+                normalized.push_str(parts.next().unwrap());
+                for rest in parts {
+                    let (index, tail) = rest.split_once("): ").unwrap();
+                    assert!(index.parse::<usize>().is_ok(), "{message}");
+                    normalized.push_str(": ");
+                    normalized.push_str(tail);
+                }
+                assert_ne!(normalized, message);
+                row["message"] = Value::String(normalized);
                 row
             })
             .collect::<Vec<_>>()
@@ -90,9 +94,10 @@ fn parameterized_low_results_do_not_borrow_max_sql_or_source_positions() {
             "postgres-no-transformed-uuid-predicates",
         ] {
             assert!(
-                low_advisories(report)
-                    .iter()
-                    .any(|row| { row["rule"] == rule && row["line"] == line("UNKNOWN_RELATION") }),
+                low_advisories(report).iter().any(|row| {
+                    no_mistakes_core::test_support::check_rule_ids(row).any(|id| id == rule)
+                        && row["line"] == line("UNKNOWN_RELATION")
+                }),
                 "a low bind is still invalid in a relation position: {report}"
             );
         }

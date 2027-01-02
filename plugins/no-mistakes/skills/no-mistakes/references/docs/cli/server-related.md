@@ -21,3 +21,11 @@ Check `client-call` edges for `calls`. Each configured helper site has a
 line, method and resolved path. Check diagnostics for unreadable URLs.
 If wrappers are missing, verify the exact import specifier and export in
 [HTTP client helpers](../configuration/tests.md#http-client-helpers).
+
+For TypeScript client paths, check `uncertain: true` in JSON output when the
+HTTP method or dynamic path affix cannot be proven (non-TypeScript clients such
+as Python, Ruby, Elixir, Go, Rust, PHP, Java, Kotlin, C#, Dart, and Swift are
+not marked uncertain). Navigations (`href`, `to`,
+`router.push`/`replace`/`prefetch`, and redirects) do not link to suffixed
+server routes when a configured page matches with certainty; requests keep
+every possible matching route.

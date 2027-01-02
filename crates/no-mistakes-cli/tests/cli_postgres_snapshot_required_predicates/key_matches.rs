@@ -75,3 +75,83 @@ fn postgres_required_predicates_using_match_check_json_snapshot() {
     assert_eq!(lines, [3, 4, 5, 8]);
     assert_eq!(report["advisories"][0]["line"], 6);
 }
+
+#[test]
+fn postgres_required_predicates_explain_analyse_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "explain-analyse");
+    let reports = assert_saved_fixture_report(
+        "postgres_required_predicates_explain_analyse",
+        &[("on", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &reports["on"]["report"];
+    assert_eq!(report["warnings"], serde_json::json!([]));
+    assert_eq!(report["advisories"], serde_json::json!([]));
+    let mut lines = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|rule| rule["line"].as_u64().unwrap())
+        .collect::<Vec<_>>();
+    lines.sort_unstable();
+    assert_eq!(lines, [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 35]);
+}
+
+#[test]
+fn postgres_required_predicates_explain_unknown_option_reported_by_check_and_require_matches() {
+    let root = rules_path(RULE, "fixture", "explain-unknown-option");
+    let reports = assert_saved_fixture_report(
+        "postgres_required_predicates_explain_unknown_option",
+        &[("on", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let report = &reports["on"]["report"];
+    assert_eq!(reports["on"]["exitCode"], 1);
+    assert_eq!(report["warnings"], serde_json::json!([]));
+    assert_eq!(report["advisories"], serde_json::json!([]));
+    let findings = report["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 2, "{findings:?}");
+    let mut lines = Vec::new();
+    for finding in findings {
+        assert_eq!(finding["target"], "unanalyzable", "{finding:?}");
+        lines.push(finding["line"].as_u64().unwrap());
+    }
+    lines.sort_unstable();
+    assert_eq!(lines, [1, 2]);
+
+    let sql = std::fs::read_to_string(root.join("queries.sql")).unwrap();
+    let statement_lines: Vec<&str> = sql.lines().filter(|line| !line.trim().is_empty()).collect();
+    assert_eq!(statement_lines.len(), 3);
+    let request = serde_json::json!({
+        "inputs": [
+            { "fileName": "queries.sql", "sql": sql },
+            { "fileName": "analyze-range-table", "sql": statement_lines[0] },
+            { "fileName": "analyse-range-table", "sql": statement_lines[1] },
+            { "fileName": "analyse-false", "sql": statement_lines[2] },
+        ],
+        "requireMatches": [{
+            "sourceTable": "posts",
+            "sourceColumn": "id",
+            "table": "eligibility",
+            "column": "post_id",
+        }],
+    });
+    let batch: no_mistakes_postgres_rules::required_predicates::MatchBatch =
+        serde_json::from_value(request).unwrap();
+    let evaluated = serde_json::to_value(
+        no_mistakes_postgres_rules::required_predicates::evaluate_matches(batch).unwrap(),
+    )
+    .unwrap();
+    let rows = evaluated.as_array().unwrap();
+    for idx in [0, 1, 2] {
+        assert_eq!(rows[idx]["status"], "incomplete", "{rows:?}");
+        assert_eq!(
+            rows[idx]["incompleteReasons"],
+            serde_json::json!(["incomplete-query"])
+        );
+    }
+    assert_eq!(rows[3]["status"], "noProtectedReads", "{rows:?}");
+    assert_eq!(rows[3]["incompleteReasons"], serde_json::json!([]));
+}

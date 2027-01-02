@@ -134,6 +134,7 @@ fn scan(
         use crate::postgres::statements::SqlFactSite;
         let source =
             no_mistakes_rule_kernel::source_access::read_language_source(sources, &statement.path);
+        let before = findings.len();
         for (site, line) in statement.parse_failure_sites() {
             dedup.push(
                 &mut findings,
@@ -143,6 +144,7 @@ fn scan(
                 evaluate::unknown(&rel, line, "invalid SQL"),
             );
         }
+        crate::query_gap::invalid_since(context, statement, &rel, &mut findings, before);
         let mut check = |relations: &[no_mistakes_postgres_sql::SqlRelationPredicateFact],
                          group,
                          site: fn(usize, usize) -> SqlFactSite| {

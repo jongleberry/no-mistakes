@@ -1,0 +1,12 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "posts": {
+      "columns": {
+        "id": { "dataType": "uuid", "ordinalPosition": 1 },
+        "payload": { "dataType": "jsonb", "ordinalPosition": 2 }
+      }
+    }
+  }
+}

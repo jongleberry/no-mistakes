@@ -1,7 +1,8 @@
-use super::{has_modifier, Node};
-use crate::codebase::dotnet::csharp_namespaces::qualified_name;
+use super::type_identity::type_declaration;
+use super::visibility::has_modifier;
 use crate::codebase::native_contracts::TypePart;
 use std::collections::{BTreeMap, BTreeSet};
+use tree_sitter::Node;
 
 type Owners = BTreeMap<String, BTreeSet<usize>>;
 
@@ -12,6 +13,7 @@ pub(crate) struct Visibility {
     // None denotes a method type parameter, which may be inferred from an argument.
     pub(crate) factory_returns: Vec<(String, String, bool, Option<String>)>,
     pub(crate) factory_reads: Vec<(String, String, bool, String, Vec<String>)>,
+    pub(crate) global_aliases: Vec<(String, String)>,
     pub(crate) fields: Vec<(usize, String, String)>,
     pub(crate) reads: Vec<(usize, String, String)>,
     pub(crate) inferred: BTreeSet<(String, String)>,
@@ -93,60 +95,10 @@ impl Visibility {
     }
 }
 
-// Normalize block and file-scoped namespaces. A generic type and a
-// non-generic type with the same name are distinct containers.
 fn identity(node: Node<'_>, source: &str) -> String {
-    let mut parts = Vec::new();
-    let mut current = Some(node);
-    while let Some(item) = current {
-        current = item.parent();
-        match item.kind() {
-            "class_declaration"
-            | "struct_declaration"
-            | "interface_declaration"
-            | "record_declaration" => {
-                let Some(name) = item.child_by_field_name("name") else {
-                    continue;
-                };
-                let mut cursor = item.walk();
-                let arity = item
-                    .named_children(&mut cursor)
-                    .find(|n| n.kind() == "type_parameter_list")
-                    .map_or(0, |list| {
-                        let mut cursor = list.walk();
-                        let count = list
-                            .named_children(&mut cursor)
-                            .filter(|param| param.kind() == "type_parameter")
-                            .count();
-                        count
-                    });
-                parts.push(format!(
-                    "{}`{arity}",
-                    source[name.byte_range()].trim_start_matches('@')
-                ));
-            }
-            "namespace_declaration" => {
-                if let Some(name) = qualified_name(item.child_by_field_name("name"), source) {
-                    parts.push(name);
-                }
-            }
-            "compilation_unit" => {
-                let mut cursor = item.walk();
-                let namespace = item
-                    .named_children(&mut cursor)
-                    .find(|n| n.kind() == "file_scoped_namespace_declaration");
-                if let Some(name) = qualified_name(
-                    namespace.and_then(|n| n.child_by_field_name("name")),
-                    source,
-                ) {
-                    parts.push(name);
-                }
-            }
-            _ => {}
-        }
-    }
-    parts.reverse();
-    parts.join(".")
+    type_declaration(node, source)
+        .map(|declaration| declaration.identity)
+        .unwrap_or_default()
 }
 
 fn base_identity(node: Node<'_>, source: &str) -> String {

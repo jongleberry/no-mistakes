@@ -100,6 +100,7 @@ pub(super) fn scan(
                 );
             }
             if opts.fail_unanalyzable && file.parse_failed {
+                let before = findings.len();
                 for (site, line) in file.parse_failure_sites() {
                     dedup.push(
                         &mut findings,
@@ -114,6 +115,7 @@ pub(super) fn scan(
                         ),
                     );
                 }
+                crate::query_gap::invalid_since(prepared, file, &rel, &mut findings, before);
             }
         }
         judge::file(

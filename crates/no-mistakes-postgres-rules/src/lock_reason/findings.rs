@@ -13,7 +13,7 @@ pub const ADVISORY_GAP: &str = "advisory lock call could not be matched to its S
 
 type QueryGap = (
     (u32, u32),
-    RuleFinding,
+    usize,
     no_mistakes_postgres_engine::SqlResidualReason,
     String,
 );
@@ -74,7 +74,8 @@ impl FileOutcome {
         input: String,
     ) {
         finding.message.push_str(&input);
-        self.query_gaps.push((span, finding.clone(), reason, input));
+        self.query_gaps
+            .push((span, self.unanalyzable.len(), reason, input));
         self.unanalyzable.push(finding);
     }
 
@@ -147,7 +148,13 @@ impl FileOutcome {
         self.unmarked.extend(other.unmarked);
         self.reported.extend(other.reported);
         self.placed.extend(other.placed);
-        self.query_gaps.extend(other.query_gaps);
+        let offset = self.unanalyzable.len();
+        self.query_gaps.extend(
+            other
+                .query_gaps
+                .into_iter()
+                .map(|(span, index, reason, input)| (span, offset + index, reason, input)),
+        );
         self.unanalyzable.extend(other.unanalyzable);
         self.rule_local_gaps.extend(other.rule_local_gaps);
     }

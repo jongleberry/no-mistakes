@@ -110,11 +110,10 @@ impl SharedCheckContext {
         let scoped_facts = self
             .graph_plan
             .map(|_| facts.with_graph_file_universe(self.graph_files.clone()));
-        let has_sql_advice = no_mistakes::codebase::postgres_analysis::hooks().has_sql_advice;
-        let needs_sql_verdicts = include_sql_verdicts || has_sql_advice(config);
-        let isolated_facts = needs_sql_verdicts.then(|| {
-            scoped_facts.as_ref().unwrap_or(facts).with_fresh_sql_verdicts()
-        });
+        let verdicts = include_sql_verdicts || (no_mistakes::codebase::postgres_analysis::hooks().has_sql_advice)(config);
+        let sql_checks = config.rules.iter().any(|rule| rule.rule.starts_with("postgres-"));
+        let isolated_facts = (verdicts || sql_checks)
+            .then(|| scoped_facts.as_ref().unwrap_or(facts).with_fresh_sql_evidence(verdicts));
         let facts = isolated_facts.as_ref().or(scoped_facts.as_ref()).unwrap_or(facts);
         let baseline_facts = baseline.as_ref().map(|_| facts.with_fresh_baseline_evidence());
         let facts = baseline_facts.as_ref().unwrap_or(facts);

@@ -65,13 +65,14 @@ fn typed_executor_low_adopters_ignore_erased_uses_and_keep_statement_locations()
         "postgres-no-unbounded-sql-identifier",
         "postgres-no-transformed-uuid-predicates",
     ];
-    let annotation = |rows: &[RuleFinding]| {
-        serde_json::to_value(
-            rows.iter()
-                .filter(|row| row.rule == "postgres-require-query-annotation")
-                .collect::<Vec<_>>(),
-        )
-        .unwrap()
+    let annotation = "postgres-require-query-annotation";
+    let locations = |rows: Vec<&RuleFinding>| {
+        let mut sites = rows
+            .into_iter()
+            .map(|row| (row.file.clone(), row.line))
+            .collect::<Vec<_>>();
+        sites.sort_unstable();
+        sites
     };
     for mode in ["default", "advise", "ignore"] {
         let result = super::run_all_with_sql_verdicts(
@@ -95,13 +96,13 @@ fn typed_executor_low_adopters_ignore_erased_uses_and_keep_statement_locations()
         )
         .unwrap();
         assert_eq!(
-            annotation(&result.rules),
-            annotation(&annotation_only.rules),
+            locations(result.blocking_for_rule(annotation).collect()),
+            locations(annotation_only.blocking_for_rule(annotation).collect()),
             "{mode}"
         );
         assert_eq!(
-            annotation(&result.advisories),
-            annotation(&annotation_only.advisories),
+            locations(result.advisories_for_rule(annotation).collect()),
+            locations(annotation_only.advisories_for_rule(annotation).collect()),
             "{mode}"
         );
         for rule in rules {
@@ -137,23 +138,17 @@ fn typed_executor_low_adopters_ignore_erased_uses_and_keep_statement_locations()
                 expected.extend(&unknown);
             }
             expected.sort_unstable();
-            let actual = lines(
-                &result
-                    .rules
-                    .iter()
-                    .filter(|row| row.rule == rule)
-                    .cloned()
-                    .collect::<Vec<_>>(),
-            );
+            let mut actual = result
+                .blocking_for_rule(rule)
+                .map(|row| row.line)
+                .collect::<Vec<_>>();
+            actual.sort_unstable();
             assert_eq!(actual, expected, "{mode} {rule}: {:?}", result.rules);
-            let advice = lines(
-                &result
-                    .advisories
-                    .iter()
-                    .filter(|row| row.rule == rule)
-                    .cloned()
-                    .collect::<Vec<_>>(),
-            );
+            let mut advice = result
+                .advisories_for_rule(rule)
+                .map(|row| row.line)
+                .collect::<Vec<_>>();
+            advice.sort_unstable();
             assert_eq!(
                 advice,
                 if mode == "advise" {

@@ -183,7 +183,9 @@ test(
         "../../../test-cases/rules/postgres-lock-written-rows-only/fixture/rust-sqlx-transactions",
       ),
     });
-    const ruleNames = new Set(report.rules.map(({ rule }) => rule));
+    const ruleNames = new Set(
+      report.rules.flatMap(({ rule, affectedRules }) => affectedRules ?? [rule]),
+    );
     assert.ok(ruleNames.has("postgres-lock-written-rows-only"));
     assert.ok(ruleNames.has("postgres-require-query-annotation"));
     const text = JSON.stringify(report);
@@ -197,7 +199,10 @@ test(
     assert.equal(text.includes("row key identity is unresolved"), true);
     assert.equal(text.includes("transaction membership is unresolved"), true);
     assert.equal(text.includes("must start with a /* name */ annotation"), true);
-    assert.equal(text.includes("leading SQL is unanalyzable"), true);
+    assert.deepEqual(report.rules.find(({ line }) => line === 87).affectedRules, [
+      "postgres-lock-written-rows-only",
+      "postgres-require-query-annotation",
+    ]);
   },
 );
 
@@ -265,7 +270,12 @@ test("async check scopes prepared SQLx consumers", { skip: !compiled }, async ()
       ["postgres-sql-shape-policy", true],
     ],
   );
-  const locations = (items) => items.map(({ rule, file, line }) => [rule, file, line]).sort();
+  const locations = (items) =>
+    items
+      .flatMap(({ rule, affectedRules, file, line }) =>
+        (affectedRules ?? [rule]).map((id) => [id, file, line]),
+      )
+      .sort();
   assert.deepEqual(locations(report.rules), [
     ["postgres-no-duplicate-keyed-lookups", "tests/check.rs", 4],
     ["postgres-no-test-state-mutation", "helpers/setup.rs", 2],
@@ -296,17 +306,20 @@ test("async check preserves SQLx conflict and trigger order", { skip: !compiled 
   assert.deepEqual(
     report.rules.map(({ rule, file, line, target }) => [rule, file, line, target]),
     [
-      ["postgres-conflict-ordering", "src/input.rs", 8, "unanalyzable-sql"],
+      ["postgres-conflict-ordering", "src/input.rs", 8, undefined],
       ["postgres-conflict-ordering", "src/input.rs", 10, "missing-canonical-order"],
       ["postgres-conflict-ordering", "src/input.rs", 12, "unresolved-arbiter"],
       ["postgres-idempotent-insert", "src/input.rs", 7, "insert"],
-      ["postgres-idempotent-insert", "src/input.rs", 8, "insert"],
       ["postgres-idempotent-insert", "src/input.rs", 16, "insert"],
       ["postgres-no-generated-column-writes", "src/input.rs", 3, "created_at"],
       ["postgres-no-generated-column-writes", "src/input.rs", 4, "unanalyzable"],
-      ["postgres-no-generated-column-writes", "src/input.rs", 8, "unanalyzable"],
     ],
   );
+  assert.deepEqual(report.rules[0].affectedRules, [
+    "postgres-conflict-ordering",
+    "postgres-idempotent-insert",
+    "postgres-no-generated-column-writes",
+  ]);
   assert.deepEqual(
     report.advisories.map(({ rule, file, line, target }) => [rule, file, line, target]),
     [

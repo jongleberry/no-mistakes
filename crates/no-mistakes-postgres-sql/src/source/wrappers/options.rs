@@ -141,7 +141,7 @@ fn string(expr: &Expr) -> Option<String> {
     }
 }
 
-pub(in crate::source) fn prepare(tokens: &mut [sqlparser::tokenizer::TokenWithSpan]) {
+pub(crate) fn prepare(tokens: &mut [sqlparser::tokenizer::TokenWithSpan]) {
     use sqlparser::{keywords::Keyword, tokenizer::Token};
     let mut explain = false;
     let mut boundary = true;

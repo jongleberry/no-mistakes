@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "kind": "advisory:postgres-explain-write-rollback",
+      "file": "query.ts",
+      "fingerprint": "93de9ec704eb9e33197c647d02e151cd",
+      "count": 1
+    },
+    {
+      "kind": "unanalyzable",
+      "file": "query.ts",
+      "fingerprint": "316ff836cea24a27c12c3bec18db5bce",
+      "count": 1,
+      "analysisProfiles": [
+        "3d281c2b1f51477189c8b9b2cbcf0296",
+        "f34afa78ec1585f353c8d45748c1e739"
+      ]
+    }
+  ]
+}

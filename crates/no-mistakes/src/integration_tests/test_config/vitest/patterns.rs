@@ -25,7 +25,7 @@ pub(super) fn prefix_globs(root: &Path, base: &Path, patterns: &[String]) -> Vec
         .collect()
 }
 
-pub(super) fn escape_literal(directory: &str) -> String {
+pub(crate) fn escape_literal(directory: &str) -> String {
     let mut prefix = String::new();
     for ch in directory.chars() {
         if matches!(

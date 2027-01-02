@@ -1,0 +1,12 @@
+[
+  { "rule": "unused-disable-directive", "finding": "e743decc86f7113a70b29bd6065d95364eedcafdd2c54333a6e0bf71b4a79055" },
+  { "rule": "postgres-bounded-statements", "finding": "2356415dbec998886dfe1319c458044716258dc0992691beea2bc72cb88953c0" },
+  { "rule": "postgres-bounded-statements", "finding": "767afb1a8ee73f1e4feaeb6874a357f26f12dedb8bb77ec3446402d56d2b4ebf" },
+  { "rule": "postgres-catalog-counts", "finding": "4cd8fa8e2b0e76538c06fa45594cfeb437bdc82c8cc5d8b067df154f76cebb39" },
+  { "rule": "postgres-lock-inventory", "finding": "cf15d58f9ea6e107eb308324345b8fdfcbc95b818e418287eb9c1135ab465dc4" },
+  { "rule": "postgres-lock-inventory", "finding": "c070fe2b0106ee98fa12c56c22ec16d856686c77f2f430bfa525823a440e6f0b" },
+  { "rule": "postgres-lock-inventory", "finding": "3de65e7d0a760bf27e92104fcb72f3255bedb44760f58b4a202909ab1b978d4f" },
+  { "rule": "postgres-lock-inventory", "finding": "8045e9ca036c882d6d6fe6e0de32488d088e189e258ceb32ea4ea97cb915f779" },
+  { "rule": "postgres-lock-inventory", "finding": "7e1c603c0262b79bf15e6bd0fb898d629c64113ec717c434462eb89398b9b51c" },
+  { "rule": "postgres-lock-inventory", "finding": "846dbcf18967ea21ceaa64b8a26c47bf37159e34d695e40fe6c579243b150630" }
+]

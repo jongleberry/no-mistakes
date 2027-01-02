@@ -54,13 +54,21 @@ fn builder_mutations_cannot_publish_stale_complete_sql() {
         .as_array()
         .unwrap()
         .iter()
-        .map(|finding| {
-            (
-                finding["rule"].as_str().unwrap().to_string(),
-                finding["file"].as_str().unwrap().to_string(),
-                finding["line"].as_u64().unwrap(),
-                finding["target"].as_str().unwrap().to_string(),
-            )
+        .flat_map(|finding| {
+            no_mistakes_core::test_support::check_rule_ids(finding).map(move |rule| {
+                let target = if finding["queryCause"] == "opaque-sql-tail" {
+                    assert!(finding["target"].is_null());
+                    "unanalyzable"
+                } else {
+                    finding["target"].as_str().unwrap()
+                };
+                (
+                    rule.to_string(),
+                    finding["file"].as_str().unwrap().to_string(),
+                    finding["line"].as_u64().unwrap(),
+                    target.to_string(),
+                )
+            })
         })
         .collect::<Vec<_>>();
     expected.sort();

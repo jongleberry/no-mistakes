@@ -84,6 +84,11 @@ fn scan(
             prepared.record_sql_advisory(advisory);
         }
         for item in evaluation.findings {
+            let before = findings.len();
+            let invalid = matches!(
+                item.site,
+                no_mistakes_postgres_sql::statements::SqlFactSite::ParseFailure(_)
+            );
             let baseline_pos = item.baseline_position;
             dedup.push_and_record(
                 &mut findings,
@@ -99,6 +104,14 @@ fn scan(
                     }
                 },
             );
+            if !is_native && invalid && findings.len() > before {
+                crate::query_gap::invalid(
+                    prepared,
+                    file,
+                    findings.get_mut(before),
+                    &relative_slash_path(root, &file.path),
+                );
+            }
         }
     }
     for file in &inputs.embedded {

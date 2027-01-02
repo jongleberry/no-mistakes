@@ -58,7 +58,7 @@ pub fn merge_sql(
             .or_insert_with(|| config.rule_applications(&rows[0].rule));
         let multiple = rules.len() > 1;
         let (mut finding, legacy_message) = finding(root, sources, facts, &rows, multiple);
-        let reason = inputs::query_reason(&finding, &rows);
+        let reason = inputs::query_reason(facts, &finding, &rows);
         let mut advice = String::new();
         if reason == Some(SqlResidualReason::OpaqueSqlTail) {
             advice = inputs.advice(root, facts, rows[0]);
@@ -72,17 +72,18 @@ pub fn merge_sql(
         if let Some(reason) = reason {
             let helpers = message::format_helpers(&rows);
             facts.record_query_context(
-                &finding,
+                &mut finding,
                 rows[0].span,
                 reason,
                 &crate::codebase::check_facts::QueryApplication::verdict(
-                    message::application_prefix(rows[0], multiple),
+                    rows[0].application.as_ref().map_or(0, |app| app.index),
                     rows[0]
                         .application
                         .as_ref()
-                        .filter(|_| multiple)
-                        .and_then(|app| rules.get(app.index))
-                        .map(|rule| rule.with_message(String::new())),
+                        .and_then(|app| rules.get(app.index).copied())
+                        .map_or_else(String::new, |rule| {
+                            rule.with_message(message::application_prefix(rows[0], multiple))
+                        }),
                 ),
                 [
                     advice,

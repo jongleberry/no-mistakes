@@ -1,0 +1,3 @@
+tests:
+  storybook:
+    configs: .storybook/main.ts

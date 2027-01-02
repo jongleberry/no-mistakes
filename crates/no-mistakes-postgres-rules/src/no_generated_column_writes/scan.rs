@@ -88,6 +88,9 @@ impl FileCatalogs<'_> {
             .and_then(|file| self.snapshots.get(&snapshot_key(file, line, column)))
             .unwrap_or(self.finals)
     }
+    pub fn has_tracked_columns(&self, line: usize, column: usize) -> bool {
+        !self.at(line, column).combined.is_empty()
+    }
 }
 #[cfg(test)]
 mod tests;

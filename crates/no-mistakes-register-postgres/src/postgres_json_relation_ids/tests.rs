@@ -212,3 +212,41 @@ fn direct_collector_honors_json_write_demand_for_embedded_calls() {
         assert_eq!(lines, if requested { vec![3, 5, 7] } else { vec![] });
     }
 }
+
+#[test]
+fn object_query_unknown_explain_is_not_dropped_after_unread_call() {
+    crate::tests::install_for_test();
+    let findings = run(IDS, &["explain-object-index/dropped.ts"]);
+    assert_eq!(findings.len(), 2, "{findings:#?}");
+    assert_eq!(findings[0].line, 4, "{findings:#?}");
+    assert_eq!(findings[0].target.as_deref(), Some("unanalyzable"));
+    assert!(
+        findings[0]
+            .message
+            .contains("executor SQL could not be resolved"),
+        "{findings:#?}"
+    );
+    assert_eq!(findings[1].line, 6, "{findings:#?}");
+    assert_eq!(findings[1].target.as_deref(), Some("unanalyzable"));
+    assert!(
+        findings[1]
+            .message
+            .contains("EXPLAIN options could not be statically evaluated"),
+        "{findings:#?}"
+    );
+}
+
+#[test]
+fn unread_object_query_unknown_explain_is_not_reported_twice_after_resolved_call() {
+    crate::tests::install_for_test();
+    let findings = run(IDS, &["explain-object-index/duplicate.ts"]);
+    assert_eq!(findings.len(), 1, "{findings:#?}");
+    assert_eq!(findings[0].line, 5, "{findings:#?}");
+    assert_eq!(findings[0].target.as_deref(), Some("unanalyzable"));
+    assert!(
+        findings[0]
+            .message
+            .contains("executor SQL could not be resolved"),
+        "{findings:#?}"
+    );
+}

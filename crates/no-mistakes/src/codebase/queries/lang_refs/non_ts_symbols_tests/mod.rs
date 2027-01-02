@@ -7,6 +7,8 @@ use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 mod csharp_receiver_gaps;
+mod csharp_receiver_review;
+mod csharp_receiver_shapes;
 mod errors_and_prepared;
 mod extensions;
 mod native_receivers;

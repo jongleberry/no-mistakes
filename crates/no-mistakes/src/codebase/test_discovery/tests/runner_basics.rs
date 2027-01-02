@@ -479,6 +479,8 @@ fn dotnet_discovery_keeps_test_facts_without_collecting_check_exports() {
     let file = &prepared.dotnet_facts().unwrap().files[&path];
     assert!(file.has_test_methods);
     assert!(file.references.contains(&"FeedService".to_owned()));
+    assert!(file.member_refs.is_empty());
+    assert!(file.receiver_refs.is_empty());
     assert_eq!(file.exports, Default::default());
 
     let projects = configured_projects(&root, &config.tests.dotnet);
@@ -488,4 +490,7 @@ fn dotnet_discovery_keeps_test_facts_without_collecting_check_exports() {
         .decls
         .iter()
         .any(|decl| decl.name == "FeedServiceTests"));
+    assert!(full.files[&path]
+        .member_refs
+        .contains(&("FeedService".to_owned(), "Load".to_owned())));
 }

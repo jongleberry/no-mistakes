@@ -45,13 +45,18 @@ impl SqlStatementFileFacts {
         let mut calls = Vec::new();
         let mut executed = Vec::new();
         let mut excluded_for = crate::fx::FxHashSet::default();
+        let mut unknown_explain = false;
         for item in &parsed {
             executed.clear();
-            crate::statements::walk_executed(&item.statement, &mut executed);
+            let walk = crate::statements::walk_executed(&item.statement, &mut executed);
+            if walk == crate::statements::ExecutedWalk::Unknown {
+                unknown_explain = true;
+                continue;
+            }
             collector.exclude_non_query_for(
                 &item.statement,
                 item.policy_start(),
-                !executed.is_empty(),
+                walk == crate::statements::ExecutedWalk::Executed,
                 &mut excluded_for,
             );
             for statement in &executed {
@@ -59,13 +64,15 @@ impl SqlStatementFileFacts {
                 collector.collect(statement, item.source.as_deref(), |_| None);
             }
         }
-        let unresolved = parsed.iter().any(|item| {
-            item.recovery_failure
-                .as_ref()
-                .is_some_and(|failure| failure.statement_unanalyzable)
-        }) || procedural
-            && (!prepared.keyword_is_absent(sqlparser::keywords::Keyword::EXECUTE)
-                || collector.has_unprojected_row_lock(&excluded_for, procedural));
+        let unresolved = unknown_explain
+            || parsed.iter().any(|item| {
+                item.recovery_failure
+                    .as_ref()
+                    .is_some_and(|failure| failure.statement_unanalyzable)
+            })
+            || procedural
+                && (!prepared.keyword_is_absent(sqlparser::keywords::Keyword::EXECUTE)
+                    || collector.has_unprojected_row_lock(&excluded_for, procedural));
         // Advisory calls retain their existing helper and uncertainty handling.
         if unresolved
             || calls

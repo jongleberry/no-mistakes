@@ -374,68 +374,68 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
           "file": "queries/find-object-written.mts",
           "line": 7,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "queries/find-object-written.mts:7 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            260,
+            337
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return read(`SELECT ${target.column} FROM ${target.table} ORDER BY id DESC LIMIT 1`)",
-          "target": "unanalyzable"
+          "sourceLine": "return read(`SELECT ${target.column} FROM ${target.table} ORDER BY id DESC LIMIT 1`)"
         },
         {
-          "file": "queries/find-object-written.mts",
-          "line": 7,
-          "message": "queries/find-object-written.mts:7: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return read(`SELECT ${target.column} FROM ${target.table} ORDER BY id DESC LIMIT 1`)",
-          "target": "unanalyzable"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
           "file": "queries/find-string-unguarded.mts",
           "line": 6,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "queries/find-string-unguarded.mts:6 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            209,
+            277
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return read(`SELECT id FROM ${provider}_accounts ORDER BY id DESC LIMIT 1`)",
-          "target": "unanalyzable"
+          "sourceLine": "return read(`SELECT id FROM ${provider}_accounts ORDER BY id DESC LIMIT 1`)"
         },
         {
-          "file": "queries/find-string-unguarded.mts",
-          "line": 6,
-          "message": "queries/find-string-unguarded.mts:6: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return read(`SELECT id FROM ${provider}_accounts ORDER BY id DESC LIMIT 1`)",
-          "target": "unanalyzable"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
           "file": "queries/find-string-written.mts",
           "line": 7,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "queries/find-string-written.mts:7 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            255,
+            323
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return read(`SELECT id FROM ${provider}_accounts ORDER BY id DESC LIMIT 1`)",
-          "target": "unanalyzable"
+          "sourceLine": "return read(`SELECT id FROM ${provider}_accounts ORDER BY id DESC LIMIT 1`)"
         },
         {
-          "file": "queries/find-string-written.mts",
-          "line": 7,
-          "message": "queries/find-string-written.mts:7: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return read(`SELECT id FROM ${provider}_accounts ORDER BY id DESC LIMIT 1`)",
-          "target": "unanalyzable"
-        },
-        {
+          "affectedRules": [
+            "postgres-lock-inventory",
+            "postgres-no-offset"
+          ],
           "file": "queries/huge-union.mts",
           "line": 5,
-          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "message": "queries/huge-union.mts:5 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory, postgres-no-offset",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            147,
+            203
+          ],
           "rule": "postgres-lock-inventory",
-          "sourceLine": "return read(`SELECT id FROM ${table} ORDER BY id DESC LIMIT 1`)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "queries/huge-union.mts",
-          "line": 5,
-          "message": "queries/huge-union.mts:5: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-no-offset",
-          "sourceLine": "return read(`SELECT id FROM ${table} ORDER BY id DESC LIMIT 1`)",
-          "target": "unanalyzable"
+          "sourceLine": "return read(`SELECT id FROM ${table} ORDER BY id DESC LIMIT 1`)"
         },
         {
           "file": "queries/indexed-key-filter.mts",

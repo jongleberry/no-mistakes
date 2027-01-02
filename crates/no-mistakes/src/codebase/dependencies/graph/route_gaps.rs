@@ -5,6 +5,7 @@ struct RouteProjection {
     project: OnceLock<ProjectRoutes>,
     mounts: OnceLock<Vec<crate::server_routes::Diagnostic>>,
     clients: std::sync::Mutex<BTreeSet<(NodeId, EdgeKind)>>,
+    uncertain_edges: std::sync::Mutex<FxHashMap<(FileNode, FileNode, EdgeKind), bool>>,
 }
 
 #[derive(Default)]
@@ -54,6 +55,17 @@ impl RouteProjection {
             .insert((node, kind));
     }
 
+    fn record_edge_certainty(&self, from: &NodeId, to: &NodeId, kind: EdgeKind, uncertain: bool) {
+        if let (NodeId::File(from), NodeId::File(to)) = (from, to) {
+            self.uncertain_edges
+                .lock()
+                .expect("uncertain route edges")
+                .entry((from.clone(), to.clone(), kind))
+                .and_modify(|u| *u &= uncertain)
+                .or_insert(uncertain);
+        }
+    }
+
     fn finish(&self) -> RouteGaps {
         RouteGaps {
             mounts: self.mounts.get().cloned().unwrap_or_default(),
@@ -63,6 +75,9 @@ impl RouteProjection {
                 .map(|p| p.omissions.clone())
                 .unwrap_or_default(),
             clients: std::mem::take(&mut *self.clients.lock().expect("route clients")),
+            uncertain_edges: std::mem::take(
+                &mut *self.uncertain_edges.lock().expect("uncertain route edges"),
+            ),
         }
     }
 }
@@ -72,6 +87,7 @@ struct RouteGaps {
     mounts: Vec<crate::server_routes::Diagnostic>,
     omissions: Vec<crate::server_routes::Diagnostic>,
     clients: BTreeSet<(NodeId, EdgeKind)>,
+    uncertain_edges: FxHashMap<(FileNode, FileNode, EdgeKind), bool>,
 }
 
 impl DepGraph {

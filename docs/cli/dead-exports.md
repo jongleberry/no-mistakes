@@ -1,4 +1,4 @@
-<!-- cspell:ignore prerender -->
+<!-- cspell:ignore prerender mtsx ctsx -->
 
 # `no-mistakes dead-exports`
 
@@ -6,12 +6,13 @@ An export with no known consumers may be a removal candidate. The result
 describes references visible within the analyzed repository. External consumers
 can still exist.
 
-A C# receiver inferred from a factory or alternative values and a Swift
-extension's bare property read can point to more than one declaration.
-Native call sites return one row per file. A definite reference takes
-precedence over a possible match in that file. Only a possible match on
-its own carries `possible: true`. If all uses are possible, the dead-exports
-report marks the member with `uncertain: true`.
+A C# receiver whose type is visible in source is definite; namespace and
+containing-type identity decide the match. A receiver inferred from a factory
+or alternative values and a Swift extension's bare property read can point to
+more than one declaration. Native call sites return one row per file. A
+definite reference takes precedence over a possible match in that file. Only
+a possible match on its own carries `possible: true`. If all uses are
+possible, the dead-exports report marks the member with `uncertain: true`.
 
 A Svelte or Vue component can be the only consumer of an export, even when
 nothing imports the component itself. Both Svelte script blocks and Vue's
@@ -181,6 +182,30 @@ or contributes a name to paths output.
   optionally with one label before `.config.` (for example,
   `vite.unit.config.ts`). The label accepts ASCII letters, digits, underscores
   and hyphens. An unused default in `Button.tsx` still counts as dead.
+- Storybook consumers apply only when active Storybook `main` config files are
+  explicitly configured in `tests.storybook.configs`. Each configured `main`
+  config retains its default value export—or, for a CommonJS `main` config
+  without a `default` export, its CommonJS exported properties
+  (`storybook-config`). The active sibling `preview` file in that config
+  directory (first existing match in `.js`, `.ts`, `.jsx`, `.tsx`, `.mjs`,
+  `.mts`, `.mtsx`, `.cjs`, `.cts`, `.ctsx` order) retains its default value
+  export and Storybook project-annotation named value exports
+  (`storybook-preview`), while shadowed previews and unrelated helpers remain
+  dead. A non-declaration module with a default value export that matches a
+  configured `main` file's static `stories` globs (including directory
+  shorthands whose directory names contain dots, and with slash-sensitive `*`
+  matching Storybook's picomatch semantics) retains its default export,
+  `__namedExportsOrder`, and named value exports permitted by static
+  `includeStories` and `excludeStories` (`storybook-story`); type-only exports,
+  excluded helpers, modules without a default export, and unmatched story files
+  remain dead. When a configured `main` file is missing, unreadable,
+  unparseable, uses an unsupported or multi-argument config wrapper call,
+  overwrites or mutates `module.exports`, or has dynamic or unreadable `stories`
+  entries, the report sets `partial: true` with the reason in `incompleteFiles`
+  and marks affected candidate exports `uncertain: true`. When a matched story
+  file's meta export or `includeStories`/`excludeStories` filter cannot be
+  statically evaluated, its default export and `__namedExportsOrder` stay
+  retained while undecided named value exports are marked `uncertain: true`.
 - In Angular CLI (`angular.json`) and Nx (`project.json`) projects, parsed as
   JSONC (allowing comments and trailing commas), targets that use
   `@angular/build:*`, `@angular-devkit/build-angular:*`, or the `@nx/angular:*`

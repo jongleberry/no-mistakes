@@ -1,85 +1,65 @@
+mod application;
+
+pub use application::QueryApplication;
+
 use super::CheckFactMap;
-use crate::codebase::postgres::SqlResidualReason;
-use crate::codebase::rules::RuleFinding;
+use crate::codebase::postgres::{SqlObligationVerdict, SqlResidualReason};
+use crate::codebase::rules::{FindingCause, RuleFinding};
+use std::collections::BTreeMap;
 
-use crate::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
-
-/// Direct rules can return identical messages for different applications.
-/// Retain their channel and configured prefix when the row alone is ambiguous.
-#[derive(Clone, Default)]
-pub struct QueryApplication {
-    pub(crate) label: String,
-    routing: Option<(bool, String)>,
-    index: Option<usize>,
-    pub(crate) prefix: Option<String>,
+#[derive(Default)]
+pub(crate) struct QueryEvidence {
+    gaps: Vec<QueryGap>,
+    // Some verdicts retain prose for consumers. Keep their typed reason alongside it.
+    prose: BTreeMap<VerdictKey, SqlResidualReason>,
+    low: BTreeMap<VerdictKey, Option<SqlResidualReason>>,
 }
-
-impl QueryApplication {
-    pub fn scanned(facts: &dyn super::SqlFactContext) -> Self {
-        Self {
-            index: facts.application_index(),
-            ..Self::default()
+type VerdictKey = (String, (u32, u32), String, usize, String);
+fn verdict_key(row: &SqlObligationVerdict, index: usize) -> VerdictKey {
+    let f = row.file.clone();
+    let r = row.rule.clone();
+    let s = row.subcheck.clone();
+    (f, row.span, r, index, s)
+}
+/// Accept only one kind of query uncertainty, with no other unresolved obligation.
+pub(crate) fn query_reason<'a>(
+    reasons: impl Iterator<Item = &'a String>,
+) -> Option<SqlResidualReason> {
+    use SqlResidualReason::{
+        InvalidSql, OpaqueSqlTail, SqlVariantsTruncated, UnresolvedSqlFragment,
+    };
+    let mut reason = None;
+    for raw in reasons {
+        let next = match SqlResidualReason::parse_code(raw)? {
+            OpaqueSqlTail | UnresolvedSqlFragment => OpaqueSqlTail,
+            InvalidSql => InvalidSql,
+            SqlVariantsTruncated => SqlVariantsTruncated,
+            _ => return None,
+        };
+        if reason.replace(next).is_some_and(|old| old != next) {
+            return None;
         }
     }
-
-    pub fn direct(
-        config: &NoMistakesConfig,
-        rule: &RuleDef,
-        index: usize,
-        policy: Unanalyzable,
-    ) -> Self {
-        let multiple = config.rule_applications(&rule.rule).len() > 1;
-        let routing = multiple.then(|| {
-            let blocking = matches!(policy, Unanalyzable::Report | Unanalyzable::Error)
-                && !config.rule_is_advisory(&rule.rule);
-            (blocking, rule.with_message(String::new()))
-        });
-        Self {
-            label: Self::label(index, rule.name.as_deref(), multiple),
-            routing,
-            ..Self::default()
-        }
-    }
-
-    pub(crate) fn verdict(label: String, prefix: Option<String>) -> Self {
-        Self {
-            label,
-            prefix,
-            ..Self::default()
-        }
-    }
-
-    pub(crate) fn label(index: usize, name: Option<&str>, multiple: bool) -> String {
-        match (multiple, name) {
-            (true, Some(name)) => format!("application {name:?} (#{}): ", index + 1),
-            (true, None) => format!("application #{}: ", index + 1),
-            (false, Some(name)) => format!("application {name:?}: "),
-            (false, None) => String::new(),
-        }
-    }
-
-    pub(crate) fn matches(&self, blocking: bool, prefix: &str) -> bool {
-        self.routing
-            .as_ref()
-            .is_none_or(|(channel, message)| *channel == blocking && message == prefix)
-    }
+    reason
 }
 
 /// A rule can collapse identical diagnostics on one line. Keep the call spans
 /// before that happens, separately from the public per-rule rows.
 pub(crate) struct QueryGap {
-    pub finding: RuleFinding,
+    pub rule: String,
+    pub file: String,
+    pub line: usize,
+    pub target: Option<String>,
     pub span: (u32, u32),
     pub reason: SqlResidualReason,
     pub application: QueryApplication,
     pub context: [String; 3],
 }
-
 impl CheckFactMap {
     #[doc(hidden)]
     pub fn record_query_gap(
         &self,
-        finding: &RuleFinding,
+        finding: &mut RuleFinding,
         span: (u32, u32),
         reason: SqlResidualReason,
         application: &QueryApplication,
@@ -98,7 +78,7 @@ impl CheckFactMap {
     /// Some rules report a subset while others share the call site.
     pub(crate) fn record_query_context(
         &self,
-        finding: &RuleFinding,
+        finding: &mut RuleFinding,
         span: (u32, u32),
         reason: SqlResidualReason,
         application: &QueryApplication,
@@ -107,8 +87,21 @@ impl CheckFactMap {
         if span.0 >= span.1 {
             return;
         }
-        self.query_gaps.lock().unwrap().push(QueryGap {
-            finding: finding.clone(),
+        // Mark only the originating finding. A violation or an unrelated abstention
+        // may share even its target on the same line. Keep spans out of per-rule
+        // deduplication and baseline identities.
+        finding.causes.push(FindingCause {
+            kind: reason.code(),
+            file: finding.file.clone(),
+            line: Some(finding.line),
+            callee: None,
+            detail: reason.explanation().into(),
+        });
+        self.query_gaps.lock().unwrap().gaps.push(QueryGap {
+            file: finding.file.clone(),
+            line: finding.line,
+            rule: finding.rule.clone(),
+            target: finding.target.clone(),
             span,
             reason,
             application: application.clone(),
@@ -116,33 +109,49 @@ impl CheckFactMap {
         });
     }
 
-    pub(crate) fn take_query_gaps(&self, config: &NoMistakesConfig) -> Vec<QueryGap> {
-        let mut gaps = std::mem::take(&mut *self.query_gaps.lock().unwrap());
-        let mut applications = std::collections::BTreeMap::new();
-        for gap in &mut gaps {
-            let Some(index) = gap.application.index else {
-                continue;
-            };
-            let id = &gap.finding.rule;
-            let rules = applications
-                .entry(id.clone())
-                .or_insert_with(|| config.rule_applications(id));
-            let Some(rule) = rules.get(index) else {
-                continue;
-            };
-            gap.application.label =
-                QueryApplication::label(index, rule.name.as_deref(), rules.len() > 1);
-            if rules.len() > 1 {
-                let prefix = rule.with_message(String::new());
-                // Self-prefixed findings remain separate. Other rules share one
-                // file-level message, so render only the originating prefix.
-                if crate::codebase::rules::entry_messages::applies_entry_message_itself(id) {
-                    gap.application.routing = Some((!config.rule_is_advisory(id), prefix));
-                } else {
-                    gap.application.prefix = Some(prefix);
-                }
-            }
+    #[doc(hidden)]
+    pub fn record_prose_gap(
+        &self,
+        row: &SqlObligationVerdict,
+        index: usize,
+        reason: SqlResidualReason,
+    ) {
+        self.query_gaps
+            .lock()
+            .unwrap()
+            .prose
+            .insert(verdict_key(row, index), reason);
+    }
+    // Capture codes before low-effort guidance is added to the public verdict.
+    pub(super) fn record_low_gap(&self, row: &SqlObligationVerdict, index: usize) {
+        if row.advisory && !row.residual_reasons.is_empty() {
+            let reason = query_reason(row.residual_reasons.iter());
+            self.query_gaps
+                .lock()
+                .unwrap()
+                .low
+                .entry(verdict_key(row, index))
+                .and_modify(|prev| {
+                    if *prev != reason {
+                        *prev = None;
+                    }
+                })
+                .or_insert(reason);
         }
-        gaps
+    }
+    pub(crate) fn verdict_gap(&self, row: &SqlObligationVerdict) -> Option<SqlResidualReason> {
+        let index = row.application.as_ref().map_or(0, |app| app.index);
+        query_reason(row.residual_reasons.iter()).or_else(|| {
+            let evidence = self.query_gaps.lock().unwrap();
+            let key = verdict_key(row, index);
+            evidence
+                .prose
+                .get(&key)
+                .copied()
+                .or_else(|| evidence.low.get(&key).copied().flatten())
+        })
+    }
+    pub(crate) fn take_query_gaps(&self) -> Vec<QueryGap> {
+        std::mem::take(&mut self.query_gaps.lock().unwrap().gaps)
     }
 }

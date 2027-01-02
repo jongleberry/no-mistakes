@@ -65,7 +65,8 @@ pub use fallback::{insert_keyword_count, mask_quoted_sql};
 #[doc(hidden)]
 pub use value::form_is_stable;
 #[doc(hidden)]
-pub use wrappers::walk_executed;
+pub(crate) use wrappers::unknown_explain_failure;
+pub use wrappers::{walk_executed, ExecutedWalk};
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod ast_coverage_tests;

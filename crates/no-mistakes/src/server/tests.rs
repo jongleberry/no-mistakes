@@ -31,6 +31,7 @@ fn sample_report() -> ProjectReport {
             from: "src/users.ts".into(),
             to: "/users".into(),
             kind: EdgeKind::ServerRoute,
+            uncertain: false,
         }],
         diagnostics: Vec::new(),
     }

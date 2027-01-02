@@ -44,6 +44,7 @@ fn mk_entry(path: &str, depth: usize) -> NodeEntry {
         depth,
         via: vec![],
         roles: ImportRoles::EMPTY,
+        uncertain: false,
     }
 }
 

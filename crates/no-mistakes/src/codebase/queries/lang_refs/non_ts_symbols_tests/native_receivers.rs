@@ -10,7 +10,7 @@ fn native_receiver_impact_keeps_generic_partial_factory_and_extension_uses() {
     let callers = &stamp["productionCallers"];
     assert_eq!(caller_files(callers), ["Kiln/Tray.cs", "Kiln/Turn.cs"]);
     assert!(callers[0].get("possible").is_none());
-    assert_eq!(callers[1]["possible"], true);
+    assert!(callers[1].get("possible").is_none());
     assert_eq!(
         caller_files(&stamp["suggestedTests"]),
         ["Checks/WheelTests.cs"]
@@ -99,7 +99,9 @@ fn native_receiver_values_cover_class_interface_and_top_level_statements() {
         let report = impact_val(&root, file, symbol);
         let callers = &report["productionCallers"];
         let mut expected = vec!["Shop/IWorker.cs", "Shop/Worker.cs"];
-        if !matches!(symbol, "Instance" | "Same") {
+        if symbol == "Instance" {
+            expected.insert(0, "Shop/Glaze.Part.cs");
+        } else if symbol != "Same" {
             expected.insert(1, "Shop/Program.cs");
         }
         assert_eq!(caller_files(callers), expected, "{file} {symbol}");

@@ -19,6 +19,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "affectedRules": [
+            "postgres-explain-write-rollback",
+            "postgres-json-relation-ids"
+          ],
+          "file": "controls.mts",
+          "line": 86,
+          "message": "controls.mts:86 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explain-write-rollback, postgres-json-relation-ids",
+          "queryCause": "opaque-sql-tail",
+          "querySpan": [
+            3570,
+            3613
+          ],
+          "rule": "postgres-explain-write-rollback",
+          "sourceLine": "await query({ text, values: args, ...unknown() })"
+        },
+        {
           "file": "controls.mts",
           "line": 11,
           "message": "controls.mts:11: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Spell out the target table, written columns and JSON keys, including any ON CONFLICT assignments. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
@@ -176,22 +192,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "controls.mts:85: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Spell out the target table, written columns and JSON keys, including any ON CONFLICT assignments. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await query(changed, args)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "controls.mts",
-          "line": 86,
-          "message": "controls.mts:86: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately. Suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason` or set options.unanalyzable to advise or ignore.",
-          "rule": "postgres-explain-write-rollback",
-          "sourceLine": "await query({ text, values: args, ...unknown() })",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "controls.mts",
-          "line": 86,
-          "message": "controls.mts:86: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
-          "rule": "postgres-json-relation-ids",
-          "sourceLine": "await query({ text, values: args, ...unknown() })",
           "target": "unanalyzable"
         },
         {

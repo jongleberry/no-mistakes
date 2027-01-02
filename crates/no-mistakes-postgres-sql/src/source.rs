@@ -67,6 +67,7 @@ pub use types::*;
 pub(crate) use wrappers::atomic_body_end;
 #[doc(hidden)]
 pub use wrappers::explain_execution;
+pub(crate) use wrappers::prepare as prepare_explain_aliases;
 
 /// Parse source text without a repository scan, catalog, or database connection.
 pub fn parse_postgres_source(source: &PostgresSqlSource) -> PostgresSqlFacts {

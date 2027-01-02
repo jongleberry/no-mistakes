@@ -7,12 +7,19 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "affectedRules": [
+            "postgres-lock-ordering"
+          ],
           "file": "src/lock.ts",
           "line": 34,
-          "message": "src/lock.ts:34: executed SQL could not be parsed; rewrite it as parseable SQL, or set unanalyzable: ignore",
+          "message": "src/lock.ts:34 The SQL could not be parsed. Check the statement syntax. Affected rules: postgres-lock-ordering",
+          "queryCause": "invalid-sql",
+          "querySpan": [
+            1440,
+            1498
+          ],
           "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(`SELECT * FROM orders WHERE id = ANY($1 FOR UPDATE`);",
-          "target": "catalog-key-order, row-lock-order"
+          "sourceLine": "return query(`SELECT * FROM orders WHERE id = ANY($1 FOR UPDATE`);"
         },
         {
           "file": "src/lock.ts",
@@ -29,6 +36,21 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "affectedRules": [
+            "postgres-lock-ordering"
+          ],
+          "file": "src/lock.ts",
+          "line": 34,
+          "message": "src/lock.ts:34 The SQL could not be parsed. Check the statement syntax. Affected rules: postgres-lock-ordering",
+          "queryCause": "invalid-sql",
+          "querySpan": [
+            1440,
+            1498
+          ],
+          "rule": "postgres-lock-ordering",
+          "sourceLine": "return query(`SELECT * FROM orders WHERE id = ANY($1 FOR UPDATE`);"
+        },
+        {
           "file": "src/lock.ts",
           "line": 16,
           "message": "src/lock.ts:16: multi-row FOR UPDATE ORDER BY must begin with a valid schema-catalog unique-key order; add the catalog key prefix, use SKIP LOCKED, or add a `deadlock-safe` comment",
@@ -43,14 +65,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-lock-ordering",
           "sourceLine": "return query(`SELECT * FROM orders WHERE id = ANY($1)${hashesPredicate} ORDER BY created_at FOR UPDATE`);",
           "target": "lock-ordering"
-        },
-        {
-          "file": "src/lock.ts",
-          "line": 34,
-          "message": "src/lock.ts:34: keep FOR UPDATE SQL parseable so lock ordering can be checked, or add a `deadlock-safe` comment",
-          "rule": "postgres-lock-ordering",
-          "sourceLine": "return query(`SELECT * FROM orders WHERE id = ANY($1 FOR UPDATE`);",
-          "target": "unparseable"
         }
       ],
       "skills": [

@@ -306,3 +306,87 @@ fn apply_helpers_distinguish_unprefixed_and_prefixed_advisories() {
     apply_baseline_ratchet(&messages, &unprefixed, &mut report);
     assert_eq!(report.new[0].message.as_deref(), Some("Ask CI: plain text"));
 }
+
+#[test]
+fn apply_template_hints_preserves_hints_for_all_affected_rules() {
+    use super::super::QueryGroup;
+    let mut results = crate::check_runner::empty_results([None]);
+    results.rules = vec![
+        finding(
+            "postgres-alpha",
+            "query.ts",
+            2,
+            "query.ts:2 The SQL could not be parsed. Check the statement syntax. Affected rules: postgres-alpha, postgres-beta, postgres-gamma",
+        ),
+        finding(
+            "postgres-delta",
+            "other.py",
+            3,
+            "other.py:3: ungrouped finding",
+        ),
+    ];
+    results.query_gaps.blocking = vec![QueryGroup {
+        affected_rules: vec![
+            "postgres-alpha".into(),
+            "postgres-beta".into(),
+            "postgres-gamma".into(),
+        ],
+        query_span: (0, 10),
+        query_cause: "invalid-sql",
+    }];
+    results.advisories = vec![finding(
+        "postgres-alpha",
+        "advice.ts",
+        4,
+        "advice.ts:4 The SQL could not be parsed. Check the statement syntax. Affected rules: postgres-alpha, postgres-beta",
+    )];
+    results.query_gaps.advising = vec![QueryGroup {
+        affected_rules: vec!["postgres-alpha".into(), "postgres-beta".into()],
+        query_span: (0, 10),
+        query_cause: "invalid-sql",
+    }];
+    results
+        .template_hints
+        .insert(("query.ts".into(), "postgres-beta".into(), 2));
+    results
+        .template_hints
+        .insert(("query.ts".into(), "postgres-gamma".into(), 2));
+    results
+        .template_hints
+        .insert(("other.py".into(), "postgres-delta".into(), 3));
+    results
+        .template_hints
+        .insert(("advice.ts".into(), "postgres-beta".into(), 4));
+
+    CheckResults::apply_entry_messages(&mut results, Path::new("."), &NoMistakesConfig::default())
+        .unwrap();
+
+    let grouped = &results.rules[0].message;
+    assert!(
+        grouped.contains("-- no-mistakes-disable-next-line postgres-beta"),
+        "{grouped}"
+    );
+    assert!(
+        grouped.contains("-- no-mistakes-disable-next-line postgres-gamma"),
+        "{grouped}"
+    );
+    assert!(
+        grouped.contains("// no-mistakes-disable-next-line postgres-beta"),
+        "{grouped}"
+    );
+    assert!(!grouped.contains(".."), "{grouped}");
+    assert!(
+        results.rules[1]
+            .message
+            .contains("# no-mistakes-disable-next-line postgres-delta"),
+        "{}",
+        results.rules[1].message
+    );
+    assert!(
+        results.advisories[0]
+            .message
+            .contains("// no-mistakes-disable-next-line postgres-beta"),
+        "{}",
+        results.advisories[0].message
+    );
+}

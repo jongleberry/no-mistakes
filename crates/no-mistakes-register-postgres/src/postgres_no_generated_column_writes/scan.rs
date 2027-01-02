@@ -124,6 +124,22 @@ pub(super) fn scan(
                     statements,
                     &lookup,
                 );
+                for statement in statements {
+                    let reported = statement
+                        .variant_locations
+                        .as_ref()
+                        .and_then(|loc| embedded.calls.get(loc.call_index))
+                        .is_some_and(|call| call.is_unanalyzable());
+                    if reported {
+                        continue;
+                    }
+                    for (site, line, may_write) in statement.unknown_explain_sites() {
+                        if may_write && catalogs.has_tracked_columns(line, 0) {
+                            let f = no_mistakes_postgres_rules::no_generated_column_writes::unanalyzable_explain_finding(&rel, line);
+                            dedup.push(&mut findings, statement, site, source.as_deref(), f);
+                        }
+                    }
+                }
             }
         }
     }

@@ -25,31 +25,27 @@ pub(super) fn statement_default_isolation(
             options,
             statement,
             ..
-        } => {
-            if explain_execution(
-                *analyze,
-                *query_plan,
-                *estimate,
-                *format,
-                options.as_deref(),
-            ) == PostgresSqlExecution::ExecutesForAnalysis
-            {
-                match statement.as_ref() {
-                    // EXPLAIN runs the query directly, outside materialized-view refresh.
-                    Statement::CreateView(view)
-                        if view.materialized
-                            && !crate::parse::materialized_view_without_data(view, tokens) =>
-                    {
-                        creation_default_isolation(&view.query, view.if_not_exists)
-                    }
-                    inner => statement_default_isolation(inner, prepared, tokens),
-                }
-            } else if let Statement::Execute { parameters, .. } = statement.as_ref() {
-                possible_default_isolation(parameters)
-            } else {
-                None
+        } => match explain_execution(
+            *analyze,
+            *query_plan,
+            *estimate,
+            *format,
+            options.as_deref(),
+        ) {
+            PostgresSqlExecution::ExecutesForAnalysis => {
+                explained_isolation(statement, prepared, tokens)
             }
-        }
+            PostgresSqlExecution::Unknown => {
+                explained_isolation(statement, prepared, tokens).map(|_| SqlIsolation::Unknown)
+            }
+            PostgresSqlExecution::NonExecuting => {
+                if let Statement::Execute { parameters, .. } = statement.as_ref() {
+                    possible_default_isolation(parameters)
+                } else {
+                    None
+                }
+            }
+        },
         Statement::Query(query)
         | Statement::Copy {
             source: CopySource::Query(query),
@@ -74,6 +70,22 @@ pub(super) fn statement_default_isolation(
         | Statement::Delete(_)
         | Statement::Merge(_) => possible_default_isolation(statement),
         _ => None,
+    }
+}
+
+fn explained_isolation(
+    statement: &Statement,
+    prepared: &PreparedStatements,
+    tokens: &[TokenWithSpan],
+) -> Option<SqlIsolation> {
+    match statement {
+        // EXPLAIN runs the query directly, outside materialized-view refresh.
+        Statement::CreateView(view)
+            if view.materialized && !crate::parse::materialized_view_without_data(view, tokens) =>
+        {
+            creation_default_isolation(&view.query, view.if_not_exists)
+        }
+        inner => statement_default_isolation(inner, prepared, tokens),
     }
 }
 

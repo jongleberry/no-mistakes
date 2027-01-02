@@ -18,11 +18,13 @@ impl<'a> Factories<'a> {
                 .and_then(generic_argument)
             {
                 if let Some(name) = extract_type_name(ty, ctx.source) {
+                    ctx.inferred = true;
                     ctx.visibility.inferred.insert((name, ctx.member.into()));
                 }
             } else {
                 let values = expr_values(method.parent().and_then(completed_task_arg), ctx.source);
                 for ty in values.types {
+                    ctx.inferred = true;
                     ctx.visibility.inferred.insert((ty, ctx.member.into()));
                 }
                 for candidate in values.candidates {
@@ -74,12 +76,13 @@ impl<'a> Factories<'a> {
         {
             if let Some(name) = value_type(*ty, ctx.source, awaited) {
                 if generic_return(*ty, &name, ctx.source) {
-                    ctx.visibility.inferred.extend(
-                        arguments(call, ctx.source)
-                            .into_iter()
-                            .map(|ty| (ty, ctx.member.into())),
-                    );
-                } else {
+                    let arguments = arguments(call, ctx.source);
+                    ctx.inferred |= !arguments.is_empty();
+                    ctx.visibility
+                        .inferred
+                        .extend(arguments.into_iter().map(|ty| (ty, ctx.member.into())));
+                } else if name != "dynamic" {
+                    ctx.inferred = true;
                     ctx.visibility.inferred.insert((name, ctx.member.into()));
                 }
             }

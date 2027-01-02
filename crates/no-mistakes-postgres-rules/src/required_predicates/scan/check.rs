@@ -7,7 +7,14 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 
 pub struct Finding {
     pub finding: RuleFinding,
-    pub uncertain_subcheck: Option<String>,
+    pub uncertain_subcheck: Option<(String, no_mistakes_postgres_engine::SqlResidualReason)>,
+}
+
+pub(super) fn owner_gap(name: String) -> (String, no_mistakes_postgres_engine::SqlResidualReason) {
+    (
+        name,
+        no_mistakes_postgres_engine::SqlResidualReason::UnknownRelationOwner,
+    )
 }
 
 impl From<RuleFinding> for Finding {
@@ -140,7 +147,7 @@ fn relation_findings(
                         index,
                         Finding {
                             finding,
-                            uncertain_subcheck,
+                            uncertain_subcheck: uncertain_subcheck.map(owner_gap),
                         },
                     )
                 }),
@@ -183,7 +190,7 @@ fn missing_columns(
             );
             Finding {
                 finding,
-                uncertain_subcheck,
+                uncertain_subcheck: uncertain_subcheck.map(owner_gap),
             }
         })
         .collect()

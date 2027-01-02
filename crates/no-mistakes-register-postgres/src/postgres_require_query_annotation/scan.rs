@@ -17,6 +17,12 @@ pub(super) mod rust_sqlx;
 mod trusted_append;
 mod verdicts;
 
+fn unread_annotation(file: &str, line: u32) -> RuleFinding {
+    let mut finding = missing_annotation_finding(file, line);
+    finding.message = format!("{file}:{line}: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation");
+    finding
+}
+
 fn head_verdict(
     facts: &CheckFactMap,
     path: &Path,
@@ -96,12 +102,28 @@ pub(super) fn scan_with_sources(
                     || (proof == HeadProof::Unproven
                         && opts.unanalyzable_sql == super::UnanalyzableSql::Report)
                 {
-                    findings.push(RuleFinding { causes: Vec::new(),
-                        rule: RULE_ID.to_string(), file: rel.clone(), line: call.line as usize,
-                        message: format!("{rel}:{}: {}", call.line, if proof == HeadProof::Missing {
-                            "query execution must start with a /* name */ annotation"
-                        } else { "query annotation cannot be verified because the configured SQL helper requires one static literal argument" }),
-                        import: None, target: Some("annotation".to_string()), uncovered_lines: Vec::new()
+                    let finding = RuleFinding {
+                        causes: Vec::new(),
+                        rule: RULE_ID.to_string(),
+                        file: rel.clone(),
+                        line: call.line as usize,
+                        message: format!(
+                            "{rel}:{}: {}",
+                            call.line,
+                            if proof == HeadProof::Missing {
+                                "query execution must start with a /* name */ annotation"
+                            } else {
+                                "query annotation cannot be verified because the configured SQL helper requires one static literal argument"
+                            }
+                        ),
+                        import: None,
+                        target: Some("annotation".to_string()),
+                        uncovered_lines: Vec::new(),
+                    };
+                    findings.push(if proof == HeadProof::Unproven {
+                        crate::query_gap::unread(facts, file, call_index, finding)
+                    } else {
+                        finding
                     });
                 }
                 continue;
@@ -159,11 +181,12 @@ pub(super) fn scan_with_sources(
                 projected.sql_text = Some(sql.to_string());
                 findings.extend(findings_for_call(&rel, &projected));
             } else if opts.unanalyzable_sql == super::UnanalyzableSql::Report {
-                findings.push(RuleFinding { causes: Vec::new(),
-                    rule: RULE_ID.to_string(), file: rel.clone(), line: call.line as usize,
-                    message: format!("{rel}:{}: query annotation cannot be verified because the leading SQL is unanalyzable; make the prefix static or add a leading /* name */ annotation", call.line),
-                    import: None, target: Some("annotation".to_string()), uncovered_lines: Vec::new()
-                });
+                findings.push(crate::query_gap::unread(
+                    facts,
+                    file,
+                    call_index,
+                    unread_annotation(&rel, call.line),
+                ));
             }
         }
     }

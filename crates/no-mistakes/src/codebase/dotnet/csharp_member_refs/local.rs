@@ -4,6 +4,15 @@ use super::{
     initializer::{value_type, Candidate},
     Node, Visibility,
 };
+pub(super) struct Follow<'a, 'b> {
+    scope: Node<'a>,
+    pub(super) owner: usize,
+    pub(super) source: &'b str,
+    pub(super) member: &'b str,
+    pub(super) visibility: &'b mut Visibility,
+    pending: Vec<(Node<'a>, bool)>,
+}
+
 impl<'a> Factories<'a> {
     pub(super) fn alias_refs(
         &self,
@@ -15,7 +24,10 @@ impl<'a> Factories<'a> {
         if expr.kind() != "identifier" {
             return;
         }
-        if let Some(bindings) = self.aliases.get(&source[expr.byte_range()]) {
+        if let Some(bindings) = self
+            .aliases
+            .get(source[expr.byte_range()].trim_start_matches('@'))
+        {
             for (binding, ty) in bindings {
                 if in_scope(*binding, expr) {
                     refs.insert((ty.clone(), member.into()));
@@ -33,47 +45,58 @@ impl<'a> Factories<'a> {
         member: &str,
         visibility: &mut Visibility,
     ) {
-        let mut pending = vec![(expr, false)];
+        let mut ctx = Follow {
+            scope,
+            owner,
+            source,
+            member,
+            visibility,
+            pending: vec![(expr, false)],
+        };
         let mut seen = crate::fx::FxHashSet::default();
-        while let Some((read, outer_await)) = pending.pop() {
+        while let Some((read, outer_await)) = ctx.pending.pop() {
             if !seen.insert((read.id(), outer_await)) {
                 continue;
             }
-            let key = &source[read.byte_range()];
+            let key = &ctx.source[read.byte_range()];
             for (binding, candidate) in self.locals.get(key).into_iter().flatten() {
-                if !visible(*binding, read, scope) {
+                if !visible(*binding, read, ctx.scope) {
                     continue;
                 }
-                match candidate {
-                    Candidate::Branch(ty) => {
-                        visibility.inferred.insert((ty.clone(), member.into()));
-                    }
-                    Candidate::Factory(method, awaited) => {
-                        self.record_return(
-                            *method,
-                            outer_await || *awaited,
-                            owner,
-                            source,
-                            member,
-                            visibility,
-                        );
-                    }
-                    Candidate::Local(node, awaited) => {
-                        for (binding, ty) in self
-                            .declared
-                            .get(&source[node.byte_range()])
-                            .into_iter()
-                            .flatten()
-                        {
-                            if visible(*binding, *node, scope) {
-                                if let Some(ty) = value_type(*ty, source, outer_await || *awaited) {
-                                    visibility.inferred.insert((ty, member.into()));
-                                }
-                            }
+                self.apply_candidate(candidate, outer_await, &mut ctx);
+            }
+        }
+    }
+
+    pub(super) fn apply_candidate(
+        &self,
+        candidate: &Candidate<'a>,
+        outer_await: bool,
+        ctx: &mut Follow<'a, '_>,
+    ) {
+        match candidate {
+            Candidate::Branch(ty) => {
+                ctx.visibility
+                    .inferred
+                    .insert((ty.clone(), ctx.member.into()));
+            }
+            Candidate::Factory(method, awaited) => {
+                self.record_return(*method, outer_await || *awaited, ctx);
+            }
+            Candidate::Local(node, awaited) => {
+                for (binding, ty) in self
+                    .declared
+                    .get(&ctx.source[node.byte_range()])
+                    .into_iter()
+                    .flatten()
+                {
+                    if visible(*binding, *node, ctx.scope) {
+                        if let Some(ty) = value_type(*ty, ctx.source, outer_await || *awaited) {
+                            ctx.visibility.inferred.insert((ty, ctx.member.into()));
                         }
-                        pending.push((*node, outer_await || *awaited));
                     }
                 }
+                ctx.pending.push((*node, outer_await || *awaited));
             }
         }
     }

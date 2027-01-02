@@ -1,0 +1,1 @@
+{"private":true,"scripts":{"test":"playwright test --config=apps/web/playwright.config.ts","lint":"cd apps/web && commitlint","other":"playwright test --config=apps/modern/other.ts","inline":"cd apps/modern && commitlint"},"dependencies":{"next":"16.5.3"}}

@@ -140,7 +140,11 @@ fn held(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>) -> Option<SiteA
 ///
 /// A quoted string and a no-substitution template are the same literal. A
 /// template with substitutions is not, same as a same-file template helper.
-fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) -> Option<SiteArg> {
+pub(super) fn value(
+    visitor: &ScopeVisitor<'_>,
+    expression: &Expression<'_>,
+    nested: bool,
+) -> Option<SiteArg> {
     Some(match unwrap_ts_wrappers(expression) {
         Expression::StringLiteral(literal) => SiteArg::Literal(LiteralArg {
             text: no_mistakes_ts_facts::ast::js_literal(literal).into_owned(),

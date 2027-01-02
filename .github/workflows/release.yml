@@ -342,6 +342,12 @@ jobs:
         timeout-minutes: 5
         run: cargo fmt --all -- --check
 
+      - name: Check included Rust files
+        # Older tags predate the formatting baseline.
+        if: ${{ hashFiles('.ast-grep/included-rust-baseline.txt') != '' }}
+        timeout-minutes: 2
+        run: python3 "$RUNNER_TEMP/validation-tools/.ast-grep/check-included-rust.py"
+
       - name: Test Rust disk diagnostics
         timeout-minutes: 2
         run: node --test "$RUNNER_TEMP/validation-tools/.github/scripts/rust-disk-usage.test.mts" "$RUNNER_TEMP/validation-tools/.github/scripts/drop-rust-test-executables.test.mts"

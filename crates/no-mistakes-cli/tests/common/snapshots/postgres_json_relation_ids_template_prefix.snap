@@ -1,0 +1,159 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "controls": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "controls.mts",
+          "line": 10,
+          "message": "controls.mts:10: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "send(`${head} SELECT a FROM input; ${unknown()}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 11,
+          "message": "controls.mts:11: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "send(`${absent} SELECT 1`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 13,
+          "message": "controls.mts:13: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "send(`${head} SELECT 1`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 17,
+          "message": "controls.mts:17: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "send(`${current} SELECT 1`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 18,
+          "message": "controls.mts:18: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "send(`${input ? head : unknown()} SELECT 1`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 19,
+          "message": "controls.mts:19: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "send(`${input?.head ?? head} SELECT 1`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 29,
+          "message": "controls.mts:29: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "send(`${head} SELECT a FROM input`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 32,
+          "message": "controls.mts:32: key \"trayId\" written into trays.details has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "send(\"UPDATE trays SET details = jsonb_build_object('trayId', 7)\");",
+          "target": "column:trays.details"
+        },
+        {
+          "file": "controls.mts",
+          "line": 38,
+          "message": "controls.mts:38: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "send(`${unknownSlot} SELECT * FROM sample`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 43,
+          "message": "controls.mts:43: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "send(`${multiple} SELECT * FROM sample`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 48,
+          "message": "controls.mts:48: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "send(`${batch} SELECT * FROM sample ${extra ? unknown() : \"\"}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 49,
+          "message": "controls.mts:49: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Write out each CTE body and the final statement, including the target columns of any writes. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "send(`${batch} INSERT INTO trays (slot) SELECT * FROM sample ON CONFLICT (slot) DO UPDATE SET details = $1`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "controls.mts",
+          "line": 9,
+          "message": "controls.mts:9: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "send(`${head} SELECT a FROM input; UPDATE trays SET details = ${value()}`);",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "queries": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "load.mts",
+          "line": 13,
+          "message": "load.mts:13: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Write out each CTE body and the final statement, including the target columns of any writes. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "query(`${batch} UPDATE trays SET details = $1`, values);",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

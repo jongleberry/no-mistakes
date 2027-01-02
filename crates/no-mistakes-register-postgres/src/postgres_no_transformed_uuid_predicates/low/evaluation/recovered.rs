@@ -46,7 +46,7 @@ pub(super) fn recovered(
         outcome.mark_uncertain(invalid);
     }
     if !proof.complete() || missing_projection {
-        add_unknown(relative, call.line as usize, options, findings);
+        add_unknown(context, findings);
     } else if parse_failed && options.fail_unanalyzable {
         findings.push(super::super::super::scan::unparsed(
             relative,

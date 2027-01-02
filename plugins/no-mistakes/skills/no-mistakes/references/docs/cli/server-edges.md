@@ -17,6 +17,11 @@ fallback is inferred. Client-call sources honor `--filter` and configured test
 exclusions; static local and imported route-helper calls are resolved from the
 same prepared facts.
 
+Configured HTTP helpers add `client-call` edges. Read each edge's `calls`
+array for the source `line`, HTTP `method` and resolved `path` of every
+request, including requests grouped under the same route. An unresolved URL
+produces a warning. The analyzer cannot link that request to a route.
+
 Filters select client-call source files, not helper modules: an included client
 can still resolve a static local or imported helper omitted by the filter.
 Configured route roots and mounts continue to define server-route definitions.

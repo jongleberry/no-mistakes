@@ -1,11 +1,8 @@
 //! Evaluate caller-selected variants with the same read sites and proof as the rule.
-use super::{checks, Proof, RequiredMatch};
+use super::{query_checks, Proof, RequiredMatch};
 use crate::required_predicates::matches;
 use anyhow::{ensure, Result};
-use no_mistakes_postgres_sql::{
-    statement_facts::SqlLocationDemand,
-    statements::{extract_sql_statement_facts_with_policy, StatementPolicySources},
-};
+use no_mistakes_postgres_sql::statements::{extract_resolved_query_batch, ResolvedStatement};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -77,40 +74,42 @@ pub fn evaluate_matches(request: MatchBatch) -> Result<Vec<MatchReport>> {
 }
 
 fn evaluate(input: Input, pairs: &[RequiredMatch]) -> MatchReport {
-    let facts = extract_sql_statement_facts_with_policy(
-        &input.sql,
-        false,
-        None,
-        SqlLocationDemand::None,
-        StatementPolicySources {
-            collect_resolved_queries: true,
-            ..Default::default()
-        },
-        false,
-    );
+    let batch = extract_resolved_query_batch(&input.sql);
     let mut incomplete_reasons = BTreeSet::new();
-    if facts.parse_failed || !facts.parse_failures.is_empty() {
+    if batch.parse_failed {
         incomplete_reasons.insert(Reason::ParseError);
-    } else if facts.statement_kinds.is_empty() && facts.resolved_queries.is_empty() {
+    } else if batch.statements.is_empty() {
         incomplete_reasons.insert(Reason::NoStatement);
-    }
-    if facts.resolved_queries.iter().any(|query| !query.complete) {
-        incomplete_reasons.insert(Reason::IncompleteQuery);
     }
     // A read protected by several pairs counts once and must satisfy them all.
     let mut reads = std::collections::HashMap::new();
     let mut violations = Vec::new();
-    for pair in pairs {
-        for (site, read, proof) in checks(&facts, pair) {
-            *reads.entry(site).or_insert(true) &= proof == Proof::Present;
-            match proof {
-                Proof::Present => {}
-                Proof::Missing => violations.push(Violation {
-                    line: read.span.as_ref().map_or(1, |span| span.start.line),
-                    check: pair.check(),
-                }),
-                Proof::Unknown => {
-                    incomplete_reasons.insert(Reason::UnprovenMatch);
+    for statement in &batch.statements {
+        match *statement {
+            ResolvedStatement::NoRead => {}
+            ResolvedStatement::UnprojectedReadable => {
+                incomplete_reasons.insert(Reason::IncompleteQuery);
+            }
+            ResolvedStatement::Projected { start, end } => {
+                for (offset, query) in batch.resolved_queries[start..end].iter().enumerate() {
+                    if !query.complete {
+                        incomplete_reasons.insert(Reason::IncompleteQuery);
+                    }
+                    for pair in pairs {
+                        for (site, read, proof) in query_checks(start + offset, query, pair) {
+                            *reads.entry(site).or_insert(true) &= proof == Proof::Present;
+                            match proof {
+                                Proof::Present => {}
+                                Proof::Missing => violations.push(Violation {
+                                    line: read.span.as_ref().map_or(1, |span| span.start.line),
+                                    check: pair.check(),
+                                }),
+                                Proof::Unknown => {
+                                    incomplete_reasons.insert(Reason::UnprovenMatch);
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -133,3 +132,6 @@ fn evaluate(input: Input, pairs: &[RequiredMatch]) -> MatchReport {
         incomplete_reasons,
     }
 }
+#[cfg(test)]
+#[path = "batch_tests.rs"]
+mod batch_tests;

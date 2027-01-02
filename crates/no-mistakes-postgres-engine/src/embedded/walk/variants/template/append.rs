@@ -21,9 +21,7 @@ pub(super) fn recover(
         base = inner_base;
     }
     let mut versions = expression::recover(visitor, base, depth, constraints)?;
-    if !versions.iter().all(|value| value.fragment) {
-        return None;
-    }
+    visitor.prepare_append(&mut versions)?;
     for link in links.into_iter().rev() {
         let arg = first_call_argument(link)?;
         let mut suffix = expression::recover(visitor, arg, depth, constraints)

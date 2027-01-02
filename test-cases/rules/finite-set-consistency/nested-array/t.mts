@@ -1,0 +1,15 @@
+export const VALUES = { modes: ['public', 'confidential'] } as const
+export const LIST = ['public', 'confidential'] as const
+const Spread = { ...VALUES, modes: LIST } as const
+const Computed = { ['modes']: ['a'] } as const
+const Dynamic = { modes: [getMode()] } as const
+let mutable = VALUES
+mutable = other
+const Alias = { modes: LIST }
+const Conditional = { modes: ok ? LIST : [] }
+const Optional = { modes: other?.modes }
+const Drift = { modes: ['private', 'public'] }
+const Missing = { ids: [] }
+const ArraySpread = { modes: [...LIST] }
+const Duplicate = { modes: ['a'], modes: ['b'] }
+const Indirect = VALUES

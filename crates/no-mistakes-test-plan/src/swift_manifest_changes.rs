@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 #[derive(Clone, Default)]
 pub struct SwiftManifestAnalysis {
     pub seeds: Vec<PathBuf>,
+    pub baseline_missing_seeds: Vec<PathBuf>,
     pub warnings: Vec<Warning>,
     pub fallback_triggered: bool,
     handled_files: HashSet<PathBuf>,
@@ -23,6 +24,9 @@ impl SwiftManifestAnalysis {
     }
     pub fn dependency_only_files(&self) -> &HashSet<PathBuf> {
         &self.dependency_only_files
+    }
+    pub fn all_seeds(&self) -> impl Iterator<Item = &PathBuf> {
+        self.seeds.iter().chain(&self.baseline_missing_seeds)
     }
 }
 
@@ -49,17 +53,20 @@ pub fn analyze_swift_manifest_changes(
         for manifest in manifests {
             let file = relative_path(root, &manifest);
             let Some(base) = revisions.base_name() else {
-                analysis.handled_files.insert(manifest);
+                analysis.handled_files.insert(manifest.clone());
+                analysis.baseline_missing_seeds.push(manifest);
                 warning(&mut analysis, "swift-manifest-no-baseline", format!("Could not determine old content of `{file}`. Provide `--base` to enable targeted Swift dependency analysis; full-suite selection requires a matching trigger or global fallback opt-in."), file);
                 continue;
             };
             let Some(before) = revisions.read_base(&manifest) else {
-                analysis.handled_files.insert(manifest);
+                analysis.handled_files.insert(manifest.clone());
+                analysis.baseline_missing_seeds.push(manifest);
                 warning(&mut analysis, "swift-manifest-no-baseline", format!("Could not read `{file}` at base ref `{base}`; full-suite selection requires a matching trigger or global fallback opt-in"), file);
                 continue;
             };
             if revisions.is_diff_only() {
-                analysis.handled_files.insert(manifest);
+                analysis.handled_files.insert(manifest.clone());
+                analysis.baseline_missing_seeds.push(manifest);
                 warning(
                     &mut analysis,
                     "swift-manifest-no-baseline",

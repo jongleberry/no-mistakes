@@ -10,7 +10,7 @@ pub struct CallFacts<'a> {
 }
 
 pub struct LiteralFacts<'a> {
-    pub error: Option<&'a str>,
+    pub error: Option<(usize, &'a str)>,
     pub set: Option<&'a LiteralSet>,
 }
 

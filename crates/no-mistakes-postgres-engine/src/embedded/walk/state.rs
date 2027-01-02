@@ -125,6 +125,7 @@ pub(crate) struct ScopeVisitor<'a> {
     pub(super) constant_namespaces: FxHashSet<String>,
     /// The `const` initializer being walked, when it is a recognized IIFE.
     pub(super) iife: Option<super::iife::Iife>,
+    pub(super) fixed_loop: Option<super::imported::fixed_loop::FixedLoop>,
     pub(crate) imported_sites: RefCell<helpers::Sites>,
     pub(crate) pending_spans: BTreeMap<u32, (u32, u32)>,
     pub(crate) diagnostic_member_queries: BTreeMap<u32, crate::embedded::UnprovenMemberQuery>,

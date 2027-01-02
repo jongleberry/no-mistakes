@@ -34,6 +34,12 @@ When the parameter is unknown, the check follows both branches. In a
 takes one parameter regardless of list length. A callback that can append to
 the statement still needs a separate proof.
 
+A helper that computes data and directly returns a fresh
+`sql-template-strings` statement has fixed SQL even when a caller supplies
+complex arguments. Every interpolation binds one value. For a zero-argument
+factory, the reader can also follow conditional appends when it can account
+for every suffix. A shared builder or unknown suffix stays unresolved.
+
 A helper returning `{ text, values }` can pair each optional value with a
 fixed filter. For example, after one initial value, two independent guards
 that push a value and then a predicate using `values.length` give four

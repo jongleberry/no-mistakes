@@ -124,7 +124,7 @@ fn policy_facts_inner(
     statements: &[Statement],
     tokens: &[&[sqlparser::tokenizer::TokenWithSpan]],
     statement_locations: Option<&[Location]>,
-    (procedural_body, starts_in_declarations): (bool, bool),
+    body @ (procedural_body, _): (bool, bool),
     synthetic_where: bool,
 ) -> SqlSchemaFileFacts {
     let mut facts = SqlSchemaFileFacts::default();
@@ -143,7 +143,9 @@ fn policy_facts_inner(
             &mut facts,
         );
     }
-    let body = (procedural_body, starts_in_declarations);
+    if !procedural_body && policy::plain_query(sql, statements) {
+        return facts;
+    }
     record_new(sql, body, &mut facts, None);
     let body_sources = super::dynamic::schema_bodies(sql)
         .into_iter()

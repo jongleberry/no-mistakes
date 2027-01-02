@@ -1059,6 +1059,17 @@ test("table shape options export catalog comment evidence", () => {
   assert.match(types, /matchColumns\?: string\[\];/);
   assert.match(types, /matchColumnPattern\?: string;/);
   assert.match(types, /matchPrimaryKeyDefaultFunction\?: string;/);
+  assert.match(types, /matchPrimaryKeyColumn\?: string;/);
+  assert.match(types, /mode\?: "catalog" \| "source";/);
+  assert.match(types, /allowedTypes\?: string\[\];/);
+  assert.match(types, /forbiddenTypes\?: string\[\];/);
+  const source = readFileSync(join(packageRoot, "postgres-source-types.d.ts"), "utf8");
+  assert.match(source, /export type PostgresTableDeclaration = Extract<PostgresSqlStatement/);
+  assert.match(source, /export interface PostgresTableInventory/);
+  assert.match(
+    source,
+    /export function postgresTableInventory\(\s*sources: PostgresSqlSource\[\],?\s*\): Promise<PostgresTableInventory\[\]>;/,
+  );
   assert.match(types, /storedColumnsOnly\?: boolean;/);
   assert.match(types, /names: string\[\];/);
   assert.match(types, /generatedFrom\?: PostgresTableShapeGeneratedFrom;/);

@@ -4,6 +4,7 @@ use no_mistakes_postgres_engine::{AllowList, TriggerEvent, TriggerTiming};
 use regex::Regex;
 
 pub struct Compiled {
+    pub source_mode: bool,
     pub(in super::super) schema_catalog_path: String,
     pub(in super::super) shapes: Vec<Shape>,
     pub(in super::super) sql_include: Vec<String>,
@@ -50,6 +51,9 @@ pub(in super::super) struct Shape {
     pub(in super::super) match_columns: Vec<String>,
     pub(in super::super) match_column_pattern: Option<Regex>,
     pub(in super::super) match_primary_key_default_function: Option<CompiledFunctionName>,
+    pub(in super::super) match_primary_key_column: Option<String>,
+    pub(in super::super) allowed_types: Vec<String>,
+    pub(in super::super) forbidden_types: Vec<String>,
     pub(in super::super) stored_columns_only: bool,
     pub(in super::super) comment_reason_tokens: Vec<String>,
     pub(in super::super) match_default_only_range_partition: bool,

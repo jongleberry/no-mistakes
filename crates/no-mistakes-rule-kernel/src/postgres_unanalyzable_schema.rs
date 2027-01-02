@@ -43,7 +43,9 @@ pub fn diagnostic(rel: &str, line: usize, head: &str, rule_id: &str) -> String {
 /// prefix. A rule may also report a real violation at this very same site.
 pub fn parse_gap(finding: &RuleFinding) -> Option<(&str, &str)> {
     let head = finding.target.as_deref()?;
-    if !RULE_IDS.contains(&finding.rule.as_str()) || !finding.message.contains("SQL statement `") {
+    if (finding.rule != "postgres-table-shape" && !RULE_IDS.contains(&finding.rule.as_str()))
+        || !finding.message.contains("SQL statement `")
+    {
         return None;
     }
     let generated = diagnostic(&finding.file, finding.line, head, &finding.rule);

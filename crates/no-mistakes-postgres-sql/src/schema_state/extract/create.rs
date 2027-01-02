@@ -35,6 +35,7 @@ pub(super) fn extract_foreign_table(
                 .filter_map(qualified_name)
                 .collect(),
             likes: Vec::new(),
+            of_type: false,
             columns_complete: table.inherits.is_none() && table.partition_of.is_none(),
             opaque_categories: Vec::new(),
             opaque_column_reason: None,

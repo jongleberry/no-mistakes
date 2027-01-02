@@ -83,7 +83,7 @@ pub fn collect_file_facts_from_program_with_semantic(
     let erased_imports =
         no_mistakes_ts_facts::erased_imports::for_plan(program, plan.erased_imports);
     let router = (parsed && plan.symbols)
-        .then(|| router::collect(path, program))
+        .then(|| router::collect(path, program, semantic))
         .flatten();
     let effect_calls = if plan.effect_calls {
         domain::collect_effect_calls(&import_facts.function_calls, &context.effect_functions)

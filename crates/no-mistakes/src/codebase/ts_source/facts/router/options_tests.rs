@@ -16,16 +16,32 @@ fn with_default_expr(source: &str, f: impl FnOnce(&oxc_ast::ast::Expression<'_>)
 
 #[test]
 fn parse_flat_covers_invalid_and_dynamic_options() {
-    for src in [
-        "export default factory()",
-        "export default { ...base }",
-        "export default { [key]: 'x' }",
-        "export default { rootDirectory: dir }",
-        "export default { ignoredRouteFiles: patterns }",
+    for (src, root_unknown, ignored_unknown) in [
+        ("export default factory()", true, true),
+        ("export default { ...base }", true, true),
+        ("export default { [key]: 'x' }", true, true),
+        ("export default { rootDirectory: dir }", true, false),
+        (
+            "export default { ignoredRouteFiles: patterns }",
+            false,
+            true,
+        ),
+        (
+            "export default { ...base, rootDirectory: 'pages' }",
+            false,
+            true,
+        ),
+        (
+            "export default { rootDirectory: 'pages', ...base }",
+            true,
+            true,
+        ),
     ] {
         with_default_expr(src, |expr| {
             let mut flat = Flat::default();
             assert!(parse_flat(expr, &mut flat), "{src}");
+            assert_eq!(flat.root_unknown, root_unknown, "{src}");
+            assert_eq!(flat.ignored_unknown, ignored_unknown, "{src}");
         });
     }
     with_default_expr(
@@ -33,6 +49,7 @@ fn parse_flat_covers_invalid_and_dynamic_options() {
         |expr| {
             let mut flat = Flat::default();
             assert!(!parse_flat(expr, &mut flat));
+            assert!(!flat.root_unknown && !flat.ignored_unknown);
             assert_eq!(flat.root.as_deref(), Some("pages"));
             assert_eq!(flat.ignored, vec!["**/*.test.ts"]);
         },

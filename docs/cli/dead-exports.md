@@ -72,9 +72,12 @@ or contributes a name to paths output.
   single-page apps outside these conventions, even with `app/root.tsx`
   and `app/routes.ts`. Framework tooling or configuration establishes ownership.
   A custom route factory, a mutated route array, a non-literal `appDirectory`,
-  or unreadable Remix Vite plugin options (`routes`, `presets`, spreads, or
-  non-literal values) can leave possible framework exports uncertain
-  (`react-router-unknown`). Known registrations in the same list still count.
+  unreadable `flatRoutes` options (`ignoredRouteFiles` or `rootDirectory`), or
+  unreadable Remix Vite configs (`defineConfig` callbacks, `export default
+  config`, conditional or locally wrapped plugin entries, or non-literal plugin
+  options such as `routes`, `presets`, or spreads) leave possible framework
+  exports uncertain (`react-router-unknown`). Known registrations in the same
+  list still count.
   For Remix, `app/routes.ts` applies only when `future.v3_routeConfig` is
   enabled. Flat routes recognize only supported route extensions for both
   direct files and directory `route`/`index` entries.

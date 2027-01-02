@@ -33,81 +33,154 @@ fn analyze(root: &Path, defer: bool, seeds: &[PathBuf]) -> DepGraph {
     graph
 }
 
-#[test]
-fn unparsed_test_readers_keep_bench_files_in_scope_in_eager_and_deferred_planning() {
-    for (fixture, bench, broken, is_target, is_helper) in [
-        (
-            "bench-unparsed-target",
-            "targetparse/benches/input.rs",
-            "targetparse/tests/broken.rs",
-            true,
-            false,
-        ),
-        (
-            "bench-unparsed-helper",
-            "helperparse/benches/input.rs",
-            "helperparse/tests/helper_user/broken_helper.rs",
-            false,
-            true,
-        ),
-        (
-            "bench-unparsed-inferred",
-            "flattest/benches/input.rs",
-            "flattest/tests/broken.rs",
-            true,
-            false,
-        ),
-        (
-            "bench-unparsed-inferred",
-            "nestedtest/benches/input.rs",
-            "nestedtest/tests/broken/main.rs",
-            true,
-            false,
-        ),
-        (
-            "bench-unparsed-inferred",
-            "binparse/benches/input.rs",
-            "binparse/src/bin/broken.rs",
-            false,
-            false,
-        ),
-    ] {
-        let root = fixture_root(fixture);
-        let bench = root.join(bench);
-        let broken = root.join(broken);
-        for defer in [false, true] {
-            let graph = analyze(&root, defer, std::slice::from_ref(&bench));
-            let facts: &RustTestFacts = &graph.rust_test_facts;
-            assert!(facts.failed.contains(&broken), "{fixture} defer = {defer}");
-            assert_eq!(
-                facts.test_module_targets.contains_key(&broken),
-                is_target,
-                "{fixture} defer = {defer}"
-            );
-            assert_eq!(
-                facts.explicit_test_helper(&broken),
-                is_helper,
-                "{fixture} defer = {defer}"
-            );
-            assert!(!facts.is_bench_only(&bench), "{fixture} defer = {defer}");
-        }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Outcome {
+    failed: bool,
+    test_target: bool,
+    test_helper: bool,
+    product: bool,
+    bench_only: bool,
+}
+
+const TARGET_READER: Outcome = Outcome {
+    failed: true,
+    test_target: true,
+    test_helper: false,
+    product: false,
+    bench_only: false,
+};
+
+const HELPER_READER: Outcome = Outcome {
+    test_target: false,
+    test_helper: true,
+    ..TARGET_READER
+};
+
+const PRODUCT_READER: Outcome = Outcome {
+    test_target: false,
+    product: true,
+    ..TARGET_READER
+};
+
+const BENCH_ONLY: Outcome = Outcome {
+    failed: true,
+    test_target: false,
+    test_helper: false,
+    product: false,
+    bench_only: true,
+};
+
+fn outcome(fixture: &str, bench: &str, broken: &str, defer: bool) -> Outcome {
+    let root = fixture_root(fixture);
+    let bench = root.join(bench);
+    let broken = root.join(broken);
+    let graph = analyze(&root, defer, std::slice::from_ref(&bench));
+    let facts: &RustTestFacts = &graph.rust_test_facts;
+    Outcome {
+        failed: facts.failed.contains(&broken),
+        test_target: facts.test_module_targets.contains_key(&broken),
+        test_helper: facts.explicit_test_helper(&broken),
+        product: facts.compiled.product.contains(&broken),
+        bench_only: facts.is_bench_only(&bench),
+    }
+}
+
+fn assert_outcome(fixture: &str, bench: &str, broken: &str, expected: Outcome) {
+    for defer in [false, true] {
+        assert_eq!(
+            outcome(fixture, bench, broken, defer),
+            expected,
+            "{fixture} defer = {defer}"
+        );
     }
 }
 
 #[test]
+fn unparsed_declared_test_target_keeps_bench_files_in_scope() {
+    assert_outcome(
+        "bench-unparsed-target",
+        "targetparse/benches/input.rs",
+        "targetparse/tests/broken.rs",
+        TARGET_READER,
+    );
+}
+
+#[test]
+fn unparsed_test_helper_keeps_bench_files_in_scope() {
+    assert_outcome(
+        "bench-unparsed-helper",
+        "helperparse/benches/input.rs",
+        "helperparse/tests/helper_user/broken_helper.rs",
+        HELPER_READER,
+    );
+}
+
+#[test]
+fn unparsed_discovered_flat_test_keeps_bench_files_in_scope() {
+    assert_outcome(
+        "bench-unparsed-inferred-flat",
+        "flattest/benches/input.rs",
+        "flattest/tests/broken.rs",
+        TARGET_READER,
+    );
+}
+
+#[test]
+fn unparsed_discovered_nested_test_keeps_bench_files_in_scope() {
+    assert_outcome(
+        "bench-unparsed-inferred-nested",
+        "nestedtest/benches/input.rs",
+        "nestedtest/tests/broken/main.rs",
+        TARGET_READER,
+    );
+}
+
+#[test]
+fn unparsed_discovered_binary_keeps_bench_files_in_scope() {
+    assert_outcome(
+        "bench-unparsed-inferred-binary",
+        "binparse/benches/input.rs",
+        "binparse/src/bin/broken.rs",
+        PRODUCT_READER,
+    );
+}
+
+#[test]
+fn unparsed_cfg_test_module_keeps_bench_files_in_scope() {
+    assert_outcome(
+        "bench-unparsed-test-mod",
+        "modparse/benches/input.rs",
+        "modparse/src/broken_tests.rs",
+        TARGET_READER,
+    );
+}
+
+#[test]
+fn unparsed_cfg_test_include_keeps_bench_files_in_scope() {
+    assert_outcome(
+        "bench-unparsed-test-include",
+        "includeparse/benches/input.rs",
+        "includeparse/src/broken_include.rs",
+        TARGET_READER,
+    );
+}
+
+#[test]
 fn uncompiled_unparsed_fixture_keeps_bench_exclusion() {
-    let root = fixture_root("bench-unparsed-control");
-    let bench = root.join("app/benches/input.rs");
-    let uncompiled = root.join("app/fixtures/broken.rs");
-    for defer in [false, true] {
-        let graph = analyze(&root, defer, std::slice::from_ref(&bench));
-        let facts: &RustTestFacts = &graph.rust_test_facts;
-        assert!(facts.failed.contains(&uncompiled), "defer = {defer}");
-        assert!(
-            !facts.test_module_targets.contains_key(&uncompiled),
-            "defer = {defer}"
-        );
-        assert!(!facts.explicit_test_helper(&uncompiled), "defer = {defer}");
-        assert!(facts.is_bench_only(&bench), "defer = {defer}");
-    }
+    assert_outcome(
+        "bench-unparsed-control",
+        "app/benches/input.rs",
+        "app/fixtures/broken.rs",
+        BENCH_ONLY,
+    );
+}
+
+#[test]
+fn unparsed_cfg_test_module_under_non_test_bench_keeps_bench_exclusion() {
+    assert_outcome(
+        "bench-unparsed-bench-test-mod",
+        "benchparse/benches/input.rs",
+        "benchparse/benches/input/broken_tests.rs",
+        BENCH_ONLY,
+    );
 }

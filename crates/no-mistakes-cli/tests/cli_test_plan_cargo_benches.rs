@@ -443,19 +443,29 @@ fn unparsed_test_readers_keep_bench_files_in_scope() {
             "helperparse/tests/helper_user.rs",
         ),
         (
-            "bench-unparsed-inferred",
+            "bench-unparsed-inferred-flat",
             "flattest/benches/input.rs",
             "flattest/tests/smoke.rs",
         ),
         (
-            "bench-unparsed-inferred",
+            "bench-unparsed-inferred-nested",
             "nestedtest/benches/input.rs",
             "nestedtest/tests/smoke.rs",
         ),
         (
-            "bench-unparsed-inferred",
+            "bench-unparsed-inferred-binary",
             "binparse/benches/input.rs",
             "binparse/tests/smoke.rs",
+        ),
+        (
+            "bench-unparsed-test-mod",
+            "modparse/benches/input.rs",
+            "modparse/tests/smoke.rs",
+        ),
+        (
+            "bench-unparsed-test-include",
+            "includeparse/benches/input.rs",
+            "includeparse/tests/smoke.rs",
         ),
     ] {
         let root = bench_fixture(fixture);
@@ -470,6 +480,15 @@ fn unparsed_test_readers_keep_bench_files_in_scope() {
 fn uncompiled_unparsed_fixture_keeps_bench_exclusion() {
     let root = bench_fixture("bench-unparsed-control");
     let file = "app/benches/input.rs";
+    let plan = plan_cargo(&root, &["--changed-file", file]);
+    assert!(has_bench_skipped(&plan, file), "{plan}");
+    assert!(selected_files(&plan).is_empty(), "{plan}");
+}
+
+#[test]
+fn unparsed_cfg_test_module_under_non_test_bench_keeps_bench_exclusion() {
+    let root = bench_fixture("bench-unparsed-bench-test-mod");
+    let file = "benchparse/benches/input.rs";
     let plan = plan_cargo(&root, &["--changed-file", file]);
     assert!(has_bench_skipped(&plan, file), "{plan}");
     assert!(selected_files(&plan).is_empty(), "{plan}");

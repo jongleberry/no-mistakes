@@ -2,6 +2,4 @@ tests:
   rust:
     runner: nextest
     packages:
-      - flattest
       - nestedtest
-      - binparse

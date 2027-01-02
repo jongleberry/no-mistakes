@@ -114,7 +114,8 @@ pub(super) fn finish(facts: &mut RustTestFacts, missing: &[Edge], edges: &[Edge]
 impl RustTestFacts {
     /// True when `path` belongs only to non-test Cargo benchmark targets
     /// (`[[bench]]` or Cargo-discovered `benches/` without `test = true`) and
-    /// no failed manifest, test target, or test helper leaves benchmark readers unknown.
+    /// no failed manifest, test target, test helper, library, or binary leaves
+    /// benchmark readers unknown.
     pub fn is_bench_only(&self, path: &Path) -> bool {
         if !self.failed_manifests.is_empty()
             || self.has_failed_benchmark_reader()

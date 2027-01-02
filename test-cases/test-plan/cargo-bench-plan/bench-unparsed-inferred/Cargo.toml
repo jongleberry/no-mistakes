@@ -1,3 +1,0 @@
-[workspace]
-members = ["flattest", "nestedtest", "binparse"]
-resolver = "2"

@@ -4,14 +4,29 @@ use crate::codebase::rules::{FindingCause, RuleFinding};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
 use std::collections::BTreeMap;
 
-/// Application identity is recorded during evaluation, before any message decoration.
+/// Application identity is recorded during evaluation. A non-empty `label` includes the configured message prefix.
 #[derive(Clone, Default)]
 pub struct QueryApplication {
     pub(crate) index: usize,
     pub(crate) label: String,
-    pub(crate) blocking: Option<bool>,
+    pub(crate) channel: GapChannel,
 }
-
+#[derive(Clone, Copy, Default)]
+pub(crate) enum GapChannel {
+    #[default]
+    Any,
+    Fixed(bool),
+    RuleSeverity,
+}
+impl GapChannel {
+    pub(crate) fn matches(self, blocking: bool, rule: &str, config: &NoMistakesConfig) -> bool {
+        match self {
+            Self::Any => true,
+            Self::Fixed(expected) => expected == blocking,
+            Self::RuleSeverity => !config.rule_is_advisory(rule) == blocking,
+        }
+    }
+}
 impl QueryApplication {
     pub fn direct(
         config: &NoMistakesConfig,
@@ -25,12 +40,15 @@ impl QueryApplication {
         Self {
             index,
             label: rule.with_message(Self::label(index, rule.name.as_deref(), multiple)),
-            blocking: multiple.then_some(blocking),
+            channel: multiple
+                .then_some(blocking)
+                .map_or(GapChannel::Any, GapChannel::Fixed),
         }
     }
     pub fn indexed(index: usize) -> Self {
         Self {
             index,
+            channel: GapChannel::RuleSeverity,
             ..Self::default()
         }
     }
@@ -38,7 +56,7 @@ impl QueryApplication {
         Self {
             index,
             label,
-            blocking: Some(false),
+            channel: GapChannel::Fixed(false),
         }
     }
     pub(crate) fn label(index: usize, name: Option<&str>, multiple: bool) -> String {
@@ -60,13 +78,10 @@ pub(crate) struct QueryEvidence {
 }
 type VerdictKey = (String, (u32, u32), String, usize, String);
 fn verdict_key(row: &SqlObligationVerdict, index: usize) -> VerdictKey {
-    (
-        row.file.clone(),
-        row.span,
-        row.rule.clone(),
-        index,
-        row.subcheck.clone(),
-    )
+    let f = row.file.clone();
+    let r = row.rule.clone();
+    let s = row.subcheck.clone();
+    (f, row.span, r, index, s)
 }
 /// Accept only one kind of query uncertainty, with no other unresolved obligation.
 pub(crate) fn query_reason<'a>(
@@ -102,7 +117,6 @@ pub(crate) struct QueryGap {
     pub application: QueryApplication,
     pub context: String,
 }
-
 impl CheckFactMap {
     #[doc(hidden)]
     pub fn record_query_gap(
@@ -151,7 +165,6 @@ impl CheckFactMap {
             .prose
             .insert(verdict_key(row, index), reason);
     }
-
     // Capture codes before low-effort guidance is added to the public verdict.
     pub(super) fn record_low_gap(&self, row: &SqlObligationVerdict, index: usize) {
         if row.advisory && !row.residual_reasons.is_empty() {
@@ -169,7 +182,6 @@ impl CheckFactMap {
                 .or_insert(reason);
         }
     }
-
     pub(crate) fn verdict_gap(&self, row: &SqlObligationVerdict) -> Option<SqlResidualReason> {
         let index = row.application.as_ref().map_or(0, |app| app.index);
         query_reason(row.residual_reasons.iter()).or_else(|| {
@@ -182,7 +194,6 @@ impl CheckFactMap {
                 .or_else(|| evidence.low.get(&key).copied().flatten())
         })
     }
-
     pub(crate) fn take_query_gaps(&self) -> Vec<QueryGap> {
         std::mem::take(&mut self.query_gaps.lock().unwrap().gaps)
     }

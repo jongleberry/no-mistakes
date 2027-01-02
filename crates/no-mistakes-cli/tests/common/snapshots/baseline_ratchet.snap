@@ -68,8 +68,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "src/raw-template.ts:3 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-no-offset, postgres-require-query-annotation",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
-            112,
-            40
+            40,
+            112
           ],
           "rule": "postgres-no-offset",
           "sourceLine": "execute(buildQuery(String.raw`SELECT id FROM orders WHERE label = '"

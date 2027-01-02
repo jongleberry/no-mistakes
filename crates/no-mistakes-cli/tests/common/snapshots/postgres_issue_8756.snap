@@ -150,8 +150,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "src/open-functions.mts:32 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-reason",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
-            1034,
-            952
+            952,
+            1034
           ],
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT ${RECURSIVE.map(name => recursive(name)).join(', ')} FROM widgets w`)"
@@ -766,8 +766,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "src/open-functions.mts:32 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-explicit-columns",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
-            1034,
-            952
+            952,
+            1034
           ],
           "rule": "postgres-explicit-columns",
           "sourceLine": "return await read(`SELECT ${RECURSIVE.map(name => recursive(name)).join(', ')} FROM widgets w`)"

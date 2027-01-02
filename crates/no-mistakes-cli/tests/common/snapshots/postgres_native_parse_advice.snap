@@ -65,8 +65,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "query.ts:2 The SQL could not be parsed. Check the statement syntax. Affected rules: postgres-bounded-statements, postgres-conflict-ordering, postgres-explicit-columns, postgres-required-predicates, postgres-sql-shape-policy",
           "queryCause": "invalid-sql",
           "querySpan": [
-            106,
-            37
+            37,
+            106
           ],
           "rule": "postgres-bounded-statements",
           "sourceLine": "query(\"INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;\");"
@@ -113,8 +113,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "query.ts:2 The SQL could not be parsed. Check the statement syntax. Affected rules: postgres-bounded-statements, postgres-explicit-columns, postgres-required-predicates, postgres-sql-shape-policy",
           "queryCause": "invalid-sql",
           "querySpan": [
-            106,
-            37
+            37,
+            106
           ],
           "rule": "postgres-bounded-statements",
           "sourceLine": "query(\"INSERT INTO items (id) VALUES ( ON CONFLICT (id) DO NOTHING;\");"

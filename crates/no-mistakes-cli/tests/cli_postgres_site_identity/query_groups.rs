@@ -113,3 +113,78 @@ fn postgres_query_groups_keep_scoped_messages_and_invalid_calls_without_verdicts
         }
     }
 }
+
+#[test]
+fn postgres_query_groups_isolate_failing_and_advising_applications_on_one_call() {
+    let report = |args: &[&str], code: i32| -> Value {
+        serde_json::from_str(&check_query_groups(
+            "mixed-channel-same-call",
+            "json",
+            args,
+            code,
+        ))
+        .unwrap()
+    };
+    let plain = report(&[], 1);
+    let detailed = report(&["--include-sql-verdicts"], 1);
+    assert_eq!(plain["rules"], detailed["rules"]);
+    assert_eq!(plain["advisories"], detailed["advisories"]);
+    let rules = plain["rules"].as_array().unwrap();
+    let advisories = plain["advisories"].as_array().unwrap();
+    assert_eq!(rules.len(), 1, "{plain}");
+    assert_eq!(advisories.len(), 1, "{plain}");
+    let blocking_msg = rules[0]["message"].as_str().unwrap();
+    assert!(
+        blocking_msg.contains("application \"strict\" (#1): postgres-lock-written-rows-only"),
+        "{blocking_msg}"
+    );
+    assert!(!blocking_msg.contains("advisory"), "{blocking_msg}");
+    let advisory_msg = advisories[0]["message"].as_str().unwrap();
+    assert!(
+        advisory_msg.contains("application \"advisory\" (#2): postgres-lock-written-rows-only"),
+        "{advisory_msg}"
+    );
+    assert!(!advisory_msg.contains("strict"), "{advisory_msg}");
+    assert!(!advisory_msg.contains("Strict only"), "{advisory_msg}");
+
+    let demoted = report(&["--config", "advisory-severity.yml"], 0);
+    assert!(demoted["rules"].as_array().unwrap().is_empty(), "{demoted}");
+    let demoted_advisories = demoted["advisories"].as_array().unwrap();
+    assert_eq!(demoted_advisories.len(), 1, "{demoted}");
+    assert_eq!(
+        demoted_advisories[0]["affectedRules"],
+        serde_json::json!(["postgres-lock-written-rows-only", "postgres-no-offset"])
+    );
+}
+
+#[test]
+fn postgres_query_groups_isolate_failing_and_advising_applications_on_one_line() {
+    let report = |args: &[&str]| -> Value {
+        serde_json::from_str(&check_query_groups(
+            "mixed-channel-same-line",
+            "json",
+            args,
+            1,
+        ))
+        .unwrap()
+    };
+    let plain = report(&[]);
+    let detailed = report(&["--include-sql-verdicts"]);
+    assert_eq!(plain["rules"], detailed["rules"]);
+    assert_eq!(plain["advisories"], detailed["advisories"]);
+    let rules = plain["rules"].as_array().unwrap();
+    let advisories = plain["advisories"].as_array().unwrap();
+    assert_eq!(rules.len(), 1, "{plain}");
+    assert_eq!(advisories.len(), 1, "{plain}");
+    let b_span = rules[0]["querySpan"].as_array().unwrap();
+    let a_span = advisories[0]["querySpan"].as_array().unwrap();
+    assert!(b_span[0].as_u64() < b_span[1].as_u64(), "{rules:?}");
+    assert!(a_span[0].as_u64() < a_span[1].as_u64(), "{advisories:?}");
+    assert_ne!(b_span, a_span, "{plain}");
+    let blocking_msg = rules[0]["message"].as_str().unwrap();
+    let advisory_msg = advisories[0]["message"].as_str().unwrap();
+    assert!(blocking_msg.contains("\"strict\""), "{blocking_msg}");
+    assert!(!blocking_msg.contains("\"advisory\""), "{blocking_msg}");
+    assert!(advisory_msg.contains("\"advisory\""), "{advisory_msg}");
+    assert!(!advisory_msg.contains("\"strict\""), "{advisory_msg}");
+}

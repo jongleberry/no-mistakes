@@ -390,8 +390,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "src/lists-open.mts:30 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"SELECT id FROM widgets WHERE ${…}\". Affected rules: postgres-lock-reason, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
-            1011,
-            950
+            950,
+            1011
           ],
           "rule": "postgres-lock-reason",
           "sourceLine": "return await read(`SELECT id FROM widgets WHERE ${filters.join(' AND ')}`)"

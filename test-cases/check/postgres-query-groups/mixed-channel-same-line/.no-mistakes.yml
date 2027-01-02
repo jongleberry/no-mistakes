@@ -1,0 +1,15 @@
+rules:
+  - rule: postgres-lock-written-rows-only
+    name: strict
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [failQuery]
+      unanalyzable: report
+  - rule: postgres-lock-written-rows-only
+    name: advisory
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [adviseQuery]
+      unanalyzable: advise

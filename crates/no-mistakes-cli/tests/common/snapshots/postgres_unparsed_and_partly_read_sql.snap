@@ -226,8 +226,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "queries.test.ts:24 SQL alternatives exceeded the analysis limit. Simplify the conditional SQL. Affected rules: postgres-no-duplicate-keyed-lookups, postgres-sql-statement-policy",
           "queryCause": "sql-variants-truncated",
           "querySpan": [
-            1000,
-            942
+            942,
+            1000
           ],
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "await query(`SELECT id FROM accounts WHERE id = 1 ${PAGE.tail}`)"
@@ -274,8 +274,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "queries.test.ts:24 The executor SQL could not be resolved. Pass a SQL literal; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL. Affected rules: postgres-no-test-state-mutation, postgres-no-transformed-uuid-predicates",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
-            1000,
-            942
+            942,
+            1000
           ],
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "await query(`SELECT id FROM accounts WHERE id = 1 ${PAGE.tail}`)"
@@ -507,8 +507,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "queries.test.ts:24 SQL alternatives exceeded the analysis limit. Simplify the conditional SQL. Affected rules: postgres-no-duplicate-keyed-lookups, postgres-no-test-state-mutation, postgres-no-transformed-uuid-predicates, postgres-sql-statement-policy",
           "queryCause": "sql-variants-truncated",
           "querySpan": [
-            1000,
-            942
+            942,
+            1000
           ],
           "rule": "postgres-no-duplicate-keyed-lookups",
           "sourceLine": "await query(`SELECT id FROM accounts WHERE id = 1 ${PAGE.tail}`)"

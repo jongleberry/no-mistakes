@@ -742,8 +742,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "tests/opaque.test.ts:32 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-bounded-statements, postgres-no-test-state-mutation",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
-            1011,
-            905
+            905,
+            1011
           ],
           "rule": "postgres-bounded-statements",
           "sourceLine": "return query("

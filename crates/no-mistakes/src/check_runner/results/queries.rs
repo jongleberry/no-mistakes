@@ -55,7 +55,7 @@ impl CheckResults {
                 };
                 row.causes.clear();
                 for gap in matches {
-                    if gap.application.blocking.is_some_and(|b| b != blocking) {
+                    if !gap.application.channel.matches(blocking, &gap.rule, config) {
                         continue;
                     }
                     lines

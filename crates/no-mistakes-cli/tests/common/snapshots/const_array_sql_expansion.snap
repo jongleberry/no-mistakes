@@ -71,8 +71,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "src/property-keys-abstain.mts:30 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"lock inventory\": postgres-lock-inventory, application \"sql statement policy\": postgres-sql-statement-policy",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
-            1040,
-            972
+            972,
+            1040
           ],
           "rule": "postgres-lock-inventory",
           "sourceLine": "return query(`SELECT ${spec!.digest} FROM ${spec!.table}`, [item.recordId])"

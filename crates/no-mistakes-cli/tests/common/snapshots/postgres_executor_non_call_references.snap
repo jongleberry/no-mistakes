@@ -153,8 +153,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "tests/calls.test.ts:24 (bytes 995..1005) The executor SQL could not be resolved. Pass a SQL literal; SQL is unanalyzable at effort low; pass valid SQL as a literal string or interpolation-free template directly to the configured executor or through one local const; remove JavaScript escapes or use effort max for inferred SQL. Affected rules: postgres-no-test-state-mutation",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
-            1005,
-            995
+            995,
+            1005
           ],
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "(pool.query || pool.read)`DROP TABLE tagged_or_control`;"
@@ -354,8 +354,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "tests/calls.test.ts:24 (bytes 995..1005) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-no-test-state-mutation",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
-            1005,
-            995
+            995,
+            1005
           ],
           "rule": "postgres-no-test-state-mutation",
           "sourceLine": "(pool.query || pool.read)`DROP TABLE tagged_or_control`;"

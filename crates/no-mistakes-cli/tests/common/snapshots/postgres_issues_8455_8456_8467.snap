@@ -410,8 +410,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "src/abstain-nested-ternary.mts:26 The executor SQL could not be resolved. Pass a SQL literal; known SQL prefix \"INSERT INTO ${…} (id, user_id) VALUES (${…} $1)\". Affected rules: postgres-lock-ordering, postgres-no-offset",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
-            1032,
-            889
+            889,
+            1032
           ],
           "rule": "postgres-lock-ordering",
           "sourceLine": "await write("

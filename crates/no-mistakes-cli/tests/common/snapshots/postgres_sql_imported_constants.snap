@@ -372,8 +372,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "issue-8590/forms.mts:9 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: application \"imported-constants\" (#1): postgres-sql-statement-policy, application \"imported-locks\": postgres-lock-inventory",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
-            1034,
-            972
+            972,
+            1034
           ],
           "rule": "postgres-lock-inventory",
           "sourceLine": "export const stringArmUnproven = (query: TransactionQuery, p: Source, flag: boolean) => query(flag ? `SELECT id FROM ${p}_a` : 'SELECT id FROM fixed')"

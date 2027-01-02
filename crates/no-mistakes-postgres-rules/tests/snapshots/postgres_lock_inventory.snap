@@ -436,8 +436,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "app.ts:3 (bytes 96..107) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
-            107,
-            96
+            96,
+            107
           ],
           "rule": "postgres-lock-inventory",
           "sourceLine": "export function unresolved(left: string, right: string) { query(left); query(right); }"
@@ -541,8 +541,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "app.ts:3 (bytes 96..107) The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-lock-inventory",
           "queryCause": "opaque-sql-tail",
           "querySpan": [
-            107,
-            96
+            96,
+            107
           ],
           "rule": "postgres-lock-inventory",
           "sourceLine": "export function unresolved(left: string, right: string) { query(left); query(right); }"

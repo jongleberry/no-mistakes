@@ -9,7 +9,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unresolved.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: unresolved module selector `./missing.mjs` prevents complete per-symbol analysis; use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: unresolved module selector `./missing.mjs` prevents complete per-symbol analysis. Check the import path and module resolution. If the module is generated, generate it before running check or declare its specifier in generatedModules for a targeted diagnostic",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "export { unknown } from \"./missing.mjs\";",
           "target": "unanalyzable"
@@ -81,7 +81,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/unresolved.mts",
           "line": 1,
-          "message": "cannot analyze production export importers: unresolved module selector `./missing.mjs` prevents complete per-symbol analysis; use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: unresolved module selector `./missing.mjs` prevents complete per-symbol analysis. Check the import path and module resolution. If the module is generated, generate it before running check or declare its specifier in generatedModules for a targeted diagnostic",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "export { unknown } from \"./missing.mjs\";",
           "target": "unanalyzable"
@@ -206,7 +206,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/consumer.mts",
           "line": 24,
-          "message": "cannot analyze production export importers: symbol consumers of `moduleOnly` include an unknown import selector: src/consumer.mts:24 `./targets/module.mts` (dynamic or require selector); use explicit named imports and statically analyzable exports",
+          "message": "cannot analyze production export importers: symbol consumers of `moduleOnly` include an unknown import selector: src/consumer.mts:24 `./targets/module.mts` (dynamic or require selector). Import each used export by name or destructure it directly from the load. Replace whole-module forwarding and computed keys with explicit member reads",
           "rule": "production-exports-only-used-by-tests",
           "sourceLine": "console.log(await import(moduleSpecifier));",
           "target": "unanalyzable"

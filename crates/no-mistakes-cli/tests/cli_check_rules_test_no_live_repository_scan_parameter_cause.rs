@@ -81,3 +81,38 @@ fn temporary_directory_parent_stays_unproven() {
     assert_eq!(advisories[0]["line"], 4);
     assert_eq!(advisories[0]["target"], "unresolved root");
 }
+
+#[test]
+fn proof_cases_scan_callers() {
+    let fixture = root("spies");
+    let cases = [
+        "root",
+        "shadow",
+        "optional",
+        "mutation",
+        "alias",
+        "conditional",
+        "scanner",
+    ]
+    .map(|name| {
+        (
+            name,
+            fixture.clone(),
+            fixture.join(if name == "root" {
+                ".no-mistakes.yml".to_owned()
+            } else {
+                format!("{name}.yml")
+            }),
+        )
+    });
+    crate::check_json_snapshot::assert_saved_fixture("scan_callers", &cases);
+}
+
+#[test]
+fn advisory_proof_scan_inputs() {
+    let cases = ["directory-url", "direct-require", "imported-temp"].map(|name| {
+        let fixture = root(name);
+        (name, fixture.clone(), fixture.join(".no-mistakes.yml"))
+    });
+    crate::check_json_snapshot::assert_saved_fixture("scan_input_proofs", &cases);
+}

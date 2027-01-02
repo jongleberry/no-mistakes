@@ -7,6 +7,10 @@ request. If all fail, read stderr instead.
 
 Find every named export and (optionally) named import of one or more TS/JS files.
 
+For `reExport.namesNotListed: true`, inspect the file at `reExport.resolved`
+when available. The wildcard row does not enumerate its exports. Named and
+namespace re-exports omit this marker.
+
 ## When to use a different tool
 
 - Need files that import this file or symbol → `no-mistakes dependents`, not `no-mistakes symbols`.
@@ -132,6 +136,11 @@ src/queues.mts:3:withRetry
   modules also fail conservatively.
   Failures without retained source also fail because missing edges cannot prove
   independence.
+- Check `possible` and `warnings` before changing a native member. For C#,
+  verify the field in the sibling partial declaration, the factory overload,
+  or the conversions on both branches of a conditional or `??` initializer. For Swift, check shadowing in extensions and
+  compare receiver types when files declare the same name. Query the type
+  name for Swift construction sites.
 - In signature-impact mode, `--format paths` emits only suggested test files
 - TSX/JSX files are auto-detected by extension and parsed with the appropriate grammar
 - Only top-level statements are walked — nested or conditional exports are not surfaced

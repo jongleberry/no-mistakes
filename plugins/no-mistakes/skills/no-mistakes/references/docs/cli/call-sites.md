@@ -1,16 +1,39 @@
 # `no-mistakes call-sites`
 
-List every call site of an exported function, with coarse argument shapes.
+A C# receiver inferred from a factory or alternative values and a Swift
+extension's bare property read can point to more than one declaration.
+Native call sites return one row per file. A definite reference takes
+precedence over a possible match in that file. Only a possible match on
+its own carries `possible: true`. If all uses are possible, the dead-exports
+report marks the member with `uncertain: true`.
+
+List calls to an exported function or class with coarse argument shapes.
 
 ```sh
 no-mistakes call-sites src/api.mts handler --format json
 ```
 
-Use this to see how a function is actually called before changing its signature.
+Use this to see how a function or class is actually called before changing its signature.
 The query prepares one project-wide call graph and reports invocations whose
 resolved callable identity matches the export. Each call site reports `file`,
 `line`, enclosing `caller` (when determinable), `argCount`, `hasSpread`, and a
 per-argument `args` shape.
+
+An exported class (or factory-created binding such as `export const Paint = makeClass()`)
+can be queried; resolved `new` calls are listed. `super(...)`, `Reflect.construct`,
+and `new (await import(...)).Name()` are not listed, so a short list does not rule
+those out.
+
+Check `possible` before counting proven callers. Given
+`type Box = { tools: Pick<typeof import("./ink"), "dye"> }`, the call
+`box.tools.dye(1)` on a parameter annotated `Box` can invoke a substitute.
+Its row has `possible: true` and the observed argument shapes. The member
+must be selected by a literal key or a union of literal keys. The query
+follows local type aliases and explicitly typed properties.
+
+Use TypeScript line numbers for calls and constructions. Literal U+2028
+and U+2029 each advance `line` by one, even inside a string. A Git diff
+counts only LF and can show the same call on an earlier line.
 
 Argument shapes are coarse syntactic tags — `string`, `number`, `boolean`,
 `null`, `identifier`, `object`, `array`, `arrow`, `call`, `spread`, or `other` —

@@ -8,7 +8,7 @@ export default defineConfig({
         resolve: {
           alias: [
             {
-              find: /^@\/card$/,
+              find: /^@\/card$/i,
               replacement: path.resolve(__dirname, "./mocks/card-stub.tsx"),
             },
           ],

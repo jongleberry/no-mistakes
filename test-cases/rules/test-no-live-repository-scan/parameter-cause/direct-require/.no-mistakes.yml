@@ -1,0 +1,5 @@
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      roots: [{ file: root.cjs }, { file: escape.cjs }, { file: mixed.cjs }, { file: mutable.cjs }]

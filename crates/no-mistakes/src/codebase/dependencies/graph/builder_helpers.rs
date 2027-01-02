@@ -67,15 +67,11 @@ fn collect_http_process_edges(
     let mut supplemental = Vec::new();
     if inputs.plan.http {
         let sources = graph_edge_sources(session, inputs);
-        edges.extend(collect_http_call_edges(
-            inputs.root,
-            facts,
-            &[],
-            inputs.graph_files.indexable(),
-            inputs.graph_files.all(),
-            inputs.config_options,
-            &sources,
-            &inputs.interner,
+        edges.extend(collect_http_call_edges_with_recall(
+            inputs.root, facts, &[],
+            inputs.graph_files.indexable(), inputs.graph_files.all(),
+            inputs.config_options, &sources, &inputs.interner,
+            inputs.plan.recall_route_matching,
         ));
         edges.extend(collect_lang_http_client_edges(inputs, facts, session, &mut supplemental));
     }
@@ -107,6 +103,7 @@ fn collect_swift_edges_for_plan(
             tsconfig_catalog: inputs.tsconfig_catalog,
             all_files: inputs.graph_files.all(),
             resource_candidates: inputs.graph_files.resource_candidates(),
+            include_resources: inputs.plan.resources,
             config_options: inputs.config_options,
             ts_facts,
             prepared_facts: inputs.swift_facts,
@@ -121,20 +118,14 @@ fn collect_swift_edges_for_plan(
 fn collect_dotnet_edges_for_plan(
     inputs: &GraphEdgeBuildInputs<'_>,
     sources: &crate::codebase::ts_source::SourceStore,
-) -> (
-    Vec<Edge>,
-    Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
-) {
+) -> (Vec<Edge>, Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>) {
     if !inputs.plan.dotnet {
         return (Vec::new(), Vec::new());
     }
     collect_dotnet_edges_with_diagnostics(
-        inputs.root,
-        inputs.graph_files.all(),
-        inputs.config_options,
-        inputs.dotnet_facts,
-        Some(sources),
-        &inputs.interner,
+        inputs.root, inputs.graph_files.all(),
+        inputs.plan.resources.then_some(inputs.graph_files.resource_candidates()),
+        inputs.config_options, inputs.dotnet_facts, Some(sources), &inputs.interner,
     )
 }
 

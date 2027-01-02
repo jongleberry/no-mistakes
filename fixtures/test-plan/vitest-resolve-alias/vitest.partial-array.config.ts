@@ -16,7 +16,7 @@ export default defineConfig({
               replacement: path.resolve(__dirname, "./mocks/lib/"),
             },
             {
-              find: /^@\/card$/,
+              find: /^@\/card$/i,
               replacement: path.resolve(__dirname, "./mocks/card-stub.tsx"),
             },
           ],

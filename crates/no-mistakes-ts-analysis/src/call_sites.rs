@@ -1,6 +1,6 @@
 use crate::text::byte_offset_to_line;
 use no_mistakes_ts_facts::ast;
-use oxc_ast::ast::{Argument, CallExpression, Expression};
+use oxc_ast::ast::{Argument, Expression};
 
 /// A statically named call recorded during the
 /// shared TypeScript fact pass. Query consumers select the relevant callee
@@ -15,6 +15,10 @@ pub struct CallSiteFact {
     /// Whether invocation is conditional through an optional call or member chain.
     pub is_optional: bool,
     pub line: u32,
+    /// Compiler line for call-sites. Other consumers use the physical line.
+    pub typescript_line: u32,
+    /// Module specifier and member selected by a parameter type, not a proven target.
+    pub picked_export: Option<Box<(String, String)>>,
     pub caller: Option<String>,
     /// The first argument's value, when it is a string without interpolation.
     pub static_string_arg: Option<String>,
@@ -23,8 +27,8 @@ pub struct CallSiteFact {
     pub args: Vec<&'static str>,
 }
 
-fn static_first_string_arg(call: &CallExpression<'_>) -> Option<String> {
-    let mut argument = call.arguments.first()?.as_expression()?;
+fn static_first_string_arg(arguments: &[Argument<'_>]) -> Option<String> {
+    let mut argument = arguments.first()?.as_expression()?;
     while let Expression::ParenthesizedExpression(inner) = argument {
         argument = &inner.expression;
     }
@@ -55,37 +59,69 @@ fn arg_tag(arg: &Argument<'_>) -> &'static str {
     }
 }
 
-pub fn record_call_site(
-    source: &str,
-    caller: Option<&str>,
-    call: &CallExpression<'_>,
-    sites: &mut Vec<CallSiteFact>,
-) {
-    let Some(function_name) = no_mistakes_ts_facts::extract::simple_callee_name(&call.callee)
-    else {
-        return;
-    };
-    let is_optional = call.optional
-        || matches!(
-            &call.callee,
-            Expression::StaticMemberExpression(member) if member.optional
-        );
-    sites.push(CallSiteFact {
-        callee: function_name,
-        offset: call.span.start,
-        end: call.span.end,
-        callee_reference_offset: callee_reference_offset(&call.callee),
-        is_optional,
-        line: byte_offset_to_line(source, call.span.start as usize),
-        caller: caller.map(str::to_string),
-        static_string_arg: static_first_string_arg(call),
-        arg_count: call.arguments.len(),
-        has_spread: call
-            .arguments
-            .iter()
-            .any(|arg| matches!(arg, Argument::SpreadElement(_))),
-        args: call.arguments.iter().map(arg_tag).collect(),
-    });
+pub struct CallSiteContext<'a, 's> {
+    source: &'a str,
+    semantic: Option<&'s oxc_semantic::Semantic<'a>>,
+    separators: std::cell::OnceCell<Vec<u32>>,
+}
+
+impl<'a, 's> CallSiteContext<'a, 's> {
+    pub fn new(source: &'a str, semantic: Option<&'s oxc_semantic::Semantic<'a>>) -> Self {
+        Self {
+            source,
+            semantic: semantic.filter(|s| !s.nodes().is_empty()),
+            separators: Default::default(),
+        }
+    }
+
+    pub fn record(
+        &self,
+        enclosing_function: Option<&str>,
+        callee: &Expression<'_>,
+        arguments: &[Argument<'_>],
+        span: oxc_span::Span,
+        optional: bool,
+        sites: &mut Vec<CallSiteFact>,
+    ) {
+        let Some(function_name) = no_mistakes_ts_facts::extract::simple_callee_name(callee) else {
+            return;
+        };
+        let is_optional = optional
+            || matches!(
+                callee,
+                Expression::StaticMemberExpression(member) if member.optional
+            );
+        let line = byte_offset_to_line(self.source, span.start as usize);
+        let separators = self.separators.get_or_init(|| {
+            self.source
+                .match_indices(oxc_syntax::line_terminator::is_irregular_line_terminator)
+                .map(|(index, _)| index as u32)
+                .collect()
+        });
+        let typescript_line =
+            line + separators.partition_point(|&offset| offset < span.start) as u32;
+        let picked_export = self
+            .semantic
+            .and_then(|s| no_mistakes_ts_facts::module_facts::picked_call_export(callee, s))
+            .map(Box::new);
+        sites.push(CallSiteFact {
+            callee: function_name,
+            offset: span.start,
+            end: span.end,
+            callee_reference_offset: callee_reference_offset(callee),
+            is_optional,
+            line,
+            typescript_line,
+            picked_export,
+            caller: enclosing_function.map(str::to_string),
+            static_string_arg: static_first_string_arg(arguments),
+            arg_count: arguments.len(),
+            has_spread: arguments
+                .iter()
+                .any(|arg| matches!(arg, Argument::SpreadElement(_))),
+            args: arguments.iter().map(arg_tag).collect(),
+        });
+    }
 }
 
 fn callee_reference_offset(expression: &Expression<'_>) -> Option<u32> {

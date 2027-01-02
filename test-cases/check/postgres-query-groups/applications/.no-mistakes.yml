@@ -1,0 +1,23 @@
+unanalyzable: advise
+rules:
+  - rule: postgres-explain-write-rollback
+    name: strict
+    scope: repository
+    severity: error
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      unanalyzable: report
+  - rule: postgres-explain-write-rollback
+    name: audit
+    scope: repository
+    severity: error
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [audit]
+      unanalyzable: advise
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query, audit]

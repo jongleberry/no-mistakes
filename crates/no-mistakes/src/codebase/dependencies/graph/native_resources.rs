@@ -9,6 +9,8 @@ use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+#[path = "native_file_read_resolve.rs"]
+pub(super) mod file_read_resolve;
 mod go_embed;
 
 pub(super) fn merge(
@@ -20,6 +22,47 @@ pub(super) fn merge(
     let Some(options) = inputs.config_options else {
         return;
     };
+    let resources = inputs.graph_files.resource_candidates();
+    // Standalone resource queries (e.g. `dependents --relationship resource`)
+    // skip the full native edge builders, so emit native file-read edges here.
+    if !inputs.plan.dotnet && !inputs.plan.swift {
+        if !options.dotnet_projects.is_empty() {
+            let owned = inputs.dotnet_facts.is_none().then(|| {
+                crate::codebase::dotnet::collect_dotnet_facts_with_sources(
+                    inputs.root,
+                    inputs.graph_files.all(),
+                    &options.dotnet_projects,
+                    Some(sources),
+                )
+            });
+            if let Some(facts) = inputs.dotnet_facts.or(owned.as_ref()) {
+                let mut dotnet_edges = Vec::new();
+                super::collect_dotnet_file_read_edges(
+                    inputs.root, facts, resources, &mut dotnet_edges, &inputs.interner,
+                );
+                merge_seeded_edges(forward, dotnet_edges);
+            }
+        }
+        if !options.swift_packages.is_empty() || !options.swift_xcode.is_empty() {
+            let owned = inputs.swift_facts.is_none().then(|| {
+                crate::codebase::swift::collect_swift_facts_with_config(
+                    inputs.root,
+                    inputs.graph_files.all(),
+                    &options.swift_packages,
+                    options.swift_toolchain_version.as_deref(),
+                    &options.swift_xcode,
+                    Some(sources),
+                )
+            });
+            if let Some(facts) = inputs.swift_facts.or(owned.as_ref()) {
+                let mut swift_edges = Vec::new();
+                super::collect_swift_file_read_edges(
+                    inputs.root, facts, resources, &mut swift_edges, &inputs.interner,
+                );
+                merge_seeded_edges(forward, swift_edges);
+            }
+        }
+    }
     // Cargo projects its own wider fixture edges, including uncertain readers.
     let rust = !inputs.plan.rust_test_plan && !options.rust_packages.is_empty();
     if options.go_modules.is_empty() && options.python_packages.is_empty() && !rust {
@@ -40,7 +83,6 @@ pub(super) fn merge(
     };
     let files = inputs.graph_files.all_shared();
     let facts = session.lang_frontend_facts(inputs.root, &files, &config, sources);
-    let resources = inputs.graph_files.resource_candidates();
     let mut edges = Vec::new();
     let consumers = facts.go.files.values()
         .chain(facts.python.files.values())

@@ -2,7 +2,7 @@
 
 Start at the repository root. The npm packages support Apple silicon Macs,
 Windows x64, and Linux x64 or arm64 with glibc 2.35 or newer. Elsewhere,
-install with `cargo install no-mistakes` and run the commands starting at
+install with `cargo install --locked no-mistakes` and run the commands starting at
 `no-mistakes`, omitting the npm prefix.
 
 With Node.js and npm on PATH, for a one-off run,

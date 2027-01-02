@@ -8,7 +8,7 @@ use oxc_ast::ast::{CallExpression, Expression, NewExpression};
 use std::path::PathBuf;
 
 /// The root, or `Err` when the value is not proven. `None` is the config's own folder.
-pub(super) fn config_root(
+pub(in crate::integration_tests::test_config::vitest) fn config_root(
     value: &Expression<'_>,
     ctx: &Ctx<'_, '_>,
 ) -> Result<Option<PathBuf>, ()> {

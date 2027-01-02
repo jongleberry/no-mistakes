@@ -12,6 +12,10 @@ struct GraphFactDiagnostics {
     parse_errors: HashMap<PathBuf, String>,
     component_scripts: HashMap<PathBuf, builder_core_components::Scripts>,
     component_resource_gaps: HashMap<PathBuf, String>,
+    config_input_gaps: std::collections::BTreeMap<
+        PathBuf,
+        (crate::codebase::ts_resolver::TsConfigDiagnosticKind, String),
+    >,
     skipped_http_helpers: Vec<(PathBuf, Vec<SkippedHttpHelperCall>)>,
 }
 

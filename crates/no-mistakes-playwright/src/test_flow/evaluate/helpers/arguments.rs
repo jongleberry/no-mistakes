@@ -2,6 +2,7 @@ use super::super::handles::{Handle, INLINE_CALLBACK};
 use super::{CallbackKind, HelperValue, Value};
 
 /// The expanded arguments of one call, aligned with their original expressions.
+#[derive(Clone)]
 pub(in crate::test_flow::evaluate) struct ExpandedArgs<'v, T> {
     pub evaluated: Vec<T>,
     pub sources: Vec<Option<&'v Value>>,
@@ -10,6 +11,12 @@ pub(in crate::test_flow::evaluate) struct ExpandedArgs<'v, T> {
 }
 
 impl<T: HelperValue> ExpandedArgs<'_, T> {
+    pub(in crate::test_flow::evaluate) fn escape_records(&self) {
+        for record in self.evaluated.iter().filter_map(HelperValue::as_record) {
+            record.escape();
+        }
+    }
+
     pub(in crate::test_flow::evaluate) fn member(
         &mut self,
         receiver: &T,

@@ -1,5 +1,5 @@
 use super::{
-    line_of, push_unread, read_value, resolve_same_file_binding, shared, AliasKind, Ctx,
+    line_of, push_unread, read_value, resolve_same_file_binding, AliasFind, AliasKind, Ctx,
     Expression, ListSource, ReadState,
 };
 use crate::integration_tests::test_config::vitest::options::AliasTarget;
@@ -42,11 +42,16 @@ pub(super) fn read_object(
                 };
                 // Object assignment replaces the value without moving the key past
                 // overlapping prefixes. Separate alias maps still use runner precedence.
-                if let Some((_, previous)) = state.readable.iter_mut().find(|(name, _)| name == key)
+                if let Some((_, previous)) = state
+                    .readable
+                    .iter_mut()
+                    .find(|(name, _)| matches!(name, AliasFind::Prefix(value) if value == key))
                 {
                     *previous = target;
                 } else {
-                    state.readable.push((key.to_owned(), target));
+                    state
+                        .readable
+                        .push((AliasFind::Prefix(key.to_owned()), target));
                 }
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
@@ -97,7 +102,7 @@ fn read_array_entry(
     field: &'static str,
     ctx: &Ctx<'_, '_>,
     sources: &mut Vec<ListSource>,
-) -> Option<(String, AliasTarget)> {
+) -> Option<(AliasFind, AliasTarget)> {
     let entry_offset = expr.span().start;
     let Expression::ObjectExpression(entry) = resolve_same_file_binding(expr, ctx, sources)? else {
         return None;
@@ -111,7 +116,11 @@ fn read_array_entry(
         match property.key.static_name()?.as_str()? {
             "find" => {
                 let resolved = resolve_same_file_binding(&property.value, ctx, sources)?;
-                find = Some(shared::optional_string(resolved, ctx.source)?);
+                find = Some(
+                    crate::integration_tests::test_config::vitest::mappings::parse_find_literal(
+                        resolved,
+                    )?,
+                );
             }
             "replacement" => {
                 replacement = Some(read_replacement(
@@ -139,6 +148,7 @@ fn read_replacement(
     if let Some(target) = config_root(resolved, ctx).ok().flatten() {
         return Some(AliasTarget::Resolved(
             no_mistakes_invocation::RepoPath::slash_os_display(&target),
+            crate::integration_tests::test_config::vitest::mappings::module_url_site(value, ctx),
         ));
     }
     let rel = cwd_path(resolved, ctx)?;

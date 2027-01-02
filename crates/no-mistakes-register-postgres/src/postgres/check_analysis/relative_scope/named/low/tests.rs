@@ -58,7 +58,7 @@ fn facts(path: &Path, profiles: &[EmbeddedSqlOptions]) -> CheckFileFacts {
 }
 
 #[test]
-fn repeated_named_calls_trace_once_per_profile_and_cache_misses() {
+fn named_calls_share_export_traces_and_misses_but_select_per_profile() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/postgres/reexport-query-text");
     let profiles = [
@@ -90,8 +90,8 @@ fn repeated_named_calls_trace_once_per_profile_and_cache_misses() {
         _ => panic!("unexpected resolution of {source}"),
     };
     super::super::project(&mut files, resolve);
-    assert_eq!(traces.replace(0), profiles.len());
-    assert_eq!(misses.replace(0), profiles.len());
+    assert_eq!(traces.replace(0), 1);
+    assert_eq!(misses.replace(0), 1);
     for (name, expected) in [("cache.ts", 2), ("second-caller.ts", 1)] {
         let sql = &files.get(&root.join(name)).unwrap().postgres().embedded_sql;
         assert_eq!(sql[0].1.pending_relative.typed.proven.len(), expected);
@@ -111,8 +111,8 @@ fn repeated_named_calls_trace_once_per_profile_and_cache_misses() {
         .sql_identifier_syntax;
     assert_eq!(second.profiles[0].1.len(), 1);
     assert!(second.profiles[1].1.is_empty());
-    assert_eq!(traces.get(), profiles.len());
-    assert_eq!(misses.get(), profiles.len());
+    assert_eq!(traces.get(), 1);
+    assert_eq!(misses.get(), 1);
     assert_eq!(syntax.profiles[0].1.len(), 2);
     assert!(syntax.profiles[1].1.is_empty());
 }

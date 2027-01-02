@@ -20,6 +20,8 @@ fn display_source(resolved: &Option<PathBuf>, fallback: &str) -> String {
 struct ReExportInfo {
     source: String,
     imported: String,
+    #[serde(skip_serializing_if = "Option::is_none", rename = "namesNotListed")]
+    names_not_listed: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     resolved: Option<String>,
 }
@@ -65,6 +67,7 @@ fn export_to_entry(e: &ResolvedExport) -> ExportEntry {
         ExportKind::ReExport { source, imported } => Some(ReExportInfo {
             source: source.clone(),
             imported: imported.clone(),
+            names_not_listed: (e.name == "*" && imported == "*").then_some(true),
             resolved: e.resolved.as_ref().map(|p| p.display().to_string()),
         }),
         _ => None,
@@ -127,4 +130,12 @@ pub(super) fn write_batch(batch: &super::SymbolBatch, yaml: bool, w: &mut dyn Wr
         writeln!(w)?;
     }
     Ok(())
+}
+
+fn wildcard_note(name: &str, imported: &str) -> &'static str {
+    if name == "*" && imported == "*" {
+        " (individual names not listed)"
+    } else {
+        ""
+    }
 }

@@ -1,0 +1,14 @@
+tests:
+  swift:
+    packages: [ink, paper]
+testPlan:
+  swift:
+    fullSuiteTriggers:
+      triggers:
+        - name: toolchain
+          paths: [ink/Package.swift]
+    environments:
+      pre-push:
+        groups:
+          - type: dependencies
+        globalConfigFallback: false

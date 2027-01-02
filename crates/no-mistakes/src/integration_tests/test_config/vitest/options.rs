@@ -161,3 +161,5 @@ pub(in crate::integration_tests::test_config) enum Extends {
     },
 }
 include!("options/aliases.rs");
+include!("options/alias_entry.rs");
+include!("options/settle_lists.rs");

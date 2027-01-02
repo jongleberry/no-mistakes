@@ -39,6 +39,7 @@ fn to_project(
     }
     let mut exclude_mdx = options.storybook.is_some();
     let mut include_base = discovery;
+    let mut storybook_aliases = Vec::new();
     if let Some(plugins) = options.storybook.take() {
         // Storybook never collects MDX. When ordinary Vitest globs can also
         // apply, filter the story matches before unioning the two lists so a
@@ -54,10 +55,11 @@ fn to_project(
         let mut stories = Vec::new();
         let mut incomplete = options.unread_storybook.is_some();
         for plugin in plugins.calls {
-            let (patterns, gap) =
+            let (patterns, gap, aliases) =
                 plugin.apply(&mut options, config_dir, cwd, root, scoped, resolver);
             record_storybook_project(runner_config, options.name.as_deref(), gap);
             stories.extend(patterns);
+            storybook_aliases.extend(aliases);
             incomplete |= gap;
         }
         // A branch without the addon uses Vitest discovery, relative to test.dir.
@@ -126,8 +128,13 @@ fn to_project(
     let source_matches =
         patterns::include_source(&options.suites.in_source, &exclude, discovery, resolver);
     options.conditions.unknown |= options.hidden_fields || options.unresolved_entry;
-    let alias_cwd_root =
-        cwd_root_for_aliases(runner_config, config_dir, root, mapped, options.standalone_config);
+    let alias_cwd_root = cwd_root_for_aliases(
+        runner_config,
+        config_dir,
+        root,
+        mapped,
+        options.standalone_config,
+    );
     let (resolved_aliases, runtime_aliases, unread_vitest_aliases) =
         options::combined_vitest_aliases(options.test_aliases, options.aliases)
             .materialize(alias_cwd_root.as_deref());
@@ -166,7 +173,10 @@ fn to_project(
         },
         any_folder,
         matcher_warnings: Vec::new(),
-        module_name_mapper: mappings::for_entries(&resolved_aliases, &project_root),
+        module_name_mapper: storybook_aliases
+            .into_iter()
+            .chain(mappings::for_entries(&resolved_aliases, &project_root))
+            .collect(),
         vitest_conditions: options.conditions,
         runtime_aliases,
         unread_vitest_aliases,

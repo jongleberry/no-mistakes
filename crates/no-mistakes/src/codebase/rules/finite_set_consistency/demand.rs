@@ -81,6 +81,10 @@ fn collect(
                 }
                 for path in resolve(root, &spec.file, &target_roots) {
                     if let (Some(ctx), Some(key)) = (context.as_deref_mut(), &key) {
+                        ctx.literal_properties |= matches!(
+                            key,
+                            no_mistakes_rule_kernel::finite_set::Target::TypeProperty { .. }
+                        );
                         std::sync::Arc::make_mut(&mut ctx.literal_targets)
                             .entry(path.clone())
                             .or_default()

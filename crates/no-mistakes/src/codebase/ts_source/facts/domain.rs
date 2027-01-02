@@ -2,7 +2,6 @@ use super::call_sites::CallSiteFact;
 use super::TsFactPlan;
 use crate::codebase::ts_http_calls::HttpCall;
 use crate::codebase::ts_process_spawn::{LaunchGap, PendingShell, SpawnEdge};
-use crate::codebase::ts_routes::defs_backend::extract_backend_routes_with_semantic;
 use crate::codebase::ts_routes::refs::{
     extract_route_ref_facts_from_program_with_env, PlaywrightRouteFacts, RouteHelper,
     RouteHelperImport, RouteHelperRef, RouteRef,
@@ -12,7 +11,6 @@ use no_mistakes_ts_analysis::fetch_method::FetchMethodEnv;
 use oxc_ast::ast::Program;
 use std::path::Path;
 use std::sync::Arc;
-
 #[path = "domain_types.rs"]
 mod domain_types;
 #[path = "domain_walk.rs"]
@@ -26,10 +24,12 @@ pub use domain_types::{
     BackendRouteFact, CallOwnerFact, EffectCallFact, RscEnvironmentFact, TsFactContext,
 };
 pub(crate) use effect_calls::collect_effect_calls;
+#[path = "next_route_methods.rs"]
+pub(super) mod next_route_methods;
+use next_route_methods::collect_backend_routes;
 #[path = "project_http_calls.rs"]
 mod project_http_calls;
 pub(crate) use project_http_calls::ProjectHttpCall;
-
 #[derive(Default)]
 pub(crate) struct DomainFacts {
     pub route_refs: Vec<RouteRef>,
@@ -38,6 +38,7 @@ pub(crate) struct DomainFacts {
     pub route_helper_imports: Vec<RouteHelperImport>,
     pub route_helper_refs: Vec<RouteHelperRef>,
     pub backend_routes: Vec<BackendRouteFact>,
+    pub next_route_methods: Option<Vec<String>>,
     pub queue: QueueFileFacts,
     pub http_calls: Vec<HttpCall>,
     pub project_http_calls: Vec<ProjectHttpCall>,
@@ -49,6 +50,7 @@ pub(crate) struct DomainFacts {
     pub trpc_procedures: crate::codebase::ts_trpc::router::RouterModule,
     pub trpc_calls: Vec<crate::codebase::ts_trpc::TrpcCallFact>,
     pub call_sites: Vec<CallSiteFact>,
+    pub(crate) constructors: Vec<CallSiteFact>,
     pub call_owners: Vec<CallOwnerFact>,
 }
 
@@ -72,26 +74,11 @@ pub(crate) fn collect_domain_facts(
     } else {
         Default::default()
     };
-    let mut backend_routes = Vec::new();
-    if plan.backend_routes {
-        for extractor in &context.backend_route_extractors {
-            if !context.matches_glob(path, &extractor.glob) {
-                continue;
-            }
-            for (route, line) in extract_backend_routes_with_semantic(
-                program,
-                source,
-                &extractor.register_object,
-                semantic,
-            ) {
-                backend_routes.push(BackendRouteFact {
-                    register_object: extractor.register_object.clone(),
-                    route,
-                    line,
-                });
-            }
-        }
-    }
+    let backend_routes = if plan.backend_routes {
+        collect_backend_routes(program, path, source, context, semantic)
+    } else {
+        Vec::new()
+    };
     let queue = if plan.queue_usage || plan.queue_factory || plan.queue_project {
         let collect = queue_analysis_hooks::hooks().collect;
         collect(
@@ -111,7 +98,7 @@ pub(crate) fn collect_domain_facts(
         source,
         plan,
         &http_prefixes,
-        scoping,
+        semantic,
         &fetch_env,
     );
     let spawns = if plan.process_spawns {
@@ -136,6 +123,9 @@ pub(crate) fn collect_domain_facts(
         route_helper_imports: route_ref_facts.route_helper_imports,
         route_helper_refs: route_ref_facts.route_helper_refs,
         backend_routes,
+        next_route_methods: (plan.http_calls || plan.route_refs)
+            .then(|| next_route_methods::extract(path, program))
+            .flatten(),
         queue,
         http_calls: fused.http_calls,
         project_http_calls: project_http_calls::collect(
@@ -154,6 +144,7 @@ pub(crate) fn collect_domain_facts(
         trpc_procedures,
         trpc_calls: fused.trpc_calls,
         call_sites: fused.call_sites,
+        constructors: fused.constructors,
         call_owners: fused.call_owners,
     }
 }

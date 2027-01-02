@@ -102,6 +102,7 @@ fn rejects_scans_reachable_from_vitest_roots_and_allows_bounded_input() {
         );
     }
     for allowed in [
+        "helpers/list-files.ts",
         "bounded-fixtures",
         "owned-temp-root",
         "suppressed",
@@ -114,8 +115,8 @@ fn rejects_scans_reachable_from_vitest_roots_and_allows_bounded_input() {
     }
     // Unresolved provenance is advisory by default, so it never passes silently.
     let advisories = located(&report["advisories"]);
+    assert!(!advisories.contains(&"helpers/list-files.ts:4".to_string()));
     for expected in [
-        "helpers/list-files.ts:4",
         "tests/path-forms.test.ts:23",
         "tests/path-forms.test.ts:27",
         "tests/path-edge.test.ts:11",
@@ -215,9 +216,10 @@ fn unresolved_root_can_fail_the_run_and_severity_demotes_everything() {
     let (_, report) = check("report.yml");
     let findings = located(&report["rules"]);
     assert!(
-        findings.contains(&"helpers/list-files.ts:4".to_string()),
+        findings.contains(&"tests/unresolved-root.test.ts:8".to_string()),
         "{findings:?}"
     );
+    assert!(!findings.contains(&"helpers/list-files.ts:4".to_string()));
     let (output, report) = check("advisory.yml");
     assert!(output.status.success(), "{report}");
     assert!(located(&report["rules"]).is_empty(), "{report}");

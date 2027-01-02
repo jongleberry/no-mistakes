@@ -1,5 +1,5 @@
 /// Package name, subpath and `@types` name of a bare specifier.
-pub(super) fn package_name(specifier: &str) -> Option<(String, String, String)> {
+pub fn package_name(specifier: &str) -> Option<(String, String, String)> {
     if specifier.contains(['\\', ':', '#', '?']) {
         return None;
     }

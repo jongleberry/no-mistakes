@@ -1,0 +1,1 @@
+{"scripts":{"test":"echo playwright test","lint":"cd $DIR && commitlint","noop":"npm playwright test"},"devDependencies":{"@playwright/test":"1","@commitlint/cli":"21"}}

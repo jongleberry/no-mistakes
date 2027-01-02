@@ -104,7 +104,13 @@ stories listed by its Storybook main file within the configured `test.dir`.
 Literal exclusions still apply when another entry is computed, and the plan
 warns about the unread entry. A component edit can select both
 its jsdom test and a browser story, each in its own project. Changing main or
-preview selects the stories for that configuration. When story patterns or
+preview selects the stories for that configuration. Static Vite `resolve.alias`
+entries configured by `.storybook/main`'s `viteFinal` (and array-form
+`resolve.alias` entries in Vitest configs) are followed per importing story, and
+setup traversal withdraws the config module's base `module-url` `resource` edge
+only for the exact replacement sites that were read and bound into a mapper.
+Unread alias forms, regexes with flags, and real file reads keep their
+`resource` edge and continue selecting all stories. When story patterns or
 test tags are uncertain, the plan warns and retains known candidates.
 A repository with `testPlan.unresolvedConfig: error` can now fail on an
 unreadable Storybook pattern or tag filter. Only tags on the default meta,
@@ -545,7 +551,13 @@ these warnings.
 A design system often exports every component from one barrel file. When one of
 them changes, a Vitest or Playwright plan selects the pages that import that
 name, so a change to a dialog does not run the tests of every page with a
-button. When the names cannot be read, the plan keeps the test.
+button. This includes a named read from `await import('./components')`.
+The plan keeps tests that can observe a sibling's initialization or read
+the whole namespace. It also keeps them when the names cannot be proved.
+
+An explicit Playwright project can include specs outside its runner's
+`testDir`. When a page changes, the plan also considers those specs' visits
+and selectors using that project's base URL and test ID attribute.
 
 A known Playwright match can establish which project owns a file. An
 unresolved exclusion keeps broader selections in the plan.
@@ -766,6 +778,11 @@ analysis while other specs still receive their own budgets. The limit alone
 adds no reason linking the spec to a changed file. An otherwise unaccounted
 change can still trigger full-suite fallback.
 
+`playwright-test-flow` also reads `tests.playwright.navigationHelpers`.
+It follows readable implementations first. Otherwise a declared call counts
+as one navigation on its single tracked page. Missing evidence of confirmation
+or interaction leaves the flow incomplete.
+
 For helpers listed in `tests.playwright.navigationHelpers`, the plan reads
 the URL at the call site even if the helper delegates to an npm package.
 For example, `navigateTo(page, path)` selects the spec when `path` is a
@@ -845,7 +862,16 @@ them.
 A workspace can list only some of its packages in `tests.rust.packages`. A file
 that Cargo cannot judge in an unlisted package, changed or not, counts for the
 listed packages that depend on it. With no listed dependent it adds nothing
-unless the planner selects the whole configured suite.
+unless the planner selects the whole configured suite. Apart from an untraced
+fixture, a file does not use this unlisted-package fallback only when a test
+target or a `#[cfg(test)]` module positively reaches it and no product target
+or build script statically reads or embeds it. An incomplete build script
+disables this exception if there is a dependency override or if its package
+or any transitive dependent is listed in `tests.rust.packages` or has a
+binary. An empty package list puts every package in scope. A file missing
+from the product module tree still needs positive evidence of test use.
+For example, a `.rs` file that no target or module declares still uses the
+fallback.
 
 In an unlisted package, a changed file under `test-cases/` or `fixtures/` selects
 the whole configured suite if no test traces it, regardless of its extension.
@@ -854,9 +880,10 @@ A deleted `.rs` file that no test traces also selects the whole suite.
 Even when Cargo can judge a changed `.rs` file in an unlisted package, the
 planner selects the whole suite if a dependency override can hide dependents
 or if the package or any of its dependents has a binary. A test can start
-that binary without declaring a dependency. For files Cargo cannot judge, a
-dependency override or an untraced fixture selects the suite even if the file
-did not change.
+that binary without declaring a dependency. The positive test-only exception
+above is the only exception to this binary widening. For other files Cargo
+cannot judge, a dependency override or an untraced fixture selects the suite
+even if the file did not change.
 
 Cargo’s default test harness matches substrings. A filter for `first::`
 can also run `other::the_first::case`. When module names overlap in one

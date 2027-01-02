@@ -3,13 +3,14 @@
 pub mod calls;
 mod helpers;
 mod refs;
+mod retention;
 mod scope;
 
 use crate::codebase::dotnet::csharp_exports::first_tree_error_line;
 pub use calls::{SwiftCall, SwiftLiteral, SwiftParam};
 use helpers::{
-    decl_name, extract_vis, is_entrypoint, is_extension, property_name, record_import, text,
-    typealias_target,
+    decl_name, extract_vis, is_entrypoint, is_extension, property_name, record_import,
+    record_typealias_target, text,
 };
 use scope::{collect_binders, is_label, is_scope, Scope};
 use std::collections::{BTreeSet, HashSet};
@@ -48,6 +49,9 @@ pub struct SwiftTypeAlias {
 
 #[derive(Clone, Debug, Default)]
 pub struct SwiftExportFacts {
+    pub(crate) contracts: Vec<crate::codebase::native_contracts::TypePart>,
+    pub(crate) overrides: BTreeSet<String>,
+    pub(crate) local_uses: BTreeSet<String>,
     pub imports: Vec<SwiftImport>,
     pub decls: Vec<SwiftDecl>,
     pub typealiases: Vec<SwiftTypeAlias>,
@@ -107,7 +111,7 @@ impl Collector<'_> {
         };
         self.push_decl(node, is_main_file, name.clone(), line);
         if node.kind() == "typealias_declaration" {
-            if let Some(target) = typealias_target(node, src) {
+            if let Some(target) = record_typealias_target(node, src, self.out) {
                 return self
                     .out
                     .typealiases
@@ -135,6 +139,7 @@ impl Collector<'_> {
         if Some(node.id()) == skip_id {
             return;
         }
+        self.out.record_possible_use(node, self.src);
         let scoped = is_scope(node.kind());
         if scoped {
             self.scopes.push(collect_binders(node, self.src));

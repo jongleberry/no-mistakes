@@ -1,5 +1,4 @@
-//! The promise of this query, over every saved fixture of it: what it saw and
-//! did not read is reported.
+//! Account for every SQL template and append in the saved fixtures.
 mod executors;
 use super::tags::{Bindings, Trust};
 use super::{template_relations_from_program, ParseFailure, TemplateRelationFacts};
@@ -166,6 +165,7 @@ fn every_template_append_and_interpolation_is_read_reported_or_listed() {
         let bindings = Bindings {
             semantic: &built.semantic,
             tags: &tags,
+            identifier_helpers: &Default::default(),
             imports: OnceCell::new(),
             writes: Default::default(),
         };

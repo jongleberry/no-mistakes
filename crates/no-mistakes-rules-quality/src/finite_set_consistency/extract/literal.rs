@@ -12,7 +12,9 @@ pub(super) fn extract(
 ) -> usize {
     let (target, expected) = (key.name(), key.expected());
     let label = match &key {
-        Target::TypeProperty { property, .. } => format!("{target}.{property}"),
+        Target::NestedArray { property, .. } | Target::TypeProperty { property, .. } => {
+            format!("{target}.{property}")
+        }
         _ => target.to_owned(),
     };
     let mut report = |line, reason: &str| {
@@ -38,9 +40,9 @@ pub(super) fn extract(
         }
         return 1;
     };
-    if let Some(error) = file.error {
-        report(1, error);
-        return 1;
+    if let Some((line, error)) = file.error {
+        report(line, error);
+        return line;
     }
     let Some(set) = file.set else {
         // For the other kinds this is an empty set, which `minSize` can reject.
@@ -51,6 +53,7 @@ pub(super) fn extract(
     };
     for line in &set.unsupported {
         let reason = match key {
+            Target::NestedArray { .. } => set.property_error.unwrap_or("unsupported array element"),
             Target::TypeProperty { .. } => set
                 .property_error
                 .unwrap_or("missing or unsupported property"),

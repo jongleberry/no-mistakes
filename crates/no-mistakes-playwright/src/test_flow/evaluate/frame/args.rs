@@ -4,6 +4,30 @@ use crate::test_flow::Value;
 use std::rc::Rc;
 
 impl<'a> Frame<'a> {
+    pub(super) fn template_value(
+        &self,
+        operations: &crate::test_flow::ContainerReferences,
+    ) -> Result<Runtime<'a>, &'static str> {
+        if self.references_fixture_op(operations) {
+            return Err("could not analyze Playwright operations inside a template substitution");
+        }
+        Ok(Runtime::Other)
+    }
+
+    pub(super) fn import_value(
+        &self,
+        import: &crate::schema::ImportRef,
+        modules: &dyn Modules<'a>,
+    ) -> Runtime<'a> {
+        if modules.expect(self.file, import) {
+            Runtime::Expect
+        } else if modules.registrar(self.file, import) == Ok(true) {
+            Runtime::Registrar
+        } else {
+            Runtime::Other
+        }
+    }
+
     pub(super) fn console_log(
         &self,
         method: &std::sync::Arc<str>,

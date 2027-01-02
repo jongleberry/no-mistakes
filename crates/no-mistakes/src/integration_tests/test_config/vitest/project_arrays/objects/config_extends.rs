@@ -1,5 +1,6 @@
 use super::super::config_module;
 use super::{shared, Ctx, Options};
+use crate::integration_tests::test_config::vitest::merge::combine_excludes;
 use crate::integration_tests::test_config::vitest::Extends;
 use crate::integration_tests::types::{VitestSetupDependency, VitestSetupField};
 use anyhow::Result;
@@ -7,7 +8,6 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 mod deadline_inheritance;
 mod helpers;
-use crate::integration_tests::test_config::vitest::merge::combine_excludes;
 use deadline_inheritance::inherit_unresolved_deadlines;
 use helpers::{append_setup_dependency, normalize_inherited_root};
 

@@ -17,18 +17,19 @@ import projects from "./outside-projects.json" with { type: "json" };
 
 // Leave 90 seconds of the six-minute step for reporting and cleanup.
 const budget = 270000;
+const DOWNLOAD_RETRIES = 1;
 const remaining = (deadline) => Math.floor(deadline - performance.now());
 
 export function download(url, path, timeout = 40000, { retry = false, token = undefined } = {}) {
   // Pass the API header over stdin and reject redirects on authenticated requests.
   const auth = token ? ["--header", "@-", "--max-redirs", "0"] : [];
-  const retries = retry ? ["--retry", "1", "--retry-connrefused"] : [];
+  const retries = retry ? ["--retry", String(DOWNLOAD_RETRIES), "--retry-connrefused"] : [];
   const result = spawnSync(
     "curl",
     ["-fsSL", ...auth, ...retries, "--max-time", String(timeout / 1000), "-o", path, url],
     {
       input: token ? `Authorization: Bearer ${token}\n` : undefined,
-      timeout: retry ? timeout * 2 + 5000 : timeout,
+      timeout: retry ? timeout * (DOWNLOAD_RETRIES + 1) + 5000 : timeout,
       killSignal: "SIGKILL",
     },
   );
@@ -44,9 +45,18 @@ export function release(dir, fetchFile, output, fetchMetadata = fetchFile) {
   const asset = assets.find((a) => a.name === `no-mistakes-${tag_name}-x86_64-unknown-linux-gnu`);
   if (!asset) throw new Error(`missing Linux CLI for ${tag_name}`);
   const path = join(dir, "published");
-  fetchFile(asset.browser_download_url, path);
-  if ("sha256:" + createHash("sha256").update(readFileSync(path)).digest("hex") !== asset.digest) {
-    throw new Error("release checksum mismatch");
+  const digests = [];
+  for (let attempt = 0; ; attempt++) {
+    fetchFile(asset.browser_download_url, path);
+    const digest = "sha256:" + createHash("sha256").update(readFileSync(path)).digest("hex");
+    if (digest === asset.digest) break;
+    rmSync(path, { force: true });
+    digests.push(digest);
+    if (attempt >= DOWNLOAD_RETRIES) {
+      throw new Error(
+        `release checksum mismatch: expected ${asset.digest}, received ${digests.join(" then ")}`,
+      );
+    }
   }
   writeFileSync(join(output, "release.json"), JSON.stringify({ tag_name, digest: asset.digest }));
   chmodSync(path, 0o700);

@@ -21,6 +21,7 @@ json_binding!(
 pub(crate) struct SqlRelationsOptions {
     files: Vec<String>,
     sql_tags: Vec<SqlSelector>,
+    sql_identifier_helpers: Vec<no_mistakes::config::v2::schema::SqlIdentifierHelper>,
     sql_constants: Vec<SqlSelector>,
     import_specifier: Option<String>,
     executor_names: Option<Vec<String>>,
@@ -42,6 +43,7 @@ struct SqlSelector {
 pub(crate) fn build_sql_relations_args(options: SqlRelationsOptions) -> SqlRelationsArgs {
     SqlRelationsArgs {
         files: options.files.into_iter().map(PathBuf::from).collect(),
+        sql_identifier_helpers: options.sql_identifier_helpers,
         sql_tags: options
             .sql_tags
             .into_iter()

@@ -9,8 +9,14 @@ pub(in crate::integration_tests::test_config) struct AliasSite {
 
 #[derive(Clone, Debug)]
 pub(in crate::integration_tests::test_config) enum AliasTarget {
-    Resolved(String),
-    Cwd { rel: PathBuf, site: UnreadVitestAlias },
+    Resolved(
+        String,
+        Option<crate::integration_tests::types::AliasResourceSite>,
+    ),
+    Cwd {
+        rel: PathBuf,
+        site: UnreadVitestAlias,
+    },
 }
 
 #[derive(Default, Clone, Copy, PartialEq, Eq, Debug)]
@@ -26,7 +32,7 @@ pub(in crate::integration_tests::test_config) struct VitestAliases {
     pub(in crate::integration_tests::test_config) state: AliasState,
     /// Readable `(find, target)` pairs retained for test planning even when
     /// a sibling entry was unreadable (`state == AliasState::Unknown`).
-    pub(in crate::integration_tests::test_config) readable: Vec<(String, AliasTarget)>,
+    pub(in crate::integration_tests::test_config) readable: Vec<(AliasFind, AliasTarget)>,
     /// Explicit unreadable `resolve`, `resolve.alias`, or `test.alias` sites.
     pub(in crate::integration_tests::test_config) unread: Vec<UnreadVitestAlias>,
 }
@@ -54,18 +60,35 @@ impl VitestAliases {
         offset: u32,
         field: &'static str,
     ) -> Self {
-        let unread = vec![UnreadVitestAlias { path, line, offset, field }];
-        Self { state: AliasState::Unknown, readable: Vec::new(), unread }
+        let unread = vec![UnreadVitestAlias {
+            path,
+            line,
+            offset,
+            field,
+        }];
+        Self {
+            state: AliasState::Unknown,
+            readable: Vec::new(),
+            unread,
+        }
     }
 
     pub(in crate::integration_tests::test_config) fn from_read(
-        readable: Vec<(String, AliasTarget)>,
+        readable: Vec<(AliasFind, AliasTarget)>,
         mut unread: Vec<UnreadVitestAlias>,
     ) -> Self {
         unread.sort();
         unread.dedup();
-        let state = if unread.is_empty() { AliasState::Known } else { AliasState::Unknown };
-        Self { state, readable, unread }
+        let state = if unread.is_empty() {
+            AliasState::Known
+        } else {
+            AliasState::Unknown
+        };
+        Self {
+            state,
+            readable,
+            unread,
+        }
     }
 
     pub(in crate::integration_tests::test_config) fn is_absent(&self) -> bool {
@@ -97,22 +120,27 @@ impl VitestAliases {
     pub(in crate::integration_tests::test_config) fn materialize(
         self,
         cwd_root: Option<&Path>,
-    ) -> (Vec<(String, String)>, RuntimeAliases, Vec<UnreadVitestAlias>) {
+    ) -> (Vec<AliasEntry>, RuntimeAliases, Vec<UnreadVitestAlias>) {
         let mut resolved = Vec::with_capacity(self.readable.len());
         let mut unread = self.unread;
         let mut unresolved_cwd = false;
         for (find, target) in self.readable {
             match target {
-                AliasTarget::Resolved(path) => resolved.push((find, path)),
+                AliasTarget::Resolved(target, resource_site) => resolved.push(AliasEntry {
+                    find,
+                    target,
+                    resource_site,
+                }),
                 AliasTarget::Cwd { rel, site } => {
                     if let Some(root) = cwd_root {
                         let abs = crate::codebase::ts_resolver::normalize_path(
                             &no_mistakes_invocation::RepoPath::resolve_native_path(root, &rel),
                         );
-                        resolved.push((
+                        resolved.push(AliasEntry {
                             find,
-                            no_mistakes_invocation::RepoPath::slash_os_display(&abs),
-                        ));
+                            target: no_mistakes_invocation::RepoPath::slash_os_display(&abs),
+                            resource_site: None,
+                        });
                     } else {
                         unresolved_cwd = true;
                         unread.push(site);
@@ -126,7 +154,14 @@ impl VitestAliases {
             AliasState::Absent => RuntimeAliases::Absent,
             AliasState::Unknown => RuntimeAliases::Unknown,
             AliasState::Known if unresolved_cwd || !unread.is_empty() => RuntimeAliases::Unknown,
-            AliasState::Known => RuntimeAliases::Vite(resolved.clone()),
+            AliasState::Known => resolved
+                .iter()
+                .map(|entry| match &entry.find {
+                    AliasFind::Prefix(key) => Some((key.clone(), entry.target.clone())),
+                    AliasFind::Regex(_) => None,
+                })
+                .collect::<Option<Vec<_>>>()
+                .map_or(RuntimeAliases::Unknown, RuntimeAliases::Vite),
         };
         (resolved, runtime, unread)
     }
@@ -151,42 +186,5 @@ pub(in crate::integration_tests::test_config) fn combined_vitest_aliases(
         state,
         readable: preferred.readable,
         unread: preferred.unread,
-    }
-}
-
-impl Options {
-    /// Drops the `exclude` patterns of the names that change in this module. An `include`
-    /// that uses one keeps its patterns, but it can match more tests.
-    pub(in crate::integration_tests::test_config) fn settle_lists(
-        &mut self,
-        module: &Path,
-        is_outdated: impl Fn(&ListSource) -> bool,
-    ) {
-        let is_stale = |source: &ListSource| source.module == module && is_outdated(source);
-        for list in &mut self.suites.in_source {
-            list.incomplete |= is_stale(&list.source);
-        }
-        if self.test_alias_sources.iter().any(is_stale) {
-            self.test_aliases.mark_unread(self.test_alias_site.as_ref(), "test.alias");
-        }
-        if self.alias_sources.iter().any(is_stale) {
-            self.aliases.mark_unread(self.alias_site.as_ref(), "resolve.alias");
-        }
-        let includes = self.include_sources.iter();
-        for source in includes.filter(|source| is_stale(source)) {
-            self.include_gap.unread = true;
-            // The new field can also be `projects`, which replaces the config's own patterns.
-            self.incomplete_projects |= source.bare;
-        }
-        self.exclude_sources.retain(|source| {
-            let changed = is_stale(source);
-            if changed {
-                self.unread_exclude = true;
-                if let Some(exclude) = &mut self.exclude {
-                    exclude.retain(|pattern| !source.patterns.contains(pattern));
-                }
-            }
-            !changed
-        });
     }
 }

@@ -2,7 +2,7 @@ use super::{
     push_unread, read_map, resolve_same_file_binding, Ctx, Expression, ListSource,
     ObjectPropertyKind,
 };
-use crate::integration_tests::test_config::vitest::options::{AliasSite, AliasTarget};
+use crate::integration_tests::test_config::vitest::options::{AliasFind, AliasSite, AliasTarget};
 use crate::integration_tests::test_config::vitest::project_arrays::objects::spread_keys;
 use no_mistakes_testing_engine::vitest_project_merge::UnreadVitestAlias;
 use oxc_ast::ast::{ObjectExpression, SpreadElement};
@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 
 #[derive(Default)]
 pub(super) struct ResolveOut {
-    pub(super) readable: Vec<(String, AliasTarget)>,
+    pub(super) readable: Vec<(AliasFind, AliasTarget)>,
     pub(super) unread: Vec<UnreadVitestAlias>,
     pub(super) site: Option<AliasSite>,
 }

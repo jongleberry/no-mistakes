@@ -10,7 +10,11 @@ fn resolve_package_extends(
             return Ok(where_the_package_is(found, searched));
         }
     }
-    Err(format!("cannot resolve npm tsconfig package '{raw}' from {}{}", dir.display(), pnp_archive_hint(dir)))
+    Err(format!(
+        "cannot resolve npm tsconfig package '{raw}' from {}{}",
+        dir.display(),
+        pnp_archive_hint(dir)
+    ))
 }
 
 // A loader identifies the layout, but cannot prove which dependencies are installed.
@@ -27,17 +31,38 @@ fn package_config_in(
     raw: &str,
     sources: Option<&dyn crate::source_access::SourceAccess>,
 ) -> Option<PathBuf> {
-    let parsed = package_name_and_subpath(raw);
-    let pkg_dir = parsed.as_ref().map(|(name, _)| node_modules.join(name));
-    let pkg_manifest = pkg_dir.as_deref().and_then(|dir| manifest(dir, sources));
-    if let (Some((_, subpath)), Some(package), Some(manifest)) =
-        (&parsed, pkg_dir.as_deref(), pkg_manifest.as_deref())
-    {
-        if let Some(exported) = exported_config(package, manifest, subpath.as_deref()) {
+    if let Some((name, subpath)) = package_name_and_subpath(raw) {
+        return resolve_package_dir_extends(&node_modules.join(name), subpath.as_deref(), sources);
+    }
+    resolve_config_candidate(node_modules.join(raw), None, sources)
+}
+
+/// Resolve an `extends` target inside a package directory using its `exports`
+/// map, exact/suffixed file lookup, and `tsconfig` manifest field.
+pub fn resolve_package_dir_extends(
+    package_dir: &Path,
+    subpath: Option<&str>,
+    sources: Option<&dyn crate::source_access::SourceAccess>,
+) -> Option<PathBuf> {
+    let pkg_manifest = manifest(package_dir, sources);
+    if let Some(manifest) = pkg_manifest.as_deref() {
+        if let Some(exported) = exported_config(package_dir, manifest, subpath) {
             return Some(exported);
         }
     }
-    let candidate = node_modules.join(raw);
+    let candidate = match subpath {
+        Some(subpath) => normalize_path(&package_dir.join(subpath)),
+        None => package_dir.to_path_buf(),
+    };
+    let reuse = (candidate == package_dir).then_some(pkg_manifest);
+    resolve_config_candidate(candidate, reuse, sources)
+}
+
+fn resolve_config_candidate(
+    candidate: PathBuf,
+    preloaded: Option<Option<Arc<serde_json::Value>>>,
+    sources: Option<&dyn crate::source_access::SourceAccess>,
+) -> Option<PathBuf> {
     if !candidate.exists() {
         let json = with_json_suffix(candidate);
         return json.exists().then_some(json);
@@ -45,13 +70,12 @@ fn package_config_in(
     if !candidate.is_dir() {
         return Some(candidate);
     }
-    let dir_manifest = if pkg_dir.as_deref() == Some(candidate.as_path()) {
-        pkg_manifest
-    } else {
-        manifest(&candidate, sources)
+    let dir_manifest = match preloaded {
+        Some(manifest) => manifest,
+        None => manifest(&candidate, sources),
     };
-    let field = dir_manifest
-        .and_then(|package| package.get("tsconfig")?.as_str().map(str::to_owned));
+    let field =
+        dir_manifest.and_then(|package| package.get("tsconfig")?.as_str().map(str::to_owned));
     Some(match field {
         Some(tsconfig) => resolve_extended_config(&candidate, &tsconfig),
         None => candidate.join("tsconfig.json"),

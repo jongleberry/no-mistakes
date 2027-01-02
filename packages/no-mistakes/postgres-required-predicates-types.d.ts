@@ -39,3 +39,43 @@ export interface PostgresRequiredPredicatesOptions {
   unanalyzable?: Unanalyzable;
   unanalyzableSql?: PostgresRequiredPredicatesUnanalyzableSql;
 }
+
+/** An opaque source identity, such as a file name plus a variant suffix. */
+export interface PostgresMatchInput {
+  fileName: string;
+  sql: string;
+}
+
+export interface PostgresRequireMatchesOptions {
+  inputs: PostgresMatchInput[];
+  requireMatches: PostgresRequiredMatch[];
+}
+
+export type PostgresMatchStatus = "valid" | "noProtectedReads" | "violation" | "incomplete";
+export type PostgresMatchReason =
+  | "parse-error"
+  | "incomplete-query"
+  | "unproven-match"
+  | "no-statement";
+
+export interface PostgresMatchViolation {
+  line: number;
+  check: string;
+}
+
+export interface PostgresMatchReport {
+  fileName: string;
+  status: PostgresMatchStatus;
+  /** Distinct protected reads proven to exist. Counts can be partial when incomplete. */
+  protectedReads: number;
+  /** Reads satisfying all applicable pairs. */
+  matchedReads: number;
+  violations: PostgresMatchViolation[];
+  /** Remain visible even alongside a definite violation. */
+  incompleteReasons: PostgresMatchReason[];
+}
+
+/** Judge supplied SQL in input order without opening files or executing SQL. */
+export function postgresRequireMatches(
+  options: PostgresRequireMatchesOptions,
+): Promise<PostgresMatchReport[]>;

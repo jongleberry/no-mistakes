@@ -107,7 +107,15 @@ pub(crate) fn scan(
                 && opts.policy.leaves_generated_unchecked(file)
         }))
     })?;
-    let mut findings = collect_findings(root, opts, embedded, statements, sources, &evaluation);
+    let mut findings = collect_findings(
+        root,
+        opts,
+        embedded,
+        statements,
+        sources,
+        &evaluation,
+        Some(facts),
+    );
     if let Some(anchor) = replay.filter(|_| unchecked) {
         findings.push(empty_replay::finding(
             anchor,

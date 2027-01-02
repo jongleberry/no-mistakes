@@ -351,7 +351,7 @@ fn symbol_edge_helpers_cover_defensive_symbol_branches() {
             callee_binding_scope: None,
             static_arg: None,
         }],
-        &[(source.clone(), "/api/:id".to_string())],
+        &[RouteDef::wildcard(source.clone(), "/api/:id".to_string())],
     )
     .is_empty());
 }

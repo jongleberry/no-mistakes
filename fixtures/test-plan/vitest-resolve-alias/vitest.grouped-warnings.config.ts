@@ -12,7 +12,7 @@ export default defineConfig({
           alias: [
             ...sharedUnreadAliases,
             makeAliasA(), makeAliasB(),
-            { find: /^@\/late$/, replacement: "./mocks/card-stub.tsx" },
+            { find: /^@\/late$/i, replacement: "./mocks/card-stub.tsx" },
           ],
         },
         test: {

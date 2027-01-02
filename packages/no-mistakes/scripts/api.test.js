@@ -503,6 +503,7 @@ test("production export test-only options require explicit production and test s
   assert.match(declaration, /testHelperRoots\?: string\[\];/);
   assert.match(declaration, /ignoreExportsUsedInFile\?: boolean;/);
   assert.match(declaration, /export interface PlatformConsumedExports/);
+  assert.match(declaration, /generatedModules\?: string\[\];/);
   assert.match(declaration, /platformConsumedExports\?: PlatformConsumedExports\[\];/);
   assert.match(declaration, /unanalyzable\?: Unanalyzable;/);
   assert.ok(
@@ -1695,6 +1696,7 @@ test("effects and RSC expose optional source gaps", () => {
 
 test("incomplete edits have typed graph and symbol diagnostics", () => {
   const symbols = readFileSync(join(packageRoot, "symbol-traversal-types.d.ts"), "utf8");
+  assert.match(symbols, /namesNotListed\?: true;/);
   assert.match(symbols, /unanalyzed\?: .*UnanalyzedFile\[\];/);
   const diagnostics = readFileSync(join(packageRoot, "traversal-diagnostics.d.ts"), "utf8");
   assert.match(diagnostics, /"source-parse-error"/);

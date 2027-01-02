@@ -1,0 +1,76 @@
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      importSpecifier: "@example/db"
+      executorNames: [query]
+  - rule: postgres-required-predicates
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      relations: [{ table: orders, requireColumns: [tenant_id] }]
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      bannedShapes: [literal-limit]
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      bannedStatements: [TRUNCATE]
+  - rule: postgres-explicit-columns
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      maxColumns: 0
+  - rule: postgres-conflict-ordering
+    scope: repository
+    options:
+      schemaCatalogPath: schema.json
+      importSpecifier: "@example/db"
+      executorNames: [query]
+  - rule: postgres-lock-ordering
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+  - rule: postgres-idempotent-insert
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+  - rule: postgres-no-test-state-mutation
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      testGlobs: [query.ts]
+  - rule: postgres-no-transformed-uuid-predicates
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+      schemaCatalogPath: schema.json
+  - rule: postgres-require-query-annotation
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]
+  - rule: postgres-indexed-predicates
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      tables: [orders]
+      schemaCatalogPath: schema.json
+  - rule: postgres-lock-written-rows-only
+    scope: repository
+    options:
+      importSpecifier: "@example/db"
+      executorNames: [query]

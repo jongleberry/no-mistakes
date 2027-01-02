@@ -17,9 +17,9 @@ pub(super) fn embedded_sql_scopes(
             [
                 (
                     annotation_head_profile_id(profile),
-                    (profile.clone(), heads),
+                    (profile.as_ref().clone(), heads),
                 ),
-                (profile_id(profile, false), (profile.clone(), full)),
+                (profile_id(profile, false), (profile.as_ref().clone(), full)),
             ]
         })
         .collect()

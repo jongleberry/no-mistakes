@@ -111,19 +111,24 @@ pub(super) fn scan(
                 );
             } else if !visible && opts.unanalyzable_sql == UnanalyzableSql::Report {
                 findings.push_at(
-                    RuleFinding {
-                        causes: Vec::new(),
-                        uncovered_lines: Vec::new(),
-                        rule: RULE_ID.to_string(),
-                        file: rel.clone(),
-                        line: call.line as usize,
-                        message: format!(
+                    crate::query_gap::record(
+                        facts,
+                        *span,
+                        no_mistakes_postgres_engine::SqlResidualReason::OpaqueSqlTail,
+                        RuleFinding {
+                            causes: Vec::new(),
+                            uncovered_lines: Vec::new(),
+                            rule: RULE_ID.to_string(),
+                            file: rel.clone(),
+                            line: call.line as usize,
+                            message: format!(
                             "{rel}:{}: query annotation is unanalyzable at effort low; {REWRITE}",
                             call.line
                         ),
-                        import: None,
-                        target: Some("annotation".to_string()),
-                    },
+                            import: None,
+                            target: Some("annotation".to_string()),
+                        },
+                    ),
                     Some(span.0 as usize),
                 );
             }

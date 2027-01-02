@@ -153,3 +153,59 @@ fn a_report_without_a_selector_is_rejected_before_any_file_is_read() {
         "at least one of sqlTags, sqlConstants or importSpecifier is required"
     );
 }
+
+#[test]
+fn append_contract_requires_the_import_identity_and_a_relation_position() {
+    let root =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/sql-relations/identifier");
+    let tag = json!({"module":"sql-template-strings","name":"default"});
+    let options = json!({
+        "root":root, "files":["edges.mts","missing.mts","terminal.mts"], "sqlTags":[tag],
+        "sqlIdentifierHelpers":[{"module":"./helpers.mts","name":"pick","argumentIndex":1}]
+    });
+    let report: Value = serde_json::from_str(
+        &crate::queries::sql_relations::sql_relations_json_impl(options).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        report["dynamicRelations"],
+        json!([
+            {"file":"edges.mts","line":7,"access":"read","memberPath":"config.source"},
+            {"file":"edges.mts","line":8,"access":"write","memberPath":"config.target"},
+            {"file":"edges.mts","line":36,"access":"read","memberPath":"config.direct"},
+            {"file":"terminal.mts","line":6,"access":"read","memberPath":"config.source"}
+        ])
+    );
+    assert!(report["unresolved"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|r| r["file"] == "missing.mts"));
+    let request = json!({
+        "root":root.join("configured"), "reports":[{"type":"sqlRelations","files":["input.mts"],"sqlTags":[tag]}]
+    });
+    let batch: Value = serde_json::from_str(&analyze_project_json_impl(request).unwrap()).unwrap();
+    assert_eq!(
+        batch["reports"][0]["result"]["dynamicRelations"][0]["memberPath"],
+        "config.source"
+    );
+}
+
+#[test]
+fn automatic_config_failure_keeps_sql_rows_and_explicit_config_fails() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/sql-relations");
+    for fixture in ["unknown-key", "invalid-yaml"] {
+        let project = root.join(fixture);
+        let mut request = json!({
+            "root":project, "reports":[{"type":"sqlRelations","files":["query.ts"],
+                "sqlTags":[{"module":"sql-template-strings","name":"default"}]}]
+        });
+        let batch: Value =
+            serde_json::from_str(&analyze_project_json_impl(request.clone()).unwrap()).unwrap();
+        let report = &batch["reports"][0]["result"];
+        assert_eq!(report["relations"][0]["relation"], "inventory");
+        assert_eq!(report["unresolved"][0]["reason"], "config-error");
+        request["config"] = json!(project.join(".no-mistakes.yml"));
+        assert!(analyze_project_json_impl(request).is_err());
+    }
+}

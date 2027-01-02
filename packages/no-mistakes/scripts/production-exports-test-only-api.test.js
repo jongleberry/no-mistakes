@@ -164,8 +164,8 @@ for (const [scenario, root, config, targets, count] of [
     "platform-consumed",
     join(productionRules, "platform-consumed"),
     "enabled.yml",
-    ["stillTestOnly", "Worker"],
-    1,
+    ["stillTestOnly", "Worker", "testOnly"],
+    0,
   ],
   [
     "namespace-keyof-helper",

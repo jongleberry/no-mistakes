@@ -5,6 +5,7 @@ use std::sync::Arc;
 pub struct QueueWaitPatterns {
     patterns: Vec<String>,
     compiled: Arc<RegexSet>,
+    prefixes: Arc<[String]>,
 }
 
 impl Default for QueueWaitPatterns {
@@ -12,6 +13,7 @@ impl Default for QueueWaitPatterns {
         Self {
             patterns: Vec::new(),
             compiled: Arc::new(RegexSet::empty()),
+            prefixes: Arc::default(),
         }
     }
 }
@@ -30,7 +32,24 @@ impl QueueWaitPatterns {
         patterns.dedup();
         let compiled = RegexSet::new(&patterns)
             .map_err(|error| format!("invalid queues.factories.enqueueAndWaitPatterns: {error}"))?;
+        let prefixes = patterns
+            .iter()
+            .map(|pattern| {
+                // Every possible match must contain this literal. Empty means
+                // the expression cannot safely exclude any file.
+                regex_syntax::parse(pattern)
+                    .ok()
+                    .map(|hir| regex_syntax::hir::literal::Extractor::new().extract(&hir))
+                    .and_then(|seq| {
+                        std::str::from_utf8(seq.longest_common_prefix()?)
+                            .ok()
+                            .map(str::to_owned)
+                    })
+                    .unwrap_or_default()
+            })
+            .collect();
         Ok(Self {
+            prefixes,
             patterns,
             compiled: Arc::new(compiled),
         })
@@ -42,6 +61,12 @@ impl QueueWaitPatterns {
 
     pub fn is_empty(&self) -> bool {
         self.patterns.is_empty()
+    }
+
+    /// Escapes can spell a matching name without its literal prefix.
+    pub fn may_match_source(&self, source: &str) -> bool {
+        !self.is_empty()
+            && (source.contains('\\') || self.prefixes.iter().any(|prefix| source.contains(prefix)))
     }
 
     pub fn matches(&self, name: &str) -> bool {

@@ -28,8 +28,16 @@ impl Index {
         (imports, roles): (&ClassImports, &QueueFactoryRoles),
         start: u32,
     ) {
+        if !self.enabled {
+            return;
+        }
         let (name, processor) = match callee {
-            Expression::Identifier(id) if self.factories.contains_key(id.name.as_str()) => {
+            Expression::Identifier(id)
+                if matches!(
+                    self.factories.get(id.name.as_str()),
+                    Some(Binding::Factory(_) | Binding::Constructor)
+                ) =>
+            {
                 (id.name.to_string(), None)
             }
             _ if constructed && imports.is_namespace_worker(callee) => (String::new(), Some(1)),

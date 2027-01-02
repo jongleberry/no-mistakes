@@ -118,11 +118,14 @@ pub struct SwiftFileFacts {
     pub declaration_lines: Vec<u32>,
     pub declaration_kinds: Vec<&'static str>,
     pub references: Vec<String>,
+    pub(crate) property_owners: Vec<(String, String)>,
+    pub(crate) extension_reads: Vec<(String, Vec<String>)>,
     pub helper_calls: Vec<String>,
     pub endpoint_paths: Vec<String>,
     #[doc(hidden)]
     pub routes: Vec<NativeRouteFact>,
     pub http_call_facts: Vec<NativeHttpCallFact>,
+    pub(crate) file_reads: super::source::file_reads::SwiftFileReadFacts,
     pub(crate) invocations: super::source::invocations::SwiftFileInvocations,
     pub exports: super::exports::SwiftExportFacts,
 }

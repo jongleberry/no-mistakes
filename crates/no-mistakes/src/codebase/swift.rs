@@ -28,6 +28,7 @@ use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::schema::XcodeConfig;
 use crate::invocation::check_timeout;
 use package_loader::collect_all_packages;
+pub(crate) use package_loader::swiftpm_test_membership;
 use rayon::prelude::*;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -40,7 +41,7 @@ pub use manifest::{
 pub use resolved::{diff_resolved_pins, parse_resolved_pins, SwiftResolvedDiagnostic};
 #[doc(hidden)]
 pub use source::http::{extract_routes_from_tree, labeled_args, trailing_closure};
-pub(crate) use source::invocations::resolve_swift_invocations;
+pub(crate) use source::{file_reads::SwiftPathHelper, invocations::resolve_swift_invocations};
 use source::{parse_swift_file_with_sources, SwiftDemand};
 
 pub fn collect_swift_facts_with_toolchain(
@@ -102,7 +103,6 @@ pub(crate) fn collect_swift_facts_with_options(
 }
 
 pub(crate) type SwiftOwners = HashMap<PathBuf, (String, bool)>;
-
 pub(crate) fn collect_projected_swift_facts_with_config(
     root: &Path,
     all_files: &[PathBuf],

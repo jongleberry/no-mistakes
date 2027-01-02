@@ -163,6 +163,342 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "global_fetch": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "api/users/client.ts",
+          "line": 10,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const originPath = (id: string) => fetch(`${origin}/users/${id}`);"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 11,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const originQuery = (role: string) => fetch(`${origin}/users?role=${role}`);"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 14,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "return fetch(url);"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 16,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const concatLiteral = (id: string) => fetch('https://example.test/users/' + id);"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 17,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const concatOrigin = (id: string) => fetch(origin + '/users/' + id);"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 20,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "return globalThis.fetch(url);"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 22,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const dynamicHost = (host: string) => fetch(`https://${host}/users`);"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 23,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const mixedCase = (host: string) => fetch(`Http://${host}/users`);"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 24,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const upperCase = (id: string) => fetch(`HTTPS://example.test/users/${id}`);"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 5,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const load = () => fetch(alias);"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 6,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const save = () => fetch('https://example.test/users', { method: 'POST' });"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 7,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const remove = () => globalThis.fetch(endpoint, { method: 'DELETE' });"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 8,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const byId = (id: string) => fetch(`https://example.test/users/${id}`);"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 9,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const search = (page: number) => fetch(`https://example.test/users?page=${page}`);"
+        },
+        {
+          "file": "api/users/clients.ts",
+          "line": 4,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "globalThis.fetch('/users');"
+        },
+        {
+          "file": "api/users/clients.ts",
+          "line": 5,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "request('/users');"
+        },
+        {
+          "file": "api/users/imported.ts",
+          "line": 3,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "fetch('https://example.test/users');"
+        },
+        {
+          "file": "api/users/node-fetch.ts",
+          "line": 3,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "fetch('/users');"
+        },
+        {
+          "file": "api/users/node-fetch.ts",
+          "line": 4,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const load = (url: string) => fetch(url);"
+        },
+        {
+          "file": "api/users/required.cjs",
+          "line": 3,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "fetch('/users');"
+        },
+        {
+          "file": "api/users/route.ts",
+          "line": 5,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "fetch('http://example.test/users');"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "global_fetch_constructors": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "api/users/client.ts",
+          "line": 11,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "fetch(new URL('https://api.example.com/users', base));"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 12,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const urlRelativeLiteralBase = () => fetch(new URL('/users', 'https://api.example.com'));"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 13,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const urlTemplateWithOrigin = (id: string) => fetch(new URL(`/users/${id}`, origin));"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 14,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const urlConcatWithOrigin = (id: string) => fetch(new URL('users/' + id, origin));"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 15,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const urlRelativeSegment = () => fetch(new URL('users', origin));"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 16,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const urlEmptyWithOrigin = () => fetch(new URL('', origin));"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 17,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const urlNestedBase = () => fetch(new URL('/users', new URL('https://api.example.com')));"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 18,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const requestFromUrl = () => fetch(new Request(new URL('https://api.example.com/users')));"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 19,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const requestFromRelativeUrl = () => fetch(new Request(new URL('/users', origin)));"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 21,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "fetch(new Request(new Request('https://api.example.com/users')));"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 24,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const boundUrl = () => fetch(userUrl);"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 26,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const boundReq = () => fetch(userReq);"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 28,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const boundBase = () => fetch(new URL('/users', apiBase));"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 30,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const aliasedUrl = () => fetch(urlAlias);"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 32,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const boundRelativePath = () => fetch(new URL(relPath, origin));"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 4,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const directUrl = () => fetch(new URL('https://api.example.com/users'));"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 5,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const directRequest = () => fetch(new Request('https://api.example.com/users'));"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 7,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "globalThis.fetch(new globalThis.URL('https://api.example.com/users'));"
+        },
+        {
+          "file": "api/users/client.ts",
+          "line": 9,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "globalThis.fetch(new globalThis.Request('https://api.example.com/users', { method: 'POST' }));"
+        },
+        {
+          "file": "api/users/reassigned-request.ts",
+          "line": 5,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const loadPlain = () => fetch('https://api.example.com/users');"
+        },
+        {
+          "file": "api/users/reassigned-url.ts",
+          "line": 5,
+          "message": "client HTTP call is in a server route folder; move request clients out of route definition folders or narrow server route globs so AST route extraction stays unambiguous",
+          "rule": "server-route-client-boundary",
+          "sourceLine": "export const loadPlain = () => fetch('https://api.example.com/users');"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "server-route-client-boundary"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "input_advise": {
     "exitCode": 1,
     "report": {

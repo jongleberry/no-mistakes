@@ -103,3 +103,37 @@ fn helper_local_aliases_share_append_identity_and_unsupported_effects_fail_close
         assert_eq!(call.kind, EmbeddedSqlKind::Dynamic);
     }
 }
+
+#[test]
+fn returning_projection() {
+    let path = crate::test_support::rule_fixture_root("postgres-lock-inventory")
+        .join("returning-projection/src/app.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_embedded_sql_from_source(
+        &path,
+        &source,
+        &EmbeddedSqlOptions::configured("@example/db", &[]),
+    );
+    let [plain, locked, joined, unknown] = facts.calls.as_slice() else {
+        panic!("expected four reads");
+    };
+    let mut queries: Vec<_> = plain.variants.iter().map(|v| v.sql_text.as_str()).collect();
+    queries.sort_unstable();
+    assert_eq!(
+        queries,
+        [
+            "/* code */ SELECT b.id, b.title IS NOT NULL AS titled FROM books b WHERE b.id = $1",
+            "/* name */ SELECT b.id, b.title IS NOT NULL AS titled FROM books b WHERE b.id = $1",
+        ]
+    );
+    assert_eq!(locked.variants.len(), 2);
+    assert!(locked
+        .variants
+        .iter()
+        .all(|v| v.sql_text.ends_with("FROM books b FOR UPDATE")));
+    assert_eq!(
+        joined.sql_text.as_deref(),
+        Some("SELECT b.id, a.name FROM books b JOIN authors a ON a.id = b.author_id")
+    );
+    assert!(unknown.is_unanalyzable());
+}

@@ -173,3 +173,30 @@ fn module_file_reads_reject_unknown_bases_and_replaced_parameters() {
         [9, 10, 11, 12, 13, 14, 15, 16, 20, 25]
     );
 }
+
+#[test]
+fn root_reader_keeps_literal_arguments_and_warns_for_unknown_calls() {
+    for (source, unknown) in [
+        (
+            include_str!("../../../../fixtures/test-plan/root-reader/reader.test.ts"),
+            false,
+        ),
+        (
+            include_str!("../../../../fixtures/test-plan/root-reader/settings.cjs"),
+            true,
+        ),
+    ] {
+        let result = facts(source);
+        assert_eq!(result.calls.len(), 1);
+        let read = &result.calls[0];
+        assert_eq!(read.path.base, ResourcePathBase::AnalysisRoot);
+        assert_eq!(read.path.value, "assets/count.tf");
+        assert_eq!(result.diagnostics.len(), usize::from(unknown));
+        if unknown {
+            assert_eq!(
+                result.diagnostics[0].kind,
+                ResourceDiagnosticKind::DynamicPath
+            );
+        }
+    }
+}

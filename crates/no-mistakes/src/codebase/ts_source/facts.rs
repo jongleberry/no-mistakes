@@ -71,6 +71,7 @@ pub struct TsFileFacts {
     #[doc(hidden)]
     pub jsdoc: collect::JsdocFacts,
     #[doc(hidden)]
+    pub literal_shapes: Option<Arc<literal_sets::imports::Shapes>>,
     pub literal_sets: Option<Arc<literal_sets::Sets>>,
     /// Call start offsets whose receiver is a provable built-in value.
     pub builtin_receiver_calls: FxHashSet<u32>,
@@ -119,6 +120,7 @@ pub struct TsFileFacts {
     pub import_inactive_call_ranges: Vec<(u32, u32)>,
     pub unknown_calls: Vec<UnknownCall>,
     pub call_sites: Vec<CallSiteFact>,
+    pub(crate) constructors: Vec<CallSiteFact>,
     pub call_owners: Vec<CallOwnerFact>,
     pub manual_mock_specifiers: Vec<no_mistakes_ts_facts::module_facts::ManualMock>,
     pub manual_forwards: Vec<no_mistakes_ts_facts::module_facts::ManualForward>,
@@ -166,6 +168,7 @@ pub struct TsFileFacts {
     pub route_helper_imports: Vec<RouteHelperImport>,
     pub route_helper_refs: Vec<RouteHelperRef>,
     pub backend_routes: Vec<BackendRouteFact>,
+    pub next_route_methods: Option<Vec<String>>,
     pub queue_usage: Option<queue_facts::usage::QueueUsage>,
     pub queue_definitions: Vec<crate::codebase::ts_queues::factory::QueueDefinition>,
     pub(crate) queue_project: Option<queue_facts::FileFacts>,
@@ -175,6 +178,7 @@ pub struct TsFileFacts {
     pub(crate) pending_shells: Vec<PendingShell>,
     pub process_spawns: Vec<SpawnEdge>,
     pub(crate) process_spawn_gaps: Vec<LaunchGap>,
+    pub(crate) route_lists: no_mistakes_ts_analysis::server_routes_extract::lists::Exports,
     pub(crate) server_routes: Option<Box<react_analysis::server::FileFacts>>,
     pub react_components: Arc<Vec<react_analysis::component::ComponentFacts>>,
     pub effect_calls: Vec<EffectCallFact>,

@@ -3,8 +3,10 @@ use crate::codebase::ts_source::SourceStore;
 use std::path::Path;
 
 mod aliases;
+mod extension_reads;
 mod extract;
 mod extract_ast;
+pub(crate) mod file_reads;
 pub(super) mod http;
 pub(crate) mod invocations;
 mod patterns;
@@ -63,10 +65,12 @@ pub(super) fn parse_swift_file_with_sources(
         routes: Vec::new(),
         ..Default::default()
     };
+    extension_reads::collect(tree.root_node(), &source, &mut file);
     file.has_parse_error = tree.root_node().has_error();
     if http::may_have_facts(&code_mask) || http::may_have_facts(&declaration_mask) {
         http::collect(&tree, &source, &mut file);
     }
+    file.file_reads = file_reads::extract_swift_file_reads(&tree, &source);
     if demand.invocations {
         file.invocations =
             invocations::extract_swift_invocations(&tree, &source, file.target.as_deref());
@@ -74,10 +78,13 @@ pub(super) fn parse_swift_file_with_sources(
     if test_target || source.contains("typealias") {
         file.is_support = test_declarations::collect(&tree, &source, &mut file, test_target);
     }
-    // Only production-exports-only-used-by-tests needs the export visibility walk.
+    // Export visibility and dead-export hints share the same walk.
     if demand.exports {
         let is_main_file = path.file_name().and_then(|n| n.to_str()) == Some("main.swift");
         file.exports = extract_export_facts(&tree, &source, is_main_file);
+        file.exports
+            .local_uses
+            .retain(|name| file.declarations.binary_search(name).is_ok());
     }
     Some(file)
 }
@@ -102,16 +109,6 @@ fn swift_path_pattern(path: &str) -> String {
     swift_interpolation_regex()
         .replace_all(path, "*")
         .into_owned()
-}
-
-fn sorted_unique<I>(values: I) -> Vec<String>
-where
-    I: IntoIterator<Item = String>,
-{
-    let mut out: Vec<String> = values.into_iter().collect();
-    out.sort();
-    out.dedup();
-    out
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

@@ -6,7 +6,7 @@ use oxc_ast::ast::{Argument, BindingPattern, Expression, VariableDeclarator};
 
 pub(super) enum FilePath {
     Known(ResourcePath),
-    Parameter(u32, ResourcePath),
+    Parameter(u32, usize, ResourcePath),
 }
 
 impl ResourceVisitor<'_> {
@@ -47,15 +47,27 @@ impl ResourceVisitor<'_> {
         if let Some(path) = self.static_resource_path(arg) {
             return Some(FilePath::Known(path));
         }
-        if self.file_bases.is_empty()
-            || !matches!(
-                kind,
-                ResourceCallKind::ReadFile | ResourceCallKind::ReadFileSync
-            )
-        {
+        if !matches!(
+            kind,
+            ResourceCallKind::ReadFile | ResourceCallKind::ReadFileSync
+        ) {
             return None;
         }
         match arg {
+            Argument::Identifier(id) => {
+                let Binding::FileParameter(index, position) = self.binding(id.name.as_str())?
+                else {
+                    return None;
+                };
+                Some(FilePath::Parameter(
+                    index,
+                    position,
+                    ResourcePath {
+                        value: String::new(),
+                        base: ResourcePathBase::AnalysisRoot,
+                    },
+                ))
+            }
             Argument::TemplateLiteral(template) => self.template_path(template),
             Argument::CallExpression(call)
                 if self.node_binding(&call.callee) == Some(Binding::DirectoryPath) =>
@@ -83,10 +95,11 @@ impl ResourceVisitor<'_> {
         match parameter {
             None => Some(FilePath::Known(path)),
             Some(Expression::Identifier(id)) => {
-                let Binding::FileParameter(index) = self.binding(id.name.as_str())? else {
+                let Binding::FileParameter(index, position) = self.binding(id.name.as_str())?
+                else {
                     return None;
                 };
-                Some(FilePath::Parameter(index, path))
+                Some(FilePath::Parameter(index, position, path))
             }
             _ => None,
         }

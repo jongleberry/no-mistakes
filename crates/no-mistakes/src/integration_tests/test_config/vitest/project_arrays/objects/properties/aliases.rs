@@ -1,9 +1,9 @@
 use super::super::config_root::is_undefined;
 use super::super::pattern_arrays::sources::of_include;
-use super::{shared, Ctx, Expression, ObjectPropertyKind};
+use super::{Ctx, Expression, ObjectPropertyKind};
 use crate::codebase::ts_source::{line_number, unwrap_ts_wrappers};
 use crate::integration_tests::test_config::vitest::options::{
-    AliasSite, AliasTarget, VitestAliases,
+    AliasFind, AliasSite, AliasTarget, VitestAliases,
 };
 use crate::integration_tests::test_config::vitest::ListSource;
 use no_mistakes_testing_engine::vitest_project_merge::UnreadVitestAlias;
@@ -29,7 +29,7 @@ pub(super) struct ReadState<'a> {
     pub(super) field: &'static str,
     pub(super) sources: &'a mut Vec<ListSource>,
     pub(super) seen: &'a mut BTreeSet<u32>,
-    pub(super) readable: &'a mut Vec<(String, AliasTarget)>,
+    pub(super) readable: &'a mut Vec<(AliasFind, AliasTarget)>,
     pub(super) unread: &'a mut Vec<UnreadVitestAlias>,
 }
 

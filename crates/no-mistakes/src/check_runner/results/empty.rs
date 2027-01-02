@@ -48,6 +48,7 @@ pub fn empty_results(warnings: [Option<String>; 1]) -> CheckResults {
         analysis_warning_count: 0,
         analysis_fallbacks: Vec::new(),
         advisories: Vec::new(),
+        query_gaps: Vec::new(),
         origins: Default::default(),
         template_hints: Default::default(),
         unprefixed_advisories: Default::default(),

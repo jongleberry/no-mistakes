@@ -1,0 +1,8 @@
+---
+source: crates/no-mistakes-cli/tests/cli_postgres_site_identity.rs
+expression: human
+---
+blocking findings (1):
+query.ts:4 The executor SQL could not be resolved. Pass a SQL literal. Affected rules: postgres-bounded-statements, postgres-conflict-ordering, postgres-explicit-columns, postgres-idempotent-insert, postgres-indexed-predicates, postgres-lock-ordering, postgres-lock-written-rows-only, postgres-no-test-state-mutation, postgres-no-transformed-uuid-predicates, postgres-require-query-annotation, postgres-required-predicates, postgres-sql-shape-policy, postgres-sql-statement-policy
+Rules skill for these findings: postgresql-rules — load it if you have it; otherwise run: no-mistakes skill postgresql-rules
+check failed: 1 blocking finding, 0 advisories

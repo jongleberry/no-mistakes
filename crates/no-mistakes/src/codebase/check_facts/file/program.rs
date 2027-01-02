@@ -73,9 +73,10 @@ pub fn collect_with_postgres(
                 components: Arc::clone(&ts.react_components),
             })
         });
+    let semantic = prepared.semantic.as_ref().map(|built| &built.semantic);
     let react_usages = plan
         .react_usages
-        .then(|| (react_analysis::hooks().extract_usages)(path, source, program));
+        .then(|| (react_analysis::hooks().extract_usages)(path, source, program, semantic));
     let integration = (plan.integration
         && crate::codebase::check_facts::family_scope::applies(&plan.integration_paths, path))
     .then(|| {
@@ -91,7 +92,6 @@ pub fn collect_with_postgres(
             runner, path, program, source,
         )
     });
-    let semantic = prepared.semantic.as_ref().map(|built| &built.semantic);
     let fused = program_walk::collect_fused_check_program(path, source, program, plan, semantic);
     let server_route_client_boundary = plan.server_route_client_boundary.then(|| {
         let scoped = super::super::family_scope::applies(&plan.boundary_paths, path);
@@ -115,6 +115,7 @@ pub fn collect_with_postgres(
             (source_facts, test_facts)
         })
         .unwrap_or_default();
+    let flow = variant.playwright;
     let playwright_test_flow = prepared
         .semantic
         .as_ref()
@@ -126,9 +127,8 @@ pub fn collect_with_postgres(
                 &semantic.semantic,
                 &ts.imported_bindings,
                 flow_test,
-                variant
-                    .playwright
-                    .and_then(|plan| plan.flow_packages.get(path)),
+                flow.map_or(&[], |plan| plan.flow_navigation_helpers.as_slice()),
+                flow.and_then(|plan| plan.flow_packages.get(path)),
             )
         })
         .filter(|facts| !facts.is_empty());

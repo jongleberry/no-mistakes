@@ -4,8 +4,10 @@ use super::super::facts::{
     ArgFact, CallFact, EscapeFact, ExprFact, FnId, KeyWrite, KeyWriteKind, Target,
 };
 use super::body::ExtractCtx;
-use super::callee::{resolve_target, static_member_name, unwrap_expr};
-use oxc_ast::ast::{CallExpression, Expression};
+use super::callee::{
+    ident_symbol, is_unbound_arguments, resolve_target, static_member_name, unwrap_expr,
+};
+use oxc_ast::ast::{CallExpression, Expression, TaggedTemplateExpression};
 use oxc_span::GetSpan;
 
 const IMMEDIATE_METHODS: &[&str] = &[
@@ -13,8 +15,19 @@ const IMMEDIATE_METHODS: &[&str] = &[
 ];
 
 impl ExtractCtx<'_, '_> {
+    pub(super) fn mark_mutated_expr(&mut self, expr: &Expression<'_>) {
+        if let Some(sym) = ident_symbol(self.scoping, expr) {
+            self.facts.mutated_params.insert(sym);
+        } else if is_unbound_arguments(self.scoping, expr) {
+            self.facts.functions[self.frame.id].mutated_arguments = true;
+        }
+    }
+
     pub(super) fn record_call(&mut self, fn_id: FnId, call: &CallExpression<'_>) -> Option<String> {
         let callee_expr = unwrap_expr(&call.callee);
+        if let Some(member) = callee_expr.as_member_expression() {
+            self.mark_mutated_expr(member.object());
+        }
         let immediate = match callee_expr {
             Expression::ArrowFunctionExpression(arrow) => {
                 Some(self.extract_arrow(fn_id, arrow, None))
@@ -58,6 +71,7 @@ impl ExtractCtx<'_, '_> {
                 }
             }
             if let Some(inner) = arg.as_expression() {
+                self.mark_mutated_expr(inner);
                 if !matches!(
                     fact,
                     ArgFact::Callback(_) | ArgFact::ConditionalCallbacks(_)
@@ -90,6 +104,38 @@ impl ExtractCtx<'_, '_> {
             });
         }
         call_sink
+    }
+
+    pub(super) fn record_tagged_template(
+        &mut self,
+        fn_id: FnId,
+        tagged: &TaggedTemplateExpression<'_>,
+    ) {
+        let mut args = Vec::with_capacity(tagged.quasi.expressions.len() + 1);
+        args.push(ArgFact::Expr(ExprFact::Defined));
+        for expr in &tagged.quasi.expressions {
+            self.mark_mutated_expr(expr);
+            if let Some(escape) = resolve_target(expr, self.facts, self.scoping, self.local_aliases)
+            {
+                self.facts.functions[fn_id]
+                    .producer_escapes
+                    .push(EscapeFact {
+                        target: escape,
+                        line: expr.span().start as usize,
+                    });
+            }
+            args.push(ArgFact::Expr(self.expr_fact(fn_id, expr)));
+        }
+        if let Some(callee) = self.call_target(fn_id, &tagged.tag) {
+            self.facts.functions[fn_id].calls.push(CallFact {
+                callee,
+                args,
+                line: tagged.span.start as usize,
+                conditional: self.frame.is_conditional(),
+                offset: tagged.span.end,
+                immediate_callbacks: Vec::new(),
+            });
+        }
     }
 
     fn record_header_call(

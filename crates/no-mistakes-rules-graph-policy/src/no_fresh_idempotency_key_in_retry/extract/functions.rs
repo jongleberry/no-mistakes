@@ -33,7 +33,7 @@ impl ExtractCtx<'_, '_> {
         name: Option<String>,
     ) -> FnId {
         let label = name.or_else(|| func.id.as_ref().map(|id| id.name.to_string()));
-        self.reserve(parent, label, func.span.start)
+        self.reserve(parent, label, func.span.start, false)
     }
     pub(super) fn extract_arrow(
         &mut self,
@@ -41,15 +41,16 @@ impl ExtractCtx<'_, '_> {
         arrow: &ArrowFunctionExpression<'_>,
         name: Option<String>,
     ) -> FnId {
-        self.reserve(parent, name, arrow.span.start)
+        self.reserve(parent, name, arrow.span.start, true)
     }
-    fn reserve(&mut self, parent: FnId, name: Option<String>, offset: u32) -> FnId {
+    fn reserve(&mut self, parent: FnId, name: Option<String>, offset: u32, is_arrow: bool) -> FnId {
         *self.functions.entry(offset).or_insert_with(|| {
             let id = self.facts.functions.len();
             self.facts.functions.push(FnFacts {
                 parent: Some(parent),
                 name,
                 line: offset as usize,
+                is_arrow,
                 ..FnFacts::default()
             });
             id
@@ -66,6 +67,9 @@ impl ExtractCtx<'_, '_> {
         );
         for (index, param) in params.items.iter().enumerate() {
             self.record_parameter(id, index, param);
+        }
+        if let Some(rest) = &params.rest {
+            self.record_rest_parameter(id, params.items.len(), &rest.rest.argument);
         }
         previous
     }

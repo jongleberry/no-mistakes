@@ -17,6 +17,7 @@ pub(super) struct FileFacts {
     pub(super) module_fns: FxHashMap<String, FnId>,
     pub(super) functions: Vec<FnFacts>,
     pub(super) local_fns: FxHashMap<SymId, FnId>,
+    pub(super) mutated_params: FxHashSet<SymId>,
 }
 
 #[derive(Clone, Debug)]
@@ -47,6 +48,8 @@ pub(super) struct FnFacts {
     pub(super) parent: Option<FnId>,
     pub(super) name: Option<String>,
     pub(super) line: usize,
+    pub(super) is_arrow: bool,
+    pub(super) mutated_arguments: bool,
     pub(super) defaults: Vec<DefaultSite>,
     pub(super) params: Vec<Parameter>,
     pub(super) locals: FxHashMap<SymId, LocalBinding>,
@@ -60,6 +63,7 @@ pub(super) struct FnFacts {
 #[derive(Clone, Debug)]
 pub(super) struct Parameter {
     pub(super) index: usize,
+    pub(super) rest: bool,
     pub(super) symbol: SymId,
     pub(super) projection: Projection,
     pub(super) rest_exclusions: Option<FxHashSet<String>>,
@@ -69,6 +73,7 @@ pub(super) struct Parameter {
 pub(super) struct DefaultSite {
     pub(super) range: std::ops::Range<u32>,
     pub(super) index: usize,
+    pub(super) rest: bool,
     pub(super) local: Option<ExprFact>,
     pub(super) projection: Projection,
 }
@@ -168,6 +173,7 @@ pub(super) enum ExprFact {
         prop: Option<String>,
         offset: u32,
     },
+    Arguments(Option<usize>),
     TargetRef(Target),
     Derived(Vec<ExprFact>),
     Conditional(Vec<ExprFact>),

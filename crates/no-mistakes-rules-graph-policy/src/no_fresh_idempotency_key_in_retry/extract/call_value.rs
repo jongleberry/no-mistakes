@@ -20,6 +20,16 @@ const STRING_TRANSFORMS: &[&str] = &[
     "toString",
 ];
 
+const CALLBACK_VALUE_METHODS: &[&str] = &[
+    "reduce",
+    "reduceRight",
+    "map",
+    "flatMap",
+    "then",
+    "catch",
+    "finally",
+];
+
 impl ExtractCtx<'_, '_> {
     pub(super) fn call_expr_fact(&mut self, fn_id: FnId, call: &CallExpression<'_>) -> ExprFact {
         if let Some(member) = unwrap_expr(&call.callee).as_member_expression() {
@@ -66,11 +76,26 @@ impl ExtractCtx<'_, '_> {
             }
         }
         let target = self.call_target(fn_id, &call.callee);
+        let callback_method = unwrap_expr(&call.callee)
+            .as_member_expression()
+            .and_then(static_member_name)
+            .filter(|name| CALLBACK_VALUE_METHODS.contains(&name.as_str()));
         let mut args = Vec::new();
         let mut spread = None;
-        for arg in &call.arguments {
+        for (idx, arg) in call.arguments.iter().enumerate() {
             if let Some(expr) = arg.as_expression() {
-                args.push(self.expr_fact(fn_id, expr));
+                let is_cb = callback_method.is_some()
+                    && (idx == 0 || (idx == 1 && callback_method.as_deref() == Some("then")));
+                if let Some(cb_target) = is_cb.then(|| self.call_target(fn_id, expr)).flatten() {
+                    args.push(ExprFact::Call {
+                        callee: cb_target,
+                        args: vec![ExprFact::Unknown; 4],
+                        spread: None,
+                        line: call.span.start as usize,
+                    });
+                } else {
+                    args.push(self.expr_fact(fn_id, expr));
+                }
             } else {
                 spread.get_or_insert(args.len());
                 if let Argument::SpreadElement(item) = arg {
@@ -90,7 +115,7 @@ impl ExtractCtx<'_, '_> {
         }
     }
 
-    fn call_target(&mut self, fn_id: FnId, callee: &Expression<'_>) -> Option<Target> {
+    pub(super) fn call_target(&mut self, fn_id: FnId, callee: &Expression<'_>) -> Option<Target> {
         match unwrap_expr(callee) {
             Expression::ArrowFunctionExpression(arrow) => {
                 Some(Target::Immediate(self.extract_arrow(fn_id, arrow, None)))

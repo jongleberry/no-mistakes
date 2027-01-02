@@ -46,7 +46,13 @@ contributes a fresh value, even when another interpolation can reuse a
 stored value. A tagged template whose tag is a configured producer or a
 resolved helper returning a fresh key produces a fresh key; an unresolved tag
 can discard its inputs, so a tagged template with a fresh substitution goes
-through `unanalyzable`. Optional property reads such as `ids?.key` and
+through `unanalyzable`. Resolved helpers and template tags that read a `...rest`
+parameter or `arguments` report a definite finding when the argument or
+substitution reaching the key is statically indexed or destructured, and go
+through `unanalyzable` when the rest array or `arguments` object is mutated,
+aliased, spread, or iterated (such as `reduce` or `String.raw(parts, ...values)`).
+Producer references passed uncalled in tag substitutions are recorded as
+escapes through `unanalyzable`. Optional property reads such as `ids?.key` and
 `ids?.key!` follow the same analysis as `ids.key`, while optional calls
 (including `fn?.()!`) keep their unknown alternative. Reading a key
 from an object rest binding also goes through `unanalyzable` when the

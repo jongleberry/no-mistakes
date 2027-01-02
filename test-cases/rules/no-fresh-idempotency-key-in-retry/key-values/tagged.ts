@@ -1,5 +1,18 @@
 import { randomUUID } from "node:crypto";
 import { retry } from "./retry";
+import {
+  argsReduceTag,
+  argsTag,
+  destructTag,
+  discardTag,
+  posRestReduceTag,
+  posRestTag,
+  rawTag,
+  reduceTag,
+  restTag,
+} from "./tag-helpers";
+import { reexportedReduceTag, reexportedRestTag } from "./tag-barrel";
+import * as tagNs from "./tag-helpers";
 declare function send(value: unknown): void;
 declare function tag(parts: TemplateStringsArray, ...args: string[]): string;
 declare const cond: boolean;
@@ -11,6 +24,9 @@ function freshTag(parts: TemplateStringsArray) {
 }
 function stableTag(parts: TemplateStringsArray) {
   return `${parts[0]}-${existing}`;
+}
+function localReduceTag(parts: TemplateStringsArray, ...values: string[]) {
+  return parts.reduce((acc, p, i) => acc + p + (values[i] ?? ""), "");
 }
 
 retry(() => send({ idempotencyKey: tag`${crypto.randomUUID()}` }));
@@ -43,4 +59,42 @@ retry(() => {
   send({ idempotencyKey: freshTag`order` });
   const randomUUID = ((_parts: TemplateStringsArray) => existing) as Tag;
   send({ idempotencyKey: randomUUID`order` });
+});
+
+retry(() => {
+  send({ idempotencyKey: localReduceTag`order-${crypto.randomUUID()}` });
+  send({ idempotencyKey: localReduceTag`order-${existing}` });
+  send({ idempotencyKey: reduceTag`order-${crypto.randomUUID()}` });
+  send({ idempotencyKey: reduceTag`order-${existing}` });
+  send({ idempotencyKey: rawTag`order-${crypto.randomUUID()}` });
+  send({ idempotencyKey: rawTag`order-${existing}` });
+  send({ idempotencyKey: destructTag`order-${crypto.randomUUID()}` });
+  send({ idempotencyKey: destructTag`order-${existing}` });
+  send({ idempotencyKey: destructTag`order-${existing}-${crypto.randomUUID()}` });
+  send({ idempotencyKey: ((parts: TemplateStringsArray, ...values: string[]) => `${parts[0]}${values[0]}`)`order-${crypto.randomUUID()}` });
+  send({ idempotencyKey: ((parts: TemplateStringsArray, ...values: string[]) => parts.reduce((acc, p, i) => acc + p + (values[i] ?? ""), ""))`order-${crypto.randomUUID()}` });
+  send({ idempotencyKey: ((parts: TemplateStringsArray, ...values: string[]) => `${parts[0]}${values[0]}`)`order-${existing}` });
+  send({ idempotencyKey: restTag`order-${crypto.randomUUID()}` });
+  send({ idempotencyKey: restTag`order-${existing}` });
+  send({ idempotencyKey: reexportedRestTag`order-${crypto.randomUUID()}` });
+  send({ idempotencyKey: reexportedReduceTag`order-${crypto.randomUUID()}` });
+  send({ idempotencyKey: reexportedRestTag`order-${existing}` });
+  send({ idempotencyKey: reexportedReduceTag`order-${existing}` });
+  send({ idempotencyKey: tagNs.restTag`order-${crypto.randomUUID()}` });
+  send({ idempotencyKey: tagNs.reduceTag`order-${crypto.randomUUID()}` });
+  send({ idempotencyKey: tagNs.restTag`order-${existing}` });
+  send({ idempotencyKey: tagNs.reduceTag`order-${existing}` });
+  send({ idempotencyKey: posRestTag`a-${crypto.randomUUID()}-b-${existing}` });
+  send({ idempotencyKey: posRestTag`a-${existing}-b-${crypto.randomUUID()}` });
+  send({ idempotencyKey: posRestTag`a-${existing}-b-${existing}` });
+  send({ idempotencyKey: posRestReduceTag`a-${existing}-b-${crypto.randomUUID()}` });
+  send({ idempotencyKey: posRestReduceTag`a-${existing}-b-${existing}` });
+  send({ idempotencyKey: argsTag`order-${crypto.randomUUID()}` });
+  send({ idempotencyKey: argsTag`order-${existing}` });
+  send({ idempotencyKey: argsTag`order-${existing}-${crypto.randomUUID()}` });
+  send({ idempotencyKey: argsReduceTag`order-${crypto.randomUUID()}` });
+  send({ idempotencyKey: argsReduceTag`order-${existing}` });
+  send({ idempotencyKey: restTag`order-${crypto.randomUUID}` });
+  send({ idempotencyKey: discardTag`order-${crypto.randomUUID}` });
+  restTag`order-${crypto.randomUUID}`;
 });

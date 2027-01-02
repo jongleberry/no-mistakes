@@ -110,12 +110,15 @@ fn evaluate(
         } => env.get(*symbol, *offset),
         ExprFact::Binding {
             symbol,
-            prop: Some(_),
+            prop: Some(prop),
             offset,
             ..
-        } => env
-            .get(*symbol, *offset)
-            .uncertain("cannot trace the selected property"),
+        } => env.rest_element(*symbol, prop).unwrap_or_else(|| {
+            env.get(*symbol, *offset)
+                .uncertain("cannot trace the selected property")
+        }),
+        ExprFact::Arguments(Some(index)) => env.argument(*index),
+        ExprFact::Arguments(None) => env.all_arguments(),
         ExprFact::Object(props) => alternatives(props.iter().map(|(_, expr)| child(expr)))
             .uncertain("cannot trace the selected property"),
         ExprFact::OpaqueContainer(value) => child(value),

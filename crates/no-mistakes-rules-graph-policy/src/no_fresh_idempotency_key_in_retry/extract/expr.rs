@@ -2,7 +2,7 @@
 
 use super::super::facts::{ExprFact, FnId, SymId};
 use super::body::ExtractCtx;
-use super::callee::{resolve_target, unwrap_expr};
+use super::callee::{arguments_index, literal_fact, resolve_target, unwrap_expr};
 use oxc_ast::ast::{
     AssignmentExpression, BinaryOperator, ChainElement, ComputedMemberExpression, Expression,
     LogicalOperator,
@@ -123,6 +123,9 @@ impl ExtractCtx<'_, '_> {
                 self.member_expr_fact(expr, &comp.object, &no_mistakes_core::ast::js_literal(lit))
             }
             Expression::NumericLiteral(num) => {
+                if let Some(idx) = arguments_index(self.scoping, &comp.object, num.value) {
+                    return ExprFact::Arguments(Some(idx));
+                }
                 self.member_expr_fact(expr, &comp.object, &num.value.to_string())
             }
             _ => ExprFact::Opaque(vec![self.expr_fact(fn_id, &comp.object)]),
@@ -153,10 +156,10 @@ impl ExtractCtx<'_, '_> {
 
     fn ident_expr_fact(&self, id: &oxc_ast::ast::IdentifierReference<'_>) -> ExprFact {
         let Some(sym) = self.scoping.get_reference(id.reference_id()).symbol_id() else {
-            return if id.name == "undefined" {
-                ExprFact::Undefined
-            } else {
-                ExprFact::Unknown
+            return match id.name.as_str() {
+                "undefined" => ExprFact::Undefined,
+                "arguments" => ExprFact::Arguments(None),
+                _ => ExprFact::Unknown,
             };
         };
         let sym_id = sym.index() as SymId;
@@ -180,20 +183,5 @@ impl ExtractCtx<'_, '_> {
             prop: None,
             offset: id.span.start,
         }
-    }
-}
-
-fn literal_fact(expr: &Expression<'_>) -> ExprFact {
-    let truthy = match expr {
-        Expression::NullLiteral(_) => return ExprFact::Null,
-        Expression::StringLiteral(lit) => !lit.value.is_empty(),
-        Expression::NumericLiteral(lit) => lit.value != 0.0,
-        Expression::BooleanLiteral(lit) => lit.value,
-        _ => return ExprFact::Unknown,
-    };
-    if truthy {
-        ExprFact::Defined
-    } else {
-        ExprFact::Falsy
     }
 }

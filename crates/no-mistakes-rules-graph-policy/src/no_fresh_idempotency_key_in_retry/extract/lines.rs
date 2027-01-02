@@ -89,6 +89,7 @@ fn convert_expr(expr: &mut ExprFact, line: &impl Fn(usize) -> usize) {
         | ExprFact::Defined
         | ExprFact::Null
         | ExprFact::Binding { .. }
+        | ExprFact::Arguments(_)
         | ExprFact::TargetRef(_)
         | ExprFact::FnRef(_)
         | ExprFact::Unknown => {}

@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "callable": {
@@ -22,7 +22,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.ts",
           "line": 20,
-          "message": "src/reported.ts:20: row-lock-unwritten-relation: locked row in accounts is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock; helper lockOnly locks at line 7",
+          "message": "src/reported.ts:20: row-lock-unwritten-relation: locked row in accounts is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity; helper lockOnly locks at line 7",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await lockOnly(id, query); // row-lock-unwritten-relation",
           "target": "row-lock-unwritten-relation"
@@ -30,7 +30,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.ts",
           "line": 25,
-          "message": "src/reported.ts:25: row-lock-unwritten-relation: locked row in accounts is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock; helper lockImported locks at line 8",
+          "message": "src/reported.ts:25: row-lock-unwritten-relation: locked row in accounts is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity; helper lockImported locks at line 8",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await lockImported(id, query); // row-lock-unwritten-relation",
           "target": "row-lock-unwritten-relation"
@@ -38,7 +38,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "src/reported.ts",
           "line": 31,
-          "message": "src/reported.ts:31: row-lock-unwritten-relation: locked row in accounts is not written by this transaction; lock the written row instead or rely on the foreign key KEY SHARE lock; helper lockOnly locks at line 7",
+          "message": "src/reported.ts:31: row-lock-unwritten-relation: locked row in accounts is not written by this transaction. Check for a concurrent writer or required lock order before narrowing the lock. Rely on foreign key KEY SHARE only for referential integrity; helper lockOnly locks at line 7",
           "rule": "postgres-lock-written-rows-only",
           "sourceLine": "await lockOnly(id, query); // row-lock-unwritten-relation",
           "target": "row-lock-unwritten-relation"

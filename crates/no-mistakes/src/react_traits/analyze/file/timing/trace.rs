@@ -124,22 +124,18 @@ impl Timing<'_> {
                             self.argument_value(expr, owner, &mut captured)
                         })
                         .collect();
-                    let bound = self.arguments(local, call, &captured, values, 0);
-                    if let Some(previous) = self.ambiguous.get(&local) {
-                        for old in previous {
-                            pending.push((*old, bound.clone(), when.min(Unknown)));
-                        }
-                        pending.push((local, bound, when.min(Unknown)));
-                    } else {
-                        pending.push((local, bound, when));
-                    }
+                    let bound = self.arguments(local, &call.arguments, &captured, values, 0);
+                    pending.push((local, bound, when));
                     continue;
                 }
-                if when != Deferred {
-                    if target.is_none() && self.missing_dispatch(callee, owner, &mut captured) {
-                        return Unknown;
-                    }
-                    self.lost(callee, owner, &args, &mut pending);
+                if when != Deferred
+                    && target.is_none()
+                    && self.missing_dispatch(callee, owner, &mut captured)
+                {
+                    return Unknown;
+                }
+                if self.lost_call(call, owner, &args, when, &mut pending) {
+                    continue;
                 }
                 let promise = matches!(callee, Expression::StaticMemberExpression(m)
                     if self.promise(&m.object, owner));

@@ -1,23 +1,22 @@
 //! Recover possible targets at a use without treating an uncertain write
 //! as definite. Keep the selected path so sibling properties stay inactive.
-use super::{reach::Pending, resolve::Arguments, Timing, When};
-use oxc_ast::ast::{CallExpression, Expression};
+use super::{
+    choices::{step_keys, Choice, Step, WalkState},
+    reach::Pending,
+    resolve::{Arguments, MODULE_OWNER},
+    Timing, When,
+};
+use crate::react_traits::analyze::components::react_callee_name;
+use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_span::{GetSpan, Span};
 
-// Two self-writes can double the number of distinct paths at each level.
-// Count queued alternatives as well as visited ones, including factory returns.
-const MAX_CHOICES: usize = 1024;
-
-impl Timing<'_> {
-    pub(super) fn binding_source(
-        &self,
-        span: Span,
-        owner: Span,
-    ) -> Option<(Span, &Expression<'_>)> {
-        self.argument_sources
-            .get(&span)
-            .copied()
-            .or_else(|| self.initializers.get(&span).map(|&init| (owner, init)))
+impl<'a> Timing<'a> {
+    pub(super) fn binding_source(&self, span: Span) -> Option<(Span, &Expression<'_>)> {
+        self.argument_sources.get(&span).copied().or_else(|| {
+            self.initializers
+                .get(&span)
+                .map(|&(scope, init)| (scope.unwrap_or(MODULE_OWNER), init))
+        })
     }
 
     pub(super) fn lost(
@@ -27,142 +26,160 @@ impl Timing<'_> {
         args: &Arguments,
         pending: &mut Pending,
     ) {
-        self.lost_path(expr, owner, args, Vec::new(), pending);
+        self.lost_when(expr, owner, args, When::Unknown, pending);
     }
 
-    pub(super) fn lost_path<'a>(
-        &'a self,
-        expr: &'a Expression<'a>,
+    pub(super) fn lost_when(
+        &self,
+        expr: &Expression<'_>,
         owner: Span,
         args: &Arguments,
-        path: Vec<Option<&'a str>>,
+        when: When,
         pending: &mut Pending,
     ) {
-        if self
-            .walk_choices(expr, owner, args, path, pending)
-            .is_none()
-        {
+        self.lost_path(expr, owner, args, Vec::new(), when, pending);
+    }
+
+    pub(super) fn lost_path(
+        &self,
+        expr: &Expression<'_>,
+        owner: Span,
+        args: &Arguments,
+        path: Vec<Option<&str>>,
+        when: When,
+        pending: &mut Pending,
+    ) {
+        let steps = path.into_iter().map(Step::Member).collect();
+        let mut state = WalkState::new(Choice::Expr(expr, owner, steps, args.clone()), when);
+        if self.walk_choices(&mut state, None, pending).is_none() && when != When::Deferred {
             pending.incomplete = true;
         }
     }
 
-    fn walk_choices<'a>(
-        &'a self,
-        expr: &'a Expression<'a>,
+    pub(super) fn lost_call(
+        &self,
+        call: &CallExpression<'_>,
         owner: Span,
         args: &Arguments,
-        path: Vec<Option<&'a str>>,
+        when: When,
+        pending: &mut Pending,
+    ) -> bool {
+        let target_when = when.min(When::Unknown);
+        let initial = Choice::Expr(&call.callee, owner, Vec::new(), args.clone());
+        let mut state = WalkState::new(initial, target_when);
+        if self
+            .walk_choices(&mut state, Some((call, owner, args)), pending)
+            .is_none()
+        {
+            if when != When::Deferred {
+                pending.incomplete = true;
+            }
+            return false;
+        }
+        state.all_known && state.pushed > 0
+    }
+
+    fn walk_choices<'b>(
+        &'b self,
+        state: &mut WalkState<'b>,
+        call_ctx: Option<(&'b CallExpression<'b>, Span, &Arguments)>,
         pending: &mut Pending,
     ) -> Option<()> {
-        let mut choices = vec![(expr, owner, path, args.clone())];
-        let mut remaining = MAX_CHOICES - 1;
-        let mut seen = crate::fx::fx_set();
-        while let Some((expr, owner, mut path, args)) = choices.pop() {
-            let mut schedule = |choice| {
-                remaining = remaining.checked_sub(1)?;
-                choices.push(choice);
-                Some(())
-            };
-            let expr = expr.get_inner_expression();
-            // A self-write like h = h.next grows a different path each time.
-            // Use the same depth bound as value resolution.
-            if path.len() > 32 || !seen.insert((expr.span(), owner, path.clone(), args.clone())) {
-                continue;
-            }
-            for old in self.ambiguous.get(&expr.span()).into_iter().flatten() {
-                if let Some(init) = self.initializers.get(old) {
-                    schedule((init, owner, path.clone(), args.clone()))?;
-                }
-            }
-            let mut captured = args.clone();
-            if let Some(span) = self.resolve(expr, owner, &mut captured) {
-                self.follow_candidate(span, captured, &path, pending);
-                continue;
-            }
-            if let Some(member) = expr.as_member_expression() {
-                path.push(member.static_property_name().and_then(|key| key.as_str()));
-                schedule((member.object(), owner, path, args))?;
-                continue;
-            }
-            match expr {
-                Expression::Identifier(id) => {
-                    if let Some((scope, source)) = self
-                        .binding(id.name.as_str(), id.span, owner, &args)
-                        .and_then(|span| self.binding_source(span, owner))
+        while let Some(choice) = state.choices.pop() {
+            match choice {
+                Choice::Span(span, owner, steps, args) => {
+                    let key = (true, span, owner, step_keys(&steps), args.clone());
+                    if steps.len() > 32 || !state.seen.insert(key) {
+                        continue;
+                    }
+                    for &old in self.ambiguous.get(&span).into_iter().flatten() {
+                        state.schedule(Choice::Span(old, owner, steps.clone(), args.clone()))?;
+                    }
+                    if let Some((scope, source)) = self.binding_source(span) {
+                        state.schedule(Choice::Expr(source, scope, steps, args))?;
+                    } else if self.params.contains_key(&span)
+                        || self.instances.classes.contains_key(&span)
+                        || self.members.contains_key(&span)
+                        || self.instances.sites.contains_key(&span)
                     {
-                        schedule((source, scope, path, args))?;
+                        self.follow_candidate(span, args, steps, state, call_ctx, pending)?;
+                    } else {
+                        state.all_known = false;
                     }
                 }
-                Expression::ConditionalExpression(choice) => {
-                    schedule((&choice.consequent, owner, path.clone(), args.clone()))?;
-                    schedule((&choice.alternate, owner, path, args))?;
-                }
-                Expression::LogicalExpression(choice) => {
-                    schedule((&choice.left, owner, path.clone(), args.clone()))?;
-                    schedule((&choice.right, owner, path, args))?;
-                }
-                Expression::CallExpression(call) => {
-                    if let Some((factory, bound)) = self.factory_scope(call, owner, args) {
-                        for result in &self.returns[&factory] {
-                            schedule((result, factory, path.clone(), bound.clone()))?;
-                        }
+                Choice::Expr(expr, owner, mut steps, args) => {
+                    let expr = expr.get_inner_expression();
+                    let key = (false, expr.span(), owner, step_keys(&steps), args.clone());
+                    if steps.len() > 32 || !state.seen.insert(key) {
+                        continue;
                     }
+                    let mut captured = args.clone();
+                    if let Some(span) = self.resolve(expr, owner, &mut captured) {
+                        self.follow_candidate(span, captured, steps, state, call_ctx, pending)?;
+                        continue;
+                    }
+                    if let Some(member) = expr.as_member_expression() {
+                        let name = member.static_property_name().and_then(|k| k.as_str());
+                        steps.push(Step::Member(name));
+                        state.schedule(Choice::Expr(member.object(), owner, steps, args))?;
+                        continue;
+                    }
+                    self.expand_expr(expr, owner, steps, args, state)?;
                 }
-                _ => {}
             }
         }
         Some(())
     }
 
-    fn factory_scope(
-        &self,
-        call: &CallExpression<'_>,
+    fn expand_expr<'b>(
+        &'b self,
+        expr: &'b Expression<'b>,
         owner: Span,
-        mut captured: Arguments,
-    ) -> Option<(Span, Arguments)> {
-        let init = self.initializer(call);
-        let factory = self.resolve(init.unwrap_or(&call.callee), owner, &mut captured)?;
-        self.returns.get(&factory)?;
-        if init.is_none() {
-            let values = call
-                .arguments
-                .iter()
-                .map(|a| {
-                    a.as_expression()
-                        .and_then(|e| self.argument_value(e, owner, &mut captured))
-                })
-                .collect();
-            captured = self.arguments(factory, call, &captured, values, 0);
-        }
-        Some((factory, captured))
-    }
-
-    fn follow_candidate(
-        &self,
-        mut span: Span,
-        mut captured: Arguments,
-        path: &[Option<&str>],
-        pending: &mut Pending,
-    ) {
-        for key in path.iter().rev() {
-            // Calling another method on an instance does not itself render it.
-            if let Some(class) = self.instance_class(span, &mut captured, 0) {
-                let Some(name) = key else { break };
-                let Some(method) = self.class_member(class, name, &mut captured, 0) else {
-                    return;
-                };
-                span = method;
-                continue;
+        mut steps: Vec<Step<'b>>,
+        args: Arguments,
+        state: &mut WalkState<'b>,
+    ) -> Option<()> {
+        match expr {
+            Expression::Identifier(id) => {
+                match self.binding(id.name.as_str(), id.span, owner, &args) {
+                    Some(span) => state.schedule(Choice::Span(span, owner, steps, args))?,
+                    None => state.all_known = false,
+                }
             }
-            let Some(member) = key.and_then(|name| self.members.get(&span)?.get(name)) else {
-                break;
-            };
-            let Some(value) = self.resolve(member, span, &mut captured) else {
-                break;
-            };
-            span = value;
+            Expression::ConditionalExpression(choice) => {
+                state.schedule(Choice::Expr(
+                    &choice.consequent,
+                    owner,
+                    steps.clone(),
+                    args.clone(),
+                ))?;
+                state.schedule(Choice::Expr(&choice.alternate, owner, steps, args))?;
+            }
+            Expression::LogicalExpression(choice) => {
+                state.schedule(Choice::Expr(
+                    &choice.left,
+                    owner,
+                    steps.clone(),
+                    args.clone(),
+                ))?;
+                state.schedule(Choice::Expr(&choice.right, owner, steps, args))?;
+            }
+            Expression::CallExpression(call) => {
+                if let Some(arg) = (react_callee_name(&call.callee) == Some("useCallback"))
+                    .then(|| call.arguments.first().and_then(Argument::as_expression))
+                    .flatten()
+                {
+                    state.schedule(Choice::Expr(arg, owner, steps, args))?;
+                } else if let Some(init) = self.initializer(call) {
+                    steps.push(Step::InitCall);
+                    state.schedule(Choice::Expr(init, owner, steps, args))?;
+                } else {
+                    steps.push(Step::Call(call, owner, args.clone()));
+                    state.schedule(Choice::Expr(&call.callee, owner, steps, args))?;
+                }
+            }
+            _ => state.all_known = false,
         }
-        let target = self.instance_class(span, &mut captured, 0).unwrap_or(span);
-        pending.push((target, captured, When::Unknown));
+        Some(())
     }
 }

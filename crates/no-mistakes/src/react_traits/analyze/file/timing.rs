@@ -10,9 +10,12 @@ use oxc_span::{GetSpan, Span};
 use oxc_syntax::scope::ScopeFlags;
 use std::collections::{HashMap, HashSet};
 
+mod choices;
+mod ctor;
 mod dispatch;
 mod evidence;
 mod fields;
+mod follow;
 mod hierarchy;
 mod hooks;
 mod instance;
@@ -45,7 +48,7 @@ pub(super) struct Timing<'a> {
     locals: Vec<(Span, &'a str, Span)>,
     defaults: HashMap<(Span, usize), &'a Expression<'a>>,
     returns: HashMap<Span, Vec<&'a Expression<'a>>>,
-    initializers: HashMap<Span, &'a Expression<'a>>,
+    initializers: HashMap<Span, (Option<Span>, &'a Expression<'a>)>,
     instances: instance::Instances<'a>,
     class: Option<Span>,
     methods: Vec<(Span, String, Span)>,
@@ -158,7 +161,7 @@ impl<'a> Visit<'a> for Timing<'a> {
         if let AssignmentTarget::AssignmentTargetIdentifier(id) = &assignment.left {
             self.bind(id.name.as_str(), &assignment.right);
         } else if let Some(member) = assignment.left.as_member_expression() {
-            self.assigned_member(member);
+            self.assigned_member(member, &assignment.right);
         }
         walk::walk_assignment_expression(self, assignment);
     }

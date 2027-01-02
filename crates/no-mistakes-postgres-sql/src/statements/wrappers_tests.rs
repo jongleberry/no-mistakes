@@ -1,4 +1,5 @@
-use super::*;
+use super::walk_executed;
+use crate::statements::facts::{extract_resolved_query_batch, ResolvedStatement};
 
 #[test]
 fn explain_analyse_and_analyze_match_with_and_without_parens_and_values() {
@@ -25,6 +26,11 @@ fn explain_analyse_and_analyze_match_with_and_without_parens_and_values() {
         "EXPLAIN (ANALYZE false, ANALYSE true) SELECT p.id FROM posts p",
     ];
     for sql in executing {
+        let parsed = crate::parse::parse_postgres_sql(sql).unwrap();
+        let mut walked = Vec::new();
+        walk_executed(&parsed[0], &mut walked);
+        assert_eq!(walked.len(), 1, "{sql}: {walked:?}");
+
         let batch = extract_resolved_query_batch(sql);
         assert!(!batch.parse_failed, "{sql}: {batch:?}");
         assert_eq!(
@@ -55,6 +61,11 @@ fn explain_analyse_and_analyze_match_with_and_without_parens_and_values() {
         "EXPLAIN (ANALYSE true, ANALYZE false) SELECT p.id FROM posts p",
     ];
     for sql in non_executing {
+        let parsed = crate::parse::parse_postgres_sql(sql).unwrap();
+        let mut walked = Vec::new();
+        walk_executed(&parsed[0], &mut walked);
+        assert!(walked.is_empty(), "{sql}: {walked:?}");
+
         let batch = extract_resolved_query_batch(sql);
         assert!(!batch.parse_failed, "{sql}: {batch:?}");
         assert_eq!(

@@ -28,3 +28,7 @@ pub fn walk_executed<'a>(statement: &'a Statement, out: &mut Vec<&'a Statement>)
         other => out.push(other),
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+#[path = "wrappers_tests.rs"]
+mod wrappers_tests;

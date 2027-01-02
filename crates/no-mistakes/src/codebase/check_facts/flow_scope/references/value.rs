@@ -9,13 +9,20 @@ pub(super) fn value(v: &Value, emit: &mut Emit<'_>, callees: &mut Vec<SymbolId>)
         }
         Value::Fallback(_, owner)
         | Value::Member(owner, _)
-        | Value::OptionalMember(owner, _)
         | Value::PureUnary {
             argument: owner, ..
         }
         | Value::Spread(owner)
         | Value::Await(owner) => {
             value(owner, emit, callees);
+        }
+        Value::OptionalChain(owner, hops) => {
+            value(owner, emit, callees);
+            for hop in hops {
+                if let no_mistakes_playwright::test_flow::ChainHop::Computed { key, .. } = hop {
+                    value(key, emit, callees);
+                }
+            }
         }
         Value::Binary { left, right, .. }
         | Value::Logical { left, right, .. }

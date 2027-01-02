@@ -102,6 +102,7 @@ struct NavFrame<'a> {
     call_line: Option<u32>,
     depth: u8,
     helper: Option<Arc<str>>,
+    execution: super::expr_ops::Execution,
 }
 
 pub(super) struct NavTarget<'r, 'a> {
@@ -160,6 +161,7 @@ pub(super) fn run_nav_pass<'a>(
         call_line: None,
         depth: 0,
         helper: None,
+        execution: super::expr_ops::Execution::Certain,
     };
     let result = pass.run_block(&mut frame, body);
     for (line, target, pattern, helper) in pass.disallowed_targets {

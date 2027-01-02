@@ -20,7 +20,7 @@ impl_expr_value!(
     }
 );
 
-fn effects_changed(before: &Effects, after: &Effects) -> Option<&'static str> {
+pub(super) fn effects_changed(before: &Effects, after: &Effects) -> Option<&'static str> {
     if after.navigations != before.navigations
         || after.confirmations != before.confirmations
         || after.pending != before.pending
@@ -59,8 +59,8 @@ impl<'a> Frame<'a> {
             Value::ComputedMember(owner, key) => {
                 self.eval_computed(owner, key, line, modules, effects)
             }
-            Value::OptionalMember(owner, name) => {
-                self.eval_optional(owner, name, line, modules, effects)
+            Value::OptionalChain(base, hops) => {
+                self.eval_optional_chain(base, hops, line, modules, effects)
             }
             _ => Ok(crate::test_flow::evaluate::helpers::HelperValue::literal(
                 value,
@@ -111,13 +111,14 @@ impl<'a> Frame<'a> {
         if is_pending_or_awaited_callback(&tv) {
             return Err(super::super::handles::INLINE_CALLBACK);
         }
+        let arm = self.may_not_run();
         let mut then_fx = effects.clone();
-        let then_val = self.value(consequent, line, modules, &mut then_fx)?;
+        let then_val = arm.value(consequent, line, modules, &mut then_fx)?;
         if let Some(err) = effects_changed(effects, &then_fx) {
             return Err(err);
         }
         let mut else_fx = effects.clone();
-        let else_val = self.value(alternate, line, modules, &mut else_fx)?;
+        let else_val = arm.value(alternate, line, modules, &mut else_fx)?;
         if let Some(err) = effects_changed(effects, &else_fx) {
             return Err(err);
         }
@@ -137,8 +138,9 @@ impl<'a> Frame<'a> {
         if is_pending_or_awaited_callback(&lv) {
             return Err(super::super::handles::INLINE_CALLBACK);
         }
+        let rhs = self.may_not_run();
         let mut right_fx = effects.clone();
-        let rv = self.value(right, line, modules, &mut right_fx)?;
+        let rv = rhs.value(right, line, modules, &mut right_fx)?;
         if effects_changed(effects, &right_fx).is_some() {
             return Err(LOGICAL_EFFECT);
         }

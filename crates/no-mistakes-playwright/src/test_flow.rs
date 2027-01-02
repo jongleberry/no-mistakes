@@ -14,7 +14,8 @@ mod vocab;
 pub use containers::{ContainerFacts, ContainerReferences, Trial};
 pub use extract::collect;
 pub use types::{
-    BinaryOp, CallbackKind, CallbackParamUse, LogicalOp, NavigationCall, ParamDefault, StaticValue,
+    BinaryOp, CallbackKind, CallbackParamUse, ChainHop, LogicalOp, NavigationCall, ParamDefault,
+    StaticValue,
 };
 pub use vocab::{ACTIONS, LOCATORS, MATCHERS};
 
@@ -38,7 +39,6 @@ pub enum TestBody {
 pub struct FileFacts {
     pub tests: Vec<Test>,
     pub classes: FxHashMap<String, Class>,
-    pub const_strings: FxHashMap<SymbolId, Arc<str>>,
     pub static_values: FxHashMap<SymbolId, StaticValue>,
     /// Top-level functions by local name, or `default` for an anonymous export.
     pub functions: FxHashMap<Arc<str>, Result<Function, &'static str>>,
@@ -170,7 +170,7 @@ pub enum Value {
         right: Box<Value>,
     },
     ComputedMember(Box<Value>, Box<Value>),
-    OptionalMember(Box<Value>, String),
+    OptionalChain(Box<Value>, Vec<ChainHop>),
     Member(Box<Value>, String),
     ConsoleLog(Arc<str>, Vec<Value>),
     Call(Box<Value>, Vec<Value>, bool),

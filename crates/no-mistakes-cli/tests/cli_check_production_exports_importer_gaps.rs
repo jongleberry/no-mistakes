@@ -211,7 +211,11 @@ fn proof_cases_mock_hoisted_and_computed_test_import() {
         crate::check_json_snapshot::rules_path(RULE, "fixture", "mock-hoisted-proven");
     let computed = root("computed-test-import");
     let cases = [
-        ("mock_hoisted", hoisted.clone(), hoisted.join(".no-mistakes.yml")),
+        (
+            "mock_hoisted",
+            hoisted.clone(),
+            hoisted.join(".no-mistakes.yml"),
+        ),
         (
             "mock_hoisted_proven",
             hoisted_proven.clone(),

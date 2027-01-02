@@ -77,10 +77,10 @@ pub(super) fn vitest_fn_call(
     arg_ok: impl Fn(&Expression<'_>, &Semantic<'_>) -> bool,
 ) -> bool {
     vitest_member_callee(call, semantic, &["fn"])
-        && call
-            .arguments
-            .iter()
-            .all(|arg| arg.as_expression().is_some_and(|expr| arg_ok(expr, semantic)))
+        && call.arguments.iter().all(|arg| {
+            arg.as_expression()
+                .is_some_and(|expr| arg_ok(expr, semantic))
+        })
 }
 
 pub(super) fn vitest_binding(declaration: oxc_semantic::NodeId, semantic: &Semantic<'_>) -> bool {

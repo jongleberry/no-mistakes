@@ -158,8 +158,9 @@ pub(super) fn check_job(
     };
     if let Some(reason) = uncertainty {
         out.unresolved_jobs.insert(wj.clone());
-        let label = labels.as_ref().and_then(|s| s.iter().next()).map(String::as_str);
-        let fixed = (dynamic_matrix && !membership_known).then_some((label.unwrap_or(""), fixed_detail));
+        let label = labels.as_ref().and_then(|s| s.first()).map(String::as_str);
+        let fixed =
+            (dynamic_matrix && !membership_known).then_some((label.unwrap_or(""), fixed_detail));
         let message = super::job_helpers::uncertainty(opts, &wj, &reason, fixed);
         out.diagnostics
             .unanalyzable(policy, finding(rel, runs_on_line, job_id, message));

@@ -353,7 +353,11 @@ fn workspace_compiler_version_check_json_snapshot() {
     assert_saved_fixture(
         "unconstructed_error_class_workspace_compiler_version",
         &[
-            ("workspace", workspace.clone(), workspace.join(".no-mistakes.yml")),
+            (
+                "workspace",
+                workspace.clone(),
+                workspace.join(".no-mistakes.yml"),
+            ),
             ("corrupt", corrupt.clone(), corrupt.join(".no-mistakes.yml")),
         ],
     );

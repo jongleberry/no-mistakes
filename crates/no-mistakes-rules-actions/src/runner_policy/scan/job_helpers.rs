@@ -121,7 +121,10 @@ pub(super) fn dynamic_matrix(job: &serde_yaml::Mapping) -> bool {
         })
 }
 
-pub(super) fn expected_assignment_policy(opts: &CompiledOptions, job: &WorkflowJob) -> &'static str {
+pub(super) fn expected_assignment_policy(
+    opts: &CompiledOptions,
+    job: &WorkflowJob,
+) -> &'static str {
     let required = opts
         .required_jobs
         .contains_key(&RequiredJobKey::WorkflowJob(job.clone()))

@@ -46,11 +46,15 @@ fn proven_binding(
     let AstKind::VariableDeclarator(declarator) = semantic.nodes().kind(declaration) else {
         return false;
     };
-    let top_level = matches!(semantic.nodes().parent_kind(declaration), AstKind::VariableDeclaration(_))
-        && matches!(
-            semantic.nodes().parent_kind(semantic.nodes().parent_id(declaration)),
-            AstKind::Program(_)
-        );
+    let top_level = matches!(
+        semantic.nodes().parent_kind(declaration),
+        AstKind::VariableDeclaration(_)
+    ) && matches!(
+        semantic
+            .nodes()
+            .parent_kind(semantic.nodes().parent_id(declaration)),
+        AstKind::Program(_)
+    );
     if !top_level {
         return false;
     }
@@ -64,7 +68,10 @@ fn proven_binding(
         }
         _ => return false,
     };
-    let Some(object) = declarator.init.as_ref().and_then(|init| hoisted_object(init, semantic))
+    let Some(object) = declarator
+        .init
+        .as_ref()
+        .and_then(|init| hoisted_object(init, semantic))
     else {
         return false;
     };

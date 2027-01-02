@@ -118,7 +118,13 @@ impl WriteSets {
                 cases.static_elements = next_static;
             } else {
                 cases.static_elements = prev_static;
-                invalidate_static(&mut cases.static_elements, &cmd.touches, &cmd.empties, &cmd.ci_empties, cmd.dynamic_unset || cmd.dynamic_scalar);
+                invalidate_static(
+                    &mut cases.static_elements,
+                    &cmd.touches,
+                    &cmd.empties,
+                    &cmd.ci_empties,
+                    cmd.dynamic_unset || cmd.dynamic_scalar,
+                );
             }
             for name in summary.call_touches(index) {
                 cases.invalidate(name);

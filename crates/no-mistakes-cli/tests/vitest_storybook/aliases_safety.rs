@@ -98,32 +98,56 @@ const SHARED_STORIES: &[&str] = &[
 
 #[test]
 fn alias_coverage_requires_each_inline_url_to_have_an_importer() {
-    assert_stories("vitest-storybook-alias-shared-urls", "mocks/stub.js", SHARED_STORIES);
+    assert_stories(
+        "vitest-storybook-alias-shared-urls",
+        "mocks/stub.js",
+        SHARED_STORIES,
+    );
 }
 
 #[test]
 fn alias_coverage_includes_plain_path_replacements() {
-    assert_stories("vitest-storybook-alias-shared-path", "mocks/stub.js", SHARED_STORIES);
+    assert_stories(
+        "vitest-storybook-alias-shared-path",
+        "mocks/stub.js",
+        SHARED_STORIES,
+    );
 }
 
 #[test]
 fn alias_coverage_does_not_credit_a_workspace_condition() {
-    assert_stories("vitest-storybook-alias-workspace-override", "mocks/stub.js", SHARED_STORIES);
+    assert_stories(
+        "vitest-storybook-alias-workspace-override",
+        "mocks/stub.js",
+        SHARED_STORIES,
+    );
 }
 
 #[test]
 fn alias_coverage_keeps_package_imports_hidden_inside_dependencies() {
-    assert_stories("vitest-storybook-alias-package-consumer", "mocks/stub.js", SHARED_STORIES);
+    assert_stories(
+        "vitest-storybook-alias-package-consumer",
+        "mocks/stub.js",
+        SHARED_STORIES,
+    );
 }
 
 #[test]
 fn alias_coverage_distinguishes_unread_urls_on_the_same_line() {
-    assert_stories("vitest-storybook-alias-shared-line", "mocks/stub.js", SHARED_STORIES);
+    assert_stories(
+        "vitest-storybook-alias-shared-line",
+        "mocks/stub.js",
+        SHARED_STORIES,
+    );
 }
 
 #[test]
 fn alias_coverage_map_parameter_shadows_outer_find_and_both_entries_narrow() {
-    assert_stories("vitest-storybook-alias-map-shadow", "mocks/stub.js", &SHARED_STORIES[..2]);
+    assert_stories(
+        "vitest-storybook-alias-map-shadow",
+        "mocks/stub.js",
+        &SHARED_STORIES[..2],
+    );
 }
 
 #[test]
@@ -254,4 +278,27 @@ fn parameterized_and_unreadable_aliases_preserve_shared_stub_coverage() {
             SHARED_STORIES,
         );
     }
+}
+
+const SCOPE_RECALL: &str = "vitest-storybook-alias-scope-recall";
+
+#[test]
+fn alias_scope_recall_after_unrelated_spreads() {
+    for stub in ["mocks/resolve.js", "mocks/alias.js", "mocks/wrapped.js"] {
+        assert_stories(SCOPE_RECALL, stub, &["src/Direct.stories.tsx"]);
+    }
+    assert_stories(SCOPE_RECALL, "mocks/override.js", &[]);
+}
+
+#[test]
+fn alias_scope_recall_local_module_directory() {
+    for stub in ["mocks/dirname.js", "mocks/filename.js", "mocks/meta.js"] {
+        assert_stories(SCOPE_RECALL, stub, &["src/Direct.stories.tsx"]);
+    }
+    assert_stories(SCOPE_RECALL, "mocks/foreign.js", &[]);
+}
+
+#[test]
+fn alias_scope_recall_uses_implementation_after_overload() {
+    assert_stories(SCOPE_RECALL, "mocks/overload.js", &["src/Direct.stories.tsx"]);
 }

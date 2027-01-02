@@ -1,7 +1,8 @@
-use super::super::MAX_DEPTH;
+use super::super::{config_root, MAX_DEPTH};
 use super::frame::LocalValue;
 use super::{visitors, Resolved, Scope};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
+use crate::integration_tests::test_config::vitest::project_arrays::node_function;
 use oxc_ast::ast::Expression;
 use std::rc::Rc;
 
@@ -100,6 +101,44 @@ impl<'a, 'b, 'c> Scope<'a, 'b, 'c> {
     }
 
     pub(in super::super) fn uses_shadowed_name(&self, expr: &Expression<'_>) -> bool {
-        self.frame.is_some() && visitors::uses_shadowed(expr, |name| self.is_local(name))
+        self.frame.is_some()
+            && visitors::uses_shadowed(expr, |name| {
+                self.is_local(name) && !(name == "__dirname" && self.local_module_directory())
+            })
+    }
+
+    // The module evaluator treats an unbound __dirname as the config folder.
+    // Only let it stand in for a local when both denote that same directory.
+    fn local_module_directory(&self) -> bool {
+        let Some(Resolved::Expr(init, owner)) = self.lookup_local("__dirname") else {
+            return false;
+        };
+        if self.ctx.bindings.contains_key("__dirname") {
+            return false;
+        }
+        if !visitors::uses_shadowed(init, |name| owner.is_local(name)) {
+            return config_root(init, owner.ctx).ok().flatten().as_deref()
+                == owner.ctx.path.parent();
+        }
+        let Expression::CallExpression(call) = unwrap_ts_wrappers(init) else {
+            return false;
+        };
+        let [arg] = call.arguments.as_slice() else {
+            return false;
+        };
+        if visitors::uses_shadowed(&call.callee, |name| owner.is_local(name))
+            || node_function(&call.callee, owner.ctx) != Some(("path", "dirname"))
+            || !arg
+                .as_expression()
+                .is_some_and(|arg| arg.is_specific_id("__filename"))
+        {
+            return false;
+        }
+        let Some(Resolved::Expr(file, file_scope)) = owner.lookup_local("__filename") else {
+            return false;
+        };
+        !visitors::uses_shadowed(file, |name| file_scope.is_local(name))
+            && config_root(file, file_scope.ctx).ok().flatten().as_deref()
+                == Some(file_scope.ctx.path)
     }
 }

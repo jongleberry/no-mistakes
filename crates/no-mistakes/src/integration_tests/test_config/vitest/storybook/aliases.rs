@@ -7,8 +7,8 @@ use crate::integration_tests::runner_config::{read_request_source, with_program}
 use crate::integration_tests::test_config::shared_project_arrays::Context as Ctx;
 use crate::integration_tests::types::ModuleNameMapping;
 use oxc_ast::ast::{
-    ArrowFunctionBody, ArrowFunctionExpression, BindingPattern, Declaration, Expression,
-    FormalParameters, FunctionBody, ObjectExpression, ObjectPropertyKind, Program, Statement,
+    ArrowFunctionBody, ArrowFunctionExpression, BindingPattern, Expression, FormalParameters,
+    FunctionBody, ObjectExpression, ObjectPropertyKind, Program, Statement,
 };
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -37,7 +37,7 @@ pub(super) fn extract(
         let Some(config) = shared::default_export_object(program, &ctx.bindings) else {
             return Ok(());
         };
-        let Some(hook) = find_vite_final(program, config, ctx) else {
+        let Some(hook) = find_vite_final(config, ctx) else {
             return Ok(());
         };
         match hook {
@@ -67,30 +67,7 @@ fn first_param<'a>(params: &'a FormalParameters<'a>) -> Option<&'a str> {
     }
 }
 
-fn declared_function<'a>(
-    program: &'a Program<'a>,
-    name: &str,
-) -> Option<(&'a FunctionBody<'a>, &'a FormalParameters<'a>)> {
-    for stmt in &program.body {
-        let decl = match stmt {
-            Statement::FunctionDeclaration(func) => func,
-            Statement::ExportDeclaration(export) => {
-                let Declaration::FunctionDeclaration(func) = &export.declaration else {
-                    continue;
-                };
-                func
-            }
-            _ => continue,
-        };
-        if decl.id.as_ref().is_some_and(|id| id.name == name) {
-            return Some((decl.body.as_deref()?, &decl.params));
-        }
-    }
-    None
-}
-
 fn find_vite_final<'a>(
-    program: &'a Program<'a>,
     object: &'a ObjectExpression<'a>,
     ctx: &Ctx<'a, '_>,
 ) -> Option<ViteFinal<'a>> {
@@ -116,11 +93,12 @@ fn find_vite_final<'a>(
                         let name = func.id.as_ref().map(|id| id.name.as_str());
                         Some(ViteFinal::Body(body, &func.params, name))
                     }
-                    Expression::Identifier(id) => {
-                        declared_function(program, id.name.as_str()).map(|(body, params)| {
+                    Expression::Identifier(id) => ctx
+                        .functions
+                        .body_and_params(id.name.as_str())
+                        .map(|(body, params)| {
                             ViteFinal::Body(body, params, Some(id.name.as_str()))
-                        })
-                    }
+                        }),
                     _ => None,
                 }
             }

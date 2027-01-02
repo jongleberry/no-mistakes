@@ -1,6 +1,6 @@
 use super::super::MAX_DEPTH;
 use super::{Resolved, Scope};
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
+use oxc_ast::ast::{Expression, LogicalOperator, ObjectExpression, ObjectPropertyKind};
 
 enum PropLookup<'a, 'b, 'c> {
     Missing,
@@ -48,17 +48,62 @@ fn lookup_property<'a, 'b, 'c>(
                 }
             }
             ObjectPropertyKind::SpreadProperty(spread) => {
-                match scope.resolve_expr_in_scope(&spread.argument) {
-                    Resolved::Expr(Expression::ObjectExpression(nested), nested_scope) => {
-                        match lookup_property(nested, key, &nested_scope, depth + 1) {
-                            PropLookup::Missing => {}
-                            next => found = next,
-                        }
-                    }
-                    _ => found = PropLookup::Opaque,
+                match spread_property(&spread.argument, key, scope, depth + 1) {
+                    PropLookup::Missing => {}
+                    next => found = next,
                 }
             }
         }
     }
     found
+}
+
+// A conditional spread only preserves an earlier property if every possible
+// object omits it. Follow captured constants in the scope that defined them.
+fn spread_property<'a, 'b, 'c>(
+    expr: &'a Expression<'a>,
+    key: &str,
+    scope: &Scope<'a, 'b, 'c>,
+    depth: usize,
+) -> PropLookup<'a, 'b, 'c> {
+    if depth >= MAX_DEPTH {
+        return PropLookup::Opaque;
+    }
+    let Resolved::Expr(value, owner) = scope.resolve_expr_in_scope(expr) else {
+        return PropLookup::Opaque;
+    };
+    let nested = |value| spread_property(value, key, &owner, depth + 1);
+    let missing = |value| matches!(nested(value), PropLookup::Missing);
+    match value {
+        Expression::ObjectExpression(object) => lookup_property(object, key, &owner, depth),
+        Expression::ConditionalExpression(choice)
+            if missing(&choice.consequent) && missing(&choice.alternate) =>
+        {
+            PropLookup::Missing
+        }
+        Expression::LogicalExpression(logical)
+            if logical.operator == LogicalOperator::And && missing(&logical.right) =>
+        {
+            PropLookup::Missing
+        }
+        Expression::NullLiteral(_) => PropLookup::Missing,
+        Expression::BooleanLiteral(value) if !value.value => PropLookup::Missing,
+        Expression::Identifier(id)
+            if id.name == "undefined"
+                && !owner.is_local("undefined")
+                && !owner.ctx.reassigned.contains("undefined")
+                && !owner.ctx.imports.contains_key("undefined")
+                && !owner.ctx.functions.contains_key("undefined") =>
+        {
+            PropLookup::Missing
+        }
+        // Preserve the config reader's convention for object wrappers.
+        Expression::CallExpression(call) => {
+            match call.arguments.first().and_then(|arg| arg.as_expression()) {
+                Some(arg) => nested(arg),
+                None => PropLookup::Opaque,
+            }
+        }
+        _ => PropLookup::Opaque,
+    }
 }

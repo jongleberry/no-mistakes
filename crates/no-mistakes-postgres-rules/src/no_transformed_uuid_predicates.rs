@@ -40,6 +40,8 @@ pub fn finding(file: &str, table: &str, use_: &SqlTransformedColumnUseFact) -> R
     let message = if matches!(use_.expression.as_ref(), sqlparser::ast::Expr::Cast { expr, .. } if row_constructor(expr))
     {
         format!("{file}:{line}: {clause} applies a row cast containing UUID column {table}.{}; compare the columns uncast, or use a row comparison of uncast columns, so ordinary column indexes can support the predicate", use_.column)
+    } else if function_filter(use_) {
+        format!("{file}:{line}: {clause} applies {} to UUID column {table}.{}; an ordinary UUID index does not index the function result. Preserve the function test and narrow rows with a bare indexed key first when possible", use_.transformation, use_.column)
     } else {
         format!("{file}:{line}: {clause} applies {} to UUID column {table}.{}; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics{residual_rewrite}", use_.transformation, use_.column)
     };
@@ -54,6 +56,20 @@ pub fn finding(file: &str, table: &str, use_: &SqlTransformedColumnUseFact) -> R
         target: Some(format!("{table}.{}", use_.column)),
     }
 }
+
+// A version test or a multi-argument filter need not have a UUID parameter to cast.
+fn function_filter(use_: &SqlTransformedColumnUseFact) -> bool {
+    use sqlparser::ast::{Expr, FunctionArguments};
+    let Expr::Function(function) = use_.expression.as_ref() else {
+        return false;
+    };
+    use_.transformation
+        .eq_ignore_ascii_case("uuid_extract_version")
+        || (!use_.index_operand
+            && !use_.transformation.eq_ignore_ascii_case("coalesce")
+            && matches!(&function.args, FunctionArguments::List(args) if args.args.len() > 1))
+}
+
 fn row_constructor(expr: &sqlparser::ast::Expr) -> bool {
     use sqlparser::ast::Expr;
     match expr {

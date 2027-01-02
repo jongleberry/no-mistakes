@@ -13,7 +13,7 @@ fn variant_only_value_hole_keeps_a_placeholder() {
     let mut calls = [call];
     let mut relative = [];
     let mut variants = [];
-    let sites = vec![pending.sites[0].1.clone()];
+    let sites = imported_sites(std::slice::from_ref(&pending.sites[0].1));
     let _ = finalize(
         Walked {
             calls: &mut calls,

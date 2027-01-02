@@ -1,5 +1,4 @@
 use super::{check_opts_member, emit_verdict, DebounceTtlVerdict};
-use crate::extract_helpers::literal_expr;
 use crate::extract_job_id::referenced_symbol;
 use crate::extract_visitor::QueueVisitor;
 use crate::source::line_number;
@@ -90,9 +89,7 @@ fn job_name<'a>(visitor: &QueueVisitor<'a>, object: &ObjectExpression<'a>) -> Op
         &mut no_mistakes_ts_facts::fx::FxHashSet::default(),
         &mut 32,
     ) {
-        MemberLookup::Found(expr) => {
-            literal_expr(expr.get_inner_expression(), &visitor.const_strings)
-        }
+        MemberLookup::Found(expr) => visitor.string_name(expr).0,
         MemberLookup::Absent | MemberLookup::Unknown => None,
     }
 }

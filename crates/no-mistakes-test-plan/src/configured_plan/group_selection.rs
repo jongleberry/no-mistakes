@@ -23,6 +23,7 @@ pub(super) fn select_configured_groups(
 ) -> anyhow::Result<GroupSelectionResult> {
     let GroupSelectionInputs {
         dotnet,
+        vitest_mocks,
         reason_limit,
         framework,
         root,
@@ -77,6 +78,7 @@ pub(super) fn select_configured_groups(
                 framework,
                 CandidateContext {
                     dotnet,
+                    vitest_mocks,
                     reason_limit: if guaranteed { remaining } else { usize::MAX },
                     root,
                     changed_files,

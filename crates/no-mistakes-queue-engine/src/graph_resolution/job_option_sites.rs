@@ -57,6 +57,9 @@ pub(crate) fn resolve_job_option_sites<R: ImportResolverFacade>(
                 gaps.push((path.clone(), *line));
             }
         }
+        if file.job_option_sites.is_empty() {
+            continue;
+        }
         let local = local_queues(path, file, queue_defs, definitions, resolver, remapper);
         for (index, site) in file.job_option_sites.iter().enumerate() {
             if let Some(resolved) = ctx.resolve_site(path, file, site, &local) {
@@ -98,12 +101,14 @@ impl<R: ImportResolverFacade> SiteResolveCtx<'_, R> {
         site: &JobOptionSite,
         local: &HashMap<String, QueueKey>,
     ) -> Option<ResolvedSite> {
-        if let Some(ProducerBinding::Local(declaration)) = &site.binding {
+        if let Some(binding @ ProducerBinding::Local(declaration)) = &site.binding {
             if let Some(LocalQueue::Known(name)) = file.queue_declarations.get(declaration) {
+                let (owner, at) =
+                    receiver_declaration(self.facts, self.resolver, self.remapper, path, binding)?;
                 return Some(ResolvedSite {
                     queue_name: name.clone(),
-                    queue_file: Some(path.to_path_buf()),
-                    declaration: Some(*declaration),
+                    queue_file: Some(owner),
+                    declaration: Some(at),
                     ambiguous_defaults: false,
                 });
             }

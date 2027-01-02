@@ -21,7 +21,15 @@ fn collect_dotnet_file_read_edges(
     let visibility = DotnetEdgeVisibility::new(facts);
     let (mut resolved, by_name) = index_dotnet_helpers(facts, &visibility);
     resolve_cross_file_dotnet_helpers(&visibility, &mut resolved, &by_name);
-    emit_dotnet_file_read_edges(facts, &visibility, &index, &resolved, &by_name, edges, interner);
+    emit_dotnet_file_read_edges(
+        facts,
+        &visibility,
+        &index,
+        &resolved,
+        &by_name,
+        edges,
+        interner,
+    );
 }
 
 type DotnetHelperEntry<'a> = (
@@ -64,7 +72,14 @@ fn resolve_cross_file_dotnet_helpers(
                 continue;
             };
             let lookup = |call: &crate::codebase::dotnet::csharp_file_reads::HelperDelegate| {
-                lookup_dotnet_helper(visibility, *caller_scope, &snapshot, by_name, caller_path, call)
+                lookup_dotnet_helpers(
+                    visibility,
+                    *caller_scope,
+                    &snapshot,
+                    by_name,
+                    caller_path,
+                    call,
+                )
             };
             if let Some((template, reader)) = resolve_delegate(delegate, &lookup) {
                 helper.template = Some(template);
@@ -109,11 +124,22 @@ fn emit_dotnet_file_read_edges(
             for idx in chosen {
                 let helper = &resolved[idx].2;
                 let Some((template, reader)) = helper.apply(call, &|nested| {
-                    lookup_dotnet_helper(visibility, caller_scope, resolved, by_name, &file.path, nested)
-                }) else { continue };
+                    lookup_dotnet_helpers(
+                        visibility,
+                        caller_scope,
+                        resolved,
+                        by_name,
+                        &file.path,
+                        nested,
+                    )
+                }) else {
+                    continue;
+                };
                 if reader || entry.inside_sink {
-                    if let Some(segments) = template.as_literals() {
-                        push_resolved_reads(index, &file.path, owner_root, &segments, edges, interner);
+                    for segments in template.literal_paths() {
+                        push_resolved_reads(
+                            index, &file.path, owner_root, &segments, edges, interner,
+                        );
                     }
                 }
             }
@@ -140,56 +166,4 @@ fn push_resolved_reads(
     }
 }
 
-fn lookup_dotnet_helper<'a>(
-    visibility: &DotnetEdgeVisibility<'_>,
-    caller_scope: usize,
-    resolved: &'a [DotnetHelperEntry<'_>],
-    by_name: &FxHashMap<String, Vec<usize>>,
-    caller: &Path,
-    call: &crate::codebase::dotnet::csharp_file_reads::HelperDelegate,
-) -> Option<&'a crate::codebase::dotnet::csharp_file_reads::CSharpPathHelper> {
-    select_dotnet_helpers(
-        visibility, caller_scope, resolved, by_name.get(&call.name)?, caller, call.receiver.as_deref(),
-    ).into_iter().map(|idx| &resolved[idx].2).find(|h| h.template.is_some())
-}
-
-fn select_dotnet_helpers(
-    visibility: &DotnetEdgeVisibility<'_>,
-    caller_scope: usize,
-    resolved: &[DotnetHelperEntry<'_>],
-    candidates: &[usize],
-    caller: &Path,
-    receiver: Option<&str>,
-) -> Vec<usize> {
-    let local: Vec<usize> = candidates
-        .iter()
-        .copied()
-        .filter(|&idx| {
-            let (cand_path, _, helper) = &resolved[idx];
-            *cand_path == caller && receiver.is_none_or(|r| helper.owner.as_deref() == Some(r))
-        })
-        .collect();
-    if !local.is_empty() {
-        return local;
-    }
-    candidates
-        .iter()
-        .copied()
-        .filter(|&idx| {
-            let (cand_path, _, helper) = &resolved[idx];
-            *cand_path != caller
-                && receiver.is_none_or(|r| helper.owner.as_deref() == Some(r))
-                && dotnet_helper_visible(visibility, caller_scope, cand_path)
-        })
-        .collect()
-}
-
-fn dotnet_helper_visible(
-    visibility: &DotnetEdgeVisibility<'_>,
-    caller_scope: usize,
-    candidate: &Path,
-) -> bool {
-    visibility.visible_by_scope[caller_scope]
-        .binary_search_by(|probe| (*probe).cmp(candidate))
-        .is_ok()
-}
+include!("edge_dotnet_helper_lookup.rs");

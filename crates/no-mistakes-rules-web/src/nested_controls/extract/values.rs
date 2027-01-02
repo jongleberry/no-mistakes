@@ -2,7 +2,9 @@
 
 use super::bindings::symbol;
 use super::{props, Collector, Render};
-use oxc_ast::ast::{ArrowFunctionBody, CallExpression, Expression};
+use oxc_ast::ast::{
+    ArrowFunctionBody, CallExpression, ChainElement, Expression, StaticMemberExpression,
+};
 use oxc_semantic::SymbolId;
 
 impl Collector<'_, '_, '_> {
@@ -12,9 +14,11 @@ impl Collector<'_, '_, '_> {
                 .map_or(id.name == "undefined", |s| {
                     Some(s) == item || self.primitives.contains(&s)
                 }),
-            Expression::StaticMemberExpression(m) => {
-                matches!(&m.object,Expression::Identifier(id) if symbol(self.scoping,id)
-                .and_then(|sym|self.fields.get(&sym)).is_some_and(|fields|fields.contains(m.property.name.as_str())))
+            Expression::StaticMemberExpression(member) => self.scalar_field(member),
+            Expression::ChainExpression(chain) => matches!(&chain.expression,
+                ChainElement::StaticMemberExpression(member) if self.scalar_field(member)),
+            Expression::LogicalExpression(choice) => {
+                self.primitive(&choice.left, item) && self.primitive(&choice.right, item)
             }
             Expression::ConditionalExpression(c) => {
                 self.primitive(&c.consequent, item) && self.primitive(&c.alternate, item)
@@ -22,6 +26,15 @@ impl Collector<'_, '_, '_> {
             Expression::BinaryExpression(_) | Expression::UnaryExpression(_) => true,
             other => props::is_safe_literal_child(other),
         }
+    }
+
+    fn scalar_field(&self, member: &StaticMemberExpression<'_>) -> bool {
+        let Expression::Identifier(id) = &member.object else {
+            return false;
+        };
+        symbol(self.scoping, id)
+            .and_then(|sym| self.fields.get(&sym))
+            .is_some_and(|fields| fields.contains(member.property.name.as_str()))
     }
 
     pub(super) fn hold_jsx(&mut self, sym: SymbolId, expr: &Expression<'_>) {

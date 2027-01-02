@@ -12,6 +12,7 @@ pub mod forbidden_lint_suppressions;
 pub mod forbidden_workspace_closure;
 pub mod lint_rule_enforcement;
 pub mod no_cross_package_relative_imports;
+pub mod no_fresh_idempotency_key_in_retry;
 pub mod no_mistakes_config;
 pub mod no_single_enqueue_in_loop;
 pub mod production_dependency_declarations;
@@ -39,6 +40,9 @@ pub static RULES: GraphPolicyRules = GraphPolicyRules {
     no_single_enqueue_demands_analysis: no_single_enqueue_in_loop::demands_analysis,
     no_single_enqueue_graph_plan: no_single_enqueue_in_loop::graph_plan,
     no_single_enqueue_check: no_single_enqueue_in_loop::check_with_catalog,
+    retry_idempotency_validate: no_fresh_idempotency_key_in_retry::validate_rule,
+    retry_idempotency_collect_program: no_fresh_idempotency_key_in_retry::collect_program_opaque,
+    retry_idempotency_check: no_fresh_idempotency_key_in_retry::check_with_graph,
     unconstructed_error_class_validate: unconstructed_error_class::validate_rule,
     unconstructed_error_class_check: unconstructed_error_class::check_with_graph,
     required_entrypoint_reachability_validate: required_entrypoint_reachability::validate_rule,

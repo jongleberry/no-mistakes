@@ -264,12 +264,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/callbacks.ts",
           "line": 289,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "rest",
           "sourceLine": "await rest.query(\"SELECT id FROM items FOR UPDATE\");"
         },
         {
           "file": "src/callbacks.ts",
           "line": 297,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "rest",
           "sourceLine": "await rest.query(\"SELECT id FROM items\");"
         }
@@ -540,12 +542,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/callbacks.ts",
           "line": 289,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "rest",
           "sourceLine": "await rest.query(\"SELECT id FROM items FOR UPDATE\");"
         },
         {
           "file": "src/callbacks.ts",
           "line": 297,
+          "reason": "receiver origin is unclear; bind it once with an explicit configured executor type",
           "receiver": "rest",
           "sourceLine": "await rest.query(\"SELECT id FROM items\");"
         }

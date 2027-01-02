@@ -26,6 +26,11 @@ pub(super) fn resolve_imported_job_names<R: ImportResolverFacade>(
                     .iter()
                     .flat_map(|worker| worker.job_imports.iter().cloned()),
             )
+            .chain(
+                file.workers
+                    .iter()
+                    .flat_map(|worker| worker.subject_imports.iter().cloned()),
+            )
             .collect();
         if locals.is_empty() && file.case_members.is_empty() {
             continue;
@@ -105,6 +110,21 @@ fn resolve_file_jobs(file: &mut FileFacts, resolved: &HashMap<String, Option<Str
         worker.jobs.dedup();
         worker.dispatch_uncertain |= unresolved;
         worker.wildcard = worker.dynamic_dispatch || unresolved;
+    }
+    for worker in &mut file.workers {
+        if worker.subject_imports.is_empty() {
+            continue;
+        }
+        let mut unresolved = false;
+        for local in &worker.subject_imports {
+            match resolved.get(local).and_then(Option::as_ref) {
+                Some(subject) => worker.subjects.push(subject.clone()),
+                None => unresolved = true,
+            }
+        }
+        worker.subjects.sort();
+        worker.subjects.dedup();
+        worker.subjects_unreadable |= unresolved;
     }
     if file.referenced_job_imports.is_empty() {
         return;

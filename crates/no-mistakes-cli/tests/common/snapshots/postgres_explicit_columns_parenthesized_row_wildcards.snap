@@ -334,7 +334,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/fragments.ts",
           "line": 25,
-          "message": "src/fragments.ts:25: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "message": "src/fragments.ts:25: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder. List the required columns from `widgets` in the inner projection.",
           "rule": "postgres-explicit-columns",
           "sourceLine": "const q = sql`WITH seed AS (SELECT * FROM widgets) SELECT (ROW(NULL::uuid, 'label'::text)).*`;",
           "target": "select-star"
@@ -342,7 +342,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/fragments.ts",
           "line": 34,
-          "message": "src/fragments.ts:34: unresolved relation `w` for SELECT * in SQL fragment",
+          "message": "src/fragments.ts:34: unresolved relation `w` for SELECT * in SQL fragment. Replace the wildcard with the required columns or put the projection and its source in one literal SQL fragment.",
           "rule": "postgres-explicit-columns",
           "sourceLine": "q.append(sql`, (w).*`);",
           "target": "select-star"
@@ -358,7 +358,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/fragments.ts",
           "line": 5,
-          "message": "src/fragments.ts:5: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "message": "src/fragments.ts:5: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder. List the required columns from `widgets` in the inner projection.",
           "rule": "postgres-explicit-columns",
           "sourceLine": "const q = sql`WITH seed AS (SELECT * FROM widgets), forwarded AS (SELECT seed.* FROM seed UNION ALL SELECT (w).* FROM widgets AS w) SELECT id`;",
           "target": "select-star"
@@ -382,7 +382,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/fragments.ts",
           "line": 95,
-          "message": "src/fragments.ts:95: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder",
+          "message": "src/fragments.ts:95: SELECT * on `widgets` may be narrowed by SQL the analyzer cannot see in this builder. List the required columns from `widgets` in the inner projection.",
           "rule": "postgres-explicit-columns",
           "sourceLine": "const q = sql`WITH c AS (SELECT (w::widgets).* FROM widgets AS w) SELECT id`;",
           "target": "select-star"

@@ -75,6 +75,21 @@ fn noop_unconstructed_error_class(
     Ok(AnalysisDiagnostics::default())
 }
 
+fn noop_retry_idempotency_collect(
+    _: &str,
+    _: &oxc_ast::ast::Program<'_>,
+    _: Option<&oxc_semantic::Semantic<'_>>,
+) -> Box<dyn std::any::Any + Send + Sync> {
+    Box::new(())
+}
+
+fn noop_retry_idempotency_check(
+    _: &crate::codebase::rules::host::GraphRuleRequest<'_>,
+    _: Option<&AnalysisSession>,
+) -> Result<AnalysisDiagnostics> {
+    Ok(AnalysisDiagnostics::default())
+}
+
 fn noop_required_entrypoint_reachability(
     _: &Path,
     _: &NoMistakesConfig,
@@ -95,6 +110,9 @@ pub(in super::super) static CORE_FALLBACK: GraphPolicyRules = GraphPolicyRules {
     no_single_enqueue_demands_analysis: fallback_no_single_enqueue_demands,
     no_single_enqueue_graph_plan: fallback_no_single_enqueue_graph_plan,
     no_single_enqueue_check: noop_no_single_enqueue,
+    retry_idempotency_validate: noop_validate,
+    retry_idempotency_collect_program: noop_retry_idempotency_collect,
+    retry_idempotency_check: noop_retry_idempotency_check,
     unconstructed_error_class_validate: noop_validate,
     unconstructed_error_class_check: noop_unconstructed_error_class,
     required_entrypoint_reachability_validate: noop_validate,

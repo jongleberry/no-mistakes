@@ -4,16 +4,16 @@
 //! it stays too. A real fragment splice (an `.append` of an unresolved
 //! fragment) ends the verified prefix until the fragment is resolved.
 
-use super::super::sentinel;
 use super::super::split::coordinate;
 use super::super::summary::{ImportedSite, SiteArg};
+use super::super::{sentinel, Sites};
 use crate::embedded::placeholders::{internal_placeholder, publish_placeholders_with_positions};
 use crate::embedded::walk::scope::has_diagnostic_leading_statement;
 use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind};
 use std::ops::Range;
 
 /// Replace identifier holes, stopping at an unresolved fragment splice.
-pub(super) fn publish(text: &str, sites: &[ImportedSite]) -> (String, Vec<(u32, u32)>) {
+pub(super) fn publish(text: &str, sites: &Sites) -> (String, Vec<(u32, u32)>) {
     let holes = sentinel::find_all(text);
     if holes.is_empty() {
         return (text.to_string(), Vec::new());
@@ -22,7 +22,10 @@ pub(super) fn publish(text: &str, sites: &[ImportedSite]) -> (String, Vec<(u32, 
     let mut cursor = 0;
     for (index, (range, site)) in holes.iter().enumerate() {
         out.push_str(&text[cursor..range.start]);
-        if fragment_gap(text, range, sites.get(*site)) {
+        // Do not turn a pending append after a table name into an identifier
+        // suffix. That would hide the table and discard later append locations.
+        if sites.guarded_appends.contains(site) || fragment_gap(text, range, sites.list.get(*site))
+        {
             return if has_diagnostic_leading_statement(&out) {
                 publish_placeholders_with_positions(out)
             } else {
@@ -63,7 +66,7 @@ fn value_operand(text: &str, hole_start: usize) -> bool {
     text[..hole_start].trim_end().ends_with('=')
 }
 
-pub(super) fn publish_call(call: &mut EmbeddedSqlCall, sites: &[ImportedSite]) {
+pub(super) fn publish_call(call: &mut EmbeddedSqlCall, sites: &Sites) {
     let source = call.sql_text.take().or_else(|| {
         let variant = call.variants.first_mut()?;
         call.sql_source_positions = std::mem::take(&mut variant.sql_source_positions);
@@ -83,7 +86,7 @@ pub(super) fn publish_call(call: &mut EmbeddedSqlCall, sites: &[ImportedSite]) {
     if call.unresolved_input.is_none() {
         let names: std::collections::BTreeSet<_> = holes
             .iter()
-            .filter_map(|(_, index)| sites.get(*index)?.input_name())
+            .filter_map(|(_, index)| sites.list.get(*index)?.input_name())
             .collect();
         if !names.is_empty() {
             call.unresolved_input = Some(names.into_iter().collect::<Vec<_>>().join(", ").into());

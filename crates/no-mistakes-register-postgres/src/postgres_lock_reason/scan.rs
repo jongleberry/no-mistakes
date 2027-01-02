@@ -97,6 +97,7 @@ fn typescript(
         return Ok(out);
     };
     let postgres = file.postgres();
+    let fragments = &followed.fragments;
     let followed = followed.in_file(path).map(|calls| HandOffs {
         silent: &calls.silent,
         unlisted: calls
@@ -113,6 +114,7 @@ fn typescript(
             .collect(),
     });
     let input = TypeScriptFile {
+        fragments,
         path,
         sources,
         syntax: postgres.lock_reason_syntax.as_ref(),

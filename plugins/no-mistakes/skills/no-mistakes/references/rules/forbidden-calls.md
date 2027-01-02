@@ -341,8 +341,8 @@ parameter or import named `window` shadows the object, so a call on it does not
 match.
 
 For transitive traversal, a root's top-level `vi.mock` or `jest.mock` can
-replace a module boundary. The specifier must be a literal string resolving
-through the same codebase resolver to the imported file. An automock can stop
+replace a module boundary. For a local module, the mock and the import must
+resolve to the same file. An automock can stop
 the walk at that file when no adjacent manual mock or module-scope call requires
 a fallback. A proven inline factory stops it there and adds the factory
 and replacement callables to the walk, so forbidden calls in the replacement
@@ -368,19 +368,43 @@ no module-scope calls can still remove findings inside its replaced functions.
 Dynamic `eval` or `Function` code in the root also retains the real module,
 because its loader activity cannot be proven from the call graph.
 
-Partial or uncertain mocks retain the real implementation: `importActual`,
-`requireActual`, `importOriginal`, dynamic specifiers, `vi.doMock`, conditional
-registrations, conflicting registrations, spreads and opaque factories cannot
-prove replacement, except the hoisted-binding form below. Proven factories declare no parameters and return an explicit object whose
-property values are literals, arrow/function expressions, or `vi.fn(...)`/`jest.fn(...)` calls whose arguments are themselves such values; captured original-module references and helpers that depend
-on it also keep the real code reachable. A factory may also return, spread (`...x`), or set `default:` to a top-level
-`const x = vi.hoisted(() => ({ ... }))` (or `jest`) binding, in the object form or
-a single-`return` block. The hoisted object must hold only literals, nested
-objects, and `vi.fn(...)`/`jest.fn(...)` calls (type arguments allowed) whose
-arguments are literals; functions, other calls, a `let`/`var` or reassigned
-binding, a non-object initializer, or a spread of any other binding keep
-reporting. `as`/`satisfies` casts, parentheses, a block body with `return`,
-`vi.mock<T>(...)` type arguments, and an `import('pkg')` specifier are accepted.
+Use a string literal or `import('pkg')` as the first argument of a top-level
+`vi.mock` or `jest.mock`. Type arguments on the mock are fine. A dynamic
+specifier or an import with options such as `import('pkg', { with: { type: 'json' } })`
+keeps the real implementation reachable. So do conditional or conflicting
+registrations, `vi.doMock`, opaque factories and partial mocks that use
+`importActual`, `requireActual` or `importOriginal`.
+
+A parameterless inline factory can return an object directly or end a block
+with a return. Parentheses, `as` and `satisfies` are fine. Use static keys and
+literal values, functions, nested objects, arrays or `vi.fn(...)` / `jest.fn(...)`
+with arguments of those forms. For example, `vi.fn(() => ({}))` works here.
+Calling a helper to produce the argument (`vi.fn(make())`) keeps the real code
+reachable.
+
+The factory can also use a top-level `const` from `vi.hoisted` or `jest.hoisted`.
+Return the binding, spread it into the result, or use it as a property value
+(including `default`). Plain object destructuring works, including renaming:
+
+```ts
+const { analyzeProject, other: renamed } = vi.hoisted(() => ({
+  analyzeProject: vi.fn<() => void>(),
+  other: vi.fn(),
+}))
+vi.mock(import('external-analyzer'), () => ({ analyzeProject, other: renamed }))
+```
+
+Use a synchronous, parameterless arrow that returns an object directly or
+in a single `return` statement. The entire object must contain only literals,
+nested objects or `vi.fn` / `jest.fn` calls with arguments from that same set.
+Type arguments are fine. A callback inside a hoisted `vi.fn`, another call
+such as `make()`, or a spread inside the initializer prevents proof.
+
+Destructure an existing key without a default, computed key or rest binding.
+A member read such as `analyzeProject: mocks.analyzeProject` keeps the real
+code reachable even when `mocks` is a hoisted object. So do ordinary captured
+replacement values, spreads of other bindings, `let`, `var` and reassignment.
+
 Calls to unmodeled external or global
 functions or unresolved captured imports inside a factory cannot prove
 isolation and retain the real code. Repository helpers with runtime imports,
@@ -395,8 +419,8 @@ is resolved the same way as an import: relative specifiers and package names
 (including a workspace package such as `no-mistakes` and an export such as
 `analyzeProject`) are the same module when they resolve to the same file. An
 unresolved package specifier matches that same specifier. This holds for
-external packages and factory mocks too, including a factory whose replacement is
-defined as a helper in the mocking test file. A call is kept when
+external packages and factory mocks too. For example, an inline replacement
+can call a local helper that simply returns an empty object. A call is kept when
 the mock names a different module, or when any import path from the call to the
 export avoids the mocked module (a package subpath or direct file import that
 skips a mocked package entry). Calls in the file that declares the mock stay

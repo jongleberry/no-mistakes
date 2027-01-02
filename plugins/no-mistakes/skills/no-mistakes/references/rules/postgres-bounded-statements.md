@@ -154,6 +154,11 @@ Applies to PostgreSQL files, configured TypeScript and JavaScript executors,
 [configured C# Npgsql executors](../docs/configuration/rules.md#c-npgsql-executors),
 and [configured Swift PostgresNIO executors](../docs/configuration/rules.md#swift-postgresnio-executors).
 
+A flat `const { k } = r` or `const { k: local } = r` reads a sibling of
+`r.query` like `r.k`. Keep the receiver local and unchanged. Rest bindings,
+computed keys, nested patterns and defaults do not establish a simple read.
+Destructuring the executor itself requires separate proof.
+
 `executorNames` replaces the default `[query, read, write]` list; it does not
 extend it. Use `extraExecutorNames: [readPool, writePool]` to keep the defaults
 and add names. Setting both options is a configuration error. When a replacement
@@ -1143,6 +1148,25 @@ A non-increasing depth, a cap bypassed by `OR`, an
 unbounded anchor, or a non-key join also retains its findings.
 
 ### Correlated primary-key subqueries
+
+With `materializedBodies: report`, qualify the outer column in
+`ARRAY(SELECT ...)`, `IN (SELECT ...)`, `NOT IN (SELECT ...)`,
+`= ANY (SELECT ...)` and `= ANY(ARRAY(SELECT ...))`.
+Each body can use the same per-row key proof as `LATERAL`. For example,
+when `books.id` is unique, each input row below can select at most one book.
+
+```sql
+SELECT ARRAY(SELECT b.title FROM books b WHERE b.id = batch.book_id AND b.title = batch.title)
+FROM unnest($1::uuid[], $2::text[]) WITH ORDINALITY AS batch(book_id, title, pos);
+```
+
+Keep every key column fixed. An `OR` that bypasses the equality, an inner
+alias hiding the outer source or an unknown outer relation prevents this
+proof. A `NOT IN` body needs no bound of its own when a two-part reference
+such as `a.author_id`, from the query directly around it, fixes a complete key.
+A schema-qualified outer column (`public.a.author_id`), or one from a query
+further out, is not followed yet: alias the table and refer to the alias, or
+bound that body separately.
 
 A subquery can use an equality between its primary or unique key and a known
 outer row's qualified column. The lookup is bounded per outer row; it does not

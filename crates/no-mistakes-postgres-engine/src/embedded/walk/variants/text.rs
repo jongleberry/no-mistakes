@@ -5,6 +5,7 @@ impl Recovered {
         if self.sql.is_empty() && self.positions.is_empty() {
             self.line = suffix.line;
         }
+        let lookup = super::limit::Coverage::append(self, suffix);
         let offset = placeholders::count_placeholders(&self.sql);
         self.invocations
             .append(&suffix.invocations, &suffix.sql, offset, self.sql.len());
@@ -32,6 +33,7 @@ impl Recovered {
         self.sql
             .push_str(&placeholders::renumber_placeholders(&suffix.sql, offset));
         self.merge_append_sites(suffix);
+        self.lookup = lookup;
         self.fragment |= suffix.fragment;
         self.enumerated |= suffix.enumerated;
         self.closed_domain |= suffix.closed_domain;

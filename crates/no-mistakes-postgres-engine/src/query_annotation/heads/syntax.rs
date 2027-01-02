@@ -136,6 +136,7 @@ pub(super) struct Syntax {
     pub collect_helper_heads: bool,
     /// Only confirmed forwarded calls map to an SQL argument index.
     pub forwarded_sql_slots: FxHashMap<Span, usize>,
+    pub apply_arguments: FxHashMap<Span, Span>,
     pub forwarded_call_heads: FxHashMap<Span, Head>,
     pub async_returns: FxHashMap<Span, super::async_returns::Candidate>,
     pub async_callers: Vec<super::async_returns::Caller>,

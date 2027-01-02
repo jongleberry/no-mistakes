@@ -3,9 +3,23 @@
 use super::{resolve::Arguments, Timing, When};
 use crate::react_traits::analyze::jsx_resolve::element_root_and_suffix;
 use oxc_ast::ast::{Expression, JSXOpeningElement};
-use oxc_span::{GetSpan, Span};
+use oxc_span::Span;
 
-pub(super) type Pending = Vec<(Span, Arguments, When)>;
+#[derive(Default)]
+pub(super) struct Pending {
+    calls: Vec<(Span, Arguments, When)>,
+    pub(super) incomplete: bool,
+}
+
+impl Pending {
+    pub(super) fn push(&mut self, call: (Span, Arguments, When)) {
+        self.calls.push(call);
+    }
+
+    pub(super) fn pop(&mut self) -> Option<(Span, Arguments, When)> {
+        self.calls.pop()
+    }
+}
 
 impl Timing<'_> {
     // A new expression constructs an instance without invoking its render method.
@@ -53,80 +67,6 @@ impl Timing<'_> {
         }
     }
 
-    pub(super) fn lost(
-        &self,
-        expr: &Expression<'_>,
-        owner: Span,
-        args: &Arguments,
-        pending: &mut Pending,
-    ) {
-        let mut captured = args.clone();
-        // A stored result has the same possible origins as an immediate call.
-        let mut expr = expr.get_inner_expression();
-        let mut seen = crate::fx::fx_set();
-        loop {
-            if self.ambiguous.contains_key(&expr.span()) {
-                self.alternatives(expr, owner, args, pending);
-                return;
-            }
-            let Expression::Identifier(id) = expr else {
-                break;
-            };
-            let Some(span) = self.binding(id.name.as_str(), id.span, owner, args) else {
-                return;
-            };
-            if !seen.insert(span) {
-                return;
-            }
-            let Some(init) = self.initializers.get(&span) else {
-                return;
-            };
-            expr = init.get_inner_expression();
-        }
-        match expr {
-            Expression::ConditionalExpression(_) | Expression::LogicalExpression(_) => {
-                self.alternatives(expr, owner, args, pending);
-            }
-            Expression::CallExpression(call) => {
-                let init = self.initializer(call);
-                if let Some(factory) =
-                    self.resolve(init.unwrap_or(&call.callee), owner, &mut captured)
-                {
-                    if let Some(returns) = self.returns.get(&factory) {
-                        let values = call
-                            .arguments
-                            .iter()
-                            .map(|a| {
-                                a.as_expression()
-                                    .and_then(|e| self.resolve(e, owner, &mut captured))
-                            })
-                            .collect();
-                        let mut bound = if init.is_some() {
-                            captured
-                        } else {
-                            self.arguments(factory, call, &captured, values, 0)
-                        };
-                        for result in returns {
-                            if let Some(span) = self.resolve(result, factory, &mut bound) {
-                                pending.push((span, bound.clone(), When::Unknown));
-                            }
-                        }
-                    }
-                }
-            }
-            Expression::StaticMemberExpression(m) => {
-                if let Some(object) = self.resolve(&m.object, owner, &mut captured) {
-                    if self.members.contains_key(&object)
-                        && !self.members[&object].contains_key(m.property.name.as_str())
-                    {
-                        pending.push((object, captured, When::Unknown));
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-
     pub(super) fn jsx(
         &self,
         tag: &JSXOpeningElement<'_>,
@@ -141,11 +81,12 @@ impl Timing<'_> {
         let mut captured = args.clone();
         let Some(mut span) = self.lookup(&name, tag.span, owner, &mut captured, 0) else {
             if when != When::Deferred {
-                if let Some(init) = self
+                if let Some((scope, source)) = self
                     .binding(&name, tag.span, owner, args)
-                    .and_then(|s| self.initializers.get(&s))
+                    .and_then(|span| self.binding_source(span, owner))
                 {
-                    self.lost(init, owner, args, pending);
+                    let path = suffix.as_deref().into_iter().map(Some).collect();
+                    self.lost_path(source, scope, args, path, pending);
                 }
             }
             return;

@@ -40,6 +40,8 @@ pub struct Program {
     /// Parameter index that selects `frozen_entries`. `None` for ordinary bodies.
     pub frozen_key: Option<usize>,
     pub frozen_entries: Vec<FrozenEntry>,
+    /// Private frozen string lookup with throwing type and own-key guards.
+    pub frozen_strings: Vec<(String, RecoveredSql)>,
     pub scalar_fields: Vec<String>,
     /// Constant `.join()` text by exact call span (filled after the walk).
     pub joins: std::sync::Arc<crate::fx::FxHashMap<(u32, u32), String>>,
@@ -64,6 +66,7 @@ impl Program {
             scalar_fields,
             frozen_key: None,
             frozen_entries: Vec::new(),
+            frozen_strings: Vec::new(),
             joins: Default::default(),
             lists: Default::default(),
             join_only: false,
@@ -130,7 +133,7 @@ pub enum Entry {
 }
 
 /// `list.map(name => text).join('sep')` over a module list, a parameter or
-/// an array literal. The callback can only build a value.
+/// an array literal. The callback builds a value or calls a formatter.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Columns {
     pub list: Expr,
@@ -176,6 +179,10 @@ pub enum Expr {
     Pure(Vec<Expr>),
     /// `typeof value`: a string, exact when the value is.
     Typeof(Box<Expr>),
+    /// Literal regular expression guarding an immediate throw.
+    RegexRejection(String),
+    /// Only decided on a primitive argument to the global Date check.
+    DateInstance(String),
     /// Read-only syntax (`RegExp`, arithmetic/comparisons); `exec` fails.
     ReadOnly(Vec<Expr>),
     /// `await expr`; `exec` fails, `keeps_builders` checks the inner value.

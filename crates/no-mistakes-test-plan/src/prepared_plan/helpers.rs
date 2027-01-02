@@ -149,6 +149,7 @@ pub(super) fn framework_graph_plan(framework: TestFramework) -> GraphBuildPlan {
         TestFramework::Java | TestFramework::Kotlin | TestFramework::Php
     );
     plan.swift = framework == TestFramework::Swift;
+    plan.vitest_mock_boundaries = framework == TestFramework::Vitest;
     let playwright = framework == TestFramework::Playwright;
     plan.playwright_routes = playwright;
     plan.playwright_selectors = playwright;
@@ -184,3 +185,11 @@ pub(super) fn build_tsconfig_catalog(
 }
 
 include!("scope_files.rs");
+
+impl super::PreparedTestPlanRequest {
+    pub(crate) fn playwright_config_projects(
+        &self,
+    ) -> &[no_mistakes_core::integration_tests::runner_config::PlaywrightConfigProjects] {
+        &self.prepared_test_projects.playwright_config_projects
+    }
+}

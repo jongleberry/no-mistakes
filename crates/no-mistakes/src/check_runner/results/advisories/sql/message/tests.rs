@@ -148,10 +148,10 @@ fn translates_rule_wording_placeholders_and_prose_prefixes() {
         format_one("postgres-idempotent-insert", &["unknown-schema-table"])
             .contains("partitioned parent")
     );
-    for rule in [
-        "postgres-conflict-ordering",
-        "postgres-no-test-state-mutation",
-    ] {
+    let mutation = "postgres-no-test-state-mutation";
+    assert!(format_one(mutation, &["opaque-sql-tail"]).contains("bind values separately"));
+    assert!(format_one(mutation, &["invalid-sql"]).contains("Split the query"));
+    for rule in ["postgres-conflict-ordering", mutation] {
         for reason in ["opaque-sql-tail", "invalid-sql"] {
             let text = format_one(rule, &[reason]);
             assert!(

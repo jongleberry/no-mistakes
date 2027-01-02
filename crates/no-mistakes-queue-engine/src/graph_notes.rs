@@ -4,7 +4,7 @@ use crate::extract_debounce::DEBOUNCE_TTL_ABSTENTION;
 use crate::graph_model::{dedup_sorted, InternalProducer, InternalWorker};
 use crate::source::relative_string;
 use crate::types::{Diagnostic, DiagnosticKind, Severity};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 pub fn diagnostics<S: crate::TestScopeMatcher>(
@@ -15,6 +15,11 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
     test_scope: &S,
 ) -> Vec<Diagnostic> {
     let mut out = Vec::new();
+    let broadcast_queues: HashSet<_> = producers
+        .iter()
+        .filter(|producer| producer.site.broadcast_publish)
+        .filter_map(|producer| producer.queue.clone())
+        .collect();
     for (path, facts) in facts {
         if crate::file_scope::file_in_scope(root, path, crate::QueueSide::Workers, test_scope) {
             out.extend(
@@ -89,9 +94,17 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
                 message: message.to_string(),
             });
         };
-        if worker.queue.is_none() && crate::factory_coverage::visible_worker(facts, worker) {
+        let uncertain_subscription = (worker.site.broadcast && worker.site.subjects_unreadable)
+            || (worker.site.broadcast_uncertain
+                && worker
+                    .queue
+                    .as_ref()
+                    .is_some_and(|queue| broadcast_queues.contains(queue)));
+        if crate::factory_coverage::visible_worker(facts, worker)
+            && (worker.queue.is_none() || uncertain_subscription)
+        {
             warn(
-                DiagnosticKind::AnalysisNote,
+                crate::broadcast::diagnostic_kind(uncertain_subscription),
                 "dynamic or unresolved queue worker",
             );
         }
@@ -104,7 +117,7 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
 
 fn unresolved_producer(root: &Path, producer: &InternalProducer) -> Option<Diagnostic> {
     (producer.queue.is_none() || producer.site.job.is_none()).then(|| Diagnostic {
-        kind: DiagnosticKind::AnalysisNote,
+        kind: crate::broadcast::diagnostic_kind(producer.site.broadcast_publish),
         severity: Severity::Warning,
         file: relative_string(root, &producer.site.file),
         line: producer.site.line,
@@ -136,6 +149,7 @@ fn processor_warning(
     .then_some("cannot determine job dispatch in queue worker processor")
 }
 
+/// Wildcard abstentions only. Named filters are judged per job by UnreadableWorkers.
 /// Keep excluded workers private by locating their abstentions at the producer.
 pub(crate) fn abstentions(
     root: &Path,
@@ -168,12 +182,13 @@ pub(crate) fn abstentions(
                 .iter()
                 .any(|path| path.worker_line == worker.site.line)
         });
-        if !unresolved && processor_warning(worker, facts).is_none() {
+        let included = crate::file_scope::worker_in_scope(root, worker, scope)
+            && !scope.is_match(root, &worker.site.file);
+        let unknown_filter = !included && crate::broadcast::unreadable_subscription(&worker.site);
+        if !unknown_filter && !unresolved && processor_warning(worker, facts).is_none() {
             continue;
         }
-        if crate::file_scope::worker_in_scope(root, worker, scope)
-            && !scope.is_match(root, &worker.site.file)
-        {
+        if included {
             warn(&worker.site.file, worker.site.line);
         } else if excluded.insert(queue) {
             for producer in &queues[queue] {

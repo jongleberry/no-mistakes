@@ -5,7 +5,7 @@ use crate::command_lex::words::{split_quoted_words, Whitespace};
 
 mod unset;
 
-pub(super) use unset::forget_unset;
+pub(super) use unset::{forget_unset, quoted_array_expansion};
 
 pub(super) fn remember_array<'a>(
     state: &mut State,
@@ -19,6 +19,9 @@ pub(super) fn remember_array<'a>(
         (state.unanalyzable.get(name) == Some(&UnanalyzableReason::ArithmeticWrite))
             .then_some(ArrayState::MaybeEmpty)
     });
+    let prev_static = append
+        .then(|| state.static_elements.get(name).cloned())
+        .flatten();
     let deriv = if word.array_literal.is_none() && !append {
         word.raw
             .split_once('=')
@@ -54,6 +57,20 @@ pub(super) fn remember_array<'a>(
         state.write_array(name, nonempty, is_local, append);
         if maybe_empty {
             state.set_known(name, ArrayState::MaybeEmpty);
+        }
+        if !state.nameref_seen && !state.static_blocked.contains(name) {
+            if let Some(items) = word.array_items.as_deref().and_then(decode_static_items) {
+                if append {
+                    if let Some(mut prev) = prev_static {
+                        if prev.len() + items.len() <= 256 {
+                            prev.extend(items);
+                            state.static_elements.insert(name.to_owned(), prev);
+                        }
+                    }
+                } else {
+                    state.static_elements.insert(name.to_owned(), items);
+                }
+            }
         }
     } else if declared || previous.is_some() {
         state.write_array(name, true, is_local, append);
@@ -137,4 +154,15 @@ pub(super) fn has_expansion(raw: &str) -> bool {
 pub(super) fn indexed_name(word: &str) -> Option<&str> {
     let (name, index) = word.strip_suffix(']')?.split_once('[')?;
     (identifier(name) && !index.is_empty() && !index.contains(['[', ']'])).then_some(name)
+}
+
+fn decode_static_items(raw_items: &[&str]) -> Option<Vec<String>> {
+    raw_items
+        .iter()
+        .map(|raw| {
+            (!has_expansion(raw) && !raw.contains("$'") && !raw.contains('\\'))
+                .then(|| single_word(raw))
+                .flatten()
+        })
+        .collect()
 }

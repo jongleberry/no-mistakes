@@ -38,7 +38,7 @@ mod postgres_source;
 mod typescript_modules;
 pub use complexity::complexity_json;
 pub use postgres_source::extract_executed_postgres_sql_json;
-pub use postgres_source::parse_postgres_sql_json;
+pub use postgres_source::{parse_postgres_sql_json, postgres_table_inventory_json};
 pub use typescript_modules::analyze_typescript_modules_json;
 mod project;
 pub mod queries;

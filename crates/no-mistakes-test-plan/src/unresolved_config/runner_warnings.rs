@@ -46,6 +46,33 @@ pub(crate) fn apply_project_warnings<'a>(
 mod vitest;
 pub use vitest::apply_vitest_project_warnings;
 
+pub(super) fn apply_playwright_plan_warnings(
+    args: &super::PlanArgs,
+    prepared: &super::PreparedTestPlanRequest,
+    plan: &mut TestPlan,
+) {
+    let entry_files = crate::entrypoint_diagnostics::entry_files(
+        &prepared.root,
+        &args.entrypoints,
+        &args.entrypoint_symbols,
+    )
+    .collect::<Vec<_>>();
+    apply_project_warnings(
+        &prepared.root,
+        &prepared.unresolved_playwright_projects(),
+        prepared
+            .collected
+            .inventory_files
+            .iter()
+            .chain(&entry_files),
+        &prepared.collected.deleted,
+        &prepared.collected.diff_files,
+        prepared.source_store(),
+        plan,
+    );
+    super::playwright_missing::apply(prepared, plan);
+}
+
 pub(super) fn push_runner_warnings<'a>(
     root: &std::path::Path,
     entries: impl Iterator<Item = (&'a std::path::Path, u32, String)>,
@@ -86,9 +113,12 @@ pub(super) fn apply_vitest_plan_warnings(
         || prepared.graph().ok(),
         plan,
     );
+    let vitest_projects = prepared.setup_projects(super::TestFramework::Vitest);
+    let alias_warnings =
+        crate::configured_plan::vitest_alias_fallback::warnings(&prepared.root, vitest_projects);
+    no_mistakes_core::tests::push_unique_warnings(&mut plan.warnings, alias_warnings);
     warn_filename_matches(prepared, plan);
-    let files = prepared
-        .setup_projects(super::TestFramework::Vitest)
+    let files = vitest_projects
         .unwrap_or_default()
         .iter()
         // Standalone plans keep optional suite diagnostics in impact. Package

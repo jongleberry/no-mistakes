@@ -154,7 +154,7 @@ impl Compiled {
 }
 
 /// The files `entry` compiles, with or without what only `cfg(test)` adds.
-fn built(entry: &Path, modules: &Modules<'_>, with_tests: bool) -> PathSet {
+pub(super) fn built(entry: &Path, modules: &Modules<'_>, with_tests: bool) -> PathSet {
     let mut files = fx_set();
     let mut queue = vec![entry];
     while let Some(file) = queue.pop() {

@@ -37,6 +37,7 @@ impl TargetWarning {
                 | "kotlin-task-unresolved"
                 | "python-django-runner"
                 | "python-django-setup"
+                | "playwright-project-missing"
                 | "playwright-suffix-filter"
                 | "vitest-substring-filter"
         )

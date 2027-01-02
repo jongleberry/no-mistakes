@@ -150,7 +150,15 @@ when that value comes from the configured executor module. A same-shaped
 
 An inline `(await pool.connect()).query(sql)` or a `const client = await pool.connect()` takes the declared return type of
 `connect` on the type of `pool`, read from the package's declaration (for
-example `@types/pg`). It abstains on an overloaded or undeclared method, an
+example `@types/pg`). For overloads, every possible return must prove the
+executor. A required function parameter excludes that overload from a
+zero-argument call. Optional callbacks and spread arguments keep ambiguous
+signatures in play. Give every matching overload a concrete executor return
+or expose the executor through an explicitly typed binding.
+Keep the declaration files for re-exported types available. The reader can
+follow a named re-export to its defining dependency and an explicit ambient
+namespace alias to the imported type. A same-named sibling does not count.
+The reader abstains on an undeclared method, an
 unawaited promise, a generic method, and a name bound more than once in the
 file. A type named in `executorTypeNames` that a first-party workspace
 package's declaration file declares is that executor; a barrel that only

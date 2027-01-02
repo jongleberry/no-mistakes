@@ -227,6 +227,9 @@ fn assert_prepared_matches(root: &Path, files: &[&str]) -> serde_json::Value {
         ..TsFactPlan::default()
     };
     let facts = collect_ts_facts(&paths, plan);
+    let v2_config = targets[0]
+        .config(targets[0].explicit_config.as_deref())
+        .unwrap();
     let prepared = batch_report_from_prepared_facts(
         &targets[0].root,
         paths,
@@ -237,6 +240,7 @@ fn assert_prepared_matches(root: &Path, files: &[&str]) -> serde_json::Value {
             explicit_tsconfig: None,
             session: &targets[0].session,
             workspace: &targets[0].session.workspace(&targets[0].root),
+            generated_sources: &v2_config.generated_sources,
         },
     )
     .unwrap();
@@ -284,5 +288,99 @@ fn root_dirs_inherited_from_base_include_ignored_types() {
     assert_eq!(
         rows(&value["results"][0]),
         ["./types ignored src/gen/types.ts .gitignore:8 gen/"]
+    );
+}
+
+#[test]
+fn declared_gitignored_generated_outputs_pass_on_fresh_clone_and_reject_near_misses() {
+    let fixture = materialize_gitignore_fixture("generated-sources-gitignored");
+    git_init(fixture.path());
+    git_add_all(fixture.path());
+
+    let value = assert_prepared_matches(
+        fixture.path(),
+        &[
+            "src/user-service.ts",
+            "src/near-misses.ts",
+            "src/negated-output.ts",
+            "src/value-of-dts.ts",
+        ],
+    );
+    let by_file = |name: &str| {
+        value["results"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entry| entry["file"] == name)
+            .unwrap()
+    };
+
+    let service = by_file("src/user-service.ts");
+    assert_eq!(service["allResolve"], true, "{service}");
+    assert_eq!(
+        rows(service),
+        [
+            "./gql/graphql ignored src/gql/graphql.mts .gitignore:1 /src/gql/*",
+            "./gql/existing ignored src/gql/existing.tsx .gitignore:1 /src/gql/*",
+            "./dts/types ignored src/dts/types.d.ts .gitignore:3 /src/dts/",
+            "@/routeTree.gen ignored src/routeTree.gen.ts .gitignore:4 src/routeTree.gen.ts",
+            "@fixture/gql ignored packages/gql/src/gql/index.ts .gitignore:5 packages/gql/src/gql/",
+        ]
+    );
+
+    let near = by_file("src/near-misses.ts");
+    assert_eq!(near["allResolve"], false, "{near}");
+    assert_eq!(
+        rows(near),
+        [
+            "@/other/routeTree.gen unresolved",
+            "./typo.js unresolved",
+            "./missing unresolved",
+            "target unresolved",
+        ]
+    );
+    assert_eq!(near["imports"][3]["computed"], true);
+
+    let negated = by_file("src/negated-output.ts");
+    assert_eq!(negated["allResolve"], false, "{negated}");
+    assert_eq!(
+        rows(negated),
+        ["./gql/tracked.ts unresolved", "./unignored/gen unresolved",]
+    );
+
+    let value_dts = by_file("src/value-of-dts.ts");
+    assert_eq!(value_dts["allResolve"], false, "{value_dts}");
+    assert_eq!(rows(value_dts), ["./dts/types unresolved"]);
+}
+
+#[test]
+fn declared_generated_outputs_stay_unresolved_outside_a_git_repository() {
+    let fixture = materialize_gitignore_fixture("generated-sources-gitignored");
+    let value = report(fixture.path(), &["src/user-service.ts"]);
+    let service = &value["results"][0];
+    assert_eq!(service["allResolve"], false, "{service}");
+    assert!(rows(service).iter().all(|row| row.ends_with(" unresolved")));
+}
+
+#[test]
+fn node16_commonjs_declared_outputs_probe_require_export_branch() {
+    let fixture = materialize_gitignore_fixture("generated-sources-node16-cjs");
+    git_init(fixture.path());
+    git_add_all(fixture.path());
+    let value =
+        assert_prepared_matches(fixture.path(), &["src/cjs-reader.ts", "src/esm-reader.mts"]);
+    let cjs = &value["results"][0];
+    let esm = &value["results"][1];
+    assert_eq!(cjs["file"], "src/cjs-reader.ts");
+    assert_eq!(cjs["allResolve"], true, "{cjs}");
+    assert_eq!(
+        rows(cjs),
+        ["@fixture/dual ignored packages/dual/src/gql/cjs.cjs .gitignore:1 packages/dual/src/gql/"]
+    );
+    assert_eq!(esm["file"], "src/esm-reader.mts");
+    assert_eq!(esm["allResolve"], true, "{esm}");
+    assert_eq!(
+        rows(esm),
+        ["@fixture/dual ignored packages/dual/src/gql/esm.mjs .gitignore:1 packages/dual/src/gql/"]
     );
 }

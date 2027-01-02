@@ -1,17 +1,18 @@
 //! Which class fields hold a queue, decided before the main walk.
 //!
 //! A field with exactly one source of its value, a known queue, is bound like a
-//! variable. A field that is a queue but has no known source is unresolved. Any
-//! other field is left alone.
+//! variable. A field that is a queue but has no known source is unresolved. An
+//! untyped field set from one other call is kept for `publish` only. Any other
+//! field is left alone.
 use super::{ClassFields, Field, Source};
-use crate::extract_helpers::{export_name, is_queue_package};
 use no_mistakes_rule_kernel::config::queues::QueueFactoryRoles;
 use no_mistakes_ts_analysis::ts_queues::object_bindings::ObjectBindings;
 use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Expression, ImportDeclarationSpecifier, Program, Statement};
+use oxc_ast::ast::{Expression, Program};
 use oxc_span::GetSpan;
 
+mod broadcast;
 mod kind;
 use kind::{Kind, Names};
 
@@ -30,11 +31,20 @@ pub(crate) struct KnownField<'a> {
 #[derive(Default)]
 pub(crate) struct FieldQueues<'a> {
     this_classes: FxHashMap<u32, (usize, bool)>,
-    ids: Vec<FxHashMap<String, u32>>,
+    pub owners: super::owners::Owners,
+    pub reassigned: FxHashSet<u32>,
+    pub ids: Vec<FxHashMap<String, u32>>,
+    pub imported_types: FxHashMap<u32, Vec<crate::publishers::Import>>,
+    pub publish_only: FxHashSet<u32>,
+    pub broadcast_types: FxHashSet<u32>,
+    /// Calls and constructors are candidates only for publish, never ordinary enqueue.
+    pub publish_calls: FxHashMap<u32, &'a Expression<'a>>,
+    pub ordinary: Vec<(usize, String)>,
     pub known: Vec<KnownField<'a>>,
     pub unresolved: Vec<u32>,
     pub flows: Vec<u32>,
-    /// Untyped fields whose one source is an alias of an import.
+    /// Untyped import aliases and member read IDs. Recording a read once
+    /// avoids duplicate candidates for uncertain local receivers.
     pub maybe_imported: FxHashSet<u32>,
     /// Starts of the `new` expressions that a variable or field owns.
     pub claimed: FxHashSet<u32>,
@@ -50,17 +60,22 @@ impl<'a> FieldQueues<'a> {
         scope: Option<&oxc_semantic::Scoping>,
     ) -> Self {
         let mut planned = Self {
+            owners: fields.owners,
             this_classes: fields.this_classes,
             ..Self::default()
         };
-        if fields.classes.iter().all(|class| class.is_empty()) {
+        if fields.annotations.is_empty() && fields.classes.iter().all(|class| class.is_empty()) {
             return planned;
         }
         let mut names = Names {
+            scope,
             requires: no_mistakes_ts_facts::commonjs::Requires::new(scope),
             ..Default::default()
         };
         names.collect(program, roles, factory_names);
+        for (id, ty) in fields.annotations {
+            names.broadcast.record(ty, scope, id, &mut planned);
+        }
         for (index, class) in fields.classes.into_iter().enumerate() {
             let mut ids = FxHashMap::default();
             for (name, mut field) in class {
@@ -73,7 +88,23 @@ impl<'a> FieldQueues<'a> {
                         direct: false,
                     });
                 }
+                if let Some(ty) = field.annotation {
+                    names.broadcast.record(ty, scope, id, &mut planned);
+                }
+                if field.sources.len() > 1 || field.sources.iter().any(|source| !source.direct) {
+                    planned.reassigned.insert(id);
+                }
+                if field
+                    .direct_value()
+                    .is_some_and(|value| names.ordinary(value, bindings))
+                {
+                    planned.ordinary.push((index, name));
+                    continue;
+                }
                 if planned.add(&names, bindings, &name, id, field) {
+                    ids.insert(name, id);
+                } else if planned.imported_types.contains_key(&id) {
+                    planned.publish_only.insert(id);
                     ids.insert(name, id);
                 }
             }
@@ -90,29 +121,38 @@ impl<'a> FieldQueues<'a> {
         id: u32,
         field: Field<'a>,
     ) -> bool {
-        let typed = field.annotation.is_some_and(|ty| names.is_queue_type(ty));
-        if let [source] = field.sources.as_slice() {
-            if let (true, Some(value)) = (source.direct, source.value) {
-                let value = value.get_inner_expression();
-                let kind = names.kind(value, bindings, 0);
-                if kind != Kind::Other {
-                    if matches!(value, Expression::NewExpression(_)) {
-                        self.claimed.insert(value.span().start);
-                    }
-                    if kind == Kind::Imported && !typed {
-                        self.maybe_imported.insert(id);
-                    }
-                    if kind == Kind::Flow {
-                        self.flows.push(id);
-                    }
-                    self.known.push(KnownField {
-                        name: name.to_string(),
-                        id,
-                        value,
-                        typed,
-                    });
-                    return true;
+        let typed = self.broadcast_types.contains(&id)
+            || field.annotation.is_some_and(|ty| names.is_queue_type(ty));
+        if let Some(value) = field.direct_value() {
+            let value = value.get_inner_expression();
+            let kind = names.kind(value, bindings, 0);
+            if kind == Kind::Other
+                && !typed
+                && matches!(
+                    value,
+                    Expression::NewExpression(_) | Expression::CallExpression(_)
+                )
+            {
+                self.publish_calls.insert(id, value);
+                return true;
+            }
+            if kind != Kind::Other {
+                if matches!(value, Expression::NewExpression(_)) {
+                    self.claimed.insert(value.span().start);
                 }
+                if kind == Kind::Imported && !typed {
+                    self.maybe_imported.insert(id);
+                }
+                if kind == Kind::Flow {
+                    self.flows.push(id);
+                }
+                self.known.push(KnownField {
+                    name: name.to_string(),
+                    id,
+                    value,
+                    typed,
+                });
+                return true;
             }
         }
         let constructs = field
@@ -128,6 +168,11 @@ impl<'a> FieldQueues<'a> {
 
     /// The field id behind `this.<field>`, when that field is a queue.
     pub fn receiver(&self, expr: &Expression<'_>) -> Option<u32> {
+        self.field_id(expr)
+            .filter(|id| !self.publish_calls.contains_key(id) && !self.publish_only.contains(id))
+    }
+
+    pub fn field_id(&self, expr: &Expression<'_>) -> Option<u32> {
         let (object, name) = match unwrap_ts_wrappers(expr) {
             Expression::StaticMemberExpression(member) => (
                 &member.object,
@@ -148,53 +193,6 @@ impl<'a> FieldQueues<'a> {
             ids.get(&format!("static {name}")).copied()
         } else {
             ids.get(name.as_ref()).copied()
-        }
-    }
-}
-
-/// The imports that decide whether a field value is a queue.
-impl Names<'_> {
-    fn collect(
-        &mut self,
-        program: &Program<'_>,
-        roles: &QueueFactoryRoles,
-        factory_names: &[String],
-    ) {
-        for statement in &program.body {
-            if let Statement::VariableDeclaration(decl) = statement {
-                self.requires.register(decl);
-            }
-            let Statement::ImportDeclaration(import) = statement else {
-                continue;
-            };
-            let source = no_mistakes_ts_facts::ast::js_literal(&import.source);
-            let queue_package = is_queue_package(source.as_ref());
-            for specifier in import.specifiers.iter().flatten() {
-                let ImportDeclarationSpecifier::ImportSpecifier(specifier) = specifier else {
-                    // A default or namespace import may hold a queue.
-                    self.imports.insert(specifier.local().name.to_string());
-                    continue;
-                };
-                let imported = export_name(&specifier.imported);
-                let local = specifier.local.name.to_string();
-                if queue_package {
-                    match imported.as_str() {
-                        name if crate::extract_helpers::is_queue_class(&source, name) => {
-                            self.queues.insert(local.clone());
-                        }
-                        "FlowProducer" => {
-                            self.flows.insert(local.clone());
-                        }
-                        _ => {}
-                    }
-                }
-                if roles.queue.iter().any(|role| role.callee == imported)
-                    || factory_names.contains(&imported)
-                {
-                    self.factories.insert(local.clone());
-                }
-                self.imports.insert(local);
-            }
         }
     }
 }

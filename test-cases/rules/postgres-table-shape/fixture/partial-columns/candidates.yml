@@ -1,0 +1,24 @@
+rules:
+  - rule: postgres-table-shape
+    scope: repository
+    options:
+      mode: source
+      sqlInclude: ['candidates/*.sql']
+      shapes:
+        - name: companion
+          tablePattern: '.'
+          matchColumns: [paused]
+          requiredColumns:
+            - {names: [resumed_on, cancelled_on], type: timestamp}
+            - {namePattern: '_on$', type: timestamp}
+        - name: magnitude
+          tablePattern: '.'
+          matchColumnPattern: '^(.*)_raw$'
+          requiredColumns:
+            - names: ['${1}_size', '${1}_total']
+              generatedFrom: {function: abs, column: delta}
+            - namePattern: '_(size|total)$'
+              generatedFrom: {function: abs, column: delta}
+        - name: exact
+          tablePattern: '^explicit$'
+          requiredColumns: [{name: resumed_on, type: timestamp}]

@@ -8,6 +8,7 @@ pub(crate) fn every_start(call: &EmbeddedSqlCall) -> Option<Vec<QueryStart>> {
     let texts = || call.variants.iter().map(|variant| &variant.sql_text);
     (texts().len() > 1 && texts().any(|text| sentinel::contains(text))).then(|| {
         let start = |text: &String| QueryStart {
+            bind_rows_only: false,
             sql: publish_placeholders(marked(text)),
             open: true,
         };

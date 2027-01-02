@@ -27,6 +27,8 @@ pub struct EmbeddedSqlVariant {
     /// Feasible outcomes remain beyond a site cap, sampled loop, or opaque interpolation.
     #[doc(hidden)]
     pub variants_truncated: bool,
+    /// Every omitted alternative is proven free of colliding keyed reads.
+    pub lookup_disjoint: bool,
     /// An interpolation read a member of a local const object that is mutated elsewhere.
     #[doc(hidden)]
     pub poisoned_member: bool,
@@ -60,6 +62,7 @@ impl EmbeddedSqlVariant {
             .first_append_offset
             .zip(value.first_append_offset)
             .map(|(left, right)| left.max(right));
+        values[index].lookup_disjoint &= !value.variants_truncated || value.lookup_disjoint;
         values[index].variants_truncated |= value.variants_truncated;
         values[index].poisoned_member |= value.poisoned_member;
         values[index].poisoned_member_position = values[index]

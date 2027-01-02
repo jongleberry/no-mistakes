@@ -1,5 +1,9 @@
 #[path = "cli_playwright_conditional_dependencies.rs"]
 mod cli_playwright_conditional_dependencies;
+#[path = "cli_playwright_missing_project.rs"]
+mod cli_playwright_missing_project;
+#[path = "cli_playwright_missing_project_setup.rs"]
+mod cli_playwright_missing_project_setup;
 #[path = "cli_playwright_unread_settings.rs"]
 mod cli_playwright_unread_settings;
 #[path = "cli_playwright_unread_settings_evidence.rs"]
@@ -222,8 +226,12 @@ mod cli_sass_assets;
 
 #[path = "cli_graphql_imports.rs"]
 mod cli_graphql_imports;
+#[path = "cli_test_plan_vitest_aliases.rs"]
+mod cli_test_plan_vitest_aliases;
 #[path = "vitest_storybook.rs"]
 mod vitest_storybook;
 
 #[path = "cli_test_plan_playwright_use_factories.rs"]
 mod cli_test_plan_playwright_use_factories;
+#[path = "cli_vitest_hoisted_mock_boundaries.rs"]
+mod cli_vitest_hoisted_mock_boundaries;

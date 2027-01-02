@@ -305,3 +305,83 @@ fn skips_plain_files_and_ignores_unrelated_imports() {
     )
     .is_none());
 }
+
+#[test]
+fn covers_factory_expressions_statements_hoisted_and_jsx() {
+    let proven = [
+        (
+            "fn-expr-factory.ts",
+            "import { vi } from 'vitest'\nconst BASE = 1 + 2\nvi.mock('./dep', function () {\n  const { a, ...rest } = { a: BASE, b: true }\n  function helper(x = 1, ...ys: number[]) {\n    ;\n    if (x) { return ys.length ? `${x}` : !x }\n    else { try { throw new TypeError('e') } catch { return undefined } finally { void rest } }\n  }\n  return { a, b: (0, NaN), c: Infinity, d: a ? Promise.reject(new Error('x')) : [1, 2], helper, run: () => helper(), iife: (() => 1)(), fn: vi.fn().mockReturnValue(1) }\n})\n",
+            vec!["./dep"],
+            vec![],
+        ),
+        (
+            "nested-fn-stmts.ts",
+            "import { vi } from 'vitest'\nvi.mock('./dep', () => ({\n  f: function (a: number, [b = 1, ...c]: number[]) {\n    let local = a\n    function inner() { return local }\n    { void (inner() + b) }\n    return c\n  },\n  g: vi.fn(() => { return { ok: true } }),\n}))\n",
+            vec!["./dep"],
+            vec![],
+        ),
+        (
+            "jsx-attrs-and-fragments.tsx",
+            "import { vi } from 'vitest'\nvi.mock(import('./ui'), () => ({\n  C: (props: Record<string, unknown>) => <><div>{<span>ok</span>}{<>{'hi'}</>}{...[]}</div><span a='1' b={<em />} c={<>t</>} {...props} d={void 0} /></>,\n}))\n",
+            vec!["./ui"],
+            vec!["./ui"],
+        ),
+        (
+            "hoisted-array-and-object.ts",
+            "import { vi } from 'vitest'\nconst [first, , second] = vi.hoisted(() => [vi.fn(), 0, { k: 1 }])\nconst { nested: { x } } = vi.hoisted(() => ({ nested: { x: 'ok' } }))\nvi.mock(import('./dep'), () => ({ first, second, x }))\n",
+            vec!["./dep"],
+            vec!["./dep"],
+        ),
+        (
+            "spread-object-and-member.ts",
+            "import { vi } from 'vitest'\nconst base = { a: 1, b: { c: 2 } }\nvi.mock('./dep', () => ({ ...base, v: base.b.c, l: base.a && base.b.c }))\n",
+            vec!["./dep"],
+            vec![],
+        ),
+    ];
+    for (name, src, expected_full, expected_erased) in proven {
+        let facts = parse_facts(name, src).unwrap_or_else(|| panic!("expected facts for {name}"));
+        assert_eq!(facts.full_hoisted_mocks, expected_full, "full for {name}");
+        assert_eq!(
+            facts.erased_mock_specifiers, expected_erased,
+            "erased for {name}"
+        );
+        assert!(!facts.has_global_bypass, "global bypass for {name}");
+    }
+    let rejected = [
+        ("empty-factory.ts", "import { vi } from 'vitest'\nvi.mock('./dep', () => {})\n"),
+        ("bad-factory-stmt.ts", "import { vi } from 'vitest'\nvi.mock('./dep', () => { for (;;) {} return {} })\n"),
+        ("fn-expr-param.ts", "import { vi } from 'vitest'\nvi.mock('./dep', function (x: number) { return { x } })\n"),
+        ("async-hoisted.ts", "import { vi } from 'vitest'\nconst h = vi.hoisted(async () => ({ a: 1 }))\nvi.mock('./dep', () => ({ h }))\n"),
+        ("computed-hoisted.ts", "import { vi } from 'vitest'\nconst k = 'a'\nconst { [k]: v } = vi.hoisted(() => ({ a: 1 }))\nvi.mock('./dep', () => ({ v }))\n"),
+        ("default-hoisted.ts", "import { vi } from 'vitest'\nconst { a = 1 } = vi.hoisted(() => ({ a: 1 }))\nvi.mock('./dep', () => ({ a }))\n"),
+        ("cyclic-const.ts", "import { vi } from 'vitest'\nconst a: unknown = b\nconst b: unknown = a\nvi.mock('./dep', () => ({ a }))\n"),
+        ("unknown-new.ts", "import { vi } from 'vitest'\nvi.mock('./dep', () => ({ x: new Date() }))\n"),
+        ("optional-call-inside.ts", "import { vi } from 'vitest'\nvi.mock('./dep', () => ({ f: () => vi.fn()?.() }))\n"),
+    ];
+    for (name, src) in rejected {
+        let facts = parse_facts(name, src).unwrap_or_else(|| panic!("expected facts for {name}"));
+        assert!(facts.full_hoisted_mocks.is_empty(), "must reject {name}");
+    }
+}
+
+#[test]
+fn keeps_mock_import_unerased_for_all_external_reference_forms() {
+    let cases = [
+        ("reexport.ts", "import { vi } from 'vitest'\nvi.mock(import('./dep'), () => ({}))\nexport { a } from './dep'\n"),
+        ("export-all.ts", "import { vi } from 'vitest'\nvi.mock(import('./dep'), () => ({}))\nexport * from './dep'\n"),
+        ("dyn-import.ts", "import { vi } from 'vitest'\nvi.mock(import('./dep'), () => ({}))\nexport const load = () => import('./dep')\n"),
+        ("ts-import-type.ts", "import { vi } from 'vitest'\nvi.mock(import('./dep'), () => ({}))\nexport type T = import('./dep').Foo\n"),
+        ("ts-import-eq.ts", "import { vi } from 'vitest'\nvi.mock(import('./dep'), () => ({}))\nimport d = require('./dep')\nvoid d\n"),
+        ("cjs-require.ts", "import { vi } from 'vitest'\nvi.mock(import('./dep'), () => ({}))\nexport const d = require('./dep')\n"),
+    ];
+    for (name, src) in cases {
+        let facts = parse_facts(name, src).unwrap_or_else(|| panic!("expected facts for {name}"));
+        assert_eq!(facts.full_hoisted_mocks, vec!["./dep"], "full for {name}");
+        assert!(
+            facts.erased_mock_specifiers.is_empty(),
+            "must not erase for {name}"
+        );
+    }
+}

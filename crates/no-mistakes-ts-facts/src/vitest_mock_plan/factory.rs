@@ -72,6 +72,21 @@ impl Ctx<'_, '_, '_> {
             | Expression::BooleanLiteral(_)
             | Expression::NullLiteral(_)
             | Expression::RegExpLiteral(_) => true,
+            Expression::ObjectExpression(o) => self.object(o),
+            Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
+                self.fn_expr(expr)
+            }
+            Expression::Identifier(id) => self.identifier(id),
+            Expression::JSXElement(el) => self.jsx_element(el),
+            Expression::JSXFragment(fr) => fr.children.iter().all(|c| self.jsx_child(c)),
+            Expression::CallExpression(call) => self.call(call),
+            Expression::NewExpression(new) => self.new_expr(new),
+            _ => self.compound_expr(expr),
+        }
+    }
+
+    fn compound_expr(&mut self, expr: &Expression<'_>) -> bool {
+        match expr {
             Expression::TemplateLiteral(t) => t.expressions.iter().all(|e| self.expr(e)),
             Expression::UnaryExpression(u) => self.expr(&u.argument),
             Expression::BinaryExpression(b) => self.expr(&b.left) && self.expr(&b.right),
@@ -84,7 +99,15 @@ impl Ctx<'_, '_, '_> {
                 .elements
                 .iter()
                 .all(|e| e.as_expression().is_some_and(|e| self.expr(e))),
-            Expression::ObjectExpression(o) => self.object(o),
+            Expression::StaticMemberExpression(m) => {
+                !m.optional && self.expr(&m.object) && m.property.name != "__proto__"
+            }
+            _ => false,
+        }
+    }
+
+    fn fn_expr(&mut self, expr: &Expression<'_>) -> bool {
+        match expr {
             Expression::ArrowFunctionExpression(f) => {
                 f.params
                     .items
@@ -116,14 +139,6 @@ impl Ctx<'_, '_, '_> {
                         .is_none_or(|r| self.pattern_isolated(&r.rest.argument))
                     && f.body.as_deref().is_none_or(|b| self.nested_fn_body(b))
             }
-            Expression::Identifier(id) => self.identifier(id),
-            Expression::StaticMemberExpression(m) => {
-                !m.optional && self.expr(&m.object) && m.property.name != "__proto__"
-            }
-            Expression::JSXElement(el) => self.jsx_element(el),
-            Expression::JSXFragment(fr) => fr.children.iter().all(|c| self.jsx_child(c)),
-            Expression::CallExpression(call) => self.call(call),
-            Expression::NewExpression(new) => self.new_expr(new),
             _ => false,
         }
     }

@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
 use std::path::{Path, PathBuf};
 use std::process::Command;
 

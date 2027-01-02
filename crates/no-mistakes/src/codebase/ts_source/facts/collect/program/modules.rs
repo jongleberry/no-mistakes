@@ -116,3 +116,17 @@ pub(super) fn vitest_mock_plan(
     }
     no_mistakes_ts_facts::vitest_mock_plan::collect(program, semantic.map(|s| &s.semantic))
 }
+
+pub(super) fn next_metadata_exports(
+    plan: TsFactPlan,
+    parsed: bool,
+    program: &oxc_ast::ast::Program<'_>,
+    source: &str,
+    symbols: Option<&crate::codebase::ts_symbols::FileSymbols>,
+) -> no_mistakes_playwright::next_metadata_exports::MetadataGeneratedExports {
+    if plan.next_mappings && parsed {
+        no_mistakes_playwright::next_metadata_exports::generated_exports(program, source, symbols)
+    } else {
+        Default::default()
+    }
+}

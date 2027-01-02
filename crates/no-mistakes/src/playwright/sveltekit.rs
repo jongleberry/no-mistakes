@@ -17,6 +17,25 @@ pub struct DetectedSvelteKitApp {
     pub routes_unreadable: bool,
 }
 
+impl DetectedSvelteKitApp {
+    /// Frontend root relative to `root`: `package_root` when routes are
+    /// unreadable, otherwise `routes_dir`, or `"."` when the relative path is
+    /// empty.
+    pub fn frontend_root(&self, root: &Path) -> String {
+        let target = if self.routes_unreadable {
+            &self.package_root
+        } else {
+            &self.routes_dir
+        };
+        let rel = crate::codebase::ts_source::relative_slash_path(root, target);
+        if rel.is_empty() {
+            ".".to_string()
+        } else {
+            rel
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct DetectedSvelteKitWorkspace {
     pub apps: Vec<DetectedSvelteKitApp>,

@@ -2,7 +2,7 @@ use no_mistakes_core::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId
 use no_mistakes_core::codebase::test_discovery::DiscoveredTests;
 use no_mistakes_core::fx::{fx_map, fx_set, FxHashMap, FxHashSet};
 use no_mistakes_core::integration_tests::types::ConfigProject;
-use no_mistakes_core::tests::{TestFramework, Warning};
+use no_mistakes_core::tests::TestFramework;
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 
@@ -43,7 +43,6 @@ pub struct VitestMockFilter<'a> {
 }
 
 impl<'a> VitestMockFilter<'a> {
-    #[expect(clippy::too_many_arguments, reason = "borrowed planner inputs")]
     pub fn for_plan(
         framework: TestFramework,
         root: &'a Path,
@@ -51,24 +50,20 @@ impl<'a> VitestMockFilter<'a> {
         discovered: &'a DiscoveredTests,
         changed_files: &[PathBuf],
         deleted_files: &[PathBuf],
-        warnings: &[Warning],
         setup_projects: &[ConfigProject],
     ) -> Option<Self> {
         if framework != TestFramework::Vitest || !graph.has_vitest_mock_plan() {
             return None;
         }
-        let typecheck_active_or_unresolved = warnings
-            .iter()
-            .any(|w| w.message.contains("test.typecheck"))
-            || setup_projects.iter().any(|p| {
-                p.additional_suites.iter().any(|suite| {
-                    suite.runs_by_default
-                        || suite
-                            .unresolved
-                            .as_ref()
-                            .is_some_and(|(_, name)| *name == "typecheck")
-                })
-            });
+        let typecheck_active_or_unresolved = setup_projects.iter().any(|p| {
+            p.additional_suites.iter().any(|suite| {
+                suite.runs_by_default
+                    || suite
+                        .unresolved
+                        .as_ref()
+                        .is_some_and(|(_, name)| *name == "typecheck")
+            })
+        });
         Some(Self {
             root,
             graph,

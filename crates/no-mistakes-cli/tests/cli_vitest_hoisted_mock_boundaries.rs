@@ -16,6 +16,11 @@ fn deleted_diff_path() -> PathBuf {
         .join("../../fixtures/test-plan/vitest-hoisted-mock-boundaries-deleted.diff")
 }
 
+fn deleted_queue_worker_fixture_dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/test-plan/vitest-mock-deleted-queue-worker")
+}
+
 fn plan_vitest(root: &Path, extra_args: &[&str]) -> serde_json::Value {
     let mut args = vec![
         "tests",
@@ -139,5 +144,46 @@ fn keeps_mocked_importers_when_mocked_file_is_deleted() {
             .iter()
             .any(|file| file == "tests/unit/fully-mocked-via-setup.test.ts"),
         "deleting a mocked file must keep its consumers selected, got {selected:?}"
+    );
+}
+
+#[test]
+fn keeps_unmocked_queue_worker_path_when_selection_changes_adds_deleted_worker() {
+    let temp = no_mistakes_core::test_support::materialize_saved_fixture(
+        &deleted_queue_worker_fixture_dir(),
+    );
+    std::fs::remove_file(temp.path().join("src/deleted-worker.ts")).unwrap();
+    let diff = temp.path().join("deleted-worker.diff");
+    let plan = plan_vitest(temp.path(), &["--diff", diff.to_str().unwrap()]);
+    assert_eq!(plan["fallback_triggered"], false, "plan: {plan:#}");
+    let selected = selected_files(&plan);
+    assert!(
+        !selected
+            .iter()
+            .any(|file| file == "tests/queue-only-mocked.test.ts"),
+        "expected mocked-only queue worker test to stay excluded, got {selected:?}"
+    );
+    let dual = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["test_file"] == "tests/queue-dual-path.test.ts")
+        .unwrap_or_else(|| {
+            panic!(
+                "expected dual-path deleted queue worker test to remain selected, got {selected:?}"
+            )
+        });
+    let has_unmocked_path = dual["reasons"].as_array().unwrap().iter().any(|reason| {
+        reason["path"].as_array().is_some_and(|path| {
+            path.iter()
+                .any(|node| node.as_str() == Some("src/unmocked-wrapper.ts"))
+                && path
+                    .iter()
+                    .any(|node| node.as_str() == Some("src/deleted-worker.ts"))
+        })
+    });
+    assert!(
+        has_unmocked_path,
+        "expected unmocked path through src/unmocked-wrapper.ts to src/deleted-worker.ts, got {dual:#}"
     );
 }

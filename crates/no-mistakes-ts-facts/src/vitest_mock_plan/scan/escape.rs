@@ -35,7 +35,8 @@ pub(in crate::vitest_mock_plan) fn collect_vitest_local_names(
 }
 
 /// Returns true when any non-type reference to an imported `vi`/`vitest` binding
-/// escapes a static member access (e.g. `const { importActual } = vi` or `vi[m](...)`).
+/// escapes a static member access (e.g. `const { importActual } = vi` or `vi[m](...)`),
+/// or reads a bypass property without calling it (e.g. `const load = vi.importActual`).
 pub(in crate::vitest_mock_plan) fn has_escaping_vitest_binding(semantic: &Semantic<'_>) -> bool {
     for symbol in semantic.scoping().symbol_ids() {
         let decl = semantic.scoping().symbol_declaration(symbol);

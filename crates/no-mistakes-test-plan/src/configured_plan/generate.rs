@@ -95,7 +95,6 @@ pub fn generate_configured_plan_with_prepared(
         warnings.extend(vitest_setup_warnings.into_iter().chain(dependency_triggers.warnings));
         let warnings_seen: HashSet<WarningKey> = warnings.iter().map(warning_key).collect();
         let dotnet = prepared.dotnet_facts().map(|facts| (facts, discovered_tests));
-        let vitest_mocks = crate::configured_plan_candidates::vitest_mocks::VitestMockFilter::for_plan(framework, root, graph, discovered_tests, changed_files, deleted_files, &warnings, prepared.setup_projects(framework).unwrap_or(&[]));
         let native_dependency_candidates = native_dependency_candidates(
             framework,
             CandidateContext {
@@ -146,9 +145,11 @@ pub fn generate_configured_plan_with_prepared(
             framework, root, changed_files, deleted_files, projects: prepared.setup_projects(framework),
             discovered: discovered_tests, has_global_limit, all_test_count: all_tests.len(),
         });
+        let selection_changes = graph::selection_changes(prepared, graph, framework, changed_files);
+        let vitest_mocks = crate::configured_plan_candidates::vitest_mocks::VitestMockFilter::for_plan(framework, root, graph, discovered_tests, &selection_changes, deleted_files, prepared.setup_projects(framework).unwrap_or(&[]));
         let mut selection = select_configured_groups(GroupSelectionInputs {
             dotnet, vitest_mocks: vitest_mocks.as_ref(), reason_limit: prepared.output.limit(),
-            framework, root, changed_files: &graph::selection_changes(prepared, graph, framework, changed_files), graph, all_tests: &all_tests,
+            framework, root, changed_files: &selection_changes, graph, all_tests: &all_tests,
             support: &discovered_tests.support, all_test_set: &all_test_set, test_filter: &test_filter,
             coverage_hints: &coverage_hints, groups: &groups, target_only_group_index,
             targeted_candidates: &targeted_candidates, deleted: &deleted,

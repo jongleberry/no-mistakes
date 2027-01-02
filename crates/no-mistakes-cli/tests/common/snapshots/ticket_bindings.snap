@@ -9,7 +9,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/controls.mts",
           "line": 9,
-          "message": "src/controls.mts:9: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "message": "src/controls.mts:9: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Pass each possible SQL statement as a literal and bind the values separately. Suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason` or set options.unanalyzable to ignore.",
           "rule": "postgres-json-relation-ids",
           "sourceLine": "await run(arrange(selection.clause, 0, [], []))",
           "target": "unanalyzable"
@@ -23,7 +23,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/controls.mts",
           "line": 9,
-          "message": "src/controls.mts:9: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-explain-write-rollback: reason`, or set options.unanalyzable to advise or ignore.",
+          "message": "src/controls.mts:9: cannot verify postgres-explain-write-rollback (executor SQL could not be resolved). Pass each complete statement directly to the executor as a literal or trusted SQL template. Bind runtime values separately.",
           "rule": "postgres-explain-write-rollback",
           "sourceLine": "await run(arrange(selection.clause, 0, [], []))",
           "target": "unanalyzable"

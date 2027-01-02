@@ -51,6 +51,16 @@ fn helper(
     let index = lowered.iter().position(|param| param.name == key)?;
     match values {
         Values::Strings(pairs) => {
+            // The wide path enumerates the table directly, without forking
+            // the interpreter or accepting a nullish fallback as a string.
+            if pairs.len() > crate::embedded::MAX_EMBEDDED_SQL_VARIANTS {
+                if lowered.len() != 1 || !guard::throws_on_invalid_key(body, key) {
+                    return None;
+                }
+                let mut program = HelperProgram::new(lowered, vec![Stmt::Opaque]);
+                program.frozen_strings = pairs;
+                return Some(program);
+            }
             let name = key.to_string();
             let arms = pairs
                 .into_iter()
@@ -159,5 +169,5 @@ fn exported(module: &ast::Program<'_>, name: &str) -> bool {
 }
 
 fn freeze_values(init: &Expression<'_>, source: &str) -> Option<Values> {
-    records::record_values(records::frozen_object(init)?, source)
+    records::frozen_values(records::frozen_object(init)?, source)
 }

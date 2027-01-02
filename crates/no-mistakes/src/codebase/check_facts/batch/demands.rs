@@ -20,6 +20,7 @@ pub(super) fn demands_by_path(
             call_site_paths: request.plan.call_site_paths.clone(),
             nested_control_paths: request.plan.nested_control_paths.clone(),
             shared_pending_id_paths: request.plan.shared_pending_id_paths.clone(),
+            retry_idempotency: request.plan.retry_idempotency,
             vitest_default_exclude_paths: request.plan.vitest_default_exclude_paths.clone(),
             csp_allowed_origins_paths: request.plan.csp_allowed_origins_paths.clone(),
             dynamodb_access_safety_scans: request.plan.dynamodb_access_safety_scans.clone(),

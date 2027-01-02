@@ -322,6 +322,8 @@ mod cli_rrb_unresolved_policy;
 mod cli_snapshot_coverage_producer_computed_key;
 #[path = "cli_test_fixture_size_cap.rs"]
 mod cli_test_fixture_size_cap;
+#[path = "finite_property_cases.rs"]
+mod finite_property_cases;
 #[path = "common/git_tracked_rule.rs"]
 mod git_tracked_rule;
 #[path = "common/gitignore_fixture.rs"]
@@ -505,6 +507,8 @@ mod cli_config_rule_validation;
 #[path = "cli_react_nested_controls_snapshot.rs"]
 mod cli_react_nested_controls_snapshot;
 
+#[path = "cli_no_fresh_idempotency_key_in_retry_snapshot.rs"]
+mod cli_no_fresh_idempotency_key_in_retry_snapshot;
 #[path = "cli_react_shared_pending_id_snapshot.rs"]
 mod cli_react_shared_pending_id_snapshot;
 

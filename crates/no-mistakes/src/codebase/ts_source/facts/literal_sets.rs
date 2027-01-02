@@ -7,12 +7,13 @@ use oxc_ast_visit::{walk, Visit};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod bindings;
+pub(crate) mod imports;
 mod members;
 mod property;
 mod returned;
 
 #[doc(hidden)]
-pub use no_mistakes_rule_kernel::finite_set::{LiteralSet, Target};
+pub use no_mistakes_rule_kernel::finite_set::{ImportedField, LiteralSet, Target};
 
 #[doc(hidden)]
 pub type Targets = BTreeSet<Target>;
@@ -161,5 +162,10 @@ pub(super) fn for_file(
     program: &Program<'_>,
 ) -> Option<std::sync::Arc<Sets>> {
     let targets = context.literal_targets.get(path)?;
-    Some(std::sync::Arc::new(collect(program, targets)))
+    let mut sets = collect(program, targets);
+    for field in sets.values_mut().flat_map(|set| &mut set.exclusions) {
+        field.module =
+            crate::codebase::ts_resolver::normalize_path(&path.with_file_name(&field.module));
+    }
+    Some(std::sync::Arc::new(sets))
 }

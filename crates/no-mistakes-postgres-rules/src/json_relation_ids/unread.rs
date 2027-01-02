@@ -75,16 +75,26 @@ fn appends_json_write(
     })
 }
 
-fn may_hold_json_write(
+fn advice(
     call: &EmbeddedSqlCall,
     embedded: &EmbeddedSqlFileFacts,
     span: (u32, u32),
     columns: &JsonColumns<'_>,
-) -> bool {
-    appends_json_write(embedded, span, columns)
-        || text_may(call, None, embedded, span, |text, open| {
-            may_write_json(text, open, columns)
-        })
+) -> Option<&'static str> {
+    if appends_json_write(embedded, span, columns) {
+        return Some(
+            "Pass statements separated by a semicolon to the executor as separate literals.",
+        );
+    }
+    let mut guidance = written::UNKNOWN;
+    let unread = text_may(call, None, embedded, span, |text, open| {
+        let Some(reason) = written::write_advice(text, open, columns) else {
+            return false;
+        };
+        guidance = reason;
+        true
+    });
+    unread.then_some(guidance)
 }
 
 /// One finding for each query that was not read and may write JSON into a column.
@@ -98,19 +108,16 @@ pub fn unread_findings<'a>(
         .iter()
         .zip(&embedded.call_spans)
         .enumerate()
-        .filter(|(index, (call, &span))| {
-            call_is_unread(embedded, *index, call)
-                && may_hold_json_write(call, embedded, span, columns)
-        })
-        .map(move |(_, (call, &span))| {
-            (
+        .filter_map(move |(index, (call, &span))| {
+            if !call_is_unread(embedded, index, call) {
+                return None;
+            }
+            let guidance = advice(call, embedded, span, columns)?;
+            let line = call.line.max(1) as usize;
+            Some((
                 span,
-                unread_finding(
-                    file,
-                    call.line.max(1) as usize,
-                    "executor SQL could not be resolved",
-                ),
-            )
+                unread_finding(file, line, "executor SQL could not be resolved", guidance),
+            ))
         })
 }
 
@@ -150,19 +157,20 @@ pub fn unknown_explain_sites<'a>(
                         file,
                         line,
                         "EXPLAIN options could not be statically evaluated",
+                        "Use explicit EXPLAIN options with known values.",
                     ),
                 )
             })
         })
 }
 
-fn unread_finding(file: &str, line: usize, reason: &str) -> RuleFinding {
+fn unread_finding(file: &str, line: usize, reason: &str, guidance: &str) -> RuleFinding {
     RuleFinding {
         rule: RULE_ID.to_string(),
         file: file.to_string(),
         line,
         message: format!(
-            "{file}:{line}: cannot verify {RULE_ID} ({reason}). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line {RULE_ID}: reason`, or set options.unanalyzable to ignore."
+            "{file}:{line}: cannot verify {RULE_ID} ({reason}). {guidance} Suppress with `// no-mistakes-disable-next-line {RULE_ID}: reason` or set options.unanalyzable to ignore."
         ),
         import: None,
         target: Some("unanalyzable".to_string()),

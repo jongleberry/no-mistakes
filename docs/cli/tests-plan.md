@@ -79,12 +79,23 @@ If the planner cannot resolve a package's typecheck settings, it reports
 fail the plan even for an unrelated change. This applies to inferred and
 explicitly listed package configs.
 
+Vitest aliases connect tests to the files the runner actually loads. When
+part of an alias table is unreadable, the plan warns and widens selection
+for changes it cannot otherwise trace. Readable entries still select their
+own tests, so an unrelated project need not run.
+
 A Vitest project that calls Storybook’s `storybookTest` plugin runs the
 stories listed by its Storybook main file within the configured `test.dir`.
 Literal exclusions still apply when another entry is computed, and the plan
 warns about the unread entry. A component edit can select both
 its jsdom test and a browser story, each in its own project. Changing main or
-preview selects the stories for that configuration. When story patterns or
+preview selects the stories for that configuration. Static Vite `resolve.alias`
+entries configured by `.storybook/main`'s `viteFinal` (and array-form
+`resolve.alias` entries in Vitest configs) are followed per importing story, and
+setup traversal withdraws the config module's base `module-url` `resource` edge
+only for the exact replacement sites that were read and bound into a mapper.
+Unread alias forms, regexes with flags, and real file reads keep their
+`resource` edge and continue selecting all stories. When story patterns or
 test tags are uncertain, the plan warns and retains known candidates.
 A repository with `testPlan.unresolvedConfig: error` can now fail on an
 unreadable Storybook pattern or tag filter. Only tags on the default meta,
@@ -832,6 +843,19 @@ a file read is not limited by Cargo dependencies. The plan names that file, the
 condition and, where one place is at fault, the line, so the cause of a wide
 selection can be found. A file that several packages compile counts for each of
 them.
+
+Cargo test and nextest skip benchmarks unless they opt into testing with
+`test = true`. A change confined to such a benchmark, including its private
+modules and `include!` fragments, stays in the plan with a `cargo-bench-skipped`
+warning. Even an opaque macro or file read in that benchmark does not widen
+the test selection.
+
+A test, library, binary, example or build script can also compile or read a
+benchmark file. For example, `include_str!("benches/template.rs")` in `build.rs`
+makes the template a build input. These files keep their usual selection and
+fallback behavior, including when a reference survives deletion. Configurations
+that run all targets and workspaces with an unreadable manifest also keep
+their existing behavior.
 
 A workspace can list only some of its packages in `tests.rust.packages`. A file
 that Cargo cannot judge in an unlisted package, changed or not, counts for the

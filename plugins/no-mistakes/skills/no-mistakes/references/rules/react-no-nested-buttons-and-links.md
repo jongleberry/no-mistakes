@@ -31,10 +31,39 @@ literal `href` preserves the literal, and `href={null}` clears a preceding
 through fragments and standard HTML elements. For example, a paragraph passes
 on its own, but a link inside the paragraph still counts.
 
-Only a nested button or linked anchor is a finding. Other native elements
+By default, only a nested button or linked anchor is a finding. Other native elements
 such as `input`, `label` and `span` pass on their own, including those with
 `role`, `tabIndex` or `contentEditable`. The check still follows their children,
 so `<button><label><a href="/">Home</a></label></button>` reports the link.
+
+With `options.checkInteractiveDescendants: true`, the check also reports other
+interactive, focusable, and editable descendants inside buttons and linked
+anchors, both directly and when returned by followed components:
+
+- Always-interactive elements: `select`, `textarea`, `details`, `summary`,
+  `label`, `embed`, `iframe`.
+- Conditionally interactive elements: `input` (unless static `type="hidden"`,
+  case-insensitive), `audio` and `video` with `controls`, `area` with `href`,
+  and `img` / `object` with a non-empty `useMap`.
+- Interactive attributes on standard HTML and SVG elements: interactive ARIA
+  `role` tokens (`button`, `checkbox`, `combobox`, `grid`, `gridcell`, `link`,
+  `listbox`, `menu`, `menubar`, `menuitem`, `menuitemcheckbox`, `menuitemradio`,
+  `option`, `radio`, `radiogroup`, `scrollbar`, `searchbox`, `slider`,
+  `spinbutton`, `switch`, `tab`, `tablist`, `textbox`, `tree`, `treegrid`,
+  `treeitem`), valid numeric `tabIndex`, and `contentEditable` (`""`, `"true"`,
+  `"plaintext-only"`, or boolean `true`).
+
+Last attribute wins when duplicated. A spread before a static attribute
+preserves the static value (`<span {...props} role="img">` passes,
+`<span {...props} role="button">` reports). A dynamic value or trailing spread
+that can override one of those attributes (such as `<input type={mode} />`,
+`<audio controls {...props} />`, or `<span role="img" {...props} />`) is
+routed through `unanalyzable`. Non-interactive values such as
+`<input type="hidden" />`, `<audio controls={false} />`, `<span role="img">`,
+`<div tabIndex={null} />`, and `<div contentEditable="false" />` pass.
+A spread on an element that writes none of those attributes, such as
+`<span {...props}>text</span>`, is not checked. Write the attribute after the
+spread to have it checked.
 
 The check follows simple function components through stable bindings,
 imports and explicit re-exports. It looks at the returned markup, including
@@ -52,9 +81,30 @@ const nested = <button><Frame><More /></Frame></button>;
 
 Primitive literals, template strings, stable constants derived from them and
 primitive operator results cannot render controls. The check uses explicit
-TypeScript string and number parameter contracts for stable bindings, including
-destructured fields. It still checks the caller's `children`. It can follow
-a JSX constant read once and inspect inline arrow returns in `.map()` on
+TypeScript scalar parameter contracts, including nullable unions, local type
+aliases, interfaces and destructured fields with scalar defaults. A field
+such as `row.title` can be read more than once when each use of the object
+is a field read. Assigning the field or handing the object to another
+function prevents that proof. The check still follows the caller's `children`.
+
+A direct call to a stable function declaration can supply a text label when
+the check can prove every argument and return value is primitive. This also
+works through a static import. A helper that returns its input can pass a
+nested control straight through, so `label(props.icon)` keeps an advisory
+when `props` is untyped or `icon` has type `any`.
+
+```tsx
+type Entry = { title: string | null };
+function label(value: string | null) { return value ?? "Open"; }
+function Row({ entry }: { entry: Entry }) {
+  return <button title={entry.title}>{label(entry.title)}</button>;
+}
+```
+
+A typed array used only for a direct `.map()` can establish the item type
+inside the callback. The result of a call on an arbitrary receiver still
+needs its own proof. The check can follow a JSX constant read once and
+inspect inline arrow returns in `.map()` on
 array literals and single-use local arrays of primitives. Conditional children
 pass when each possible value passes. A proven control in one branch remains
 a finding even if a different branch is unknown.
@@ -82,13 +132,32 @@ when the check cannot establish what renders. This includes the following cases.
 ## Options and defaults
 
 This rule is off by default. Use the common `projects` or `scope` and
-`include` / `exclude` filters, plus `options.unanalyzable` (`advise` | `report`
-| `ignore`).
+`include` / `exclude` filters, plus:
 
-`options.unanalyzable` inherits top-level `unanalyzable` when configured and
-otherwise defaults to `advise`. Ordinary React buttons and links frequently
+- `options.checkInteractiveDescendants` (boolean, default `false`): when `true`,
+  also reports other interactive, focusable, and editable descendants inside
+  native buttons and linked anchors. With this option off, only native buttons
+  and statically linked anchors are reported, keeping every existing finding and
+  message unchanged.
+- `options.unanalyzable` (`advise` | `report` | `ignore`): inherits top-level
+  `unanalyzable` when configured and otherwise defaults to `advise`.
+
+```yaml
+version: 2
+projects:
+  web:
+    root: web
+rules:
+  - rule: react-no-nested-buttons-and-links
+    projects: [web]
+    options:
+      checkInteractiveDescendants: true
+      unanalyzable: report
+```
+
+Ordinary React buttons and links frequently
 render dynamic label expressions (`{label}`, `{t("save")}`) or unresolved icon
-components; defaulting to
+components; defaulting `unanalyzable` to
 `advise` surfaces those uncertain shapes as non-failing advisories so adoption
 fails only on definite nested controls unless a repository opts into
 `options.unanalyzable: report` (or `ignore`).
@@ -201,9 +270,18 @@ export function ItemActions() {
 ## Fix
 
 Move the inner control outside the outer control and render them as sibling
-elements. Use the surrounding layout for row styling. When an unanalyzable shape
-is reported, rewrite it to a static literal `href` and supported wrappers,
-suppress the line with a reason, or configure `options.unanalyzable`.
+elements. Use the surrounding layout for row styling.
+
+- For unknown callers, replace unrestricted `children` with a `label: string`
+  prop if the control only needs text. Otherwise put the content beside it.
+- For an unknown call or field, pass the text as a separate scalar prop or
+  use a named helper with proven primitive arguments and return values.
+- For an unresolved component, inline its static markup or place it outside
+  the control. For a spread, list the attributes and supply text explicitly.
+- For an uncertain link, use a literal `href` after the last spread.
+
+If the code must stay dynamic, suppress the line with a reason or configure
+`options.unanalyzable`.
 
 ## Suppression
 
@@ -236,9 +314,15 @@ component may live in any script file of the repository. The library entry point
 that take only a file list follow components of the same file and keep the
 advisory on an exported component.
 
+A callback with callers the rule cannot trace keeps an advisory when it
+renders their `children` inside a control. Any caller could supply another
+button or link. An icon name alone also says nothing about the returned JSX.
+
 Static SVG icons can use sprites (`<use>`), text, gradients and masks.
-The check still inspects their JSX children for controls. Unsupported
-namespaces and dynamic render paths inside controls remain unproven.
+The check still inspects their JSX children for controls. With
+`options.checkInteractiveDescendants: true`, interactive ARIA roles,
+`tabIndex`, and `contentEditable` on `<svg>` elements are reported as well.
+Unsupported namespaces and dynamic render paths inside controls remain unproven.
 
 ## Analysis
 

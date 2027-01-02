@@ -18,6 +18,7 @@ pub(super) fn variant(joined: RecoveredSql, append_sites: Vec<u32>) -> EmbeddedS
         recovered_placeholder_positions,
         append_sites,
         first_append_offset: None,
+        lookup_disjoint: false,
         variants_truncated: false,
         poisoned_member: false,
         poisoned_member_position: None,

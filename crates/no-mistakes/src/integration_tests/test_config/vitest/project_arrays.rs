@@ -35,6 +35,7 @@ mod function_returns;
 pub(in crate::integration_tests::test_config::vitest) mod imports;
 use crate::integration_tests::test_config::shared_project_arrays::members;
 mod objects;
+pub(super) use objects::config_root::config_root;
 pub(in crate::integration_tests::test_config) use objects::{
     WorkersPluginInputs, WorkersPoolInputs,
 };
@@ -63,7 +64,7 @@ pub(in crate::integration_tests::test_config::vitest) use string_projects::{
 };
 use string_projects::{string_project_options_for_paths, string_project_paths};
 
-fn with_program_ctx<'a, T>(
+pub(super) fn with_program_ctx<'a, T>(
     program: &'a Program<'a>,
     source: &'a str,
     path: &Path,

@@ -278,6 +278,9 @@ fn express_partial_paths_keep_readable_routes_and_contract_diagnostics() {
     );
     let human = run("human");
     assert!(human.status.success());
+    let paths = run("paths");
+    assert!(paths.status.success());
+    let path_stderr = String::from_utf8(paths.stderr).unwrap();
     let stderr = String::from_utf8(human.stderr).unwrap();
     let json_stderr = String::from_utf8(json.stderr).unwrap();
     for warning in report.diagnostics {
@@ -285,7 +288,7 @@ fn express_partial_paths_keep_readable_routes_and_contract_diagnostics() {
             "warning: {}:{}: {}",
             warning.file, warning.line, warning.message
         );
-        for stream in [&stderr, &json_stderr] {
+        for stream in [&stderr, &json_stderr, &path_stderr] {
             assert_eq!(stream.lines().filter(|line| *line == expected).count(), 1);
         }
     }

@@ -55,7 +55,7 @@ fn direct_candidates(
             }
             push_resource_diagnostics_for_framework(graph, root, test_path.as_ref(), Some(framework), warnings, warnings_seen);
             no_mistakes_core::tests::push_edge_warning(
-                root,
+                graph, root,
                 dependent,
                 &start,
                 *kind,

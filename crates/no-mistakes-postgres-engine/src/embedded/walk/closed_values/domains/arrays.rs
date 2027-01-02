@@ -1,3 +1,4 @@
+use no_mistakes_ts_facts::derived_arrays::object_read;
 mod close;
 pub(super) mod consts;
 mod objects;
@@ -23,7 +24,6 @@ impl ScopeVisitor<'_> {
         }
     }
 }
-
 /// Every closed array and object a module declares, and what keeps them so.
 pub(super) fn close_module(program: &Program<'_>, source: &str, domains: &mut Domains) {
     domains.copy_streams = super::super::super::namespace_imports::copy_streams(program);
@@ -87,16 +87,18 @@ pub(super) fn close_module(program: &Program<'_>, source: &str, domains: &mut Do
                     }
                 };
                 let name = name.name.to_string();
-                consts::note_call_reads(
-                    init,
-                    &name,
-                    ctx,
-                    &speculative,
-                    &mut uses.safe,
-                    &mut spreads,
-                );
+                use consts::note_call_reads;
+                note_call_reads(init, &name, ctx, &speculative, &mut uses.safe, &mut spreads);
                 if matches!(stmt, Statement::ExportDeclaration(_)) {
                     domains.exported.insert(name.clone());
+                }
+                let writes = &domains.reassigned;
+                if matches!(object_read(call), Some(("keys", _)))
+                    && !writes.declares_locally("Object", call.span.start)
+                    && !writes.contains("Object", call.span.start)
+                {
+                    uses.note_keys(&name, call.span.start);
+                    strings.insert(name.clone());
                 }
                 speculative.insert(name.clone(), values);
                 candidates.push((name, init, None, false));
@@ -140,7 +142,6 @@ pub(super) fn close_module(program: &Program<'_>, source: &str, domains: &mut Do
                 if let Some(why) = shared.failure.filter(|_| derived::has_call_spread(array)) {
                     domains.reasons.insert(name.clone(), why);
                 }
-
                 if primitive || derived::only_strings(&speculative, &name) {
                     strings.insert(name.clone());
                 }

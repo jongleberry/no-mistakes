@@ -1,7 +1,5 @@
-use super::{
-    dedup_sorted, node_name, relative_string, Edge, Path, QueueJobNode, RelationshipEdge,
-    RelationshipNode,
-};
+use super::{dedup_sorted, node_name, relative_string, Edge, Path, QueueJobNode, RelationshipEdge};
+use crate::types::RelationshipNode;
 pub(super) fn public_jobs(root: &Path, relationships: &[RelationshipEdge]) -> Vec<QueueJobNode> {
     dedup_sorted(
         relationships

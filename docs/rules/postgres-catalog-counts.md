@@ -14,6 +14,11 @@ when several table names are possible. Two statements on the same line still
 count twice. Each executor call counts independently, and imported statements
 use the file and line of the SQL declaration for reporting and exclusions.
 
+A single helper call in a `for...of` loop over a short literal array can
+append several pieces of one query. The reader applies the pieces in order,
+so a lateral join in a later iteration still counts. A runtime list leaves
+the complete query unproven.
+
 Editing a file moves the statements below the edit. A finding is only useful
 when it leads to the statement that changed, so SQL statements are compared file
 by file, and a file whose count did not change is not named.

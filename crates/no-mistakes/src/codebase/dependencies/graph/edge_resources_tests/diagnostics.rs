@@ -14,6 +14,7 @@ fn resource_edges_keep_dynamic_diagnostics_but_never_invent_untracked_targets() 
         consumer.clone(),
         TsFileFacts {
             resource_calls: vec![ResourceCall {
+                url_start: None,
                 kind: ResourceCallKind::ReadFile,
                 path: ResourcePath {
                     value: "resources/not-tracked.txt".to_string(),
@@ -114,6 +115,7 @@ fn module_relative_resource_paths_resolve_against_the_consumer_directory() {
         consumer.clone(),
         TsFileFacts {
             resource_calls: vec![ResourceCall {
+                url_start: None,
                 kind: ResourceCallKind::ReadFileSync,
                 path: ResourcePath {
                     value: "../resources/page.txt".to_string(),
@@ -146,6 +148,7 @@ fn module_relative_resource_paths_resolve_against_the_consumer_directory() {
     assert_eq!(
         details.get(&(consumer, page)).unwrap(),
         &[ResourceCallSite {
+            url_start: None,
             call_kind: "read-file-sync".to_string(),
             line: 5,
         }]

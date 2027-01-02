@@ -1,7 +1,9 @@
 use super::tests::{args, compute, named_fixture};
 use super::{run_json, DeadExportsReport};
 
-fn report(file: &str) -> DeadExportsReport {
+mod vite_and_flat;
+
+pub(super) fn report(file: &str) -> DeadExportsReport {
     let mut options = args(file, &[]);
     options.root = Some(named_fixture("queries-react-router"));
     compute(&options).unwrap()

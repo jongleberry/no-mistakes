@@ -39,7 +39,8 @@ pub fn collect_file_facts_from_program_with_semantic(
         program,
         plan.query_chunk_proofs,
         needs_semantic,
-        build_queue_semantic || (needs_semantic && (plan.trpc_calls || plan.trpc_router)),
+        build_queue_semantic
+            || (needs_semantic && mapper::needs_call_semantic(program, source, plan)),
         parsed && context.json_key_uses.is_some(),
     );
     let semantic = semantic.or(additional_semantic.as_ref());
@@ -82,17 +83,11 @@ pub fn collect_file_facts_from_program_with_semantic(
         sql_relations::for_plan(plan, context, path, program, source, parse_error.as_deref());
     let erased_imports =
         no_mistakes_ts_facts::erased_imports::for_plan(program, plan.erased_imports);
-    let router = (parsed && plan.symbols)
-        .then(|| router::collect(path, program))
-        .flatten();
     let effect_calls = if plan.effect_calls {
         domain::collect_effect_calls(&import_facts.function_calls, &context.effect_functions)
     } else {
         Vec::new()
     };
-    let string_literals = plan
-        .string_literals
-        .then(|| Arc::new(string_literals::collect(program)));
     let handler = plan.next_mappings && path.file_stem().is_some_and(|stem| stem == "route");
     let symbols = (plan.symbols || handler)
         .then(|| Arc::new(extract_planned_symbols(program, source, plan.member_reads)));
@@ -104,12 +99,19 @@ pub fn collect_file_facts_from_program_with_semantic(
         } else {
             Default::default()
         },
-        router,
+        router: (parsed && plan.symbols)
+            .then(|| router::collect(path, program, semantic))
+            .flatten(),
         kafka_ts: kafka_ts::for_plan(plan, context, path, source, program, semantic),
         sql_relations,
         next_mappings: domain::next_mappings(path, program, plan.next_mappings, !parsed),
+        literal_shapes: context
+            .literal_properties
+            .then(|| Arc::new(literal_sets::imports::shapes(program))),
         literal_sets: literal_sets::for_file(context, path, program),
-        string_literals,
+        string_literals: plan
+            .string_literals
+            .then(|| Arc::new(string_literals::collect(program))),
         erased_imports,
         static_calls: static_calls::for_plan(plan, context, path, program, semantic),
         builtin_receiver_calls: builtin_calls.calls,

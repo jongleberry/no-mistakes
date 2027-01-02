@@ -132,6 +132,8 @@ pub struct SqlSchemaFileFacts {
     /// Table events rolled back within the migration alongside their rollback position.
     #[doc(hidden)]
     pub rolled_back_table_events: Vec<(SqlTableSchemaEvent, (usize, usize))>,
+    /// Top-level CREATE TABLE and ALTER TABLE INHERIT events undone by rollback.
+    pub rolled_back_declarations: Vec<crate::schema_state::SqlSchemaEvent>,
     /// Renames visible only until their transaction or savepoint rolls back.
     pub rolled_back_renames: Vec<(crate::schema_state::SqlSchemaEvent, (usize, usize))>,
     /// Ordered schema-state replay events extracted during the shared schema-facts pass.
@@ -168,10 +170,8 @@ pub struct SqlSchemaFileFacts {
 
 impl SqlSchemaFileFacts {
     pub fn search_path_before(&self, pos: (usize, usize)) -> Option<&super::SqlCreationNamespace> {
-        self.search_path_changes
-            .range(..pos)
-            .next_back()
-            .map(|(_, p)| p)
+        let mut preceding = self.search_path_changes.range(..pos);
+        preceding.next_back().map(|(_, path)| path)
     }
 
     pub fn script_gaps(&self) -> &[SqlUnanalyzableStatement] {

@@ -3512,6 +3512,23 @@ jobs:
           ast-grep scan --off=no-inline-test-fixture-write --off=no-inline-test-fixture-write-cfg --off=no-raw-path-string-outside-platform-crate --off=no-discarded-source-read
           python3 .ast-grep/check-inline-fixture-writes.py "${baseline_args[@]}"
 
+      - name: Install Rust for included files
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-only != 'true' }}
+        timeout-minutes: 5
+        uses: ./.github/actions/install-rust
+        with:
+          toolchain: stable
+          components: rustfmt
+
+      - name: Check included Rust files
+        if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-only != 'true' }}
+        timeout-minutes: 2
+        env:
+          BASE_SHA: ${{ steps.fixture-baseline.outputs.base-sha }}
+        run: |
+          python3 .ast-grep/test-included-rust.py
+          python3 .ast-grep/check-included-rust.py --base "$BASE_SHA"
+
       - name: Verify violation count baselines
         if: ${{ !(github.event_name == 'push' && github.ref == 'refs/heads/main') && needs.changes.outputs.docs-only != 'true' }}
         timeout-minutes: 2

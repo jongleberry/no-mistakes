@@ -3,6 +3,11 @@
 Embedded SQL is supported in JavaScript and TypeScript. At maximum effort,
 configured drivers also support Rust, Python, C# and Swift.
 
+Reading a sibling field with `const { k } = r` preserves the same evidence
+about `r.query(...)` as reading `r.k`. The checks can still inspect the SQL
+and report an unbounded read. Passing the receiver to another function or
+replacing its query method can change which function runs.
+
 A limited page can identify rows across partitions or inheritance children
 with `target.tableoid = page.tableoid AND target.ctid = page.ctid`.
 A tuple address can repeat in different physical tables, so matching only
@@ -53,8 +58,15 @@ name can match one row. The rule accepts `LOWER(handle) = ANY($1)` when a unique
 index holds `lower(handle)`, or when `handle` is a unique `text` or `varchar` column
 and a `CHECK` keeps it in lower case. It still reports the query when a partial index needs a condition that
 the query does not state, or when another `OR` arm tests a column that is not unique.
-The query inside a list gets the same judgment: it is accepted when the outer row fixes
-a key of its table, because it then reads one row for each outer row.
+
+With `materializedBodies: report`, the same key proof applies inside
+`ARRAY(SELECT ...)`, `IN (SELECT ...)` and `= ANY(ARRAY(SELECT ...))`.
+For example, `ARRAY(SELECT b.title FROM books b WHERE b.id = a.book_id)`
+returns at most one title per outer row when `books.id` is unique. Another
+condition joined with `AND` can only remove rows. An `OR` that admits other
+books, a partial key or an inner alias that hides `a` leaves the pool unbounded.
+The outer query still needs its own bound.
+
 The [bounded lookups](../../test-cases/rules/postgres-bounded-statements/issue-9081/fixture/lookups.sql)
 and [open queries](../../test-cases/rules/postgres-bounded-statements/issue-9081/fixture/open.sql)
 show both sides.

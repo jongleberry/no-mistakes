@@ -16,6 +16,7 @@ pub(in super::super) struct OwnershipInput<'a, 'b> {
     pub(in super::super) raw: &'b FxHashMap<PathBuf, toml::Value>,
     pub(in super::super) packages: &'a FxHashMap<PathBuf, super::Package>,
     pub(in super::super) links: Option<&'b super::super::super::LinkedInputs>,
+    pub(in super::super) failed_manifests_empty: bool,
 }
 
 pub(super) fn check_std_feature_cfg(
@@ -48,10 +49,11 @@ pub(super) fn check_std_feature_cfg(
 pub(in super::super) struct TargetOwners {
     pub(in super::super) builds: FxHashMap<PathBuf, super::build::BuildFiles>,
     pub(in super::super) files: FxHashMap<PathBuf, Vec<PathBuf>>,
-    /// Uncertain files that several packages compile.
-    shared: BTreeSet<PathBuf>,
+    pub(super) dispatch: Vec<super::dispatch::Attachment>,
+    pub(super) shared: BTreeSet<PathBuf>,
     pub(in super::super) shared_includes: Vec<SharedIncludeRefs>,
-    why: FxHashMap<PathBuf, (Kind, Option<usize>)>,
+    pub(in super::super) bench_only_shared: PathSet,
+    pub(super) why: FxHashMap<PathBuf, (Kind, Option<usize>)>,
 }
 
 pub(in super::super) struct SharedIncludeRefs {
@@ -150,13 +152,17 @@ impl RustTestFacts {
         })
     }
 
-    /// Each uncertain file that several packages compile, with those packages.
+    /// Uncertain files compiled by several packages, excluding bench-only files.
     pub fn shared_uncertain_files(&self) -> impl Iterator<Item = (&Path, &[PathBuf])> {
         let owners = &self.target_owners;
-        owners.shared.iter().filter_map(|file| {
-            let packages = owners.files.get(file)?;
-            Some((file.as_path(), packages.as_slice()))
-        })
+        owners
+            .shared
+            .iter()
+            .filter(|file| !self.bench_only_files.contains(*file))
+            .filter_map(|file| {
+                let packages = owners.files.get(file)?;
+                Some((file.as_path(), packages.as_slice()))
+            })
     }
 
     /// Every package directory known to compile `path`.

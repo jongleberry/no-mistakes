@@ -159,6 +159,7 @@ fn splice_preserves_poisoned_member_for_variant_and_multi_alternative_calls() {
         recovered_placeholder_positions: positions.clone(),
         append_sites: Vec::new(),
         first_append_offset: None,
+        lookup_disjoint: false,
         variants_truncated: false,
         poisoned_member: true,
         poisoned_member_position: positions.first().copied(),

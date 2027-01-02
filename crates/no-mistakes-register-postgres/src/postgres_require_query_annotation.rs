@@ -76,7 +76,7 @@ pub(crate) fn check_with_files_sources_and_facts(
         |root, compiled, files, sources, facts| {
             let mut findings = scan_with_sources(root, compiled, files, sources, facts, observer)?;
             if compiled.effort != no_mistakes_core::config::v2::Effort::Low {
-                scan::rust_sqlx::extend(&mut findings, root, compiled, files, facts.prepared())?;
+                scan::rust_sqlx::extend(&mut findings, root, compiled, files, facts)?;
                 findings.sort();
             }
             Ok(findings)

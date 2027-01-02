@@ -20,6 +20,17 @@ impl Syntax {
 
     pub(super) fn record_call_head(&mut self, value: &CallExpression<'_>) {
         let call_span = span(value.span);
+        // This only labels an unresolved argument list. It does not
+        // establish executor identity or trust the contents of the array.
+        if matches!(super::field(&value.callee, "apply"), Some(("Reflect", _))) {
+            if let Some(oxc_ast::ast::Expression::Identifier(id)) = value
+                .arguments
+                .get(2)
+                .and_then(|argument| argument.as_expression())
+            {
+                self.apply_arguments.insert(call_span, span(id.span));
+            }
+        }
         let first = value
             .arguments
             .first()

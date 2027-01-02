@@ -110,6 +110,10 @@ pub enum SiteArg {
 pub enum SiteKind {
     /// A complete statement passed by imported name.
     ExecutorText,
+    /// A helper with unclassified arguments passed directly to an executor,
+    /// or a zero-argument helper whose result is used as an append builder.
+    /// Both require a fresh, argument-independent return.
+    BoundReturn,
     Sql,
     PlainClause,
     ParameterizedMember,

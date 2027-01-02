@@ -145,6 +145,7 @@ pub fn default_unanalyzable(rule: &str) -> Unanalyzable {
             | "config-path-references"
             | "vitest-ci-path-coverage"
             | "no-placeholder-never-type-reexports"
+            | "no-fresh-idempotency-key-in-retry"
             | "playwright-consistent-component-attribute"
     ) {
         Unanalyzable::Advise

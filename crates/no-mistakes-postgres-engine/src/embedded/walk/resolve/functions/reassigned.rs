@@ -9,7 +9,6 @@ use oxc_syntax::scope::ScopeFlags;
 use std::collections::HashSet;
 
 mod names;
-
 use names::record_declarator_reassignment;
 pub(in crate::embedded::walk) use names::{for_each_assigned_name, for_each_loop_target_name};
 
@@ -57,6 +56,10 @@ impl<'a> ReassignedNames<'a> {
             && !self.contains(name)
     }
 
+    pub(super) fn date_rebound(&self) -> bool {
+        self.shadowed_conversions.contains("Date") || self.contains("Date")
+    }
+
     fn records_name(&self, name: &str) -> bool {
         !self
             .param_stack
@@ -83,7 +86,7 @@ impl<'a> ReassignedNames<'a> {
 
 impl<'a> Visit<'a> for ReassignedNames<'a> {
     fn visit_binding_identifier(&mut self, id: &oxc_ast::ast::BindingIdentifier<'a>) {
-        if matches!(id.name.as_str(), "String" | "Number" | "Boolean") {
+        if matches!(id.name.as_str(), "String" | "Number" | "Boolean" | "Date") {
             self.shadowed_conversions.insert(id.name.as_str());
         }
     }

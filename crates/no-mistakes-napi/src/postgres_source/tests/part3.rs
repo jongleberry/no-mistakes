@@ -138,6 +138,22 @@ fn executed_source_conditional_executor_bindings_are_lexical() {
 }
 
 #[test]
+fn source_inventory_keeps_duplicate_declarations_and_excludes_generated_ddl() {
+    let sql = include_str!("../../../../../fixtures/postgres-facts/source/table-inventory.sql");
+    let output = super::super::postgres_table_inventory_json_impl(json!([
+        {"fileName":"changes.sql", "sql":sql},
+        {"sql":""}
+    ]))
+    .unwrap();
+    let files: Value = serde_json::from_str(&output).unwrap();
+    let tables = files[0]["tables"].as_array().unwrap();
+    assert_eq!(tables.len(), 2, "{files}");
+    assert_eq!(tables[0]["columns"][0]["name"]["identity"], "weight");
+    assert_eq!(tables[1]["columns"][0]["name"]["identity"], "label");
+    assert_eq!(files[1]["tables"], json!([]));
+}
+
+#[test]
 fn supplied_match_variants_keep_partial_diagnostics_and_counts() {
     let dir =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/napi/postgres-require-matches");

@@ -93,8 +93,8 @@ pub(super) fn unresolved(
         .and_then(|s| s.get(site.offset as usize..)?.lines().next())
     {
         let excerpt = &line[..line.floor_char_boundary(160)];
-        let suffix = if excerpt.len() < line.len() { "…" } else { "" };
-        format!("a directory at `{excerpt}{suffix}`")
+        let dots = (line.len() > 160).then_some("…").unwrap_or_default();
+        format!("a directory at `{excerpt}{dots}`")
     } else {
         "a directory".to_owned()
     };

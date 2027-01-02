@@ -144,6 +144,43 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "renamed-vitest": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "vi-as-vitest.tsx",
+          "line": 5,
+          "message": "Cannot prove what `children` renders inside this mocked button or link. The caller at vi-as-vitest.tsx:8 may supply a control. Pass a text label or move that content beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "default: ({ children }) => <button>{children}</button>,",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest-as-vi.tsx",
+          "line": 5,
+          "message": "Cannot prove what `children` renders inside this mocked button or link. The caller at vitest-as-vi.tsx:8 may supply a control. Pass a text label or move that content beside the control.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "default: ({ children }) => <button>{children}</button>,",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "simple": {
     "exitCode": 0,
     "report": {

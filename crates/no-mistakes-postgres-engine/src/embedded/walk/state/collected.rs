@@ -116,7 +116,7 @@ pub(super) fn collect_helpers<'a>(
 pub(super) fn finalize_pending(
     visitor: &mut super::ScopeVisitor<'_>,
 ) -> Vec<helpers::PendingImportedSql> {
-    let sites = std::mem::take(&mut *visitor.imported_sites.borrow_mut()).into_list();
+    let sites = visitor.imported_sites.borrow();
     let site_groups = visitor.site_groups.borrow().clone();
     let mut pending = helpers::finalize::finalize(
         helpers::finalize::Walked {

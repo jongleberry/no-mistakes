@@ -6,7 +6,10 @@ use super::{sentinel, GivenStep};
 /// distinct shape at one source offset is interned to a single hole index.
 #[derive(Default)]
 pub struct Sites {
-    list: Vec<ImportedSite>,
+    pub(super) list: Vec<ImportedSite>,
+    /// If projection cannot fill one of these appends, the guarded walk
+    /// only proved the statement preceding it.
+    pub(super) guarded_appends: crate::fx::FxHashSet<usize>,
     starts: Vec<u32>,
     /// The site of the same helper call before any other call got its statement.
     origins: Vec<usize>,
@@ -132,7 +135,15 @@ impl Sites {
         self.list.is_empty()
     }
 
-    pub(crate) fn into_list(self) -> Vec<ImportedSite> {
-        self.list
+    pub(crate) fn note_guarded_append(&mut self, text: &str) {
+        for (_, index) in sentinel::find_all(text) {
+            if self
+                .list
+                .get(index)
+                .is_some_and(|site| site.kind == SiteKind::Sql && site.constant == Some(true))
+            {
+                self.guarded_appends.insert(index);
+            }
+        }
     }
 }

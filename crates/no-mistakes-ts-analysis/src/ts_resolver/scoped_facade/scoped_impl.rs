@@ -15,6 +15,25 @@ impl ImportResolverFacade for ScopedImportResolver<'_> {
         ScopedImportResolver::resolution_candidates(self, specifier, importing_file)
     }
 
+    fn visit_unresolved_candidates(
+        &self,
+        importer: &Path,
+        imports: &[(&str, ImportKind)],
+        workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
+        visible_files: &dyn VisiblePathLookup,
+        visit: &mut dyn FnMut(&Path),
+    ) {
+        self.visit_candidates_before_targets(
+            importer,
+            imports
+                .iter()
+                .map(|&(specifier, kind)| (specifier, None, kind)),
+            workspace,
+            visible_files,
+            visit,
+        );
+    }
+
     fn verbatim_module_syntax(&self, importing_file: &Path) -> bool {
         ScopedImportResolver::verbatim_module_syntax_for(self, importing_file)
     }
@@ -65,11 +84,7 @@ impl ImportResolverFacade for ScopedImportResolver<'_> {
         ScopedImportResolver::mapped_paths(self, specifier, importing_file)
     }
 
-    fn mapped_prefix_paths(
-        &self,
-        prefix: &str,
-        importing_file: &Path,
-    ) -> Vec<MappedPrefixEntry> {
+    fn mapped_prefix_paths(&self, prefix: &str, importing_file: &Path) -> Vec<MappedPrefixEntry> {
         ScopedImportResolver::mapped_prefix_paths(self, prefix, importing_file)
     }
 }

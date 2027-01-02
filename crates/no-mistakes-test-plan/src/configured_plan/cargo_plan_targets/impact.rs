@@ -35,6 +35,7 @@ impl CargoPlanView {
         let view = project(root, config, graph, base, changed_files, |_| true, true);
         let context = CandidateContext {
             dotnet: None,
+            vitest_mocks: None,
             reason_limit: usize::MAX,
             root,
             changed_files,

@@ -62,6 +62,18 @@ impl ScopeVisitor<'_> {
         if let Some(span) = gap {
             let line = byte_offset_to_line(self.source, span.0 as usize);
             self.inventory_helpers.call_lines.insert(span, line);
+            self.note_opened_value(span);
+        }
+    }
+
+    // A copied executor may escape at a bare reference rather than at a
+    // call. Label just the identifier from its recorded syntax span.
+    fn note_opened_value(&mut self, span: (u32, u32)) {
+        let value = &self.source[span.0 as usize..span.1 as usize];
+        if oxc_syntax::identifier::is_identifier_name(value) {
+            self.inventory_helpers
+                .call_names
+                .insert(span, value.to_owned());
         }
     }
 
@@ -83,6 +95,7 @@ impl ScopeVisitor<'_> {
         callee: Option<HelperCallee>,
         slot: Option<ExecutorSlot>,
     ) {
+        self.note_opened_value(span);
         let owner = self.enclosing_transaction(span.0);
         let relative_owners = self
             .provisional

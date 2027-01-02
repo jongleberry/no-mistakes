@@ -4,13 +4,15 @@ use super::{
 };
 use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::queries::render::Report;
-use crate::codebase::ts_resolver::{module_url_candidates, ImportResolver};
+use crate::codebase::ts_resolver::ImportResolver;
 use anyhow::Result;
 mod emit;
+mod target;
 use emit::import_configs;
 use rayon::prelude::*;
 use serde::Serialize;
 use std::process::ExitCode;
+use target::{compute_target, target_imports};
 
 /// The additive batch response. A one-file request retains the historical
 /// `ResolveCheckReport` shape so existing CLI and Node consumers do not need
@@ -23,77 +25,24 @@ pub struct BatchResolveCheckReport {
     results: Vec<ResolveCheckReport>,
 }
 
-fn compute_target(
-    target: &super::super::shared::Target,
-    facts: &crate::codebase::ts_source::facts::TsFileFacts,
-    config: &emit::ImportConfig,
-    resolution_visible: &dyn crate::codebase::ts_resolver::VisiblePathLookup,
-    resolver: &ImportResolver<'_>,
-    workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    ambient: &super::classification::AmbientModulesCache,
-) -> Result<(String, Vec<ImportRow>, Vec<ResolveCheckWarning>)> {
-    let importer = Importer {
-        file: &target.abs_file,
-        tsconfig_path: config.tsconfig_path.as_deref(),
-        root: &target.root,
-        facts,
-        emit: &config.resolution.1,
-        role_emit: &config.roles,
-        root_dirs: &config.resolution.3,
-        sources: &target.sources,
-        ambient,
-    };
-    let (mut rows, warnings) = import_rows(importer, resolver, workspace, resolution_visible);
-    rows.extend(unresolved_glob_alias_rows(
-        &facts.namespaces.import_meta_globs,
-        resolver,
-    ));
-    rows.extend(module_url_rows(
-        &facts.resource_calls,
-        &target.abs_file,
-        &target.root,
-        target.visible_files(),
-        |call| module_url_candidates(call, &target.abs_file, resolver, workspace),
-    ));
-    let file = super::super::shared::rel_str(&target.abs_file, &target.root);
-    Ok((file, rows, warnings))
-}
-
-fn target_imports<'a>(
-    target: &super::super::shared::Target,
-    facts: &'a crate::codebase::ts_source::facts::TsFactMap,
-) -> Result<&'a crate::codebase::ts_source::facts::TsFileFacts> {
-    let facts = facts
-        .get(&target.abs_file)
-        .ok_or_else(|| anyhow::anyhow!("missing facts for {}", target.abs_file.display()))?;
-    if let Some(error) = &facts.operational_error {
-        anyhow::bail!("{error}");
-    }
-    if facts.fatal_parse_error {
-        let error = facts
-            .parse_error
-            .as_deref()
-            .unwrap_or("parser panicked without a diagnostic");
-        let file = super::super::shared::rel_str(&target.abs_file, &target.root);
-        anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(file, error));
-    }
-    Ok(facts)
-}
-
 /// Collect the union import demand once, then classify independent inputs in
 /// parallel against their nearest (or explicit) tsconfig. Role labels use the
 /// owning config. Recovered parser facts retain imports from syntactically
 /// malformed files just as they do in project-wide analysis.
 pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckReport>> {
-    let targets = super::super::shared::resolve_targets(
+    compute_many_with_config(args, None)
+}
+
+pub(super) fn compute_many_with_config(
+    args: &ResolveCheckArgs,
+    config: Option<&std::path::Path>,
+) -> Result<Vec<ResolveCheckReport>> {
+    let targets = super::super::shared::resolve_targets_with_config(
         &args.files,
         args.root.as_deref(),
         args.tsconfig.as_deref(),
-    );
-    let targets = targets?;
-    // `resolve_targets` rejects an empty request before preparing its session.
-    // Indexing here keeps that boundary invariant explicit and avoids a second,
-    // unreachable empty-batch branch in the analysis layer.
+        config,
+    )?;
     targets[0].validate_explicit_tsconfig()?;
     for target in &targets {
         anyhow::ensure!(
@@ -105,6 +54,18 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
     let facts = super::super::reverse::collect_target_import_facts(&targets[0], &targets);
     let workspace = targets[0].session.workspace(&targets[0].root);
     let first = &targets[0];
+    let declared_outputs = match first.config(first.explicit_config.as_deref()) {
+        Ok(config) => crate::codebase::generated_sources::DeclaredOutputs::from_declarations(
+            &config.generated_sources,
+        ),
+        Err(error) => {
+            anyhow::ensure!(first.explicit_config.is_none(), "{error:#}");
+            eprintln!(
+                "warning: ignoring invalid .no-mistakes.yml for resolve-check generatedSources: {error:#}"
+            );
+            crate::codebase::generated_sources::DeclaredOutputs::default()
+        }
+    };
     use crate::codebase::ts_resolver::VisiblePathLookup;
     use std::sync::Arc;
     let ordinary = first.session.prepared_visible(first.visible_scope());
@@ -160,6 +121,7 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
                 &resolvers[index],
                 &workspace,
                 &ambient,
+                &declared_outputs,
             )
         })
         .collect::<Result<Vec<_>>>()?;

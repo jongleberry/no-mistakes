@@ -67,7 +67,8 @@ impl IndexedWorkspaceMap {
         candidates
     }
 
-    pub(crate) fn visit_candidates_before_target(
+    #[doc(hidden)]
+    pub fn visit_candidates_before_target(
         &self,
         specifier: &str,
         (importing_file, conditions): (&Path, &[String]),

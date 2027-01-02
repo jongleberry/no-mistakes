@@ -20,6 +20,8 @@ pub(in crate::integration_tests) struct ParsedPlaywrightConfig {
         Vec<crate::integration_tests::types::VitestSetupDependency>,
     projects: Vec<PlaywrightProject>,
     names_complete: bool,
+    pub(in crate::integration_tests) declared_names_complete: bool,
+    pub(in crate::integration_tests) declared_project_names: std::collections::BTreeSet<String>,
 }
 
 use patterns::PlaywrightProject;
@@ -36,6 +38,8 @@ pub(crate) struct Options {
     pub(crate) browser_use: Option<(BrowserSetting, BrowserSetting)>,
     dependencies: Option<Vec<Option<String>>>,
     name_unresolved: bool,
+    // Discovery can recover a candidate from a call without proving its declaration.
+    declaration_unproven: bool,
     pub(crate) name: Option<String>,
     pub(crate) test_dir: Option<String>,
     directory_error: Option<String>,
@@ -117,6 +121,9 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
         }
         merged
     };
+    let unproven = uncertain
+        || root_options.declaration_unproven
+        || project_options.iter().any(|p| p.declaration_unproven);
     let mut any_unknown_dir = false;
     if project_options.is_empty() {
         let known = projects::effective_directory_known(
@@ -129,6 +136,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
             projects::record_unknown_directory(path, root_object, source);
         }
         parsed.projects.push(merge(None, known));
+        parsed.set_declared_names(unproven, unresolved.is_some(), any_unknown_dir);
         return Ok(parsed);
     }
     parsed.names_complete =
@@ -152,6 +160,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     if any_unknown_dir && unresolved.is_none() {
         projects::record_unknown_directory(path, root_object, source);
     }
+    parsed.set_declared_names(unproven, unresolved.is_some(), any_unknown_dir);
     Ok(parsed)
 }
 

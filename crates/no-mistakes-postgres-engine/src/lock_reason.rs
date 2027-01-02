@@ -30,6 +30,9 @@ pub struct LockReasonSyntax {
     pub sole_arrows: crate::fx::FxHashSet<u32>,
     /// `.append(..)` calls by end offset, as `(start, argument start)`.
     pub appends: crate::fx::FxHashMap<u32, (u32, u32)>,
+    /// Literal tagged initializers of exported constants. The SQL projection
+    /// must still prove that a lock came from this exact byte range.
+    pub fragment_exports: Vec<(u32, u32)>,
     /// Declared names by start offset, with the span of a value that is text.
     pub declared_text: Vec<(u32, Option<(u32, u32)>)>,
 }
@@ -91,6 +94,7 @@ impl<'a> Visit<'a> for Collector<'_> {
     fn visit_statement(&mut self, statement: &Statement<'a>) {
         self.record_statement(statement);
         self.record_sole_value(statement);
+        self.record_fragment_exports(statement);
         walk::walk_statement(self, statement);
     }
 
